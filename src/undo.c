@@ -1,7 +1,12 @@
 /*
- * undo.c — Undo via Relation graph (v0.3)
+ * undo.c — Undo/redo via Relation graph (v0.3 undo; v0.9 redo)
  *
  * Per ADR-0002: Relation's necessity is proven by undo-via-graph.
+ * Per ADR-0023 (proposed): px_redo closes the intent-as-value
+ * round-trip — L4 of the first-principles derivation. The undo
+ * half landed in v0.3; the redo half lands here. The round-trip
+ * is now a single, tested, in-tree API surface, not a comment
+ * sketch the caller must re-implement each time.
  *
  * When a Closure triggers, we snapshot only the Estimates reachable
  * from that Closure via PX_REL_TRIGGERS edges. This is the key
@@ -18,11 +23,19 @@
  * maintain a separate dependency index).
  *
  * Implementation:
- *   - Undo stack is a linked list of snapshots
+ *   - Undo stack is a linked list of snapshots (LIFO)
+ *   - Redo stack is a parallel linked list of snapshots (LIFO)
  *   - Each snapshot is an array of (estimate*, value, confidence)
  *   - px_undo_record queries the graph for TRIGGERS edges from
- *     the Closure, snapshots those Estimates
- *   - px_undo restores the last snapshot
+ *     the Closure, snapshots those Estimates, AND clears the redo
+ *     stack (standard semantics: a new action after undos discards
+ *     the redo branch — the user chose a new path)
+ *   - px_undo restores the last snapshot AND moves it onto the
+ *     redo stack (so it can be redone); it does NOT free it
+ *   - px_redo pops the last redo snapshot, re-applies it, AND
+ *     pushes it back onto the undo stack — WITHOUT calling
+ *     px_undo_record (so the redo itself does not pollute undo
+ *     history, and does not require a bound graph at redo time)
  *
  * SAFETY (2026-10 audit fix): Relation edges carry raw void* with no
  * type information, so a TRIGGERS target is not guaranteed to be an
@@ -79,6 +92,19 @@ static px_undo_snapshot* g_undo_stack = NULL;
 static int               g_undo_count = 0;
 static bool              g_undo_enabled = false;  /* default: off */
 
+/* v0.9 (ADR-0023 proposed): redo stack. px_undo() moves a snapshot
+ * here instead of freeing it; px_redo() pops it back. A new
+ * px_undo_record (i.e. a new Closure trigger) clears this stack —
+ * the standard "new action discards the redo branch" semantics
+ * shared by Emacs, Photoshop, and every browser text field.
+ *
+ * The redo stack holds the SAME px_undo_snapshot type as the undo
+ * stack: a snapshot is just (entries, count, next). Reusing the type
+ * keeps the two stacks symmetric and the round-trip a pure stack
+ * shuttle — no conversion, no separate redo record format. */
+static px_undo_snapshot* g_redo_stack = NULL;
+static int               g_redo_count = 0;
+
 /* ============================================================
  * API
  * ============================================================ */
@@ -103,6 +129,32 @@ void px_undo_clear(void) {
         free(s);
     }
     g_undo_count = 0;
+    /* v0.9: redo stack is cleared together — clearing history means
+     * clearing both halves of the round-trip. A stale redo branch
+     * pointing at Estimates whose values have since moved would be
+     * a latent bug source; clear it explicitly. */
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+}
+
+/* Internal: free every snapshot on the redo stack and reset the
+ * counter. Used by px_undo_record (new action discards redo branch).
+ * Kept as a static helper so the "new action clears redo" invariant
+ * has exactly one implementation site — if a future caller needs to
+ * clear redo, it goes through here, not a duplicated loop. */
+static void px__redo_clear(void) {
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
 }
 
 /* Snapshot Estimates affected by Closure c (via TRIGGERS relation).
@@ -172,6 +224,19 @@ int px_undo_record(px_graph* g, px_closure* c) {
     g_undo_stack = snap;
     g_undo_count++;
 
+    /* v0.9 (ADR-0023 proposed): a new committed action discards the
+     * redo branch. Standard semantics: after the user undoes A→B→C
+     * back to A, then performs a new action D, the redo path to B
+     * and C is gone — the user took a different branch. This is the
+     * behavior of every editor and text field; Planex must match it
+     * or round-trip tests would have to special-case "redo after a
+     * new action" in ways that surprise every user.
+     *
+     * This clear happens ONLY on a successful push (n > 0), so a
+     * no-op trigger (no live Estimate targets) does not silently
+     * erase a valid redo branch. */
+    px__redo_clear();
+
     px_node_list_free(&triggered);
     return n;
 }
@@ -182,6 +247,50 @@ int px_undo(void) {
     px_undo_snapshot* snap = g_undo_stack;
     g_undo_stack = snap->next;
     g_undo_count--;
+
+    /* v0.9: BEFORE restoring, snapshot the CURRENT values of the same
+     * Estimates into a redo record. Why before: px_estimate_set below
+     * overwrites the current value with the snapshot value, so we must
+     * capture the pre-restore (post-original-action) value now or lose
+     * it. The redo record is the symmetric image of the undo snapshot:
+     * undo snapshot holds "value before the action", redo record holds
+     * "value before the undo" = "value the action produced".
+     *
+     * We reuse the px_undo_snapshot type — a snapshot is just
+     * (entries, count, next); the direction it travels is a property
+     * of which stack it sits on, not of the struct. */
+    px_undo_snapshot* redo = (px_undo_snapshot*)calloc(1, sizeof(px_undo_snapshot));
+    if (redo) {
+        redo->entries = (px_undo_entry*)calloc(snap->count, sizeof(px_undo_entry));
+        if (redo->entries) {
+            for (int i = 0; i < snap->count; i++) {
+                px_estimate* est = snap->entries[i].est;
+                if (est && px__estimate_is_live(est)) {
+                    redo->entries[i].est        = est;
+                    redo->entries[i].value      = px_estimate_value(est);
+                    redo->entries[i].confidence = px_estimate_confidence(est);
+                    redo->count++;
+                }
+            }
+            if (redo->count > 0) {
+                redo->next = g_redo_stack;
+                g_redo_stack = redo;
+                g_redo_count++;
+            } else {
+                /* All targets freed since the snapshot — no redo to
+                 * record. Drop the empty redo record rather than
+                 * advertising a no-op redo step. */
+                free(redo->entries);
+                free(redo);
+            }
+        } else {
+            free(redo);
+        }
+    }
+    /* If redo allocation failed entirely we proceed anyway: the undo
+     * still restores state correctly, only the redo half of the
+     * round-trip is lost. Memory-allocation failure is not a
+     * correctness regression of the undo itself. */
 
     /* Restore each entry */
     int restored = 0;
@@ -198,4 +307,71 @@ int px_undo(void) {
     free(snap->entries);
     free(snap);
     return restored;
+}
+
+int px_redo(void) {
+    if (!g_redo_stack) return 0;
+
+    px_undo_snapshot* snap = g_redo_stack;
+    g_redo_stack = snap->next;
+    g_redo_count--;
+
+    /* Symmetric to px_undo: capture the CURRENT (pre-redo) values
+     * into a new undo snapshot, push it back onto the undo stack,
+     * THEN restore the redo snapshot's values. This shuttles the
+     * snapshot back to the undo stack so a subsequent px_undo() can
+     * reverse this redo — the round-trip is closed.
+     *
+     * Crucially, we do NOT call px_undo_record here. px_undo_record
+     * would (a) require a bound graph at redo time, and (b) clear
+     * the redo stack — both wrong for redo. The redo snapshot
+     * already carries exactly the Estimates it touches (it was
+     * built from the undo snapshot's target list), so we replay
+     * against that list directly. */
+    px_undo_snapshot* undo = (px_undo_snapshot*)calloc(1, sizeof(px_undo_snapshot));
+    if (undo) {
+        undo->entries = (px_undo_entry*)calloc(snap->count, sizeof(px_undo_entry));
+        if (undo->entries) {
+            for (int i = 0; i < snap->count; i++) {
+                px_estimate* est = snap->entries[i].est;
+                if (est && px__estimate_is_live(est)) {
+                    undo->entries[i].est        = est;
+                    undo->entries[i].value      = px_estimate_value(est);
+                    undo->entries[i].confidence = px_estimate_confidence(est);
+                    undo->count++;
+                }
+            }
+            if (undo->count > 0) {
+                undo->next = g_undo_stack;
+                g_undo_stack = undo;
+                g_undo_count++;
+            } else {
+                free(undo->entries);
+                free(undo);
+            }
+        } else {
+            free(undo);
+        }
+    }
+
+    /* Re-apply the redo snapshot's values (the values the original
+     * action had produced, which the preceding px_undo reverted). */
+    int restored = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (est) {
+            px_estimate_set(est,
+                            snap->entries[i].value,
+                            snap->entries[i].confidence);
+            restored++;
+        }
+    }
+
+    free(snap->entries);
+    free(snap);
+    return restored;
+}
+
+int px_redo_count(void) {
+    return g_redo_count;
 }

@@ -688,7 +688,7 @@ void*          px_perception_invoke_single(px_perception* p);
 int            px_perception_invoke_for_estimate(px_estimate* est);
 
 /* ============================================================
- * Undo via Relation graph (v0.3)
+ * Undo / Redo via Relation graph (v0.3 undo; v0.9 redo)
  *
  * Per ADR-0002: Relation's necessity is proven by undo-via-graph.
  * When a Closure triggers, we snapshot only the Estimates reachable
@@ -696,26 +696,53 @@ int            px_perception_invoke_for_estimate(px_estimate* est);
  * in Solid.js because Solid tracks dependencies per-effect, not as
  * a globally queryable graph.
  *
- * px_undo_record(closure): snapshots affected Estimates before action
- * px_undo(): restores the last snapshot
- * px_undo_count(): how many undo steps are available
- * px_undo_clear(): clears the undo history
+ * Per ADR-0023 (proposed): px_redo closes the intent-as-value
+ * round-trip — L4 of the first-principles derivation. The undo half
+ * (v0.3) proved intent-as-value enables undo; the redo half (v0.9)
+ * proves the full round-trip is a single tested API, not a comment
+ * sketch the caller re-implements each time.
+ *
+ * px_undo_record(closure): snapshots affected Estimates before action,
+ *                         AND clears the redo branch (new action
+ *                         discards the redo path — standard semantics)
+ * px_undo():              restores the last snapshot, moves it onto
+ *                         the redo stack (so it can be redone)
+ * px_redo():              re-applies the last undone snapshot, moves
+ *                         it back onto the undo stack. Does NOT call
+ *                         px_undo_record (redo must not pollute undo
+ *                         history, nor require a graph at redo time)
+ * px_undo_count():        how many undo steps are available
+ * px_redo_count():        how many redo steps are available
+ * px_undo_clear():        clears BOTH undo and redo history
  * ============================================================ */
 
 /* Snapshot Estimates affected by a Closure (via TRIGGERS relation)
  * and push onto undo stack. Called by px_closure_trigger when
- * undo recording is enabled.
+ * undo recording is enabled. A successful push clears the redo
+ * stack (a new action discards the redo branch).
  * Returns the number of Estimates snapshotted, or -1 on error. */
 int            px_undo_record(px_graph* g, px_closure* c);
 
 /* Restore the last undo snapshot. Returns the number of Estimates
- * restored, or 0 if no undo available. */
+ * restored, or 0 if no undo available. The restored-from snapshot
+ * is moved onto the redo stack (not freed), so a subsequent
+ * px_redo() can reverse this undo. */
 int            px_undo(void);
+
+/* Re-apply the last undone snapshot. Returns the number of Estimates
+ * restored, or 0 if no redo available. The re-applied snapshot is
+ * moved back onto the undo stack, so the round-trip undo→redo→undo
+ * is closed. Does not call px_undo_record, so redo requires no
+ * bound graph and does not pollute undo history. */
+int            px_redo(void);
 
 /* Number of undo steps available. */
 int            px_undo_count(void);
 
-/* Clear all undo history. */
+/* Number of redo steps available. */
+int            px_redo_count(void);
+
+/* Clear all undo AND redo history. */
 void           px_undo_clear(void);
 
 /* Enable/disable undo recording globally (default: disabled).

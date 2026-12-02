@@ -717,8 +717,204 @@ static void test_undo_skips_freed_estimate(void) {
 }
 
 /* ============================================================
- * Observer lifecycle (2026-10 audit fix: px_estimate_unobserve)
+ * Redo / round-trip (v0.9, ADR-0023 proposed)
+ *
+ * The undo half landed in v0.3; these tests close L4 of the
+ * first-principles derivation — the intent-as-value round-trip
+ * is now a single tested API, not a comment sketch. Each test
+ * names the invariant it pins.
  * ============================================================ */
+
+/* action: increment the estimate by the int payload. Gives a real
+ * state change so undo/redo can be observed as value movement. */
+static void redo_action_inc(px_intent intent, void* user) {
+    px_estimate* e = (px_estimate*)user;
+    int delta = 1;
+    if (intent.payload && intent.payload_size >= sizeof(int)) {
+        memcpy(&delta, intent.payload, sizeof(int));
+    }
+    px_estimate_set(e, px_estimate_value(e) + delta, 1.0);
+}
+
+static void test_redo_basic_round_trip(void) {
+    /* undo→redo→undo is closed: after redo, the value is back to the
+     * post-action state; a second undo reverses the redo. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(10.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    px_closure_trigger(c, &one, sizeof(int));   /* 10 → 11 */
+    assert(px_estimate_value(v) == 11.0);
+    assert(px_undo_count() == 1);
+    assert(px_redo_count() == 0);
+
+    assert(px_undo() == 1);                      /* 11 → 10 */
+    assert(px_estimate_value(v) == 10.0);
+    assert(px_undo_count() == 0);
+    assert(px_redo_count() == 1);
+
+    assert(px_redo() == 1);                      /* 10 → 11 */
+    assert(px_estimate_value(v) == 11.0);
+    assert(px_undo_count() == 1);                /* shuttled back */
+    assert(px_redo_count() == 0);
+
+    assert(px_undo() == 1);                      /* 11 → 10 again */
+    assert(px_estimate_value(v) == 10.0);
+    assert(px_undo_count() == 0);
+    assert(px_redo_count() == 1);
+
+    px_undo_clear();
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+static void test_redo_chain_three_steps(void) {
+    /* A chain of three actions, undo all three, redo all three: the
+     * final state equals the post-third-action state, and counts are
+     * symmetric at every step. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(0.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    px_closure_trigger(c, &one, sizeof(int));   /* 0 → 1 */
+    px_closure_trigger(c, &one, sizeof(int));   /* 1 → 2 */
+    px_closure_trigger(c, &one, sizeof(int));   /* 2 → 3 */
+    assert(px_estimate_value(v) == 3.0);
+    assert(px_undo_count() == 3);
+    assert(px_redo_count() == 0);
+
+    assert(px_undo() == 1); assert(px_estimate_value(v) == 2.0);
+    assert(px_undo() == 1); assert(px_estimate_value(v) == 1.0);
+    assert(px_undo() == 1); assert(px_estimate_value(v) == 0.0);
+    assert(px_undo_count() == 0);
+    assert(px_redo_count() == 3);
+
+    assert(px_redo() == 1); assert(px_estimate_value(v) == 1.0);
+    assert(px_redo() == 1); assert(px_estimate_value(v) == 2.0);
+    assert(px_redo() == 1); assert(px_estimate_value(v) == 3.0);
+    assert(px_undo_count() == 3);
+    assert(px_redo_count() == 0);
+
+    px_undo_clear();
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+static void test_new_action_discards_redo_branch(void) {
+    /* After undo, a NEW action (not a redo) clears the redo branch —
+     * standard editor semantics. The user took a different path. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(0.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    px_closure_trigger(c, &one, sizeof(int));   /* 0 → 1 */
+    px_closure_trigger(c, &one, sizeof(int));   /* 1 → 2 */
+    assert(px_undo() == 1);                      /* 2 → 1, redo=1 */
+    assert(px_redo_count() == 1);
+
+    px_closure_trigger(c, &one, sizeof(int));   /* 1 → 2 (new path) */
+    assert(px_redo_count() == 0);                /* redo branch discarded */
+    assert(px_undo_count() == 2);                /* the two committed actions */
+    assert(px_estimate_value(v) == 2.0);
+
+    px_undo_clear();
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+static void test_redo_no_op_when_stack_empty(void) {
+    /* px_redo on an empty redo stack returns 0 and changes nothing. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(7.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    assert(px_redo() == 0);                      /* nothing to redo */
+    assert(px_redo_count() == 0);
+
+    px_closure_trigger(c, &one, sizeof(int));
+    assert(px_redo() == 0);                      /* still nothing — never undid */
+    assert(px_redo_count() == 0);
+
+    px_undo_clear();
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+static void test_undo_clear_purges_both_stacks(void) {
+    /* px_undo_clear wipes redo too — a stale redo branch pointing at
+     * Estimates whose values have since moved would be a latent bug. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(0.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    px_closure_trigger(c, &one, sizeof(int));
+    px_undo();                                   /* moves snapshot to redo */
+    assert(px_undo_count() == 0);
+    assert(px_redo_count() == 1);
+
+    px_undo_clear();
+    assert(px_undo_count() == 0);
+    assert(px_redo_count() == 0);                /* both cleared */
+    assert(px_redo() == 0);                      /* and stays a no-op */
+
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+static void test_redo_does_not_require_bound_graph(void) {
+    /* px_redo replays against the snapshot's own target list — it does
+     * NOT call px_undo_record, so it works even after the graph is
+     * gone. This is the asymmetry that makes redo a true round-trip
+     * rather than a re-trigger. */
+    px_graph* g = px_graph_new();
+    px_estimate* v = px_estimate_new(5.0, 1.0);
+    px_closure* c = px_closure_new_with_graph(
+        "inc", PX_INTENT_REQUEST, redo_action_inc, NULL, v, g);
+    int one = 1;
+    px_declare(g, c, PX_REL_TRIGGERS, v);
+
+    px_undo_set_enabled(true);
+    px_closure_trigger(c, &one, sizeof(int));   /* 5 → 6 */
+    assert(px_undo() == 1);                      /* 6 → 5, snapshot on redo */
+
+    /* Simulate "graph no longer queryable" by disabling undo recording.
+     * px_redo must still work — it does not consult the graph. */
+    px_undo_set_enabled(false);
+    assert(px_redo() == 1);                      /* 5 → 6, no graph needed */
+    assert(px_estimate_value(v) == 6.0);
+
+    px_undo_clear();
+    px_closure_free(c);
+    px_estimate_free(v);
+    px_graph_free(g);
+}
+
+
 
 static int g_unobs_hits;
 static void unobs_hit(px_estimate* e, void* user) {
@@ -868,6 +1064,14 @@ int main(void) {
     printf("\n[Undo safety (audit fix)]\n");
     TEST(undo_skips_non_estimate_target);
     TEST(undo_skips_freed_estimate);
+
+    printf("\n[Redo / round-trip (v0.9, ADR-0029 proposed)]\n");
+    TEST(redo_basic_round_trip);
+    TEST(redo_chain_three_steps);
+    TEST(new_action_discards_redo_branch);
+    TEST(redo_no_op_when_stack_empty);
+    TEST(undo_clear_purges_both_stacks);
+    TEST(redo_does_not_require_bound_graph);
 
     printf("\n[Observer lifecycle (audit fix)]\n");
     TEST(unobserve_removes_subscription);
