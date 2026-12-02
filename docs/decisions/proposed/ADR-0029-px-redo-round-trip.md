@@ -351,6 +351,10 @@ document the demotion rather than delete the linear path silently.
   undo would likely introduce a new type, but that is this ADR's
   successor's problem, not this ADR's.
 
+## Known issues
+
+- None at this time. Track follow-ups here once identified.
+
 ## HISTORY
 
 - 2026-12-02: Proposed. Implementation in `src/undo.c` (redo stack +
@@ -358,3 +362,8 @@ document the demotion rather than delete the linear path silently.
   (undo/redo section rewritten), tests in `tests/test_core.c`
   (6 new tests under `[Redo / round-trip]`). All 7 existing test
   suites pass with zero regression; 45/45 in test_core (was 39/39).
+
+## References
+
+- ADR-0029 (this document)
+- docs/decisions/TEMPLATE.md
