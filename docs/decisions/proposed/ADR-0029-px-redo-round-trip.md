@@ -4,7 +4,9 @@ freshness: { owner: "first-principles-derivation", reviewed: "2026-12-02" }
 
 # ADR-0029: px_redo — close the intent-as-value round-trip
 
-## Status of This Memo
+## Status
+
+**Proposed** — Date: 2026-12-02
 
 This ADR records a decision of the Planex project. The initial status is
 **Proposed**. Upon acceptance, the status becomes **Accepted** and the
