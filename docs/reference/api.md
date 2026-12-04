@@ -543,7 +543,7 @@ The label defense (v0.9, ADR-0033) — the setup-time half:
 px_region* px_region_find_by_label(const char* label);
 ```
 
-Resolve labels ONCE at startup (newest-wins on duplicates); a NULL at init names the typo'd label — a visible failure, not a click-time silence. Pair with the compile-time half (an `APP_L_*` constant table shared by declaration and comparison — see `examples/scroll_list.c`).
+Resolve labels ONCE at startup (newest-wins on duplicates); a NULL at init names the typo'd label — a visible failure, not a click-time silence. Pair with the compile-time half (an `APP_L_*` constant table shared by declaration and comparison — see `examples/scroll_list.c`, the reference form; every label-comparing example follows it: `palette_afford.c`, `designer_tools.c`, `a11y_orca_demo.c`, `afford_hints_demo.c`). A closed label FAMILY (e.g. `swatch-red`/`swatch-green`/`swatch-blue`) holds its members as macros in a const array — a loop still serves the family while the family stays a table.
 
 Supporting queries (see also [Intent compilation](#app-loop) notes in planex.h):
 

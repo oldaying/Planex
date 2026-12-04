@@ -118,6 +118,28 @@ typedef struct {
 
 static const char* swatch_names[N_SWATCHES] = { "red", "green", "blue" };
 
+/* ---- the label defense (ADR-0033) — the compile-time half ----
+ *
+ * ONE constant table: the declarations below and every comparison
+ * in the intent handlers share these macros, so a typo'd label
+ * cannot compile (undeclared identifier). The swatch FAMILY is a
+ * closed enumeration — its three members are macros in an array,
+ * so a loop still serves the family while the family stays a
+ * table. Paired with px_region_find_by_label at setup, the
+ * remaining failure mode (a typo'd macro vs the declaration
+ * string) fails VISIBLY at init — the silent-at-click-time failure
+ * mode is structurally gone. */
+#define APP_L_SWATCH_RED    "swatch-red"
+#define APP_L_SWATCH_GREEN  "swatch-green"
+#define APP_L_SWATCH_BLUE   "swatch-blue"
+#define APP_L_BRIGHTNESS    "brightness"
+#define APP_L_CANVAS        "canvas"
+#define APP_L_RESET         "reset"
+
+static const char* const swatch_labels[N_SWATCHES] = {
+    APP_L_SWATCH_RED, APP_L_SWATCH_GREEN, APP_L_SWATCH_BLUE
+};
+
 /* ---- layout ------------------------------------------------------ */
 
 static px_rect swatch_rect(int i) {
@@ -150,9 +172,7 @@ static void on_select_color(px_intent intent, void* user) {
     }
     if (!region) return;
     for (int i = 0; i < N_SWATCHES; i++) {
-        char label[32];
-        snprintf(label, sizeof(label), "swatch-%s", swatch_names[i]);
-        if (strcmp(region, label) == 0) {
+        if (strcmp(region, swatch_labels[i]) == 0) {
             px_estimate_set(app->sel_color, (double)i, 1.0);
             app->estimate_writes++;
             return;
@@ -311,15 +331,24 @@ int main(void) {
     app.brightness = px_estimate_new(50.0, 1.0);
     app.n_dots     = px_estimate_new(0.0, 1.0);
 
-    /* Regions — geometry + label. The label is the semantic type. */
+    /* Regions — geometry + label. The label is the semantic type,
+     * and every label comes from the constant table (ADR-0033):
+     * declaration and comparison cannot drift apart. */
     for (int i = 0; i < N_SWATCHES; i++) {
-        char label[32];
-        snprintf(label, sizeof(label), "swatch-%s", swatch_names[i]);
-        app.swatch[i] = px_region_new(swatch_rect(i), label);
+        app.swatch[i] = px_region_new(swatch_rect(i), swatch_labels[i]);
     }
-    app.slider = px_region_new(px_rect_make(20, 60, 280, 24), "brightness");
-    app.canvas = px_region_new(px_rect_make(20, 96, 280, 120), "canvas");
-    app.reset  = px_region_new(px_rect_make(250, 20, 50, 28), "reset");
+    app.slider = px_region_new(px_rect_make(20, 60, 280, 24), APP_L_BRIGHTNESS);
+    app.canvas = px_region_new(px_rect_make(20, 96, 280, 120), APP_L_CANVAS);
+    app.reset  = px_region_new(px_rect_make(250, 20, 50, 28), APP_L_RESET);
+
+    /* The setup-time half of the label defense: resolve every
+     * label ONCE at init — a NULL here names the typo'd label
+     * visibly, instead of a silent miss at click time. */
+    for (int i = 0; i < N_SWATCHES; i++)
+        assert(px_region_find_by_label(swatch_labels[i]) == app.swatch[i]);
+    assert(px_region_find_by_label(APP_L_BRIGHTNESS) == app.slider);
+    assert(px_region_find_by_label(APP_L_CANVAS)     == app.canvas);
+    assert(px_region_find_by_label(APP_L_RESET)     == app.reset);
 
     /* Closures — the app's acts. The undo graph arrives WITH each
      * closure (the v0.7 constructor split, ADR-0019): there is no
@@ -459,13 +488,13 @@ int main(void) {
     assert(app.focus_moves == 5);
     /* Creation order: swatch-red, green, blue, canvas, reset —
      * then the 6th Tab wraps back to swatch-red. */
-    assert(strcmp(app.focus_path[0], "swatch-red")    == 0);
-    assert(strcmp(app.focus_path[1], "swatch-green")  == 0);
-    assert(strcmp(app.focus_path[2], "swatch-blue")   == 0);
-    assert(strcmp(app.focus_path[3], "canvas")        == 0);
-    assert(strcmp(app.focus_path[4], "reset")         == 0);
+    assert(strcmp(app.focus_path[0], APP_L_SWATCH_RED)   == 0);
+    assert(strcmp(app.focus_path[1], APP_L_SWATCH_GREEN) == 0);
+    assert(strcmp(app.focus_path[2], APP_L_SWATCH_BLUE)  == 0);
+    assert(strcmp(app.focus_path[3], APP_L_CANVAS)       == 0);
+    assert(strcmp(app.focus_path[4], APP_L_RESET)        == 0);
     route_key(&app, '\t', 0);   /* wraps to swatch-red */
-    assert(strcmp(app.focus_path[5], "swatch-red") == 0);
+    assert(strcmp(app.focus_path[5], APP_L_SWATCH_RED) == 0);
     printf("    ring: swatch-red, green, blue, canvas, reset (wrap OK)\n");
     printf("    brightness NOT on the ring — no discrete affordance\n\n");
 
@@ -483,7 +512,7 @@ int main(void) {
     printf("[11] keyboard: Shift-Tab backward...\n");
     route_key(&app, '\t', PX_MOD_SHIFT);   /* blue -> green */
     assert(strcmp(app.focus_path[app.focus_moves - 1],
-                  "swatch-green") == 0);
+                  APP_L_SWATCH_GREEN) == 0);
     printf("    focus: blue -> green (reverse walk)\n\n");
 
     /* ---- 12. keyboard: Enter on canvas = position-free clear ---- */

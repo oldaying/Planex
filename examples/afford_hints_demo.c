@@ -38,6 +38,17 @@
 
 static bool eval_true(void* u) { (void)u; return true; }
 
+/* ---- the label defense (ADR-0033) — the compile-time half ----
+ *
+ * ONE constant table: the declarations below and every comparison
+ * share these macros, so a typo'd label cannot compile (undeclared
+ * identifier). Paired with px_region_find_by_label at setup, the
+ * remaining failure mode fails VISIBLY at init. */
+#define APP_L_OK         "ok"
+#define APP_L_BRIGHTNESS "brightness"
+#define APP_L_CHIP       "chip"
+#define APP_L_NOTE       "note"
+
 static void on_click(px_intent i, void* u) { (void)i; (void)u; }
 
 static void drag_phase(px_interaction* it, px_int_phase phase, void* u) {
@@ -53,10 +64,17 @@ int main(void) {
     /* The app declares regions + AFFORDS edges — ONE set of data. */
     px_graph* g = px_graph_new();
 
-    px_region* ok    = px_region_new((px_rect){ 2, 2, 16, 5 },  "ok");
-    px_region* slide = px_region_new((px_rect){ 2, 9, 16, 4 },  "brightness");
-    px_region* chip  = px_region_new((px_rect){ 22, 2, 14, 5 }, "chip");
-    px_region* title = px_region_new((px_rect){ 22, 9, 14, 4 }, "note");
+    px_region* ok    = px_region_new((px_rect){ 2, 2, 16, 5 },  APP_L_OK);
+    px_region* slide = px_region_new((px_rect){ 2, 9, 16, 4 },  APP_L_BRIGHTNESS);
+    px_region* chip  = px_region_new((px_rect){ 22, 2, 14, 5 }, APP_L_CHIP);
+    px_region* title = px_region_new((px_rect){ 22, 9, 14, 4 }, APP_L_NOTE);
+
+    /* The setup-time half: resolve every label ONCE at init — a
+     * NULL here names the typo'd label visibly. */
+    assert(px_region_find_by_label(APP_L_OK)         == ok);
+    assert(px_region_find_by_label(APP_L_BRIGHTNESS) == slide);
+    assert(px_region_find_by_label(APP_L_CHIP)       == chip);
+    assert(px_region_find_by_label(APP_L_NOTE)        == title);
 
     px_closure* click = px_closure_new_with_graph(
         "click", PX_INTENT_REQUEST, on_click, eval_true, NULL, g);
@@ -75,17 +93,17 @@ int main(void) {
     px_closure* c = px_afford_compile(g, 5, 4, 1, &pi);
     printf("    click at (5,4)  -> closure %s (region '%s')\n",
            c ? "ok" : "none", c ? pi.region : "-");
-    assert(c == click && strcmp(pi.region, "ok") == 0);
+    assert(c == click && strcmp(pi.region, APP_L_OK) == 0);
 
     px_drag_intent di;
     px_interaction* p = px_afford_compile_process(g, 5, 11, 1, &di);
     printf("    press at (5,11) -> process (region '%s')\n", di.region);
-    assert(p == drag && strcmp(di.region, "brightness") == 0);
+    assert(p == drag && strcmp(di.region, APP_L_BRIGHTNESS) == 0);
 
     px_interaction* p2 = px_afford_compile_process(g, 25, 4, 1, &di);
     printf("    press at (25,4) on the dual-form chip -> process (region '%s')\n",
            di.region);
-    assert(p2 == drag && strcmp(di.region, "chip") == 0);
+    assert(p2 == drag && strcmp(di.region, APP_L_CHIP) == 0);
     printf("    press at (25,11) on 'note' -> nothing (no AFFORDS edge)\n");
     assert(px_afford_compile_process(g, 25, 11, 1, &di) == NULL);
 
@@ -96,7 +114,7 @@ int main(void) {
     px_fb* fb = px_fb_new(40, 16);
     px_fb_clear(fb, PX_BG);
     /* the app draws its own content first (label text, surfaces) */
-    px_fb_draw_text(fb, 3, 11, "note", PX_TEXT_DIM);
+    px_fb_draw_text(fb, 3, 11, APP_L_NOTE, PX_TEXT_DIM);
 
     int hinted = px_afford_draw_hints(g, fb, NULL);  /* library default style */
     printf("    hinted regions: %d (ok=closure, slide=process, chip=process;\n"

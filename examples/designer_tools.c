@@ -158,6 +158,28 @@ typedef struct {
 
 static const char* chip_names[3] = { "red", "green", "blue" };
 
+/* ---- the label defense (ADR-0033) — the compile-time half ----
+ *
+ * ONE constant table: the declarations below and every comparison
+ * in the intent handlers share these macros, so a typo'd label
+ * cannot compile (undeclared identifier). The chip FAMILY is a
+ * closed enumeration — its three members are macros in an array,
+ * so a loop still serves the family while the family stays a
+ * table. Paired with px_region_find_by_label at setup, the
+ * remaining failure mode (a typo'd macro vs the declaration
+ * string) fails VISIBLY at init — the silent-at-click-time
+ * failure mode is structurally gone. */
+#define APP_L_CHIP_RED     "chip-red"
+#define APP_L_CHIP_GREEN   "chip-green"
+#define APP_L_CHIP_BLUE    "chip-blue"
+#define APP_L_BRIGHTNESS   "brightness"
+#define APP_L_CANVAS       "canvas"
+#define APP_L_SWATCH       "swatch"
+
+static const char* const chip_labels[3] = {
+    APP_L_CHIP_RED, APP_L_CHIP_GREEN, APP_L_CHIP_BLUE
+};
+
 /* ---- layout ------------------------------------------------------ */
 
 static px_rect chip_rect(int i) {
@@ -186,9 +208,7 @@ static void on_select(px_intent intent, void* user) {
     }
     if (!region) return;
     for (int i = 0; i < 3; i++) {
-        char label[32];
-        snprintf(label, sizeof(label), "chip-%s", chip_names[i]);
-        if (strcmp(region, label) == 0) {
+        if (strcmp(region, chip_labels[i]) == 0) {
             px_estimate_set(app->sel_color, (double)i, 1.0);
             app->estimate_writes++;
             return;
@@ -196,7 +216,7 @@ static void on_select(px_intent intent, void* user) {
     }
     /* The click-only swatch denotes "select red" — the same
      * label-driven dispatch, one more label shape. */
-    if (strcmp(region, "swatch") == 0) {
+    if (strcmp(region, APP_L_SWATCH) == 0) {
         px_estimate_set(app->sel_color, 0.0, 1.0);
         app->estimate_writes++;
     }
@@ -523,15 +543,24 @@ int main(void) {
     app.brightness = px_estimate_new(50.0, 1.0);
     app.n_dots     = px_estimate_new(0.0, 1.0);
 
-    /* Regions — geometry + label. The label is the semantic type. */
+    /* Regions — geometry + label. The label is the semantic type,
+     * and every label comes from the constant table (ADR-0033):
+     * declaration and comparison cannot drift apart. */
     for (int i = 0; i < 3; i++) {
-        char label[32];
-        snprintf(label, sizeof(label), "chip-%s", chip_names[i]);
-        app.chip[i] = px_region_new(chip_rect(i), label);
+        app.chip[i] = px_region_new(chip_rect(i), chip_labels[i]);
     }
-    app.slider = px_region_new(px_rect_make(10, 44, 300, 24), "brightness");
-    app.canvas = px_region_new(px_rect_make(10, 78, 300, 110), "canvas");
-    app.swatch = px_region_new(px_rect_make(270, 10, 40, 24), "swatch");
+    app.slider = px_region_new(px_rect_make(10, 44, 300, 24), APP_L_BRIGHTNESS);
+    app.canvas = px_region_new(px_rect_make(10, 78, 300, 110), APP_L_CANVAS);
+    app.swatch = px_region_new(px_rect_make(270, 10, 40, 24), APP_L_SWATCH);
+
+    /* The setup-time half of the label defense: resolve every
+     * label ONCE at init — a NULL here names the typo'd label
+     * visibly, instead of a silent miss at click time. */
+    for (int i = 0; i < 3; i++)
+        assert(px_region_find_by_label(chip_labels[i]) == app.chip[i]);
+    assert(px_region_find_by_label(APP_L_BRIGHTNESS) == app.slider);
+    assert(px_region_find_by_label(APP_L_CANVAS)     == app.canvas);
+    assert(px_region_find_by_label(APP_L_SWATCH)     == app.swatch);
 
     /* Closures + processes — the affordances. */
     app.select = px_closure_new("select", PX_INTENT_REQUEST,
@@ -693,8 +722,9 @@ int main(void) {
          * PROCESS-ONLY slider (a keyboard stop since ADR-0034),
          * the swatch — five stops, then wrap. The afford-nothing
          * canvas never appears. */
-        const char* expect[5] = { "chip-red", "chip-green", "chip-blue",
-                                  "brightness", "swatch" };
+        const char* expect[5] = { APP_L_CHIP_RED, APP_L_CHIP_GREEN,
+                                  APP_L_CHIP_BLUE, APP_L_BRIGHTNESS,
+                                  APP_L_SWATCH };
         for (int i = 0; i < 5; i++) {
             route_key_down(&app, '\t');
             assert(app.focus && strcmp(px_region_label(app.focus),
@@ -711,7 +741,7 @@ int main(void) {
     {
         /* swatch -> chip-red -> chip-green -> chip-blue -> slider */
         for (int i = 0; i < 4; i++) route_key_down(&app, '\t');
-        assert(strcmp(px_region_label(app.focus), "brightness") == 0);
+        assert(strcmp(px_region_label(app.focus), APP_L_BRIGHTNESS) == 0);
 
         int writes0 = app.estimate_writes;
         route_key_down(&app, PX_KEY_RIGHT);
@@ -804,7 +834,7 @@ int main(void) {
     {
         /* slider -> swatch (one stop; creation order). */
         route_key_down(&app, '\t');
-        assert(strcmp(px_region_label(app.focus), "swatch") == 0);
+        assert(strcmp(px_region_label(app.focus), APP_L_SWATCH) == 0);
 
         /* Enter compiles the CLOSURE — the key-class separation. */
         double sel0 = px_estimate_value(app.sel_color);
