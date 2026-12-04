@@ -33,12 +33,16 @@ name: Docs
 # below: it machine-checks the MARKDOWN side of the claim/reality
 # pairs the .c-only gates could not see (glossary version vs
 # PLANEX_VERSION; corpus Grand Summary vs test_completeness
-# constants; cited-ADR existence) — closing the blind spot the
-# 2026-12 essence cross-check exposed when four authoritative docs
-# drifted while every gate stayed green. Numbered by arrival, not
-# position: Gates 1-12 landed here first and Gate 13 in ci.yml, so
-# this one takes 14 and the earlier numbers stay stable (an ADR or
-# deferral-table row citing "Gate 7" or "Gate 13" never goes stale).
+# constants; cited-ADR existence; and, since the 2026-12-04
+# cognitive-dimensions audit's open record landed, the enum-claim
+# pairing — every uppercase PX_/PLANEX_ identifier claimed in the
+# checked docs exists on the machine surface) — closing the blind
+# spot the 2026-12 essence cross-check exposed when four
+# authoritative docs drifted while every gate stayed green.
+# Numbered by arrival, not position: Gates 1-12 landed here first
+# and Gate 13 in ci.yml, so this one takes 14 and the earlier
+# numbers stay stable (an ADR or deferral-table row citing "Gate 7"
+# or "Gate 13" never goes stale).
 
 on:
   push:
@@ -50,6 +54,9 @@ on:
       - 'tests/test_completeness.c'
       - 'tests/synthetic_adr_0015.md'
       - 'Makefile'
+      - 'CMakeLists.txt'
+      - 'include/planex/**'
+      - 'src/**'
       - '.github/workflows/docs.yml'
   pull_request:
     branches: [main]
@@ -60,6 +67,9 @@ on:
       - 'tests/test_completeness.c'
       - 'tests/synthetic_adr_0015.md'
       - 'Makefile'
+      - 'CMakeLists.txt'
+      - 'include/planex/**'
+      - 'src/**'
       - '.github/workflows/docs.yml'
 
 jobs:
@@ -83,6 +93,14 @@ jobs:
       # ------------------------------------------------------------------
       # Gate 14: the doc-freshness gate (the 13th gate in THIS file,
       # numbered 14 overall — see the numbering note in the header).
+      # Four pairings since the 2026-12-04 cognitive-dimensions audit's
+      # open record landed: glossary version == PLANEX_VERSION; corpus
+      # Grand Summary == test_completeness constants; cited-ADR
+      # existence; enum-claim pairing (every uppercase PX_/PLANEX_
+      # identifier claimed in the checked docs exists on the machine
+      # surface — public headers + build-surface compile flags; the
+      # PX_REL_BELOW drift class, mechanized; --synthetic planted in
+      # the make target proves the new check fires).
       # ------------------------------------------------------------------
       - name: check_doc_freshness (markdown side of the claim/reality pairs)
         run: scripts/check_doc_freshness.sh --check

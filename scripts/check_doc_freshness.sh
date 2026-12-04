@@ -14,7 +14,7 @@
 # drifted while every gate stayed green. Gate blind spots are a
 # "credit leak" for a project whose core asset is claims == reality.
 #
-# Three checks (each pairs a markdown document with its machine twin):
+# Four checks (each pairs a markdown document with its machine twin):
 #
 #   1. Version pairing: docs/reference/glossary.md's "Applies to:
 #      vX.Y.Z" line must equal PLANEX_VERSION in
@@ -38,10 +38,30 @@
 #      "the number is retired, not missing — no real ADR will ever
 #      carry it").
 #
+#   4. Enum-claim pairing (the 2026-12-04 cognitive-dimensions
+#      audit's open record, landed): every uppercase PX_/PLANEX_
+#      identifier CLAIMED in the checked markdown must exist on the
+#      machine surface — the public headers (enum members, macros,
+#      constants) plus the build-surface compile flags (Makefile -D,
+#      CMakeLists definitions, the #if defined()/ifdef guards in
+#      src/, where a flag acquires machine meaning). The drift class
+#      the audit caught by hand: two docs claimed a PX_REL_BELOW
+#      member px_rel_kind never had. Family-prefix mentions (a token
+#      ending in `_`, written `PX_REL_*` style) require at least one
+#      defined identifier with that prefix. Historical classes are
+#      exempt entirely (the check_stale_abstraction_count exemption
+#      set: ADRs, the changelog, frozen research snapshots, history/,
+#      staging/ — accurate snapshots of their era). A legitimate
+#      historical mention in a CHECKED doc (e.g. an audit note that
+#      records the fix by naming the drifted member) carries an
+#      inline `<!-- enum-allow: reason -->` on the same line — an
+#      auditable exemption, not a blanket one (the stale-allow /
+#      fresh-allow precedent).
+#
 # Modes (house style: a gate must be proven to fire):
-#   --check      run the three checks against the repo. Exit 0 = pass,
+#   --check      run the four checks against the repo. Exit 0 = pass,
 #                exit 1 = at least one drift found.
-#   --synthetic  plant all three violations in a temp copy of the
+#   --synthetic  plant all four violations in a temp copy of the
 #                tree and run the same checks against it; the gate
 #                MUST report them (exit 1 from the check is the pass
 #                condition here — mirrors check_essence_admission's
@@ -88,7 +108,31 @@ completeness_totals() {
     printf '%s %s %s' "$clean" "$forced" "$cannot"
 }
 
-# The three checks, parameterized by root so --synthetic can run the
+# The enum-claim definition universe: the machine surface a doc claim
+# is checked against. Public headers + build-surface compile flags.
+enum_universe() {
+    {
+        grep -rhoE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$1"/include/planex/*.h 2>/dev/null
+        grep -ohE '\-D(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$1"/Makefile 2>/dev/null | sed 's/^-D//'
+        grep -ohE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$1"/CMakeLists.txt 2>/dev/null
+        grep -hoE 'defined\(?(PX|PLANEX)_[A-Z][A-Z0-9_]*|#if(def|ndef) +(PX|PLANEX)_[A-Z][A-Z0-9_]*' \
+            "$1"/src/*.c 2>/dev/null | grep -oE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*'
+    } | sort -u
+}
+
+# The checked markdown for the enum-claim pairing: repo docs minus the
+# historical classes (the check_stale_abstraction_count exemption set).
+enum_checked_docs() {
+    find "$1" -name '*.md' -type f \
+        -not -path '*/.git/*' \
+        -not -path '*/docs/decisions/*' \
+        -not -path '*/docs/research/*' \
+        -not -path '*/docs/concepts/history/*' \
+        -not -path '*/docs/staging/*' \
+        -not -name 'changelog.md'
+}
+
+# The four checks, parameterized by root so --synthetic can run the
 # same code on a planted copy. Prints one line per finding; returns
 # the number of findings.
 run_checks() {
@@ -140,7 +184,53 @@ run_checks() {
         fails=$((fails + 1))
     fi
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==planex.h ($pv), corpus==completeness ($kt), $cited cited ADRs all resolve."
+    # 4. Enum-claim pairing: every uppercase PX_/PLANEX_ identifier
+    #    claimed in the checked docs exists on the machine surface
+    #    (the audit's open record, mechanized). Historical classes are
+    #    exempt; a legitimate historical mention in a checked doc
+    #    carries an inline <!-- enum-allow: reason --> marker.
+    local uni_tmp claims_tmp enum_claims enum_docs enum_findings uni_n
+    uni_tmp="$(mktemp)"; claims_tmp="$(mktemp)"
+    enum_universe "$root" > "$uni_tmp"
+    enum_claims=0; enum_docs=0; enum_findings=0
+    if [ ! -s "$uni_tmp" ]; then
+        echo "check_doc_freshness: enum-claim definition universe is empty (root $root) — gate misconfigured, not green"
+        fails=$((fails + 1))
+    else
+        while IFS= read -r doc; do
+            enum_docs=$((enum_docs + 1))
+            grep -nE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$doc" 2>/dev/null \
+                | grep -v '<!-- enum-allow:' \
+                | while IFS= read -r hit; do
+                    ln="${hit%%:*}"
+                    printf '%s\n' "${hit#*:}" | grep -oE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*' | sort -u \
+                        | while IFS= read -r tok; do
+                            printf '%s|%s|%s\n' "${doc#"$root"/}" "$ln" "$tok"
+                        done
+                  done >> "$claims_tmp"
+        done < <(enum_checked_docs "$root")
+        while IFS='|' read -r doc ln tok; do
+            enum_claims=$((enum_claims + 1))
+            if printf '%s' "$tok" | grep -q '_$'; then
+                # family-prefix mention (written PX_REL_* style)
+                if ! grep -q "^$tok" "$uni_tmp"; then
+                    echo "check_doc_freshness: PHANTOM FAMILY — $doc:$ln writes the prefix $tok* but no defined identifier starts with it."
+                    enum_findings=$((enum_findings + 1))
+                fi
+            elif ! grep -qxF "$tok" "$uni_tmp"; then
+                echo "check_doc_freshness: PHANTOM CLAIM — $doc:$ln claims $tok but no public header or build flag defines it."
+                enum_findings=$((enum_findings + 1))
+            fi
+        done < "$claims_tmp"
+        if [ "$enum_findings" -gt 0 ]; then
+            echo "check_doc_freshness: $enum_findings phantom enum-claim(s) found. Fix: the doc claims an identifier the machine surface does not define — correct the doc, or mark a legitimate historical mention with <!-- enum-allow: reason -->."
+            fails=$((fails + 1))
+        fi
+    fi
+    uni_n="$(wc -l < "$uni_tmp")"
+    rm -f "$uni_tmp" "$claims_tmp"
+
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==planex.h ($pv), corpus==completeness ($kt), $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 
@@ -157,12 +247,16 @@ case "$mode" in
     exit 0
     ;;
 --synthetic)
-    # Plant all three violations in a temp copy; the gate must fire.
+    # Plant all four violations in a temp copy; the gate must fire.
     TMP="$(mktemp -d)"
     trap 'rm -rf "$TMP"' EXIT
     mkdir -p "$TMP/docs/reference" "$TMP/docs/decisions/accepted" \
-             "$TMP/tests" "$TMP/include/planex"
-    cp "$REPO_ROOT/include/planex/planex.h" "$TMP/include/planex/planex.h"
+             "$TMP/tests" "$TMP/include/planex" "$TMP/src"
+    # The full enum-claim definition surface, so check 4 behaves on the
+    # planted copy exactly as it does on the real tree.
+    cp "$REPO_ROOT"/include/planex/*.h "$TMP/include/planex/"
+    cp "$REPO_ROOT/Makefile" "$REPO_ROOT/CMakeLists.txt" "$TMP/"
+    cp "$REPO_ROOT"/src/*.c "$TMP/src/"
     cp "$REPO_ROOT/tests/test_completeness.c" "$TMP/tests/test_completeness.c"
     cp "$REPO_ROOT/docs/reference/glossary.md" "$TMP/docs/reference/glossary.md"
     cp "$REPO_ROOT/docs/reference/ui-pattern-corpus.md" "$TMP/docs/reference/ui-pattern-corpus.md"
@@ -176,15 +270,21 @@ case "$mode" in
     echo '| **Total** | **1** | **2** | **3** | **68** |' >> "$TMP/docs/reference/ui-pattern-corpus.md"
     # Violation 3: cite a nonexistent ADR.
     printf '\nSee [ADR-9999](never-proposed.md) for nothing.\n' >> "$TMP/docs/reference/ui-pattern-corpus.md"
+    # Violation 4: an unmarked phantom enum claim — the audit's own
+    # drift class (PX_REL_BELOW never existed in px_rel_kind; the
+    # corpus copy's real audit note carries the enum-allow marker, the
+    # planted line deliberately does not).
+    printf '\nSee the `PX_REL_BELOW` relation kind — the planted drift the enum-claim check exists to catch.\n' \
+        >> "$TMP/docs/reference/ui-pattern-corpus.md"
 
     out="$(run_checks "$TMP")"
     rc=$?
     echo "$out"
-    if [ "$rc" -ge 3 ]; then
-        echo "OK: synthetic case correctly triggered the gate (expected >=3 findings, got $rc)."
+    if [ "$rc" -ge 4 ]; then
+        echo "OK: synthetic case correctly triggered the gate (expected >=4 findings, got $rc)."
         exit 0
     fi
-    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 3)."
+    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 4)."
     exit 1
     ;;
 *)
