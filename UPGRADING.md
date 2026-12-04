@@ -91,6 +91,41 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### Unreleased (the v0.9 kernel line)
+
+Additive, with one behavior change for `intent_graph` apps. See ADR-0029
+through ADR-0034 for the decisions.
+
+#### `++ API changes:`
+
+- **The focus ring widens — process-only regions become Tab stops** (ADR-0034):
+  - Before: a region joined the derived focus ring only if it afforded at
+    least one closure — a process-only region (an AFFORDS edge to a
+    `px_interaction`, a slider) was invisible to Tab
+  - After: membership is "a closure OR a process" — `intent_graph` apps
+    see process-only regions inserted into the Tab walk, in creation order
+  - Why: the keyboard channel compiles arrow adjustments through the focus
+    (`px_afford_compile_focus_process`) — a region the keyboard can adjust
+    is a region the ring must reach (ADR-0021 CAVEATS' recorded exclusion,
+    discharged)
+  - Migration: `intent_graph == NULL` apps are byte-identical;
+    `intent_graph` apps that enumerated the old ring see new stops — no
+    code change is required, Tab order simply includes the process-only
+    regions now
+  - ADR: [ADR-0034](docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
+
+- **Arrow keys compile when `intent_graph` is set** (ADR-0034):
+  - Before: every non-Tab, non-Enter/Space key reached `on_key`
+  - After: an arrow key (`PX_KEY_UP/DOWN/LEFT/RIGHT` on `ev.key`) on a
+    focused process-affording region compiles to that process and no
+    longer reaches `on_key`; every other key — and arrows on a focus
+    that affords no process — reaches `on_key` unchanged
+  - Migration: apps using arrows as shortcuts while a slider holds focus
+    should read `px_interaction_phase` in their commit hooks (the compile
+    fires the app's bridges); raw-arrow apps without process-affording
+    focus regions are unchanged
+  - ADR: [ADR-0034](docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
+
 ### v0.7 (2026-08-30)
 
 Not an ABI break — additive changes plus one deprecation. Listed here because

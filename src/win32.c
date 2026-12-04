@@ -170,6 +170,26 @@ static LRESULT CALLBACK planex_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
              * Don't set key_char here — let WM_CHAR handle printable chars.
              * Only handle special keys that WM_CHAR won't produce. */
             if (w && !w->has_queued) {
+                /* v0.9 (ADR-0034): the arrow quartet first — WM_CHAR
+                 * never fires for arrows, and the framework named
+                 * keys ride ev.key (key_char stays 0: arrows are
+                 * not printable). The release half is WM_KEYUP
+                 * below — the keyboard process's commit. */
+                int named = 0;
+                switch (wp) {
+                    case VK_UP:    named = PX_KEY_UP;    break;
+                    case VK_DOWN:  named = PX_KEY_DOWN;  break;
+                    case VK_LEFT:  named = PX_KEY_LEFT;  break;
+                    case VK_RIGHT: named = PX_KEY_RIGHT; break;
+                    default: break;
+                }
+                if (named) {
+                    w->queued_event.kind = PX_EV_KEY_DOWN;
+                    w->queued_event.key = named;
+                    w->queued_event.key_char = 0;
+                    w->has_queued = true;
+                    return 0;
+                }
                 /* Map special keys to ASCII equivalents */
                 char c = 0;
                 switch (wp) {
@@ -182,6 +202,28 @@ static LRESULT CALLBACK planex_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
                 if (c) {
                     w->queued_event.kind = PX_EV_KEY_DOWN;
                     w->queued_event.key_char = c;
+                    w->has_queued = true;
+                }
+            }
+            return 0;
+        case WM_KEYUP:
+            /* v0.9 (ADR-0034): the release of the arrow quartet —
+             * the commit half of the keyboard process form. Other
+             * key-ups are not queued (the pre-v0.9 behavior: no
+             * consumer existed for them). */
+            if (w && !w->has_queued) {
+                int named = 0;
+                switch (wp) {
+                    case VK_UP:    named = PX_KEY_UP;    break;
+                    case VK_DOWN:  named = PX_KEY_DOWN;  break;
+                    case VK_LEFT:  named = PX_KEY_LEFT;  break;
+                    case VK_RIGHT: named = PX_KEY_RIGHT; break;
+                    default: break;
+                }
+                if (named) {
+                    w->queued_event.kind = PX_EV_KEY_UP;
+                    w->queued_event.key = named;
+                    w->queued_event.key_char = 0;
                     w->has_queued = true;
                 }
             }

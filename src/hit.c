@@ -210,19 +210,26 @@ px_closure* px_afford_compile(px_graph* g, double x, double y,
  * Perception's business, not Relation's.
  * ============================================================ */
 
-/* Does this region afford at least one closure in `g`?
- * v0.8 (Line 2): KIND-FILTERED — a region affording only a process
- * (the slider) is NOT focusable: Enter/Space compile closures, and
- * keyboard process-activation does not exist yet (recorded in
- * ADR-0021 CAVEATS). The Line 1 ring semantics are pinned by
- * tests/test_v08.c a4 and unchanged by the process form.
+/* Does this region afford at least one compiled form in `g`?
+ * v0.8 (Line 2): kind-filtered to closures — Enter/Space compile
+ * closures, and keyboard process-activation did not exist yet
+ * (recorded in ADR-0021 CAVEATS).
+ * v0.9 (ADR-0034): WIDENED — a closure OR a process puts the
+ * region on the ring. The arrow channel compiles processes
+ * through the focus (px_afford_compile_focus_process), so a
+ * process-only region (the slider) is a keyboard stop; the
+ * recorded exclusion is discharged. The Line 1 ring semantics
+ * (creation order, wraparound) are unchanged — only membership
+ * widens. A region affording NOTHING of either kind stays off
+ * the ring (a4's pin, unchanged).
  *
  * Public since ADR-0030 as the closure-form sibling of
  * px_region_affords_process: the focus ring and the affordance
  * hint renderer read the SAME query — one rule, two honest
  * projections (a11y + pixels). */
 static bool region_is_focusable(px_graph* g, px_region* r) {
-    return px_region_affords_closure(g, r);
+    return px_region_affords_closure(g, r) ||
+           px_region_affords_process(g, r);
 }
 
 /* The public closure-form affordance query. Mirrors
@@ -336,6 +343,53 @@ px_closure* px_afford_compile_focus(px_graph* g, px_region* focused,
     px_node_list_free(&list);
     if (!result) return NULL;
 
+    out->key = key;
+    strncpy(out->region, px_region_label(focused), PX_REGION_LABEL_MAX - 1);
+    out->region[PX_REGION_LABEL_MAX - 1] = 0;
+    return result;
+}
+
+/* ============================================================
+ * v0.9 (ADR-0034) — the keyboard process form: the arrow
+ * adjustment compile. The pointer process form's sibling with
+ * the routing key flipped from position to focus — the
+ * px_afford_compile_focus precedent (the keyboard channel's
+ * spatial key IS the focus). One relation, two routing keys per
+ * channel, one form per target kind: no second vocabulary.
+ * ============================================================ */
+
+px_interaction* px_afford_compile_focus_process(px_graph* g,
+                                                 px_region* focused,
+                                                 int key,
+                                                 px_adjust_intent* out) {
+    if (out) memset(out, 0, sizeof(*out));
+    if (!g || !out) return NULL;
+    if (!focused || !region_is_focusable(g, focused)) return NULL;
+
+    /* The last-declared AFFORDS edge whose target is a live
+     * px_interaction wins — the same rule and the same registry
+     * predicates as px_afford_compile_process (px_query returns
+     * newest-first, so the FIRST interaction target is the LAST
+     * declared). The target's kind selects the form; the routing
+     * key was the focus. */
+    px_node_list list = px_query(g, focused, PX_REL_AFFORDS);
+    px_interaction* result = NULL;
+    for (int i = 0; i < list.count; i++) {
+        if (list.items[i] && px_is_interaction(list.items[i])) {
+            result = (px_interaction*)list.items[i];
+            break;
+        }
+    }
+    px_node_list_free(&list);
+    if (!result) return NULL;
+
+    /* The value contract, same construction as every compile
+     * product since px_pointer_intent: the label is EMBEDDED, so
+     * the intent survives capture and replay after the region is
+     * freed. The named key is payload — which arrow means what is
+     * app semantics (the ADR-0031 unit-conversion split) — never
+     * a routing key. Miss (above) zeroes the payload so a stale
+     * value can never leak through the raw-key fallback. */
     out->key = key;
     strncpy(out->region, px_region_label(focused), PX_REGION_LABEL_MAX - 1);
     out->region[PX_REGION_LABEL_MAX - 1] = 0;

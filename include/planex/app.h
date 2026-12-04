@@ -97,8 +97,11 @@ typedef struct {
     /* Called on key press. Return true if state changed.
      *
      * Routing role (ADR-0022): the FALLBACK for keys the graph does not
-     * compile (shortcuts, arrows — ADR-0020 CAVEATS) when intent_graph
-     * is set; the only surface when it is not. */
+     * compile (shortcuts, text keys; arrows on a focus that affords no
+     * process — v0.9, ADR-0034, compiled keys: Tab/Shift-Tab walk the
+     * ring, Enter/Space compile closures, the arrow quartet compiles
+     * processes) when intent_graph is set; the only surface when it is
+     * not. */
     bool  (*on_key)(char key, void* user);
 
     /* Optional: called when IME commits UTF-8 text (Stage 9).

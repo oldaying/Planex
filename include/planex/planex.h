@@ -1333,11 +1333,14 @@ px_closure* px_afford_compile(px_graph* g, double x, double y,
  * all (limitations L15a).
  *
  * The focus ring is DERIVED, not declared: a region joins the
- * ring by affording at least one closure (the AFFORDS edges the
- * app already declared). Ring order is region CREATION order —
- * the app-declared order, read forward; the z-order scan is the
- * same registry read backward. No layout-derived ordering: layout
- * is Perception's business, not Relation's.
+ * ring by affording at least one compiled form — a closure OR a
+ * process (v0.9, ADR-0034: the arrow channel needed the ring to
+ * reach process-only regions; before that the ring honestly
+ * excluded them, recorded in ADR-0021 CAVEATS) — the AFFORDS
+ * edges the app already declared. Ring order is region CREATION
+ * order — the app-declared order, read forward; the z-order scan
+ * is the same registry read backward. No layout-derived ordering:
+ * layout is Perception's business, not Relation's.
  *
  * The same resolution rule as pointer compiles applies to a
  * region with several AFFORDS edges: last-declared-first (pinned
@@ -1379,6 +1382,65 @@ px_region* px_afford_focus_prev(px_graph* g, px_region* from);
  * to the raw-key callback. Window-free by design. */
 px_closure* px_afford_compile_focus(px_graph* g, px_region* focused,
                                     int key, px_key_intent* out);
+
+/* ============================================================
+ * v0.9 (ADR-0034) — the keyboard process form: the arrow
+ * adjustment compile
+ *
+ * The channel×form matrix's last desktop cell: the pointer
+ * channel compiles both forms (closure, ADR-0017; process,
+ * ADR-0021), the keyboard channel compiled one (closure,
+ * ADR-0020), the wheel channel compiles the estimate form
+ * (ADR-0031). What did not exist is the keyboard's continuous
+ * form: arrow-key adjustment (ADR-0021 CAVEATS registered the
+ * debt: "arrow-key adjustment is unmodeled, and process-only
+ * regions are honestly absent from the focus ring until it
+ * exists").
+ *
+ * The SAME AFFORDS edge the pointer process form reads —
+ *
+ *     px_declare(g, slider_region, PX_REL_AFFORDS, slider_drag);
+ *
+ * — also serves the keyboard: an arrow key on the FOCUSED region
+ * (the keyboard channel's routing key, ADR-0020's precedent)
+ * compiles to the SAME process object. One control, two
+ * channels, one graph — the dual-channel evidence is
+ * examples/designer_tools.c.
+ *
+ * The dual-form rule does NOT cross to the keyboard: on a region
+ * affording both a closure and a process, Enter/Space compiles
+ * the closure and arrows compile the process — the pointer's
+ * process-owns-the-down rule exists because one button press is
+ * ambiguous (tap vs drag); the keyboard's key classes are
+ * disjoint BEFORE the press. No ambiguity, no resolution needed.
+ * ============================================================ */
+
+/* The adjustment intent value — the compile product of the
+ * keyboard process form. Same value contract as the pointer, key,
+ * drag, and wheel intents: the region label is EMBEDDED so the
+ * intent survives capture and replay after the region is freed;
+ * the named key is payload (which arrow the app reads is app
+ * semantics — direction, step size, RTL flipping are all
+ * app-side, the ADR-0031 unit-conversion split), never a routing
+ * key (the routing key was the focus). */
+typedef struct {
+    char region[PX_REGION_LABEL_MAX]; /* focused region's label, embedded */
+    int  key;    /* PX_KEY_UP/DOWN/LEFT/RIGHT — payload, not routing */
+} px_adjust_intent;
+
+/* Compile an arrow key on the focused region into (process,
+ * payload) — the keyboard process form. Resolves the focused
+ * region's last-declared AFFORDS edge whose target is a
+ * px_interaction (the last-declared-first rule, the pointer
+ * process form's sibling). Returns the afforded process and
+ * fills *out; returns NULL (and zeroes *out) when `focused` is
+ * NULL, freed, or affords no process — the caller then falls
+ * back to the raw-key callback. Window-free by design
+ * (tests/test_v08.c section H). */
+px_interaction* px_afford_compile_focus_process(px_graph* g,
+                                                 px_region* focused,
+                                                 int key,
+                                                 px_adjust_intent* out);
 
 /* ============================================================
  * v0.8 (Line 2) — the process form: drag-begin afford

@@ -40,6 +40,23 @@
  *      process, moves sample it, the release commits it); the
  *      supersede and app-cancel contracts.
  *
+ *   H. v0.9 (ADR-0034) — the keyboard process compile: the
+ *      channel×form matrix's last desktop cell. An arrow key on
+ *      the FOCUSED region that affords a process compiles to that
+ *      process (px_afford_compile_focus_process); the value
+ *      contract; the miss contract; the last-declared rule; and
+ *      the widened focus ring (a process-only region is a
+ *      keyboard stop — the f4 pin updated, the pure case added).
+ *
+ *   I. v0.9 (ADR-0034) — app-level keyboard process routing: the
+ *      exact px_app_run arrow decision, replicated macro-for-macro
+ *      (the press IS the first sample, OS key repeat is the hold,
+ *      the matching key-up commits, a different key supersedes,
+ *      Tab ends the hold and walks, Enter on a dual-form region
+ *      still compiles the closure — the key-class separation —
+ *      and cross-channel on ONE process object the new channel
+ *      takes).
+ *
  * Build (or: make test_v08):
  *   cc -std=c17 -I include tests/test_v08.c \
  *      src/relation.c src/estimate.c src/closure.c src/perception.c \
@@ -325,7 +342,11 @@ static void test_b4_multi_edge_last_declared_first(void) {
 
 #define APP_KEY_ROUTE(desc, k, mods)                                        \
     do {                                                                    \
-        char _k = (k);                                                      \
+        /* v0.9: the & 0xFF makes the narrowing explicit — the macro        \
+         * is also expanded from APP_KB_DOWN with named keys                \
+         * (PX_KEY_*), whose arrow branch breaks before this                \
+         * line ever runs; the truncation is compile-time only. */         \
+        char _k = (char)(((int)(k)) & 0xFF);                                \
         if ((desc)->intent_graph) {                                         \
             if (_k == '\t') {                                               \
                 px_region* _n = ((mods) & PX_MOD_SHIFT)                     \
@@ -710,6 +731,16 @@ static bool on_raw_up(int x, int y, void* u) {
                 (desc)->intent_graph, (double)(x_), (double)(y_),           \
                 (btn), &_di);                                               \
             if (_p) {                                                       \
+                /* v0.9 (ADR-0034): cross-channel on the SAME object —      \
+                 * a pointer press on a process the keyboard holds          \
+                 * ends the keyboard hold first (px_app_run, mirrored).     \
+                 * `kb_active` is the loop-local keyboard state;           \
+                 * g2-g4/i8 declare it alongside `active`. */              \
+                if (kb_active && kb_active == _p) {                          \
+                    px_interaction_cancel(kb_active,                         \
+                        "superseded by a pointer press");                   \
+                    kb_active = NULL;                                      \
+                }                                                           \
                 if (active) {                                               \
                     px_interaction_cancel(active,                           \
                                           "superseded by a new press");     \
@@ -815,6 +846,8 @@ static void test_f2_dual_form_process_owns_the_down(void) {
     px_app_desc d = {0};
     d.intent_graph = f.g;
     px_interaction* active = NULL;   /* the loop-local state */
+    px_interaction* kb_active = NULL;   /* v0.9 (ADR-0034): the */
+    int             kb_key     = 0;     /* keyboard loop state  */
 
     /* The v0.7 control FIRST: the button affords only a closure —
      * the down triggers it immediately, no process ever begins. */
@@ -869,21 +902,25 @@ static void test_f4_focus_ring_pins_hold_under_process_edges(void) {
     Drag3 f;
     drag3_new(&f);
 
-    /* Line 1's pinned semantics, unchanged by the process form:
-     * focusable = affords at least one CLOSURE. The slider
-     * (process-only) stays off the ring — keyboard
-     * process-activation does not exist yet (ADR-0021 CAVEATS). */
-    assert(px_afford_focus_first(f.g) == f.chip);   /* creation order */
-    assert(px_afford_focus_next(f.g, f.chip) == f.button);
-    assert(px_afford_focus_next(f.g, f.button) == f.chip);  /* wrap,
-                                        slider skipped by the ring */
+    /* ADR-0034 widened the pin: focusable = affords at least one
+     * compiled form — a closure OR a process. The slider
+     * (process-only) is ON the ring now — the arrow channel needed
+     * the ring to reach it, and ADR-0021 CAVEATS' recorded
+     * exclusion ("process-only regions are honestly absent from
+     * the focus ring until it exists") is discharged. Ring ORDER
+     * is unchanged: creation order, never by kind. */
+    assert(px_afford_focus_first(f.g) == f.chip);    /* creation order */
+    assert(px_afford_focus_next(f.g, f.chip) == f.slider);  /* the new
+                                    stop: process-only, on the ring */
+    assert(px_afford_focus_next(f.g, f.slider) == f.button);
+    assert(px_afford_focus_next(f.g, f.button) == f.chip); /* wrap */
 
-    /* The ring is [chip, button]: walk it and confirm. */
-    px_region* ring[2] = { f.chip, f.button };
+    /* The ring is [chip, slider, button]: walk it and confirm. */
+    px_region* ring[3] = { f.chip, f.slider, f.button };
     px_region* cur = NULL;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         cur = px_afford_focus_next(f.g, cur);
-        assert(cur == ring[i % 2]);
+        assert(cur == ring[i % 3]);
     }
 
     drag3_free(&f);
@@ -985,6 +1022,8 @@ static void test_g2_app_routing_down_move_up(void) {
     d.on_mouse_move  = on_raw_move;
     d.on_mouse_up    = on_raw_up;
     px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;   /* v0.9: the */
+    int             kb_key     = 0;    /* loop state */
 
     /* The press on the slider compiles to the process: reset +
      * begin + the press is the first trajectory sample. */
@@ -1027,6 +1066,8 @@ static void test_g3_superseded_press_cancels_active(void) {
     px_app_desc d = {0};
     d.intent_graph = f.g;
     px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;   /* v0.9: the */
+    int             kb_key     = 0;    /* loop state */
 
     /* A drag begins on the slider... */
     APP_PTR_DOWN(&d, 30, 52, 1);
@@ -1056,6 +1097,8 @@ static void test_g4_app_cancel_releases_the_stream(void) {
     d.on_mouse_move = on_raw_move;
     d.on_mouse_up   = on_raw_up;
     px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;   /* v0.9: the */
+    int             kb_key     = 0;    /* loop state */
 
     /* The app owns the process object: it may cancel from its own
      * key handler, its timer, wherever. The framework's contract:
@@ -1079,6 +1122,462 @@ static void test_g4_app_cancel_releases_the_stream(void) {
     APP_PTR_UP(&d, 60, 52);
     assert(g_raw_ups == 1);
     assert(px_interaction_phase(f.slider_drag) == PX_INT_CANCELLED);
+
+    drag3_free(&f);
+}
+
+/* ============================================================
+ * H. v0.9 (ADR-0034) — the keyboard process compile
+ *
+ * The channel×form matrix's last desktop cell: an arrow key on
+ * the FOCUSED region that affords a process compiles to that
+ * process (px_afford_compile_focus_process) — the SAME AFFORDS
+ * edge the pointer process form reads, with the routing key
+ * flipped from position to focus. The value contract (label
+ * embedded, survives region free), the miss contract (zeroed
+ * payload), the last-declared rule, and the widened focus ring
+ * (a process-only region is a keyboard stop).
+ * ============================================================ */
+
+static void test_h1_process_only_ring(void) {
+    /* The pure membership case: a graph whose ONLY region affords
+     * a process (no closures anywhere). Pre-ADR-0034 the ring was
+     * empty; now the region IS the ring — keyboard users and
+     * screen-reader users reach it by Tab. */
+    px_graph* g = px_graph_new();
+    px_region* r = px_region_new(px_rect_make(0, 0, 60, 24), "volume");
+    px_interaction* drag = px_interaction_new("volume drag", 8);
+    px_declare(g, r, PX_REL_AFFORDS, drag);
+
+    assert(px_afford_focus_first(g) == r);
+    assert(px_afford_focus_next(g, NULL) == r);   /* Tab from nowhere */
+    assert(px_afford_focus_next(g, r) == r);      /* ring of one: wraps */
+
+    px_region_free(r);
+    px_interaction_free(drag);
+    px_graph_free(g);
+}
+
+static void test_h2_compile_resolves_focused_process(void) {
+    Drag3 f;
+    drag3_new(&f);
+    px_adjust_intent ai;
+    memset(&ai, 0xAA, sizeof(ai));   /* poison: a hit must overwrite */
+
+    /* The focused slider affords slider_drag: the compile resolves
+     * it and embeds the label + the named key as payload. */
+    px_interaction* p = px_afford_compile_focus_process(
+        f.g, f.slider, PX_KEY_UP, &ai);
+    assert(p == f.slider_drag);
+    assert(strcmp(ai.region, "brightness") == 0);
+    assert(ai.key == PX_KEY_UP);
+
+    /* The dual-form chip compiles its PROCESS through the same
+     * call — the kind filter, not a mode flag. */
+    p = px_afford_compile_focus_process(f.g, f.chip, PX_KEY_LEFT, &ai);
+    assert(p == f.chip_drag);
+    assert(strcmp(ai.region, "chip") == 0);
+    assert(ai.key == PX_KEY_LEFT);
+
+    drag3_free(&f);
+}
+
+static void test_h3_intent_survives_region_free(void) {
+    Drag3 f;
+    drag3_new(&f);
+    px_adjust_intent ai;
+
+    px_interaction* p = px_afford_compile_focus_process(
+        f.g, f.slider, PX_KEY_DOWN, &ai);
+    assert(p == f.slider_drag);
+
+    /* The value contract, pinned the same way as every intent
+     * since px_pointer_intent: capture, free the region, read. */
+    px_region_free(f.slider);
+    assert(strcmp(ai.region, "brightness") == 0);
+    assert(ai.key == PX_KEY_DOWN);
+    px_interaction_free(f.slider_drag);
+    /* drag3_free would double-free the slider — hand-free the rest. */
+    px_region_free(f.chip);
+    px_region_free(f.button);
+    px_closure_free(f.select);
+    px_closure_free(f.click);
+    px_interaction_free(f.chip_drag);
+    px_graph_free(f.g);
+}
+
+static void test_h4_compile_miss_zeroes_payload(void) {
+    Drag3 f;
+    drag3_new(&f);
+    px_adjust_intent ai;
+    memset(&ai, 0xAA, sizeof(ai));   /* poison: a miss must zero it */
+
+    /* Closure-only focus: no process form to compile. */
+    px_interaction* p = px_afford_compile_focus_process(
+        f.g, f.button, PX_KEY_UP, &ai);
+    assert(p == NULL);
+    assert(ai.region[0] == '\0');
+    assert(ai.key == 0);
+
+    /* Nowhere focus: same contract. */
+    p = px_afford_compile_focus_process(f.g, NULL, PX_KEY_UP, &ai);
+    assert(p == NULL);
+    assert(ai.key == 0);
+
+    /* NULL graph: same contract. */
+    p = px_afford_compile_focus_process(NULL, f.slider, PX_KEY_UP, &ai);
+    assert(p == NULL);
+    assert(ai.key == 0);
+
+    drag3_free(&f);
+}
+
+static void test_h5_last_declared_process_wins(void) {
+    /* Two AFFORDS process edges on one region: the LAST declared
+     * wins — the rule every compile form pins (a7, b4, e3). */
+    px_graph* g = px_graph_new();
+    px_region* r = px_region_new(px_rect_make(0, 0, 60, 24), "deck");
+    px_interaction* first  = px_interaction_new("first", 8);
+    px_interaction* second = px_interaction_new("second", 8);
+    px_declare(g, r, PX_REL_AFFORDS, first);
+    px_declare(g, r, PX_REL_AFFORDS, second);
+
+    px_adjust_intent ai;
+    assert(px_afford_compile_focus_process(g, r, PX_KEY_RIGHT, &ai)
+           == second);
+
+    /* The closure form on the SAME region stays kind-filtered:
+     * neither process target resolves as a closure (f1's pin, the
+     * same fixture). */
+    px_key_intent ki;
+    assert(px_afford_compile_focus(g, r, '\r', &ki) == NULL);
+
+    px_region_free(r);
+    px_interaction_free(first);
+    px_interaction_free(second);
+    px_graph_free(g);
+}
+
+/* ============================================================
+ * I. v0.9 (ADR-0034) — app-level keyboard process routing
+ *
+ * The exact decision px_app_run runs on arrow keys when
+ * intent_graph is set, replicated macro-for-macro (the APP_PTR_*
+ * precedent): the press IS the first sample, OS key repeat is the
+ * hold, the matching key-up commits; a different key supersedes
+ * (cancel + normal routing); cross-channel on ONE process object
+ * the new channel takes. `focus`, `active`, `kb_active`, and
+ * `kb_key` are the loop-local state, declared here as the app
+ * loop would.
+ * ============================================================ */
+
+#define APP_KB_DOWN(desc, key_, mods)                                         \
+    do {                                                                      \
+        if ((desc)->intent_graph &&                                           \
+            ((key_) == PX_KEY_UP || (key_) == PX_KEY_DOWN ||                   \
+             (key_) == PX_KEY_LEFT || (key_) == PX_KEY_RIGHT)) {               \
+            if (kb_active && kb_key == (key_) &&                              \
+                px_interaction_phase(kb_active) != PX_INT_COMMITTED &&        \
+                px_interaction_phase(kb_active) != PX_INT_CANCELLED) {        \
+                px_int_sample _s = { px_now_ms(), 0.0, 0.0, 0.0,               \
+                                     (key_), 0 };                             \
+                px_interaction_sample(kb_active, &_s);                        \
+                break;                                                        \
+            }                                                                 \
+            px_adjust_intent _ai;                                             \
+            px_interaction* _p = px_afford_compile_focus_process(              \
+                (desc)->intent_graph, focus, (key_), &_ai);                    \
+            if (_p) {                                                         \
+                if (kb_active) {                                              \
+                    px_interaction_cancel(kb_active,                           \
+                                          "superseded by a new key");         \
+                    kb_active = NULL;                                         \
+                }                                                             \
+                if (active == _p) {                                           \
+                    px_interaction_cancel(active,                             \
+                        "superseded by a keyboard press");                    \
+                    active = NULL;                                           \
+                }                                                             \
+                px_interaction_reset(_p);                                     \
+                px_interaction_begin(_p);                                     \
+                px_int_sample _s = { px_now_ms(), 0.0, 0.0, 0.0,               \
+                                     (key_), 0 };                             \
+                px_interaction_sample(_p, &_s);                               \
+                kb_active = _p;                                              \
+                kb_key = (key_);                                              \
+                break;                                                        \
+            }                                                                 \
+            if (kb_active) {                                                  \
+                px_interaction_cancel(kb_active,                              \
+                                      "superseded by a new key");              \
+                kb_active = NULL;                                            \
+            }                                                                 \
+            /* miss: the arrow falls back to on_key (key_char 0) */            \
+            if ((desc)->on_key) on_raw_key(0, (desc)->user);                   \
+            break;                                                            \
+        } else if (kb_active) {                                               \
+            px_interaction_cancel(kb_active, "superseded by a new key");        \
+            kb_active = NULL;                                                 \
+        }                                                                     \
+        APP_KEY_ROUTE((desc), (key_), (mods));                                \
+    } while (0)
+
+#define APP_KB_UP(desc, key_)                                                 \
+    do {                                                                      \
+        if (kb_active && kb_key == (key_)) {                                  \
+            px_int_phase _ph = px_interaction_phase(kb_active);                \
+            if (_ph != PX_INT_COMMITTED && _ph != PX_INT_CANCELLED) {          \
+                px_int_sample _s = { px_now_ms(), 0.0, 0.0, 0.0,              \
+                                     (key_), 0 };                             \
+                px_interaction_sample(kb_active, &_s);                        \
+                px_interaction_commit(kb_active);                              \
+            }                                                                 \
+            kb_active = NULL;                                                 \
+        }                                                                     \
+    } while (0)
+
+static void test_i1_arrow_begins_and_samples(void) {
+    Drag3 f;
+    drag3_new(&f);
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    px_region* focus = f.slider;    /* the loop-local focus, on the slider */
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* The press IS the first sample; the named key rides the
+     * sample's button channel (the sample type's "button/key id"
+     * contract). */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(kb_active == f.slider_drag);
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_ACTIVE);
+    assert(px_interaction_stored(f.slider_drag) == 1);
+    assert(px_interaction_at(f.slider_drag, 0)->button == PX_KEY_UP);
+    assert(f.begins == 1);
+
+    drag3_free(&f);
+}
+
+static void test_i2_repeat_samples_the_hold(void) {
+    Drag3 f;
+    drag3_new(&f);
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    px_region* focus = f.slider;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* Down, then the OS key repeat (the same key down again): one
+     * more SAMPLE, no second begin — the hold, one gesture. */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(px_interaction_stored(f.slider_drag) == 3);
+    assert(f.begins == 1);
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_ACTIVE);
+
+    drag3_free(&f);
+}
+
+static void test_i3_key_up_commits(void) {
+    Drag3 f;
+    drag3_new(&f);
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    px_region* focus = f.slider;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* Down ... up = one complete micro-process: the release is the
+     * last sample, COMMIT fires the app's bridges once. A tap of
+     * an arrow and a hold both end here — one mechanism. */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    APP_KB_UP(&d, PX_KEY_UP);
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_COMMITTED);
+    assert(px_interaction_stored(f.slider_drag) == 2);
+    assert(px_interaction_last(f.slider_drag)->button == PX_KEY_UP);
+    assert(f.commits == 1 && f.cancels == 0);
+    assert(kb_active == NULL);   /* the keyboard stream is released */
+
+    /* A key-up with no hold is a no-op (the pre-v0.9 behavior). */
+    APP_KB_UP(&d, PX_KEY_UP);
+    assert(f.commits == 1);
+
+    drag3_free(&f);
+}
+
+static void test_i4_different_arrow_supersedes(void) {
+    Drag3 f;
+    drag3_new(&f);
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    px_region* focus = f.slider;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* A new arrow on a DIFFERENT focused region mid-hold: the
+     * slider's hold is CANCELLED (reason recorded — the process
+     * is NOT rearmed, so the reason is readable) and the chip's
+     * process compiles fresh — the pointer's one-gesture rule,
+     * mirrored. */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(kb_active == f.slider_drag);
+    focus = f.chip;                     /* Tab walked the ring */
+    APP_KB_DOWN(&d, PX_KEY_DOWN, 0);
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_CANCELLED);
+    assert(strcmp(px_interaction_cancel_reason(f.slider_drag),
+                  "superseded by a new key") == 0);
+    assert(kb_active == f.chip_drag);  /* the new hold          */
+    assert(px_interaction_stored(f.chip_drag) == 1);
+    assert(kb_key == PX_KEY_DOWN);
+    assert(f.cancels == 1 && f.begins == 2);
+
+    drag3_free(&f);
+}
+
+static void test_i5_tab_cancels_and_walks(void) {
+    Drag3 f;
+    drag3_new(&f);
+    g_focus_log_n = 0;
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    d.on_focus = on_focus_log;
+    px_region* focus = f.slider;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* Tab while holding ends the hold, THEN walks the ring — the
+     * channel spoke a new key; the gesture is over, the focus
+     * moves on (the widened ring: chip > slider > button). */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(kb_active == f.slider_drag);
+    APP_KB_DOWN(&d, '\t', 0);
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_CANCELLED);
+    assert(strcmp(px_interaction_cancel_reason(f.slider_drag),
+                  "superseded by a new key") == 0);
+    assert(kb_active == NULL);
+    assert(focus == f.button);   /* slider -> button (the walk went on) */
+    assert(g_focus_log_n == 1);
+    assert(strcmp(g_focus_log[0], "button") == 0);
+
+    drag3_free(&f);
+}
+
+static void test_i6_enter_on_dual_form_compiles_closure(void) {
+    /* The key-class separation: the pointer's process-owns-the-down
+     * rule exists because one button press is ambiguous; the
+     * keyboard's key classes are disjoint BEFORE the press. Enter
+     * on the dual-form chip compiles the CLOSURE; an arrow on the
+     * same region compiles the process. Both live, no measure
+     * needed. */
+    Ring3 f;
+    ring3_new(&f);
+    g_raw_keys = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    d.on_key = on_raw_key;
+    px_region* focus = NULL;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* Ring: [ok, cancel] — walk to ok. */
+    APP_KB_DOWN(&d, '\t', 0);
+    assert(focus == f.ok);
+
+    /* Enter compiles the closure (the b-series path, unchanged by
+     * the process form). */
+    APP_KB_DOWN(&d, '\r', 0);
+    assert(f.sink.fires == 1);
+    assert(f.sink.last_ki.key == '\r');
+    assert(g_raw_keys == 0);
+
+    ring3_free(&f);
+}
+
+static void test_i7_arrow_on_closure_only_falls_back(void) {
+    Drag3 f;
+    drag3_new(&f);
+    g_raw_keys = 0;
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    d.on_key = on_raw_key;
+    px_region* focus = f.button;   /* closure-only */
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* An arrow on a focus that affords no process compiles to
+     * nothing: the hold (none here) ends, the key falls back to
+     * on_key — the fallback, not the path (ADR-0022). */
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(g_raw_keys == 1);
+    assert(kb_active == NULL);
+    assert(f.begins == 0);
+
+    /* And on nowhere focus: same fallback. */
+    focus = NULL;
+    APP_KB_DOWN(&d, PX_KEY_DOWN, 0);
+    assert(g_raw_keys == 2);
+
+    drag3_free(&f);
+}
+
+static void test_i8_cross_channel_supersede(void) {
+    Drag3 f;
+    drag3_new(&f);
+    f.begins = f.commits = f.cancels = 0;
+
+    px_app_desc d = {0};
+    d.intent_graph = f.g;
+    px_region* focus = f.slider;
+    px_interaction* active = NULL;
+    px_interaction* kb_active = NULL;
+    int kb_key = 0;
+
+    /* One control, two channels: a pointer drag holds the slider's
+     * process; an arrow on the SAME region takes the process — the
+     * pointer's hold is cancelled first (one object, one owning
+     * channel). The takeover rearms the process (reset clears the
+     * reason, so the evidence is the phase-hook counters + the
+     * phase transition), and each channel's cancel fired its
+     * bridge exactly once. */
+    APP_PTR_DOWN(&d, 30, 52, 1);
+    assert(active == f.slider_drag);
+    assert(f.begins == 1);
+
+    APP_KB_DOWN(&d, PX_KEY_UP, 0);
+    assert(f.cancels == 1);            /* the pointer's hold ended */
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_ACTIVE);
+    assert(active == NULL);             /* the pointer stream released */
+    assert(kb_active == f.slider_drag); /* the keyboard holds it now */
+    assert(f.begins == 2);              /* the rearm + begin            */
+
+    /* And the mirror: a pointer press takes it back. */
+    APP_PTR_DOWN(&d, 30, 52, 1);
+    assert(f.cancels == 2);            /* the keyboard's hold ended */
+    assert(px_interaction_phase(f.slider_drag) == PX_INT_ACTIVE);
+    assert(kb_active == NULL);
+    assert(active == f.slider_drag);
+    assert(f.begins == 3);
 
     drag3_free(&f);
 }
@@ -1135,6 +1634,23 @@ int main(void) {
     TEST(g2_app_routing_down_move_up);
     TEST(g3_superseded_press_cancels_active);
     TEST(g4_app_cancel_releases_the_stream);
+
+    printf("\nH. the keyboard process compile (px_afford_compile_focus_process)\n");
+    TEST(h1_process_only_ring);
+    TEST(h2_compile_resolves_focused_process);
+    TEST(h3_intent_survives_region_free);
+    TEST(h4_compile_miss_zeroes_payload);
+    TEST(h5_last_declared_process_wins);
+
+    printf("\nI. app-level keyboard process routing (the px_app_run decision)\n");
+    TEST(i1_arrow_begins_and_samples);
+    TEST(i2_repeat_samples_the_hold);
+    TEST(i3_key_up_commits);
+    TEST(i4_different_arrow_supersedes);
+    TEST(i5_tab_cancels_and_walks);
+    TEST(i6_enter_on_dual_form_compiles_closure);
+    TEST(i7_arrow_on_closure_only_falls_back);
+    TEST(i8_cross_channel_supersede);
 
     printf("\n--------------------------------\n");
     printf("%d/%d passed\n", g_tests_pass, g_tests_run);
