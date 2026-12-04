@@ -361,10 +361,14 @@ check-build-sync:
 # ============================================================
 # Doc-freshness gate — the markdown side of the claim/reality
 # pairs (ADR-0030 landed the gate; the 2026-12 audit found the
-# blind spot). Pairs: glossary 'Applies to' == PLANEX_VERSION;
-# corpus Grand Summary == test_completeness EXPECTED_*; every
-# cited ADR resolves. --synthetic mode planted in the target
-# proves the gate fires. Run: make check-docs
+# blind spot; the 2026-12-04 cognitive-dimensions audit's open
+# record added the fourth pairing). Pairs: glossary 'Applies to'
+# == PLANEX_VERSION; corpus Grand Summary == test_completeness
+# EXPECTED_*; every cited ADR resolves; every uppercase PX_/
+# PLANEX_ identifier claimed in the checked docs exists on the
+# machine surface (public headers + build-surface compile flags
+# — the PX_REL_BELOW drift class, mechanized). --synthetic mode
+# planted in the target proves the gate fires. Run: make check-docs
 # ============================================================
 
 check-docs:

@@ -182,7 +182,7 @@ Proposal-stage essence candidates from essence-derivation v3 (ADR-0009 Proposed)
 
 ### `src/layout.c` — Layout helpers
 
-Relation-driven layout. Provides `px_layout_beside`, `px_layout_below`, `px_layout_center` geometric helpers (pure rect computations, no Relation side effect) plus Relation-driven layout: `PX_REL_BESIDE` / `PX_REL_CONTAINS` edges steer the actual layout computation, which reads the Relation graph and produces pixel coordinates. (Audit note, 2026-12-04: this entry previously claimed the helpers build `PX_REL_BELOW` edges — no such enum member exists in `px_rel_kind`, and the helpers never touch the graph; both claims were drift, caught by the cognitive-dimensions audit's evidence check.)
+Relation-driven layout. Provides `px_layout_beside`, `px_layout_below`, `px_layout_center` geometric helpers (pure rect computations, no Relation side effect) plus Relation-driven layout: `PX_REL_BESIDE` / `PX_REL_CONTAINS` edges steer the actual layout computation, which reads the Relation graph and produces pixel coordinates. (Audit note, 2026-12-04: this entry previously claimed the helpers build `PX_REL_BELOW` edges — no such enum member exists in `px_rel_kind`, and the helpers never touch the graph; both claims were drift, caught by the cognitive-dimensions audit's evidence check.) <!-- enum-allow: the audit note names the drifted member that never existed — the note IS the record of the fix -->
 
 **Size:** ~4.3 KB
 
