@@ -116,7 +116,7 @@ The boundary zone, re-scored at v0.9. **9/15 patterns are clean** after the prom
 | P33 | Autocomplete suggestions | ⚠️ forced | CLAIM_ONLY | Async list + temporary selection — doable but forced |
 | P34 | Infinite scroll | ✅ clean | EXAMPLE scroll_list.c | Wheel compiles to the feed-offset Estimate (ADR-0031); unbounded position-as-state, derived rows |
 | P35 | Resizable panel (drag handle) | ⚠️ forced | LIMITATION L11 | Drag-begin now afford-routes (ADR-0021) but no resizable-panel demo exists = forced |
-| P36 | Color picker (drag slider) | ✅ clean | EXAMPLE palette_afford.c | Live preview derived from trajectory, one committed estimate write (ADR-0017 + ADR-0018) |
+| P36 | Color picker (drag slider) | ✅ clean | EXAMPLE palette_afford.c | Live preview derived from trajectory, one committed estimate write (ADR-0017 + ADR-0018); dual-channel since ADR-0034 (designer_tools.c) — arrows adjust the same process through the focus |
 | P37 | Knob / rotary control | ⚠️ forced | CLAIM_ONLY | Rotary = drag process + app-side angle math — derivable but undemonstrated (ADR-0018) |
 | P38 | Scroll position | ✅ clean | EXAMPLE scroll_list.c | Position-as-state: the offset is an Estimate the render reads (ADR-0031); wheel routed through the graph |
 
@@ -127,6 +127,8 @@ The v0.7 re-score (ADRs [0017](../decisions/accepted/ADR-0017-intent-compilation
 The v0.8 Line 2 landing ([ADR-0021](../decisions/accepted/ADR-0021-v08-drag-begin-afford.md)) changed no verdicts: P28 and P36 were already ✅ on hand-wired-begin evidence — their *begin* evidence upgraded to graph-routed (`designer_tools.c`: drags compile through `px_afford_compile_process`), which strengthens the verdicts without re-scoring them (the closing rule requires an ADR to change a verdict; this is a recorded evidence upgrade, not a change). The v0.8 Line 3 adjudication ([ADR-0022](../decisions/accepted/ADR-0022-v08-dual-path-adjudication.md)) changed no verdicts either: it records the routing-surface census the Category D rows then read against (P34/P38 stayed ⚠️ on the census's raw-only wheel debt), and P35's note is upgraded in place (the drag-begin seam closed; what keeps it forced is the missing resizable-panel demo).
 
 The v0.9 Line 1 landing ([ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md)) re-scored P34 and P38 ⚠️→✅ on `scroll_list.c` evidence: the wheel compiles against the graph (the estimate-target form — the raw-only debt ADR-0022's census named), and the scroll offset is an Estimate the render reads (position-as-state, P38's root cause; unbounded for the endless feed, P34). ADR-0022's retirement conditions for `on_wheel` are met (compile form + real example through the graph + corpus re-score, all in the same commit).
+
+The v0.9 keyboard landing ([ADR-0034](../decisions/proposed/ADR-0034-keyboard-process-form.md)) changed no verdicts: P36's evidence upgraded in place — the `designer_tools.c` slider is now dual-channel (pointer drags AND arrow adjustments compile to the SAME process object through the same AFFORDS edge; Tab reaches it via the widened focus ring) — which strengthens the verdict without re-scoring it (the closing rule: an evidence upgrade, not a verdict change; the distribution stays 42/20/6).
 
 ---
 

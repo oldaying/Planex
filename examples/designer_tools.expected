@@ -46,23 +46,66 @@ branches, zero hand-wired begins.
     cancelled mid-gesture: no dot, no write, the
     stream released on the next event (reason: "app escape")
 
+[11] Tab walk the widened ring (ADR-0034)...
+    five stops in creation order; the process-only
+    slider IS on the ring; the canvas is not
+
+[12] Tab back to the slider, one arrow TAP (right)...
+    70 -> 75: one micro-process (down + up), one
+    step (+5), ONE estimate write — ARIA-style
+    discrete stepping on the process machinery
+
+[13] arrow HOLD: press + 2 repeats + release...
+    75 -> 90: three steps (press + 2 repeats), live
+    preview derived DURING the hold (3 reads, 0
+    writes), ONE write at the key-up commit
+
+[14] one DOWN tap (the other direction)...
+    90 -> 85: the direction is app semantics (this
+    app reads UP/RIGHT = increase, the ARIA
+    convention) — the payload carried the key
+
+[15] a 5-step UP hold clamps at 100...
+    85 + 25 -> 100 (clamped): the clamp is the app's
+    own slider semantics, like the direction
+
+[16] a keyboard hold interrupted by a pointer drag...
+    the keyboard's hold was cancelled ("superseded
+    by a pointer press"), the pointer drag took the
+    SAME process object and committed by its own
+    semantics: 100 -> 70 — one control, two channels,
+    one graph, the router arbitrates
+
+[17] Enter on the swatch (Tab'd); an arrow on it...
+    Enter -> select fired (the closure compiled);
+    an arrow on the closure-only swatch compiled
+    to nothing: the counted no-op (the raw-key
+    fallback, exercised once and honestly counted)
+
 Final state: sel=red brightness=70 dots=3
-Semantic estimate writes (whole session): 7
+Semantic estimate writes (whole session): 12
 Hand-wired begins (px_interaction_* outside the router): 0
-Begins compiled through the graph: 8
+Begins compiled through the graph (pointer): 9
+Begins compiled through the focus (keyboard): 5
 Raw-coordinate handlers defined: 0 (on_click == NULL)
 Unresolved presses (no-op path): 1
+Unresolved keys (the swatch arrow, counted): 1
 
-=== Line 2 evidence complete ===
-ADR-0017/0018 joint obligation (L15b) — what this app shows:
-  1. Drags route through the afford graph: 5 regions, 2
-     processes, 1 closure, ONE routing rule, 0 region
-     branches, 0 hand-wired begins
-  2. The begin seam is gone: a down on a process-affording
-     region compiles to the process (px_drag_intent embeds
-     the label — the value contract, tests/test_v08.c e4)
-  3. One graph, two forms: the closure form still serves
-     the swatch on the down; the dual chip resolves tap vs
-     drag by MEASURE at commit (see tests/test_v08.c f2)
-  4. Process reuse: the slider's second drag runs on the
-     same object (px_interaction_reset — the stable target)
+=== Line 2 + ADR-0034 evidence complete ===
+ADR-0017/0018 joint obligation (L15b) + ADR-0021 CAVEATS
+keyboard half (ADR-0034) — what this app shows:
+  1. Drags AND arrow adjustments route through the afford
+     graph: 5 regions, 2 processes, 1 closure, ONE routing
+     rule, 0 region branches, 0 hand-wired begins
+  2. One control, two channels: the SAME slider_drag process
+     serves pointer drags and arrow holds (the cross-
+     channel takeover is the router's, not the app's)
+  3. The widened ring: the process-only slider is a Tab stop
+     (keyboard + screen-reader reach it); the afford-
+     nothing canvas is absent
+  4. The key-class separation: Enter activates, arrows
+     adjust — no measure needed on a channel whose key
+     classes are disjoint before the press
+  5. The one-write discipline holds on both channels: the
+     tap (+5) and the 3-repeat hold (+15) each committed
+     ONE estimate write (see steps 12-15)

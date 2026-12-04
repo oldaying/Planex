@@ -211,6 +211,31 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
         out->key_char = '\r';
         return true;
     }
+    /* v0.9 (ADR-0034): the keyboard process-form test entries —
+     * the arrow quartet, which no single stdin char can express.
+     * 'a <u|d|l|r>' = an arrow press (KEY_DOWN; the framework's
+     * named-key constant rides ev.key), 'A <u|d|l|r>' = its
+     * release (KEY_UP — the commit half of the keyboard process:
+     * 'a u' ... 'A u' is one complete micro-process; interleaved
+     * 'a u' repeats are the hold). The 't'/'T'/'e' precedent: a
+     * channel is only testable if its event class is scriptable
+     * headless. */
+    if (cmd == 'a' || cmd == 'A') {
+        char dir = 0;
+        if (sscanf(line + 1, " %c", &dir) == 1) {
+            int named = 0;
+            if (dir == 'u')      named = PX_KEY_UP;
+            else if (dir == 'd') named = PX_KEY_DOWN;
+            else if (dir == 'l') named = PX_KEY_LEFT;
+            else if (dir == 'r') named = PX_KEY_RIGHT;
+            if (named) {
+                out->kind = (cmd == 'a') ? PX_EV_KEY_DOWN : PX_EV_KEY_UP;
+                out->key = named;
+                out->key_char = 0;   /* arrows are not printable */
+                return true;
+            }
+        }
+    }
     return false;
 }
 

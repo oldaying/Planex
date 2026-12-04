@@ -83,6 +83,21 @@ typedef struct {
 #define PX_MOD_CTRL  0x2
 #define PX_MOD_ALT   0x4
 
+/* v0.9 (ADR-0034): framework named keys — the arrow quartet, the
+ * keyboard channel's adjustment keys. Delivered via px_event.key by
+ * every backend (X11 arrow keysyms, Win32 VK_* quartet, Cocoa
+ * move*: selectors, headless 'a'/'A' script entries); key_char
+ * stays 0 — arrows are not printable. The constants sit above every
+ * backend's keycode range (X11: 8-255; Win32 VK: 0-0xFF; Cocoa: the
+ * mapped selectors), so a raw keycode can never alias a named key.
+ * Only the adjustment quartet is named; the full key-table design
+ * (shortcuts, app-declared bindings — non-spatial routing keys) is
+ * the declared L16 residual, not a framework surface. */
+#define PX_KEY_UP    0x1001
+#define PX_KEY_DOWN  0x1002
+#define PX_KEY_LEFT  0x1003
+#define PX_KEY_RIGHT 0x1004
+
 /* New event kinds for IME (Stage 9) */
 /* PX_EV_IME_COMPOSE:  IME is composing (intermediate state, preedit text)
  * PX_EV_IME_COMMIT:   IME committed final text (user pressed space/enter) */

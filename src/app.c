@@ -42,6 +42,29 @@
  * affording only closures keep the v0.7 immediate-trigger semantics,
  * byte-for-byte — the process form never runs for them.
  *
+ * v0.9 (ADR-0034): the keyboard process form — the arrow adjustment
+ * compile, the channel×form matrix's last desktop cell. An arrow key
+ * (PX_KEY_UP/DOWN/LEFT/RIGHT on ev.key) on the FOCUSED region that
+ * affords a process compiles to that process (the SAME AFFORDS edge
+ * the pointer form reads; the routing key is the focus):
+ *   - first arrow down: reset + begin + the press is the first sample
+ *     (button channel carries the named key — the sample type's
+ *     "button/key id" contract)
+ *   - same-key down (OS key repeat = the hold): one more sample
+ *   - different key down while held: cancel ("superseded by a new
+ *     key") then the new key routes normally (Tab walks, Enter/Space
+ *     compile the closure — the pointer's one-gesture-per-channel
+ *     rule, mirrored)
+ *   - matching key up: release sample + COMMIT — a tap of an arrow
+ *     is a complete micro-process (ARIA-style stepping and
+ *     hold-to-scrub fall out of one mechanism)
+ *   - cross-channel on ONE process object: a pointer-down that
+ *     compiles a process the keyboard holds cancels the keyboard
+ *     hold first, and vice versa — one object, one owning channel;
+ *     different objects on different channels are independent.
+ * Keys that compile to nothing fall back to on_key unchanged — the
+ * fallback, not the path (ADR-0022).
+ *
  * Backward compat: if only desc->render is set (old API), use it.
  */
 #define _POSIX_C_SOURCE 200809L
@@ -151,6 +174,14 @@ int px_app_run(const px_app_desc* desc) {
      * no gesture owns the pointer stream. */
     px_interaction* active = NULL;
 
+    /* v0.9 (ADR-0034): the active compiled KEYBOARD process, if an
+     * arrow hold is underway, and the named key that holds it (the
+     * key-up match). Loop-local for the same reason as focus: held
+     * keys are interaction state scoped to this run, not registry
+     * state. NULL/-1 when no arrow owns the keyboard stream. */
+    px_interaction* kb_active = NULL;
+    int             kb_key     = 0;
+
     while (running && !px_window_should_close(win)) {
         /* Drain all pending events (non-blocking) */
         bool event_changed = false;
@@ -174,6 +205,19 @@ int px_app_run(const px_app_desc* desc) {
                             desc->intent_graph, (double)ev.x, (double)ev.y,
                             ev.button, &di);
                         if (proc) {
+                            /* Cross-channel on the SAME object (ADR-0034):
+                             * a pointer press on a process the keyboard
+                             * is holding ends the keyboard hold first —
+                             * one object, one owning channel. The cancel
+                             * fires the app's bridges so it can settle
+                             * state before the new gesture begins (the
+                             * pointer's own active gets the same
+                             * treatment below). */
+                            if (kb_active == proc) {
+                                px_interaction_cancel(
+                                    kb_active, "superseded by a pointer press");
+                                kb_active = NULL;
+                            }
                             /* A press during an active process ends it:
                              * one pointer, one gesture at a time. The
                              * cancel fires the app's bridges first so
@@ -330,6 +374,96 @@ int px_app_run(const px_app_desc* desc) {
                         running = false;
                         continue;
                     }
+                    /* v0.9 (ADR-0034): the keyboard process form —
+                     * compile BEFORE dispatch, the same order as every
+                     * channel. An arrow key on the focused region
+                     * resolves to the process its AFFORDS edge names
+                     * (px_afford_compile_focus_process); the SAME
+                     * edge a pointer drag reads. The arrow state
+                     * machine mirrors the pointer's: down begins (the
+                     * press IS the first sample), OS key repeat is
+                     * the hold (one more sample), the matching key-up
+                     * commits. A tap of an arrow is therefore a
+                     * complete micro-process — ARIA-style stepping
+                     * and hold-to-scrub, one mechanism. */
+                    if (desc->intent_graph &&
+                        (ev.key == PX_KEY_UP || ev.key == PX_KEY_DOWN ||
+                         ev.key == PX_KEY_LEFT || ev.key == PX_KEY_RIGHT)) {
+                        /* Same-key down with a live process = the OS
+                         * key repeat (the hold): one more sample, no
+                         * new begin. A terminal process (the app
+                         * cancelled it) is not a repeat — it falls
+                         * through to the compile and rearms. */
+                        if (kb_active && kb_key == ev.key &&
+                            px_interaction_phase(kb_active) != PX_INT_COMMITTED &&
+                            px_interaction_phase(kb_active) != PX_INT_CANCELLED) {
+                            px_int_sample rep = {
+                                px_now_ms(), 0.0, 0.0, 0.0,
+                                ev.key, ev.modifiers
+                            };
+                            px_interaction_sample(kb_active, &rep);
+                            event_changed = true;
+                            break;
+                        }
+                        px_adjust_intent ai;
+                        px_interaction* proc = px_afford_compile_focus_process(
+                            desc->intent_graph, focus, ev.key, &ai);
+                        if (proc) {
+                            /* A different arrow mid-hold supersedes
+                             * (cancel is idempotent on a terminal
+                             * process): the pointer's one-gesture-
+                             * per-channel rule, mirrored. */
+                            if (kb_active) {
+                                px_interaction_cancel(
+                                    kb_active, "superseded by a new key");
+                                kb_active = NULL;
+                            }
+                            /* Cross-channel on the SAME object: the
+                             * pointer may be dragging this process —
+                             * the keyboard takes it (one object, one
+                             * owning channel). */
+                            if (active == proc) {
+                                px_interaction_cancel(
+                                    active, "superseded by a keyboard press");
+                                active = NULL;
+                            }
+                            /* Rearm + begin + the press as the first
+                             * sample — the pointer path verbatim; the
+                             * sample's button channel carries the
+                             * named key (the sample type's "button/
+                             * key id" contract). */
+                            px_interaction_reset(proc);
+                            px_interaction_begin(proc);
+                            px_int_sample press = {
+                                px_now_ms(), 0.0, 0.0, 0.0,
+                                ev.key, ev.modifiers
+                            };
+                            px_interaction_sample(proc, &press);
+                            kb_active = proc;
+                            kb_key    = ev.key;
+                            event_changed = true;
+                            break;
+                        }
+                        /* Compile miss (no focus, or the focused region
+                         * affords no process): the hold ends, and the
+                         * arrow falls back to on_key — the fallback,
+                         * not the path. */
+                        if (kb_active) {
+                            px_interaction_cancel(
+                                kb_active, "superseded by a new key");
+                            kb_active = NULL;
+                        }
+                    } else if (kb_active) {
+                        /* Any other key while an arrow hold is live
+                         * ends the hold, then routes normally: Tab
+                         * walks the ring, Enter/Space compile the
+                         * closure — the channel spoke a new key, the
+                         * gesture is over (the pointer's new-press
+                         * rule, mirrored). */
+                        px_interaction_cancel(
+                            kb_active, "superseded by a new key");
+                        kb_active = NULL;
+                    }
                     /* v0.8 (Line 1): the keyboard channel — compile
                      * BEFORE dispatch, same order as pointer-downs.
                      * Tab/Shift-Tab move the derived focus ring;
@@ -378,6 +512,29 @@ int px_app_run(const px_app_desc* desc) {
                         if (desc->on_key(ev.key_char, desc->user)) {
                             event_changed = true;
                         }
+                    }
+                    break;
+                case PX_EV_KEY_UP:
+                    /* v0.9 (ADR-0034): the release of the HELD arrow
+                     * resolves the keyboard process — the mirror of
+                     * PX_EV_MOUSE_UP's commit. The release is the
+                     * last sample; COMMIT fires the app's bridges.
+                     * Any other key-up (no hold, a different key, a
+                     * process the app already settled) is ignored —
+                     * the pre-ADR-0034 behavior, byte-for-byte. */
+                    if (kb_active && kb_key == ev.key) {
+                        px_int_phase ph = px_interaction_phase(kb_active);
+                        if (ph != PX_INT_COMMITTED &&
+                            ph != PX_INT_CANCELLED) {
+                            px_int_sample release = {
+                                px_now_ms(), 0.0, 0.0, 0.0,
+                                ev.key, ev.modifiers
+                            };
+                            px_interaction_sample(kb_active, &release);
+                            px_interaction_commit(kb_active);
+                        }
+                        kb_active = NULL;
+                        event_changed = true;
                     }
                     break;
                 case PX_EV_IME_COMMIT:

@@ -168,6 +168,13 @@ Goals are not just for documentation — they're shown in error messages when Ev
 
 ## I
 
+<a id="px-adjust-intent"></a>
+### px_adjust_intent
+
+The keyboard channel's intent value (v0.9, [ADR-0034](../decisions/proposed/ADR-0034-keyboard-process-form.md)) — the compile product of the keyboard process form: `{ region (embedded label), key }`. The label is embedded so the value survives capture/replay after the region's death; the named key (`PX_KEY_UP/DOWN/LEFT/RIGHT`) is payload — direction, step size, RTL flipping are the app's semantics (the ADR-0031 unit-conversion split), never routing keys (the routing key was the focus). Compiled by `px_afford_compile_focus_process` — the same AFFORDS edge the pointer's process form reads: one control, two channels, one graph.
+
+---
+
 <a id="intent"></a>
 ### Intent
 
@@ -190,7 +197,7 @@ In React, `onClick={() => submit()}` — the intent is hidden inside the functio
 <a id="intent-compilation"></a>
 ### Intent compilation
 
-The **6th abstraction** (v0.7, [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) — the decode side of intent space: region + AFFORDS graph queries (`px_region_at`, `px_afford_at`, `px_afford_compile`, since v0.8 `px_afford_compile_focus` / `px_afford_compile_process`, and since v0.9 `px_afford_compile_wheel` — the estimate-target form, [ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md)). It answers "what does this input denote?" — the compile step that keeps Norman's execution-gulf translation in the framework instead of outsourcing it to every app's `on_click(ev.x, ev.y)`. One relation, three forms: the target's kind selects the form (closure → press, interaction → drag, estimate → wheel adjustment).
+The **6th abstraction** (v0.7, [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) — the decode side of intent space: region + AFFORDS graph queries (`px_region_at`, `px_afford_at`, `px_afford_compile`, since v0.8 `px_afford_compile_focus` / `px_afford_compile_process`, and since v0.9 `px_afford_compile_wheel` — the estimate-target form, [ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md) — plus `px_afford_compile_focus_process` — the keyboard process form, arrows through the focus, [ADR-0034](../decisions/proposed/ADR-0034-keyboard-process-form.md)). It answers "what does this input denote?" — the compile step that keeps Norman's execution-gulf translation in the framework instead of outsourcing it to every app's `on_click(ev.x, ev.y)`. One relation, three forms: the target's kind selects the form (closure → press, interaction → drag, estimate → wheel adjustment); the keyboard channel reads the same forms through the focus (Enter/Space → closure, arrows → process — the key classes are disjoint before the press).
 
 ---
 

@@ -54,6 +54,20 @@
 - (void)queueEvent:(px_event)ev;
 @end
 
+/* v0.9 (ADR-0034): map a Cocoa arrow keyCode (kVK_UpArrow etc.) to
+ * the framework named key; 0 for everything else. keyDown's arrows
+ * arrive as doCommandBySelector: move* selectors (mapped there);
+ * keyUp: matches the release by this mapping. */
+static int cocoa_named_key(unsigned short keyCode) {
+    switch (keyCode) {
+        case 126: return PX_KEY_UP;     /* kVK_UpArrow    */
+        case 125: return PX_KEY_DOWN;   /* kVK_DownArrow  */
+        case 123: return PX_KEY_LEFT;   /* kVK_LeftArrow  */
+        case 124: return PX_KEY_RIGHT;  /* kVK_RightArrow */
+        default:  return 0;
+    }
+}
+
 @implementation PlanexView
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -125,6 +139,20 @@
      * (insertText:, setMarkedText:, etc.) appropriately.
      * We just need to pass the event to the input context. */
     [self interpretKeyEvents:[NSArray arrayWithObject:event]];
+}
+
+/* v0.9 (ADR-0034): the arrow quartet's release half — the commit of
+ * the keyboard process form. interpretKeyEvents sends arrows to
+ * doCommandBySelector: (moveLeft:, etc.); the release arrives here
+ * directly, matched by the same keyCode mapping. */
+- (void)keyUp:(NSEvent*)event {
+    int named = cocoa_named_key(event.keyCode);
+    if (named) {
+        px_event ev = {0};
+        ev.kind = PX_EV_KEY_UP;
+        ev.key = named;
+        [self queueEvent:ev];
+    }
 }
 
 - (void)mouseDown:(NSEvent*)event {
@@ -278,8 +306,32 @@
 /* doCommandBySelector: — Called for special keys (backspace, arrows,
  * enter, escape, etc.) that aren't handled by insertText. */
 - (void)doCommandBySelector:(SEL)selector {
-    /* Map common selectors to key events */
-    if (selector == @selector(insertBackspace:)) {
+    /* v0.9 (ADR-0034): the arrow quartet — the keyboard channel's
+     * adjustment keys, mapped to the backend-neutral PX_KEY_*
+     * constants (key_char stays 0: arrows are not printable). The
+     * framework's keyboard process form compiles them through the
+     * focus; the release half arrives via keyUp:. */
+    if (selector == @selector(moveUp:)) {
+        px_event ev = {0};
+        ev.kind = PX_EV_KEY_DOWN;
+        ev.key = PX_KEY_UP;
+        [self queueEvent:ev];
+    } else if (selector == @selector(moveDown:)) {
+        px_event ev = {0};
+        ev.kind = PX_EV_KEY_DOWN;
+        ev.key = PX_KEY_DOWN;
+        [self queueEvent:ev];
+    } else if (selector == @selector(moveLeft:)) {
+        px_event ev = {0};
+        ev.kind = PX_EV_KEY_DOWN;
+        ev.key = PX_KEY_LEFT;
+        [self queueEvent:ev];
+    } else if (selector == @selector(moveRight:)) {
+        px_event ev = {0};
+        ev.kind = PX_EV_KEY_DOWN;
+        ev.key = PX_KEY_RIGHT;
+        [self queueEvent:ev];
+    } else if (selector == @selector(insertBackspace:)) {
         px_event ev = {0};
         ev.kind = PX_EV_KEY_DOWN;
         ev.key_char = 127;  /* ASCII DEL — treated as backspace by app */
@@ -296,8 +348,8 @@
         ev.key_char = 27;  /* ESC */
         [self queueEvent:ev];
     }
-    /* Other selectors (moveLeft:, moveRight:, etc.) are silently
-     * ignored. Stage 15+ can add arrow key handling. */
+    /* Other selectors are silently ignored — the full key-table
+     * design is the declared L16 residual (ADR-0034's precondition). */
 }
 
 /* ============================================================

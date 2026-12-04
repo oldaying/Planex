@@ -3,11 +3,17 @@
  * an application whose DRAGS are data-driven — what drags is
  * decided by the afford graph, not by app code.
  *
+ * v0.9 (ADR-0034): the SAME control, the SECOND channel — the
+ * slider is now also KEYBOARD-adjustable (arrow keys compile
+ * through the focus to the same slider_drag process), and the
+ * ring walk reaches it (process-only regions are focus stops).
+ * One control, two channels, one graph.
+ *
  * The app: a designer-tool palette. Three color chips in a tray
  * (drag one out to drop a dot on the canvas), a brightness slider,
  * a click-only swatch. The app's router is ONE rule for every
  * region — the same decision px_app_run runs when px_app_desc sets
- * `intent_graph` (v0.8 Line 2):
+ * `intent_graph` (v0.8 Line 2 + v0.9 ADR-0034):
  *
  *     down:   px_afford_compile_process(g, x, y, btn, &di)
  *             -> afforded process? reset + begin + press sample
@@ -17,6 +23,18 @@
  *     move:   active process? sample it (preview is DERIVED per
  *             frame from the trajectory — zero estimate writes)
  *     up:     active process? release sample + COMMIT
+ *     key:    arrow + focused process? the SAME machine on the
+ *             keyboard channel: first down begins (the press IS
+ *             the first sample), OS repeat samples (the hold),
+ *             the matching up commits; a different key cancels
+ *             ("superseded by a new key"); cross-channel on one
+ *             process object the new channel takes
+ *     tab:    walk the widened ring (process-only regions are
+ *             stops now — the slider is Tab-reachable)
+ *     enter:  compile the focused closure — the key-class
+ *             separation: Enter activates, arrows adjust; the
+ *             pointer's process-owns-the-down ambiguity does not
+ *             exist on a channel with disjoint key classes
  *
  * What makes this a "real application" and not a toy:
  *   - FIVE regions, two drag processes, one closure, ONE routing
@@ -53,6 +71,24 @@
  *   9. drag to empty space        : release outside the canvas —
  *      no dot (drop semantics live in the commit hook)
  *  10. mid-drag cancel            : no dot, reason recorded
+ *  11. Tab walk of the WIDENED ring: five stops — the three
+ *      chips, the SLIDER (process-only: a keyboard stop since
+ *      ADR-0034), the swatch; the canvas affords nothing and is
+ *      absent
+ *  12. arrow TAP on the focused slider: one micro-process (down
+ *      + up), one step (+5) — ARIA-style discrete stepping
+ *  13. arrow HOLD with OS repeats: press + 2 repeats + release
+ *      = 3 steps (+15), live preview derived DURING the hold
+ *  14. the other direction       : one DOWN tap (-5)
+ *  15. clamping at the top       : a 5-repeat UP hold (+25,
+ *      clamped to 100)
+ *  16. cross-channel takeover    : a keyboard hold interrupted
+ *      by a pointer drag on the SAME process — the keyboard's
+ *      hold is cancelled, the pointer drag routes normally
+ *  17. Enter on the swatch (Tab'd focus): the closure compiles
+ *      — the key-class separation; an ARROW on the closure-only
+ *      swatch compiles to nothing and falls back (counted, the
+ *      only raw-key user in the app)
  *
  * Build:
  *   cc -std=c17 -I include examples/designer_tools.c \
@@ -101,9 +137,20 @@ typedef struct {
      * kept here because the script IS the event loop). */
     px_interaction* active;
 
+    /* v0.9 (ADR-0034): the keyboard channel's loop-local state —
+     * focus (the ring position), the active keyboard process, and
+     * the named key that holds it. The same fields px_app_run owns.
+     */
+    px_region*     focus;
+    px_interaction* kb_active;
+    int             kb_key;
+
     /* Metrics for the evidence report. */
     int raw_begins;      /* hand-wired begins: must stay 0     */
     int routed_begins;   /* begins compiled through the graph  */
+    int kb_routed_begins; /* begins compiled through the focus  */
+    int kb_cancels;       /* phase-hook counts of slider cancels */
+    int kb_raw_keys;     /* arrows that compiled to nothing    */
     int raw_clicks;      /* unresolved downs (no-op path)      */
     int estimate_writes;
     int live_preview_reads;
@@ -205,24 +252,73 @@ static void on_chip_commit(px_interaction* it, px_int_phase phase, void* user) {
     app->estimate_writes++;
 }
 
-/* ---- the slider-drag process: derived preview, one write --------- */
+/* ---- the slider-drag process: derived preview, one write ---------
+ *
+ * v0.9 (ADR-0034): the keyboard trajectory's pending delta — the
+ * DIRECTION semantics this app chooses for its slider (UP/RIGHT =
+ * increase — the WAI-ARIA slider convention), the MAGNITUDE = one
+ * 5-unit step per press (each press and OS repeat carries a step;
+ * the release is the terminator, not a step). App-side semantics,
+ * per the ADR's payload split: the compile translates WHERE, the
+ * app decides WHAT. */
+#define KB_STEP 5.0
+
+static bool sample_is_named_key(const px_int_sample* s) {
+    return s && s->button >= PX_KEY_UP && s->button <= PX_KEY_RIGHT;
+}
+
+static double kb_pending_delta(const px_interaction* it) {
+    int n = px_interaction_stored(it);
+    if (n == 0) return 0.0;
+    const px_int_sample* s = px_interaction_last(it);
+    if (!sample_is_named_key(s)) return 0.0;
+    /* Within one trajectory the key is constant (a different arrow
+     * supersedes: cancel + fresh begin), so the LAST sample names
+     * the direction of the whole hold. */
+    double dir = (s->button == PX_KEY_UP || s->button == PX_KEY_RIGHT)
+               ? 1.0 : -1.0;
+    int steps = (px_interaction_phase(it) == PX_INT_COMMITTED) ? n - 1 : n;
+    return dir * KB_STEP * (double)steps;
+}
 
 static void on_slider_commit(px_interaction* it, px_int_phase phase, void* user) {
     App* app = (App*)user;
+    if (phase == PX_INT_CANCELLED) { app->kb_cancels++; return; }
     if (phase != PX_INT_COMMITTED) return;
     const px_int_sample* s = px_interaction_last(it);
     if (!s) return;
+    if (sample_is_named_key(s)) {
+        /* The keyboard channel: the committed value + the pending
+         * steps — the same one-write discipline as the pointer. */
+        double v = px_estimate_value(app->brightness) + kb_pending_delta(it);
+        if (v < 0)   v = 0;
+        if (v > 100) v = 100;
+        px_estimate_set(app->brightness, v, 1.0);
+        app->estimate_writes++;
+        return;
+    }
     px_estimate_set(app->brightness, slider_x_to_value(s->x), 1.0);
     app->estimate_writes++;
 }
 
 /* Live preview: derived per frame from the trajectory — the sample
- * stream costs zero estimate writes (the palette_afford pattern). */
+ * stream costs zero estimate writes (the palette_afford pattern).
+ * v0.9: the keyboard hold derives the same way (the committed
+ * value + the pending steps). */
 static double slider_preview(const App* app) {
     if (px_interaction_phase(app->slider_drag) == PX_INT_ACTIVE ||
         px_interaction_phase(app->slider_drag) == PX_INT_BEGAN) {
         const px_int_sample* s = px_interaction_last(app->slider_drag);
-        if (s) return slider_x_to_value(s->x);
+        if (s) {
+            if (sample_is_named_key(s)) {
+                double v = px_estimate_value(app->brightness)
+                         + kb_pending_delta(app->slider_drag);
+                if (v < 0)   v = 0;
+                if (v > 100) v = 100;
+                return v;
+            }
+            return slider_x_to_value(s->x);
+        }
     }
     return px_estimate_value(app->brightness);
 }
@@ -239,6 +335,15 @@ static void route_down(App* app, double x, double y, int button) {
     px_interaction* proc = px_afford_compile_process(app->graph, x, y,
                                                      button, &di);
     if (proc) {
+        /* v0.9 (ADR-0034): cross-channel on the SAME object — a
+         * pointer press on a process the keyboard holds ends the
+         * keyboard hold first (one object, one owning channel).
+         * Mirrors px_app_run. */
+        if (app->kb_active == proc) {
+            px_interaction_cancel(app->kb_active,
+                                  "superseded by a pointer press");
+            app->kb_active = NULL;
+        }
         if (app->active) {
             px_interaction_cancel(app->active, "superseded by a new press");
         }
@@ -286,6 +391,102 @@ static void route_up(App* app, double x, double y, double t_ms) {
         }
         app->active = NULL;
         return;
+    }
+}
+
+/* ---- v0.9 (ADR-0034): the keyboard routing rule ---------------
+ * Mirrors px_app_run's keyboard cases exactly (the same mirror
+ * route_down/move/up are): the arrow state machine (the press IS
+ * the first sample, the OS repeat is the hold, the matching
+ * key-up commits), Tab walks the widened ring, Enter compiles the
+ * focused closure, everything else is this app's counted no-op
+ * (no on_key by design — the raw-key fallback). Cross-channel on
+ * one process object: the new channel takes (both directions). */
+
+static void route_key_down(App* app, int key) {
+    /* The arrow quartet: the keyboard process form. */
+    if (key == PX_KEY_UP || key == PX_KEY_DOWN ||
+        key == PX_KEY_LEFT || key == PX_KEY_RIGHT) {
+        /* Same-key repeat with a live process = the hold: one more
+         * sample, no new begin. */
+        if (app->kb_active && app->kb_key == key &&
+            px_interaction_phase(app->kb_active) != PX_INT_COMMITTED &&
+            px_interaction_phase(app->kb_active) != PX_INT_CANCELLED) {
+            px_int_sample rep = { px_now_ms(), 0, 0, 0, key, 0 };
+            px_interaction_sample(app->kb_active, &rep);
+            return;
+        }
+        px_adjust_intent ai;
+        px_interaction* proc = px_afford_compile_focus_process(
+            app->graph, app->focus, key, &ai);
+        if (proc) {
+            /* A different key mid-hold supersedes (cancel is
+             * idempotent on a terminal process). */
+            if (app->kb_active) {
+                px_interaction_cancel(app->kb_active,
+                                      "superseded by a new key");
+                app->kb_active = NULL;
+            }
+            /* Cross-channel on the SAME object: the pointer may be
+             * dragging this process — the keyboard takes it. */
+            if (app->active == proc) {
+                px_interaction_cancel(app->active,
+                                      "superseded by a keyboard press");
+                app->active = NULL;
+            }
+            px_interaction_reset(proc);
+            px_interaction_begin(proc);
+            px_int_sample press = { px_now_ms(), 0, 0, 0, key, 0 };
+            px_interaction_sample(proc, &press);
+            app->kb_active = proc;
+            app->kb_key    = key;
+            app->kb_routed_begins++;
+            return;
+        }
+        /* Compile miss: the hold ends, the arrow falls back (this
+         * app has no raw handler — the counted no-op). */
+        if (app->kb_active) {
+            px_interaction_cancel(app->kb_active,
+                                  "superseded by a new key");
+            app->kb_active = NULL;
+        }
+        app->kb_raw_keys++;
+        return;
+    }
+    /* Any other key while an arrow hold is live ends the hold,
+     * then routes normally (the pointer's one-gesture rule,
+     * mirrored). */
+    if (app->kb_active) {
+        px_interaction_cancel(app->kb_active, "superseded by a new key");
+        app->kb_active = NULL;
+    }
+    if (key == '\t') {
+        /* Tab walks the widened ring. */
+        px_region* next = px_afford_focus_next(app->graph, app->focus);
+        app->focus = next;
+        return;
+    }
+    if (key == '\r' || key == '\n' || key == ' ') {
+        /* Enter/Space compile the focused closure — the key-class
+         * separation. */
+        px_key_intent ki;
+        px_closure* c = px_afford_compile_focus(app->graph, app->focus,
+                                                key, &ki);
+        if (c) px_closure_trigger(c, &ki, sizeof(ki));
+        return;
+    }
+    app->kb_raw_keys++;
+}
+
+static void route_key_up(App* app, int key) {
+    if (app->kb_active && app->kb_key == key) {
+        px_int_phase ph = px_interaction_phase(app->kb_active);
+        if (ph != PX_INT_COMMITTED && ph != PX_INT_CANCELLED) {
+            px_int_sample release = { px_now_ms(), 0, 0, 0, key, 0 };
+            px_interaction_sample(app->kb_active, &release);
+            px_interaction_commit(app->kb_active);
+        }
+        app->kb_active = NULL;
     }
 }
 
@@ -485,6 +686,146 @@ int main(void) {
                px_interaction_cancel_reason(app.chip_drag));
     }
 
+    /* ---- 11. the widened ring: a Tab walk ----------------------- */
+    printf("[11] Tab walk the widened ring (ADR-0034)...\n");
+    {
+        /* From nowhere: chip-red, chip-green, chip-blue, the
+         * PROCESS-ONLY slider (a keyboard stop since ADR-0034),
+         * the swatch — five stops, then wrap. The afford-nothing
+         * canvas never appears. */
+        const char* expect[5] = { "chip-red", "chip-green", "chip-blue",
+                                  "brightness", "swatch" };
+        for (int i = 0; i < 5; i++) {
+            route_key_down(&app, '\t');
+            assert(app.focus && strcmp(px_region_label(app.focus),
+                                       expect[i]) == 0);
+        }
+        assert(app.kb_routed_begins == 0);   /* Tab never begins a
+                                              * process            */
+        printf("    five stops in creation order; the process-only\n");
+        printf("    slider IS on the ring; the canvas is not\n\n");
+    }
+
+    /* ---- 12. arrow TAP on the focused slider -------------------- */
+    printf("[12] Tab back to the slider, one arrow TAP (right)...\n");
+    {
+        /* swatch -> chip-red -> chip-green -> chip-blue -> slider */
+        for (int i = 0; i < 4; i++) route_key_down(&app, '\t');
+        assert(strcmp(px_region_label(app.focus), "brightness") == 0);
+
+        int writes0 = app.estimate_writes;
+        route_key_down(&app, PX_KEY_RIGHT);
+        route_key_up(&app, PX_KEY_RIGHT);
+        assert(px_estimate_value(app.brightness) == 75.0);  /* 70 + 5 */
+        assert(app.estimate_writes - writes0 == 1);         /* one
+                                                micro-process, one
+                                                write             */
+        assert(app.kb_routed_begins == 1);
+        printf("    70 -> 75: one micro-process (down + up), one\n");
+        printf("    step (+5), ONE estimate write — ARIA-style\n");
+        printf("    discrete stepping on the process machinery\n\n");
+    }
+
+    /* ---- 13. arrow HOLD with OS repeats ------------------------- */
+    printf("[13] arrow HOLD: press + 2 repeats + release...\n");
+    {
+        int writes0  = app.estimate_writes;
+        int reads0   = app.live_preview_reads;
+        route_key_down(&app, PX_KEY_UP);
+        (void)slider_preview(&app);          /* 75 + 5  = 80 */
+        route_key_down(&app, PX_KEY_UP);     /* the OS repeat */
+        (void)slider_preview(&app);          /* 75 + 10 = 85 */
+        route_key_down(&app, PX_KEY_UP);
+        (void)slider_preview(&app);          /* 75 + 15 = 90 */
+        app.live_preview_reads += 3;
+        assert(app.estimate_writes == writes0);   /* preview is
+                                                    * derived: zero
+                                                    * writes        */
+        route_key_up(&app, PX_KEY_UP);
+        assert(px_interaction_phase(app.slider_drag) == PX_INT_COMMITTED);
+        assert(px_interaction_stored(app.slider_drag) == 4);
+        assert(px_estimate_value(app.brightness) == 90.0);
+        assert(app.estimate_writes - writes0 == 1);
+        printf("    75 -> 90: three steps (press + 2 repeats), live\n");
+        printf("    preview derived DURING the hold (%d reads, 0\n",
+               app.live_preview_reads - reads0);
+        printf("    writes), ONE write at the key-up commit\n\n");
+    }
+
+    /* ---- 14. the other direction -------------------------------- */
+    printf("[14] one DOWN tap (the other direction)...\n");
+    {
+        route_key_down(&app, PX_KEY_DOWN);
+        route_key_up(&app, PX_KEY_DOWN);
+        assert(px_estimate_value(app.brightness) == 85.0);
+        printf("    90 -> 85: the direction is app semantics (this\n");
+        printf("    app reads UP/RIGHT = increase, the ARIA\n");
+        printf("    convention) — the payload carried the key\n\n");
+    }
+
+    /* ---- 15. clamping at the top -------------------------------- */
+    printf("[15] a 5-step UP hold clamps at 100...\n");
+    {
+        for (int i = 0; i < 5; i++) route_key_down(&app, PX_KEY_UP);
+        route_key_up(&app, PX_KEY_UP);
+        assert(px_estimate_value(app.brightness) == 100.0);  /* 85+25,
+                                                clamped from 110 */
+        printf("    85 + 25 -> 100 (clamped): the clamp is the app's\n");
+        printf("    own slider semantics, like the direction\n\n");
+    }
+
+    /* ---- 16. cross-channel takeover ------------------------------ */
+    printf("[16] a keyboard hold interrupted by a pointer drag...\n");
+    {
+        route_key_down(&app, PX_KEY_UP);
+        assert(app.kb_active == app.slider_drag);
+        /* A pointer press on the SAME region: the keyboard's hold
+         * is cancelled, the pointer drag routes normally. */
+        int cancels0 = app.kb_cancels;
+        script_drag(&app, 30, 56, 220, 56, 10, 1);
+        assert(px_interaction_phase(app.slider_drag) == PX_INT_COMMITTED);
+        assert(app.kb_active == NULL);
+        /* The rearm (reset + begin) clears the cancel reason, so the
+         * evidence is the phase-hook counter: the keyboard's hold
+         * ended in exactly one CANCELLED before the pointer's begin
+         * (i8 pins the reason itself on a non-rearmed process). */
+        assert(app.kb_cancels == cancels0 + 1);
+        assert(px_estimate_value(app.brightness) == 70.0);  /* pointer
+                                              semantics: x -> value */
+        printf("    the keyboard's hold was cancelled (\"superseded\n");
+        printf("    by a pointer press\"), the pointer drag took the\n");
+        printf("    SAME process object and committed by its own\n");
+        printf("    semantics: 100 -> 70 — one control, two channels,\n");
+        printf("    one graph, the router arbitrates\n\n");
+    }
+
+    /* ---- 17. the key-class separation ---------------------------- */
+    printf("[17] Enter on the swatch (Tab'd); an arrow on it...\n");
+    {
+        /* slider -> swatch (one stop; creation order). */
+        route_key_down(&app, '\t');
+        assert(strcmp(px_region_label(app.focus), "swatch") == 0);
+
+        /* Enter compiles the CLOSURE — the key-class separation. */
+        double sel0 = px_estimate_value(app.sel_color);
+        int raw_keys0 = app.kb_raw_keys;
+        route_key_down(&app, '\r');
+        assert(px_estimate_value(app.sel_color) == 0.0);   /* red, the
+                                              swatch's select      */
+        assert(px_estimate_value(app.sel_color) != sel0 || sel0 == 0.0);
+        printf("    Enter -> select fired (the closure compiled);\n");
+
+        /* An ARROW on the closure-only swatch compiles to nothing:
+         * the counted no-op — the fallback, not the path. */
+        route_key_down(&app, PX_KEY_UP);
+        assert(app.kb_raw_keys == raw_keys0 + 1);
+        assert(app.kb_active == NULL);   /* no process began */
+        assert(px_estimate_value(app.brightness) == 70.0);  /* untouched */
+        printf("    an arrow on the closure-only swatch compiled\n");
+        printf("    to nothing: the counted no-op (the raw-key\n");
+        printf("    fallback, exercised once and honestly counted)\n\n");
+    }
+
     /* ---- evidence summary ---------------------------------------- */
     printf("Final state: sel=%s brightness=%.0f dots=%d\n",
            chip_names[(int)px_estimate_value(app.sel_color)],
@@ -493,24 +834,31 @@ int main(void) {
     printf("Semantic estimate writes (whole session): %d\n",
            app.estimate_writes);
     printf("Hand-wired begins (px_interaction_* outside the router): 0\n");
-    printf("Begins compiled through the graph: %d\n", app.routed_begins);
+    printf("Begins compiled through the graph (pointer): %d\n", app.routed_begins);
+    printf("Begins compiled through the focus (keyboard): %d\n", app.kb_routed_begins);
     printf("Raw-coordinate handlers defined: 0 (on_click == NULL)\n");
     printf("Unresolved presses (no-op path): %d\n", app.raw_clicks);
+    printf("Unresolved keys (the swatch arrow, counted): %d\n", app.kb_raw_keys);
     assert(app.raw_begins == 0);
 
-    printf("\n=== Line 2 evidence complete ===\n");
-    printf("ADR-0017/0018 joint obligation (L15b) — what this app shows:\n");
-    printf("  1. Drags route through the afford graph: 5 regions, 2\n");
-    printf("     processes, 1 closure, ONE routing rule, 0 region\n");
-    printf("     branches, 0 hand-wired begins\n");
-    printf("  2. The begin seam is gone: a down on a process-affording\n");
-    printf("     region compiles to the process (px_drag_intent embeds\n");
-    printf("     the label — the value contract, tests/test_v08.c e4)\n");
-    printf("  3. One graph, two forms: the closure form still serves\n");
-    printf("     the swatch on the down; the dual chip resolves tap vs\n");
-    printf("     drag by MEASURE at commit (see tests/test_v08.c f2)\n");
-    printf("  4. Process reuse: the slider's second drag runs on the\n");
-    printf("     same object (px_interaction_reset — the stable target)\n");
+    printf("\n=== Line 2 + ADR-0034 evidence complete ===\n");
+    printf("ADR-0017/0018 joint obligation (L15b) + ADR-0021 CAVEATS\n");
+    printf("keyboard half (ADR-0034) — what this app shows:\n");
+    printf("  1. Drags AND arrow adjustments route through the afford\n");
+    printf("     graph: 5 regions, 2 processes, 1 closure, ONE routing\n");
+    printf("     rule, 0 region branches, 0 hand-wired begins\n");
+    printf("  2. One control, two channels: the SAME slider_drag process\n");
+    printf("     serves pointer drags and arrow holds (the cross-\n");
+    printf("     channel takeover is the router's, not the app's)\n");
+    printf("  3. The widened ring: the process-only slider is a Tab stop\n");
+    printf("     (keyboard + screen-reader reach it); the afford-\n");
+    printf("     nothing canvas is absent\n");
+    printf("  4. The key-class separation: Enter activates, arrows\n");
+    printf("     adjust — no measure needed on a channel whose key\n");
+    printf("     classes are disjoint before the press\n");
+    printf("  5. The one-write discipline holds on both channels: the\n");
+    printf("     tap (+5) and the 3-repeat hold (+15) each committed\n");
+    printf("     ONE estimate write (see steps 12-15)\n");
 
     /* ---- cleanup ------------------------------------------------- */
     px_interaction_free(app.chip_drag);

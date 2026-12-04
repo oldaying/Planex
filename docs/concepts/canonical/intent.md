@@ -127,8 +127,9 @@ Event routing has two surfaces, decided **per event class** ([ADR-0022](../../de
 | Pointer-down, discrete act | `px_afford_compile` — the closure form ([ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) | `on_click` = fallback for unresolved presses |
 | Pointer gesture (drag) | `px_afford_compile_process` — the process form ([ADR-0021](../../decisions/accepted/ADR-0021-v08-drag-begin-afford.md)) | `on_mouse_move` / `on_mouse_up` suppressed — the process owns the stream |
 | Keyboard focus + activation | focus-ring walk + `px_afford_compile_focus` ([ADR-0020](../../decisions/accepted/ADR-0020-v08-keyboard-channel.md)) | `on_key` = fallback for keys that compile to nothing |
+| Keyboard adjustment (arrows) | `px_afford_compile_focus_process` — the keyboard process form ([ADR-0034](../../decisions/proposed/ADR-0034-keyboard-process-form.md)) | `on_key` = fallback when focus affords no process |
 | Wheel | `px_afford_compile_wheel` — the estimate-target form ([ADR-0031](../../decisions/proposed/ADR-0031-wheel-compile-form.md)) | `on_wheel` = fallback for unresolved wheels; `on_wheel_intent` = the semantic hook |
-| Non-activation keys, IME | none yet | `on_key` / `on_ime_commit` = the only surface |
+| Shortcuts, text keys, IME | none yet | `on_key` / `on_ime_commit` = the only surface |
 
 The afford path is canonical for every class it serves; the raw callbacks are a **declared transition state** with per-callback retirement conditions (ADR-0022), and **no new event class may ship raw-only** — the drift guard that keeps "type drives interaction routing" from degrading into an optional convenience.
 

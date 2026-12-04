@@ -515,6 +515,32 @@ static char keycode_to_char(Display* dpy, KeyCode keycode) {
     return 0;
 }
 
+/* v0.9 (ADR-0034): framework named keys — the arrow quartet.
+ * XLookupString fills the keysym on its way to the char; the four
+ * arrow keysyms map to the backend-neutral PX_KEY_* constants so
+ * the routing layer (app.c) never sees a raw, keymap-dependent
+ * keycode for arrows. key_char stays 0 — arrows are not
+ * printable. Raw keycodes (8-255) can never alias the constants
+ * (0x1001+). */
+static int keycode_named_key(Display* dpy, KeyCode keycode) {
+    char buf[16];
+    KeySym keysym = NoSymbol;
+    XComposeStatus compose;
+    XLookupString(&(XKeyEvent){
+        .type = KeyPress,
+        .display = dpy,
+        .keycode = keycode,
+        .state = 0,
+    }, buf, sizeof(buf), &keysym, &compose);
+    switch (keysym) {
+        case XK_Up:    return PX_KEY_UP;
+        case XK_Down:  return PX_KEY_DOWN;
+        case XK_Left:  return PX_KEY_LEFT;
+        case XK_Right: return PX_KEY_RIGHT;
+        default:       return 0;
+    }
+}
+
 /* Stage 9: Try to get UTF-8 text via XIC (X Input Context).
  * Returns:
  *   -1 = buffer too small or no text
@@ -630,6 +656,8 @@ px_event px_window_poll_event(px_window* w) {
                 /* No text — modifier / arrow / function key */
                 ev.kind = PX_EV_KEY_DOWN;
                 ev.key = xev.xkey.keycode;
+                int named = keycode_named_key(w->display, xev.xkey.keycode);
+                if (named) ev.key = named;  /* ADR-0034: arrows */
                 ev.key_char = keycode_to_char(w->display, xev.xkey.keycode);
             }
             break;
@@ -637,6 +665,13 @@ px_event px_window_poll_event(px_window* w) {
         case KeyRelease:
             ev.kind = PX_EV_KEY_UP;
             ev.key = xev.xkey.keycode;
+            {
+                /* v0.9 (ADR-0034): the release of the HELD arrow is
+                 * the commit half of the keyboard process — the
+                 * named-key mapping applies to KeyRelease too. */
+                int named = keycode_named_key(w->display, xev.xkey.keycode);
+                if (named) ev.key = named;
+            }
             if (xev.xkey.state & ShiftMask)   ev.modifiers |= PX_MOD_SHIFT;
             if (xev.xkey.state & ControlMask) ev.modifiers |= PX_MOD_CTRL;
             if (xev.xkey.state & Mod1Mask)    ev.modifiers |= PX_MOD_ALT;
