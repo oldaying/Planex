@@ -3,6 +3,8 @@
 > **Applies to**: v0.8.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
+>
+> Nine theory entries added 2026-12-04 by the systems-level research pass (paradigm, level of abstraction, metacommunication, requisite variety, strong concept, second-order understanding, cognitive dimensions, algebraic semiotics, boundary object — each traced to a primary source). Each carries a **Load status** field — the three-level registry from the same pass: *load-bearing* (a repo hook + a traceable citation + a falsifiable commitment), *suggested* (registered, awaiting an ADR trigger), *background* (registered, not currently bearing weight). The full theory-side registry lives in [theory-load-registry.md](../concepts/background/theory-load-registry.md).
 
 Planex uses several terms in ways that may differ from common UI library usage. This glossary is the canonical source of definitions — if a term is used in the docs without explanation, it should be defined here.
 
@@ -21,6 +23,15 @@ The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates
 
 ---
 
+<a id="algebraic-semiotics"></a>
+### Algebraic semiotics
+
+Joseph Goguen's formal treatment of interface meaning ("An Introduction to Algebraic Semiotics, with Application to User Interface Design", in Nehaniv (ed.), *Computation for Metaphors, Analogy, and Agents*, Springer LNCS 1560, 1999): a **sign system** is a vocabulary of constructors plus a grammar plus a semantic dictionary, and a **semiotic morphism** is a structure-preserving translation between two sign systems. Partial or lossy morphisms are first-class citizens — a "low-fidelity" rendering is a morphism that preserves some constructors and drops others, with the preserved structure stating exactly what survived.
+
+Planex hook: every Perception channel is (formally) a semiotic morphism from the Estimate state's sign system into the channel's — pixels, a11y tree, JSON snapshot, log text each preserve different constructors of the same source. The typed-Presentation speculation (ADR-0016's Option B) would make the morphism itself typed. **Load status: background** — the vocabulary is registered; the typed-Presentation ADR does not exist yet, and Option B's startup is its named trigger.
+
+---
+
 ## B
 
 <a id="behavior"></a>
@@ -29,6 +40,15 @@ The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates
 Borrowed from Conal Elliott's FRP. A time-varying value, formally `Time → a`. In Planex, an Estimate with animation is a Behavior — its value depends on the current time when sampled.
 
 **Not a separate type** in Planex — Estimate subsumes both static values and continuous behaviors.
+
+---
+
+<a id="boundary-object"></a>
+### Boundary object
+
+Sociology of science's name for an object that is shared across multiple social worlds and is simultaneously **plastic** (adaptable to local needs) and **robust** (recognizable across worlds) — Susan Leigh Star & James Griesemer, "Institutional Ecology, Translations and Boundary Objects", *Social Studies of Science* 19(3), 1989, 387–420.
+
+Planex hook: intent-as-value is the repo's boundary object — the same `px_intent`-carrying value is read by the user (who understands the goal), the framework (which routes it), the a11y channel (which announces it), and the audit log (which verifies it), without per-audience deformation. If a provenance story (who meant this, when, through which channel) is ever speculized, boundary object is its vocabulary. **Load status: background** — registered for the provenance speculation; no mechanism exists today.
 
 ---
 
@@ -59,6 +79,15 @@ The user-side stages of Norman's loop (Perceive → Interpret → Evaluate again
 A field on every Estimate, type `double` between 0.0 and 1.0. Inspired by Karl Friston's predictive coding — state is not a known value, it's an estimate with uncertainty.
 
 Currently most Estimates use confidence 1.0 (full certainty). The field exists for future use cases: probabilistic state, sensor fusion, Bayesian inference.
+
+---
+
+<a id="cognitive-dimensions"></a>
+### Cognitive dimensions
+
+Thomas Green & Marian Petre's usability vocabulary for **notations** — not for users, for the information artefact itself: viscosity (how much work one small change costs), hidden dependencies (what links are not visible), premature commitment (what must be decided early), progressive evaluation (can you check partial work), role expressiveness (do the parts say what they do), abstraction gradient, error-proneness, and kin. From "Cognitive Dimensions of Notations" (People and Computers V, Cambridge University Press, 1989) and the framework paper (Green & Petre, *Journal of Visual Languages & Computing* 7(2), 1996, 131–174). The dimensions are discussion tools for auditing, not measurements.
+
+Planex hook: the public API is a notation, and the repo has run the audit — see [`2026-12-04-api-cognitive-dimensions-audit.md`](../research/2026-12-04-api-cognitive-dimensions-audit.md) (which dimension each existing mechanism already governs, and which dimensions stay open). **Load status: load-bearing** — the audit exists and cites this framework.
 
 ---
 
@@ -224,7 +253,36 @@ The two-layer pattern (v0.9, [ADR-0033](../decisions/proposed/ADR-0033-label-def
 
 ---
 
+<a id="level-of-abstraction"></a>
+### Level of abstraction
+
+Luciano Floridi's methodological unit ("The Method of Levels of Abstraction", ch. 3 of *The Philosophy of Information*, Oxford University Press, 2011; earlier paper in *Minds and Machines*, 2008): a **Level of Abstraction (LoA)** is a finite set of controlled observables plus the questions they can answer, and two analysts at different LoAs are not contradicting each other — they are just not at the same level.
+
+Planex hook: the multi-channel Perception doctrine is (formally) a family of LoAs over the same Estimates — pixels, a11y tree, JSON snapshot, log text each expose a different controlled-observable set, and the multi-denotation consistency claim (same source, different channels) is the internal consistency constraint of the LoA family. **Load status: load-bearing** — the naming is new (2026-12-04), the engineering it names has shipped since v0.4.
+
+---
+
+## M
+
+<a id="metacommunication"></a>
+### Metacommunication
+
+Clarisse Sieckenius de Souza's re-description of HCI (*The Semiotic Engineering of Human-Computer Interaction*, MIT Press, 2005): the designer cannot be present at use time, so the interface acts as the **designer's deputy** delivering a one-shot message to the user — "here is my understanding of who you are, what you want to do, and how; this is the system I therefore built for you, and this is how you can or should use it". HCI quality is the quality of that metacommunication.
+
+Planex hook: the docs tree (README, how-to, intent.md, this glossary, limitations) is not an appendix to the code — it IS the metacommunication, and the governance around it (claims are falsifiable, implementation is checkable, gates are mechanical) is metacommunication verifiability engineering. **Load status: load-bearing** — the naming is new (2026-12-04); the honest-governance practice it names is the repo's founding discipline.
+
+---
+
 ## P
+
+<a id="paradigm"></a>
+### Paradigm
+
+Thomas Kuhn's unit of disciplinary organization (*The Structure of Scientific Revolutions*, University of Chicago Press, 1962) — the exemplars a community shares. HCI's twist, from the three-paradigms paper (Harrison, Tatar & Sengers, "The Three Paradigms of HCI", CHI 2007 alt.chi) and the waves narrative (Bødker, NordiCHI '06; interactions 22(5), 2015): HCI's paradigms (human factors / engineering; classical cognitivism; phenomenologically-situated) coexist in the present tense — they stack, they do not succeed one another Kuhn-style.
+
+Planex hook: the four-schools choice in [alternative-perspectives.md](../concepts/background/alternative-perspectives.md) is a paradigm-coordinate position (adopting the cognitive and mathematical/linguistic cores of paradigm two, the frame-budget engineering of paradigm one, seeds of three in the prototype tree); the Path C lineage's failure mode is mostly **host death**, not refutation — ideas have no age, only condition-match. **Load status: load-bearing** — this entry gives the discipline-structure citation the lineage docs already argued from.
+
+---
 
 <a id="perception"></a>
 ### Perception
@@ -261,17 +319,26 @@ The wheel channel's intent value (v0.9, [ADR-0031](../decisions/proposed/ADR-003
 <a id="px-rel"></a>
 ### PX_REL_*
 
-Relation kind constants:
+Relation kind constants (the `px_rel_kind` enum in `include/planex/planex.h` — this list is the same order as the enum; see the header for the authoritative set):
 
+- `PX_REL_BESIDE` — spatial (A is beside B in layout)
 - `PX_REL_DEPENDS_ON` — value derivation (A's value depends on B)
 - `PX_REL_TRIGGERS` — causal (A triggering causes B to fire)
 - `PX_REL_AFFORDS` — intent compilation (input on A resolves to B; the 6th abstraction's relation, v0.7)
-- `PX_REL_BESIDE` — spatial (A is beside B in layout)
-- `PX_REL_BELOW` — spatial (A is below B in layout)
 - `PX_REL_CONTAINS` — structural (A contains B)
-- `PX_REL_GROUP_WITH` — semantic (A and B belong to same logical group)
+- `PX_REL_VARIES_WITH` — temporal (A varies with B)
+- `PX_REL_WITHDRAWS_FOR` — Zuhandenheit, 3-place, v3 prototype (A withdrawn from actor B)
+- `PX_REL_PRESENTS_FOR` — breakdown, 3-place, v3 prototype (A present to actor B)
+- `PX_REL_INTERPRETS_AS` — semiotics, 3-place, v3 prototype (A is read by actor B as C)
 
-See `include/planex/planex.h` for the complete list.
+---
+
+<a id="requisite-variety"></a>
+### Requisite variety
+
+W. Ross Ashby's law (*An Introduction to Cybernetics*, Chapman & Hall, 1956, p. 207): **only variety can destroy variety** — a regulator's repertoire of responses must be at least as rich as the disturbances it must absorb, or it loses control.
+
+Planex hook: the channel×form matrix is the repo's variety ledger. Each compiled form (pointer {closure, process}, keyboard {closure, process}, wheel {estimate} — ADR-0017/0021/0020/0031/0034) is one more cell of user-input variety the framework can absorb as typed values; the standing residuals (shortcuts, text keys, IME) are named variety gaps, and their retirement order is (per the law) a diversity ordering, not an age ordering. Cited by ADR-0031 and ADR-0034 as the matrix-completion law. **Load status: load-bearing** — the matrix cells and the residual ledger both exist and cite it.
 
 ---
 
@@ -290,12 +357,30 @@ See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md
 
 ## S
 
+<a id="second-order-understanding"></a>
+### Second-order understanding
+
+Klaus Krippendorff's epistemology of design (*The Semantic Turn: A New Foundation for Design*, CRC Press, 2005): first-order understanding is how the artefact works; **second-order** is how its users understand it — and designed artefacts exist for their users' understanding, so the semantic properties (what it says to the user) are first properties, not decoration.
+
+Planex hook: the vocabulary discipline is second-order understanding made institutional — the routing-surface doctrine (one vocabulary, declared fallbacks), this glossary's term governance, and the `check_terms` gate (any term used in `canonical/` must link to its definition) all treat the words the user faces as a first-class governed object. **Load status: load-bearing** — the discipline predates the naming; the naming is 2026-12-04.
+
+---
+
 <a id="semilattice"></a>
 ### Semilattice
 
 A graph-theoretic structure where each node can have multiple parents, contrasting with a tree where each node has at most one parent. From Christopher Alexander's "A City is Not a Tree" (1965).
 
 Planex's Relation is a semilattice, not a tree. This is why Relation can express multi-source dependencies (`all_valid` depending on multiple field estimates) that a tree cannot.
+
+---
+
+<a id="strong-concept"></a>
+### Strong concept
+
+Kristina Höök & Jonas Löwgren's unit of interaction-design research knowledge ("Strong Concepts: Intermediate-Level Knowledge in Interaction Design Research", *ACM Transactions on Computer-Human Interaction* 19(3), Article 23, 2012): knowledge that sits **between** particular design instances and general theory — abstract enough to transfer across design situations, concrete enough to be argued with (a strong concept can meet a counterexample; a fashionable label cannot).
+
+Planex hook: ADR-0011's essence-justified admission (tradition traceability + constitutive orthogonality + denotational semantics) is strong-concept governance in engineering form — the admission bar makes each abstraction arguable (Refutation Criteria in every ADR-0024+ decision) and the host-separability claim makes it transferable. Cited in [ADR-0011](../decisions/accepted/ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md)'s References as the methodological backing. **Load status: load-bearing**.
 
 ---
 

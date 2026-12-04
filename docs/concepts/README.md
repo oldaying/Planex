@@ -29,3 +29,7 @@ If your doc answers "what is Planex?" or "why is Planex shaped this way?" (i.e. 
 - It surveys literature → `background/`
 
 If none fit, put it in [`../staging/`](../staging/) and propose a new subdirectory in an ADR if the gap is structural.
+
+## Why this directory is gated the way it is
+
+The concepts tree runs on ADRs + machine gates (see the CI contract in [`canonical/intent.md`](canonical/intent.md)) rather than on prose alone. That posture has a methodological name: Philip Agre's **critical technical practice** — technical work that builds its own metaphysical reflection in, instead of leaving the reflection to a separate literature ("Toward a Critical Technical Practice: Lessons Learned in Trying to Reform AI", in Bowker, Star, Turner & Gasser (eds.), *Social Science, Technical Systems, and Cooperative Work: Beyond the Great Divide*, Lawrence Erlbaum, 1997, 131–157; the book-length statement is Agre, *Computation and Human Experience*, Cambridge University Press, 1997). Planex's version of "reflection built in" is concrete: every ADR carries an Essence Check and a Refutation Criteria section, and the gates make the prose checkable (a cited-but-missing ADR fails CI; a glossary term used unlinked in `canonical/` fails CI; a claims-vs-reality drift fails CI). The concepts split itself — claim here, decision in `../decisions/`, state in `state/` — is the same discipline applied to reader intent.

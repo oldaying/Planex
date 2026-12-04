@@ -13,6 +13,7 @@ A "research" doc:
 
 | Doc | Date | What it investigates |
 |-----|------|---------------------|
+| [`2026-12-04-api-cognitive-dimensions-audit.md`](2026-12-04-api-cognitive-dimensions-audit.md) | 2026-12-04 | One-page audit of the public API as a notation, using Green & Petre's cognitive dimensions framework (viscosity, hidden dependencies, premature commitment, …). Names the existing mechanism that governs each dimension (compression metric → diffuseness; label defense → error-proneness; check-examples → progressive evaluation) and the deliberate costs (steep abstraction gradient, early intent commitment). Bycatch: caught and fixed two docs claiming a nonexistent `PX_REL_BELOW` enum member. The R4 landing of the systems-level research pass; cited by the [`cognitive dimensions`](../reference/glossary.md#cognitive-dimensions) glossary entry. |
 | [`2025-08-28-abstraction-as-form-comparative-study.md`](2025-08-28-abstraction-as-form-comparative-study.md) | 2026-08-28 | Long-form comparative study of "abstraction-as-encapsulation" vs "abstraction-as-typed-value", surveying Hickey, Tasevski, Spolsky, and others. Recommends Planex's typed-value form. Cited by [`../concepts/canonical/abstraction-form.md`](../concepts/canonical/abstraction-form.md). |
 | [`2025-08-28-doc-versioning-top-solutions.md`](2025-08-28-doc-versioning-top-solutions.md) | 2026-08-28 | Survey of doc-versioning practices across 13 projects (seL4, Rust, Linux kernel, Lean, Idris 2, OpenBSD, LLVM, Svelte, etc.). Informed the design of [`../doc-organization.md`](../doc-organization.md). |
 

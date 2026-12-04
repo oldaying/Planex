@@ -13,6 +13,7 @@ A "speculation" doc:
 | Doc | What it proposes |
 |-----|-------------------|
 | [`continuous-intent-speculation.md`](continuous-intent-speculation.md) | A 5th abstraction (`Continuous Intent`) for multi-step interactions. Currently deferred per ADR-0006; this doc records the design space for when v1.0+ revisits the deferral. |
+| [`presentation-constraint-layer-speculation.md`](presentation-constraint-layer-speculation.md) | The presentation half's long step from geometry/convention-level rendering (ADR-0030) to constraint-level rendering (Vicente & Rasmussen's ecological interface design). The R3 landing of the 2026-12-04 research pass: tradition half exists, application half does not — filed as speculation with its named trigger condition. |
 
 ## Lifecycle
 

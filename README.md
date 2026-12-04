@@ -77,6 +77,8 @@ See [examples/counter_4abs.c](examples/counter_4abs.c) for the canonical hello w
 | [FAQ](docs/faq.md) | Frequently asked questions |
 | [Changelog](docs/changelog.md) | What changed in each version |
 
+**What this docs tree is**: not an appendix to the code — it is the library's [metacommunication](docs/reference/glossary.md#metacommunication) (de Souza, 2005): the designer's one-shot message to every future user. The doc gates (claims falsifiable, implementation checkable, links machine-checked) are what keeps that message verifiable instead of merely asserted.
+
 ### For researchers and contributors
 
 | Section | What it covers |

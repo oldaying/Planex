@@ -134,7 +134,7 @@ The v0.9 keyboard landing ([ADR-0034](../decisions/proposed/ADR-0034-keyboard-pr
 
 ## Category E: Layout & Spatial (P39–P44)
 
-Layout is partially covered. `PX_REL_BESIDE` / `PX_REL_BELOW` cover fixed layout; complex layout (flexbox, grid, clipping) needs work.
+Layout is partially covered. `PX_REL_BESIDE` / `PX_REL_CONTAINS` edges plus the `px_layout_*` geometric helpers cover fixed layout; complex layout (flexbox, grid, clipping) needs work. (Audit note, 2026-12-04: this row previously named `PX_REL_BELOW` — no such enum member exists in `px_rel_kind`; the claim was drift, caught by the cognitive-dimensions audit's evidence check.)
 
 | ID | Pattern | Verdict | Grounding | Notes |
 |----|---------|---------|-----------|-------|

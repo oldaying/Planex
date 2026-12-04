@@ -21,6 +21,13 @@
 > `abstraction-form.md`), not a leak audit (that's `leak-budgets.md`),
 > not a scope statement (that's `non-goals.md`). This page is the
 > orientation sheet — one page, no asides, no digressions.
+>
+> **Theoretical name for this posture**: the docs tree is the library's
+> [metacommunication](../../reference/glossary.md#metacommunication)
+> (de Souza, 2005) — the designer's one-shot message to every future
+> user, delivered because the designer cannot be present at use time.
+> This page is the front of that message; the gates that keep it honest
+> are the message's verifiability contract.
 
 ---
 

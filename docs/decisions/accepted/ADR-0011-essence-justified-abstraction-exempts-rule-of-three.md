@@ -153,6 +153,7 @@ This ADR only rebuts the Rule-of-Three critique. It does NOT cover:
 ## HISTORY
 
 - 2026-08-28: Accepted (closes the gap recorded as Gap 2 in `docs/research/2025-08-28-abstraction-as-form-comparative-study.md`)
+- 2026-12-04: References extended — the strong-concept citation added (Höök & Löwgren 2012). The three admission criteria are (in that paper's vocabulary) the engineering form of admitting each abstraction as **intermediate-level knowledge**: arguable (a strong concept can meet a counterexample — this ADR's criteria + every ADR-0024+ Refutation Criteria section institutionalize the arguing) and transferable (the host-separability claim in `canonical/intent.md` is the transfer commitment). No decision text changed; the citation names the methodology the decision already runs. See the [strong concept](../../reference/glossary.md#strong-concept) glossary entry and [theory-load-registry.md](../../concepts/background/theory-load-registry.md).
 
 ## References
 
@@ -165,3 +166,4 @@ This ADR only rebuts the Rule-of-Three critique. It does NOT cover:
 - **External:** Randy Shoup, "Not DRY, but The Rule of Three instead" (LinkedIn, 2025) — https://www.linkedin.com/posts/randyshoup_not-dry-but-the-rule-of-three-instead-activity-7308790229690134528-Sk-d
 - **External:** Holden Rehg, "The Rule of Three" (2021) — https://holdenrehg.com/blog/2021-09-20_rule-of-three
 - **External:** Conal Elliott, "Denotational Design with Type Class Morphisms" — the abstraction-as-typed-value form Planex uses, which is the form this ADR's criterion 3 (denotational semantics) operationalizes.
+- **External:** Kristina Höök & Jonas Löwgren, "Strong Concepts: Intermediate-Level Knowledge in Interaction Design Research", *ACM Transactions on Computer-Human Interaction* 19(3), Article 23, 2012 — the methodological name for what this ADR's admission bar governs (added 2026-12-04; see HISTORY).
