@@ -86,21 +86,22 @@ Successors inheriting this decision must keep: (a) the query pure (registry scan
 
 ## CAVEATS
 
-- The convention is a recommendation; the corpus of shipping examples should follow it (scroll_list.c does; the older examples predate it and keep their literals — a documented follow-up, not a break).
+- The convention is a recommendation; the corpus of label-comparing examples now follows it (scroll_list.c as the reference form from the start; palette_afford.c, designer_tools.c, a11y_orca_demo.c, and afford_hints_demo.c migrated in the same follow-up landing, 2026-12-05). Examples whose labels are never compared (hover_drag_interaction.c's only strcmp is a cancel-reason check, not a label match) are outside the convention's When-to-use scope by the ADR's own rule.
 - `px_region_find_by_label` is O(regions) — fine at setup, wrong per event (the When-NOT section).
 
 ## Known issues
 
-- Legacy examples with hand-typed labels remain (they predate the convention); migrating them is cosmetic churn the follow-up ledger tracks.
+- ~~Legacy examples with hand-typed labels remain~~ Retired 2026-12-05: the four label-comparing examples migrated to the APP_L_* table (including the swatch/chip label FAMILIES — closed enumerations held as macro arrays, so a loop still serves a family while the family stays a table). The original known-issue text cited "the follow-up ledger" as the tracker — no such ledger ever existed (a citation drift of the same class the cognitive-dimensions audit's bycatch caught); the real tracking surface was and is the changelog entry that landed the migration.
 - No toolchain enforcement exists or is planned (Alternative B's rejection stands until a real need appears).
 
 ## HISTORY
 
 - 2026-12-04: Proposed. Code + test + example + how-to land together (changelog [Unreleased], v0.9 line).
+- 2026-12-05: The corpus migration lands — palette_afford.c, designer_tools.c, a11y_orca_demo.c, and afford_hints_demo.c adopt the APP_L_* table (declarations, comparisons, and setup-time resolution asserts; stdout byte-identical, .expected files untouched). Known issues' first entry retired; the dangling "follow-up ledger" citation corrected in place (ADR-0004's in-place-correction precedent).
 
 ## References
 
 - Code: [`src/hit.c`](../../../src/hit.c) (`px_region_find_by_label`), [`include/planex/planex.h`](../../../include/planex/planex.h)
-- Tests: [`tests/test_wheel.c`](../../../tests/test_wheel.c) w10; [`examples/scroll_list.c`](../../../examples/scroll_list.c) (the APP_L_* reference form)
+- Tests: [`tests/test_wheel.c`](../../../tests/test_wheel.c) w10; [`examples/scroll_list.c`](../../../examples/scroll_list.c) (the APP_L_* reference form; [`examples/palette_afford.c`](../../../examples/palette_afford.c), [`examples/designer_tools.c`](../../../examples/designer_tools.c), [`examples/a11y_orca_demo.c`](../../../examples/a11y_orca_demo.c), and [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c) follow it since the 2026-12-05 corpus migration)
 - ADRs: [ADR-0017](../accepted/ADR-0017-intent-compilation-promotion.md) (the known issue this retires), [ADR-0031](ADR-0031-wheel-compile-form.md) (the wheel value that carries the same contract)
 - External prior art: Nielsen (1994), "Enhancing the Explanatory Power of Usability Heuristics", CHI '94, 152-158 (error prevention); ISO 9241-110:2020 (error tolerance)

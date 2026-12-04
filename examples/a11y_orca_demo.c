@@ -49,6 +49,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <assert.h>
 
 #define WIN_W 340
 #define WIN_H 130
@@ -57,6 +58,25 @@
 static const char* swatch_names[N_SWATCHES] = { "red", "green", "blue" };
 static const uint32_t swatch_colors[N_SWATCHES] = {
     0xFF5252u, 0xFF4FC3A5u, 0xFF5294F2u
+};
+
+/* ---- the label defense (ADR-0033) — the compile-time half ----
+ *
+ * ONE constant table: the declarations below and every comparison
+ * in the mirror, the handlers, and the render share these macros,
+ * so a typo'd label cannot compile (undeclared identifier). The
+ * swatch FAMILY is a closed enumeration — its three members are
+ * macros in an array, so a loop still serves the family while the
+ * family stays a table. Paired with px_region_find_by_label at
+ * setup, the remaining failure mode (a typo'd macro vs the
+ * declaration string) fails VISIBLY at init. */
+#define APP_L_SWATCH_RED    "swatch-red"
+#define APP_L_SWATCH_GREEN  "swatch-green"
+#define APP_L_SWATCH_BLUE   "swatch-blue"
+#define APP_L_RESET         "reset"
+
+static const char* const swatch_labels[N_SWATCHES] = {
+    APP_L_SWATCH_RED, APP_L_SWATCH_GREEN, APP_L_SWATCH_BLUE
 };
 
 typedef struct {
@@ -106,11 +126,9 @@ static void a11y_mirror(App* app, const char* label) {
 
     int sel = (int)px_estimate_value(app->sel_color);
     for (int i = 0; i < N_SWATCHES; i++) {
-        char l[32];
-        snprintf(l, sizeof(l), "swatch-%s", swatch_names[i]);
-        if (strcmp(label, l) == 0) {
+        if (strcmp(label, swatch_labels[i]) == 0) {
             px_a11y_set_role(app->a11y, PX_A11Y_ROLE_BUTTON);
-            px_a11y_set_name(app->a11y, l);
+            px_a11y_set_name(app->a11y, swatch_labels[i]);
             snprintf(value, sizeof(value), "%s",
                      i == sel ? "selected" : "unselected");
             if (i == sel) state |= PX_A11Y_STATE_SELECTED;
@@ -119,9 +137,9 @@ static void a11y_mirror(App* app, const char* label) {
             return;
         }
     }
-    if (strcmp(label, "reset") == 0) {
+    if (strcmp(label, APP_L_RESET) == 0) {
         px_a11y_set_role(app->a11y, PX_A11Y_ROLE_BUTTON);
-        px_a11y_set_name(app->a11y, "reset");
+        px_a11y_set_name(app->a11y, APP_L_RESET);
         px_a11y_set_value(app->a11y, value);
         px_a11y_set_state(app->a11y, state);
         return;
@@ -159,9 +177,7 @@ static void on_select_color(px_intent intent, void* user) {
     if (!region) return;
 
     for (int i = 0; i < N_SWATCHES; i++) {
-        char l[32];
-        snprintf(l, sizeof(l), "swatch-%s", swatch_names[i]);
-        if (strcmp(region, l) == 0) {
+        if (strcmp(region, swatch_labels[i]) == 0) {
             px_estimate_set(app->sel_color, (double)i, 1.0);
             app->activations++;
             char msg[64];
@@ -216,9 +232,7 @@ static px_fb* render(void* user) {
     int sel = (int)px_estimate_value(app->sel_color);
     int focused = -1;             /* which swatch holds focus  */
     for (int i = 0; i < N_SWATCHES; i++) {
-        char l[32];
-        snprintf(l, sizeof(l), "swatch-%s", swatch_names[i]);
-        if (strcmp(app->focus_label, l) == 0) focused = i;
+        if (strcmp(app->focus_label, swatch_labels[i]) == 0) focused = i;
     }
     for (int i = 0; i < N_SWATCHES; i++) {
         px_rect r = swatch_rect(i);
@@ -241,7 +255,7 @@ static px_fb* render(void* user) {
     px_fb_fill_rect(fb, 262, 20, 58, 30, 0xFF3A3F4Bu);
     px_fb_draw_rect(fb, 262, 20, 58, 30, 0xFF8A8F9Bu);
     px_fb_draw_text(fb, 272, 26, "reset", 0xFFD5DAE3u);
-    if (strcmp(app->focus_label, "reset") == 0) {
+    if (strcmp(app->focus_label, APP_L_RESET) == 0) {
         px_fb_draw_rect(fb, 260, 18, 62, 34, 0xFFFFFF00u);
     }
 
@@ -269,12 +283,20 @@ int main(void) {
     app.sel_color = px_estimate_new(-1.0, 1.0);
     app.graph     = px_graph_new();
 
+    /* Regions — every label from the constant table (ADR-0033):
+     * the declaration, the mirror, the handlers, and the render
+     * comparison all share one source. */
     for (int i = 0; i < N_SWATCHES; i++) {
-        char label[32];
-        snprintf(label, sizeof(label), "swatch-%s", swatch_names[i]);
-        app.swatch[i] = px_region_new(swatch_rect(i), label);
+        app.swatch[i] = px_region_new(swatch_rect(i), swatch_labels[i]);
     }
-    app.reset = px_region_new(px_rect_make(262, 20, 58, 30), "reset");
+    app.reset = px_region_new(px_rect_make(262, 20, 58, 30), APP_L_RESET);
+
+    /* The setup-time half of the label defense: resolve every
+     * label ONCE at init — a NULL here names the typo'd label
+     * visibly, instead of a silent miss at click time. */
+    for (int i = 0; i < N_SWATCHES; i++)
+        assert(px_region_find_by_label(swatch_labels[i]) == app.swatch[i]);
+    assert(px_region_find_by_label(APP_L_RESET) == app.reset);
 
     app.select_color = px_closure_new_with_graph(
         "select color", PX_INTENT_REQUEST,

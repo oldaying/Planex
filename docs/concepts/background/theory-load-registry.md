@@ -40,7 +40,7 @@ A background-level entry is not useless — it is *not currently bearing weight*
 | Theory (primary source) | Landing point | Named trigger |
 |---|---|---|
 | Ecological interface design (Vicente & Rasmussen, *IEEE T-SMC* 22(4), 1992, 589–606) | constraint-level presentation on top of the convention layer | a real application whose users must read work-domain constraints; see [`../speculation/presentation-constraint-layer-speculation.md`](../speculation/presentation-constraint-layer-speculation.md) |
-| Joint cognitive systems + GOMS family (Hollnagel & Woods, *JCS*, CRC Press, 2005; Card, Moran & Newell, *The Psychology of HCI*, LEA, 1983) | the E-series human-leg experiment design (the D12 gap) | when the E-series human leg is designed |
+| Joint cognitive systems + GOMS family (Hollnagel & Woods, *JCS*, CRC Press, 2005; Card, Moran & Newell, *The Psychology of HCI*, LEA, 1983) | the E-series human-leg experiment design (the commissioning-kit registration: ADR-0027 §7, delivered as the runbook of ADR-0028 Decision 7) | when the E-series human leg is designed |
 | Algebraic semiotics (Goguen, "An Introduction to Algebraic Semiotics", Springer LNCS 1560, 1999, 242–291) | typed Presentation; Perception channels as semiotic morphisms | ADR-0016's Option B startup; glossary entry at background until then |
 
 ## Background (registered vocabulary; no mechanism reads it)
