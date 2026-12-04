@@ -69,16 +69,6 @@ typedef struct {
     const char* grounding_ref;
 } pattern_t;
 
-/* Verdict name for human-readable output. */
-static const char* verdict_name(verdict_t v) {
-    switch (v) {
-        case CLEAN:  return "clean";
-        case FORCED: return "forced";
-        case CANNOT: return "cannot";
-        default:     return "?";
-    }
-}
-
 /* Category name for human-readable output. */
 static const char* category_name(const char* c) {
     /* c is "A".."I" — return the long form for the report. */
