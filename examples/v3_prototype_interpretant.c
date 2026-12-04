@@ -123,6 +123,9 @@ int main(void) {
     px_perception* p = px_perception_new("count_display", render_N,
                                             inputs, 1, NULL);
     if (!p) { fprintf(stderr, "FAIL: perception_new\n"); return 1; }
+    /* render_N returns a malloc'd char* — register the v0.6
+     * destructor so the representamen cache never leaks. */
+    px_perception_set_free_fn(p, free);
 
     /* Declare the system's *intended* interpretant. The system
      * rendered "7" and meant it as "seven items pending". */
@@ -133,8 +136,13 @@ int main(void) {
     printf("           to read it as \"seven items pending\" — NOT as \"7 of 10\n");
     printf("           progress\" or \"queue length 7\".)\n\n");
 
-    /* Case A: register a successful interpret_fn. */
+    /* Case A: register a successful interpret_fn. Its product is a
+     * malloc'd char* — register the v0.9 interpretant destructor
+     * (the v0.6 free_fn precedent) so the loop's fire-and-forget
+     * interpretant never leaks (free(NULL) is a no-op, so case B's
+     * NULL product and case C's no-fn iterations are fine). */
     px_perception_set_interpret_fn(p, interpret_as_queue, NULL);
+    px_perception_set_interpret_free_fn(p, free);
     printf("[case A] registered interpret_fn = interpret_as_queue\n");
     printf("         (predicts actor's interpretant as \"queue length N\")\n");
 

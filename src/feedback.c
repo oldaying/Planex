@@ -48,6 +48,12 @@
  * file scope so step/view_only/replay all share one declaration. */
 extern void px__perception_clear_cache(px_perception*);
 extern void px__perception_clear_all_caches(void);
+/* v0.9: the interpretant's fire-and-forget consumer (perception.c,
+ * the px__ cross-TU precedent) — runs the interpret_fn and frees
+ * the product through the registered interpret_free_fn. */
+extern bool px__perception_interpret_and_discard(px_perception* p,
+                                                   void* representamen,
+                                                   px_actor* actor);
 
 #define PX_LOOP_AUDIT_CAPACITY 1024
 
@@ -307,15 +313,16 @@ int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
          * perception's fn this iteration" — which is true whenever
          * loop->perception is non-NULL. */
         perception_invoked = true;
-        void* interpretant = px_perception_interpret(loop->perception,
-                                                       representamen, NULL);
-        if (interpretant) {
-            interpretant_constructed = true;
-            /* The interpretant is owned by the interpret_fn — for the
-             * prototype, we leak it (would need a free_fn to do better).
-             * In a production version, the loop would track interpretant
-             * ownership or use a stack-allocated convention. */
-        }
+        /* v0.9: the interpretant's fire-and-forget half — px_loop_step
+         * records only WHETHER an interpretant was constructed, so the
+         * product never outlives this call. The registered destructor
+         * (px_perception_set_interpret_free_fn, the v0.6 free_fn
+         * precedent) disposes of it; without one, the documented
+         * prototype behavior stands ("for the prototype, we leak it" —
+         * the loop cannot guess the destructor of a heterogeneous
+         * interpret_fn product). */
+        interpretant_constructed = px__perception_interpret_and_discard(
+            loop->perception, representamen, NULL);
     }
 
     /* 3. Record this iteration with all v3 semantic dimensions + the

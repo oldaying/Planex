@@ -254,7 +254,7 @@ struct px_a11y_bridge {
                               * that has held focus (round nine)   */
     AtkObject* element;      /* the CURRENT region's object        */
     AtkObject* alert;        /* announcements (orca reads alerts)  */
-    char       last_announcement[160];
+    char       last_announcement[PX_A11Y_ANNOUNCE_MAX];
     bool       bridge_up;    /* atk-bridge adaptor initialized     */
     /* Flush-side change guards: atk_object_set_name/role/descrip-
      * tion may emit property-change on EVERY call (not only on
@@ -263,7 +263,7 @@ struct px_a11y_bridge {
      * discipline as push_states. On an element TRANSITION the
      * guards are bypassed once: the new object must be fully
      * populated regardless of what the previous one carried. */
-    char       last_element_desc[160];
+    char       last_element_desc[PX_A11Y_ANNOUNCE_MAX];
     AtkRole    last_element_role;
 };
 
@@ -638,7 +638,7 @@ void px_a11y_bridge_atspi_flush(px_a11y_bridge* b) {
      * scrollable state either, so the wheel form's graph-derived
      * bit (px_region_affords_estimate ->
      * PX_A11Y_STATE_SCROLLABLE) is surfaced as text beside it. */
-    char desc[160];
+    char desc[PX_A11Y_ANNOUNCE_MAX];
     snprintf(desc, sizeof(desc), "value: %s%s%s",
              value ? value : "",
              (state & PX_A11Y_STATE_DRAGGABLE) ? " draggable" : "",

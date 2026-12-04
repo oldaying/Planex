@@ -206,6 +206,11 @@ bool         px_a11y_is_verbose(const px_a11y* a);
  *   oldest. NULL if i is out of range. Pointers are owned by the a11y
  *   context and valid until the context is freed. */
 #define PX_A11Y_ANNOUNCE_CAPACITY 16
+/* v0.9: the width of one announcement / description line, including
+ * the NUL — the shared bound of the core's history slots, the log
+ * formatter, and the AT-SPI2 bridge's mirror buffers (one constant
+ * because the bridge's mirrors must match the core's slots). */
+#define PX_A11Y_ANNOUNCE_MAX     160
 int          px_a11y_announcement_count(const px_a11y* a);
 const char*  px_a11y_announcement(const px_a11y* a, int i);
 

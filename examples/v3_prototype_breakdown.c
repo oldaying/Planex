@@ -113,6 +113,9 @@ int main(void) {
     px_perception* p = px_perception_new("count_display", render_count,
                                             inputs, 1, NULL);
     if (!p) { fprintf(stderr, "FAIL: perception_new\n"); return 1; }
+    /* render_count returns a malloc'd char* — register the v0.6
+     * destructor so the representamen cache never leaks. */
+    px_perception_set_free_fn(p, free);
 
     px_graph* g = px_graph_new();
     px_actor* alice = px_actor_new("alice", NULL);

@@ -109,6 +109,15 @@ int main(void) {
     px_perception* p_json   = px_perception_new("json",   perceive_json,   inputs, 1, NULL);
     px_perception* p_log    = px_perception_new("log",    perceive_log,     inputs, 1, NULL);
 
+    /* Every perception fn here returns a malloc'd char* — the v0.6
+     * ownership discipline: register the destructor, and every cache
+     * overwrite + px_perception_free disposes of the representamen
+     * (the async_demo/animation_demo precedent). */
+    px_perception_set_free_fn(p_visual, free);
+    px_perception_set_free_fn(p_a11y,   free);
+    px_perception_set_free_fn(p_json,   free);
+    px_perception_set_free_fn(p_log,    free);
+
     assert(px_perception_count() == 4);
     printf("  Registered 4 perceptions for same Estimate\n");
     printf("  PASS — multiple denotations coexist as first-class\n\n");
@@ -209,6 +218,7 @@ int main(void) {
     px_estimate* other_inputs[] = { other_est };
     px_perception* p_other = px_perception_new("other", perceive_log,
                                                  other_inputs, 1, NULL);
+    px_perception_set_free_fn(p_other, free);   /* the same discipline */
     (void)p_other;
 
     /* px_perceptions_for_estimate(count) should return 3 (visual, json, log)

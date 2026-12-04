@@ -38,7 +38,7 @@ struct px_a11y {
      * (focused role/name context + message) whether or not verbose
      * logging is on. Tests assert on this; future platform bridges
      * drain it. */
-    char           announcements[PX_A11Y_ANNOUNCE_CAPACITY][160];
+    char           announcements[PX_A11Y_ANNOUNCE_CAPACITY][PX_A11Y_ANNOUNCE_MAX];
     int            ann_head;   /* next write index */
     int            ann_count;  /* retained count (<= capacity) */
 };
@@ -239,7 +239,7 @@ void px_a11y_focus(px_a11y* a) {
     }
     /* v0.6: focus is also an announcement-grade event on the query
      * side — tests can assert focus moved without parsing stderr. */
-    char buf[160];
+    char buf[PX_A11Y_ANNOUNCE_MAX];
     snprintf(buf, sizeof(buf), "focus: role=%s name=\"%s\"",
              px_a11y_role_str(a->role), a->name);
     ann_push(a, buf);
