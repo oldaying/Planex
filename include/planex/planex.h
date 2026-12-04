@@ -1045,6 +1045,17 @@ void*         px_perception_interpret(px_perception* p,
                                        void* representamen,
                                        px_actor* actor);
 
+/* v0.9: register the destructor for interpretants produced by the
+ * interpret_fn — px_perception_set_free_fn's sibling (the v0.6
+ * precedent, applied to the interpretant product). The LOOP's
+ * fire-and-forget consumer (px_loop_step, which records only
+ * WHETHER an interpretant was constructed) frees the product
+ * through it; a direct caller of px_perception_interpret owns the
+ * product either way. NULL (the default) keeps the documented
+ * prototype behavior — the product is caller-managed. */
+void          px_perception_set_interpret_free_fn(px_perception* p,
+                                                    void (*free_fn)(void*));
+
 /* ---------- px_loop: extended audit + breakdown integration -------
  * Mark this iteration as having triggered a breakdown transition
  * (+1 entered, -1 recovered). The next px_loop_step will record

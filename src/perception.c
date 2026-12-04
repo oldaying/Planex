@@ -99,6 +99,15 @@ struct px_perception {
     /* v0.6: optional destructor for representamens produced by fn.
      * NULL = caller-managed (leak-on-overwrite, v0.5 behavior). */
     void          (*free_fn)(void* representamen);
+
+    /* v0.9: optional destructor for interpretants produced by the
+     * interpret_fn. The loop's fire-and-forget consumer
+     * (px__perception_interpret_and_discard, used by px_loop_step)
+     * frees the product through it; NULL = caller-managed (the
+     * documented prototype behavior — feedback.c's "for the
+     * prototype, we leak it" note — kept for direct callers of
+     * px_perception_interpret, who own the product). */
+    void          (*interpret_free_fn)(void* interpretant);
 };
 
 /* ============================================================
@@ -293,8 +302,8 @@ static void fire_and_cache(px_perception* p) {
  *   px_perception_set_free_fn(p, (void (*)(void*))px_fb_free);
  *
  * Note: the loop's interpretant (px_perception_interpret's product)
- * is owned by the interpret_fn, not by this mechanism — see
- * feedback.c for that known limitation. */
+ * has its own sibling mechanism — px_perception_set_interpret_free_fn
+ * (v0.9) — because interpret_fns are heterogeneous the same way. */
 void px_perception_set_free_fn(px_perception* p, void (*free_fn)(void*)) {
     if (!p) return;
     p->free_fn = free_fn;
@@ -449,12 +458,51 @@ const char* px_perception_intended_interpretant(const px_perception* p) {
     return p ? p->intended_interpretant : NULL;
 }
 
-/* Internal helper for px_loop_step to call after the perceive fn.
- * Returns non-NULL iff an interpret_fn was registered and returned
- * a non-NULL interpretant for this representamen + actor. */
+/* Invoke the registered interpret_fn for this perception + actor.
+ * A DIRECT caller owns the returned product; px_loop_step calls the
+ * fire-and-forget sibling (px__perception_interpret_and_discard),
+ * which frees the product through the registered destructor. */
 void* px_perception_interpret(px_perception* p,
                                  void* representamen,
                                  px_actor* actor) {
     if (!p || !p->interpret_fn) return NULL;
     return p->interpret_fn(representamen, actor, p->interpret_user);
+}
+
+/* v0.9: register the destructor for interpretants produced by the
+ * interpret_fn — px_perception_set_free_fn's sibling (the v0.6
+ * precedent, applied to the loop's interpretant product). The
+ * LOOP's fire-and-forget consumer (px_loop_step) frees the
+ * interpretant through it; a direct caller of
+ * px_perception_interpret owns the product either way. NULL (the
+ * default) keeps the documented prototype behavior — the product
+ * is caller-managed. This retires feedback.c's "for the prototype,
+ * we leak it" known limitation for loops that declare their
+ * interpretant type. */
+void px_perception_set_interpret_free_fn(px_perception* p,
+                                          void (*free_fn)(void*)) {
+    if (!p) return;
+    p->interpret_free_fn = free_fn;
+}
+
+/* Internal (the px__ cross-TU precedent, ADR-0032): run the
+ * interpret_fn and dispose of the product through the registered
+ * interpret_free_fn. px_loop_step's fire-and-forget consumer — the
+ * audit only records WHETHER an interpretant was constructed, so
+ * the product never outlives the call. Returns true iff the
+ * interpret_fn was registered and produced a non-NULL interpretant
+ * (the same condition px_loop_step audited before this helper
+ * existed, byte-for-byte). */
+bool px__perception_interpret_and_discard(px_perception* p,
+                                            void* representamen,
+                                            px_actor* actor) {
+    void* interpretant = px_perception_interpret(p, representamen, actor);
+    if (!interpretant) return false;
+    if (p->interpret_free_fn) {
+        p->interpret_free_fn(interpretant);
+    }
+    /* No destructor registered: the documented prototype behavior —
+     * the product is the interpret_fn's caller's business, and the
+     * loop discards it (feedback.c's recorded limitation). */
+    return true;
 }

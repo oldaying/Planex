@@ -57,13 +57,21 @@
 /* v0.9 (ADR-0034): map a Cocoa arrow keyCode (kVK_UpArrow etc.) to
  * the framework named key; 0 for everything else. keyDown's arrows
  * arrive as doCommandBySelector: move* selectors (mapped there);
- * keyUp: matches the release by this mapping. */
+ * keyUp: matches the release by this mapping. The four values are
+ * Apple's stable Carbon virtual keycodes (HIToolbox/Events.h kVK_*
+ * — ABI constants since Classic; spelled here because this file
+ * does not link Carbon). */
+#define COCOA_VK_UP    126   /* kVK_UpArrow    */
+#define COCOA_VK_DOWN  125   /* kVK_DownArrow  */
+#define COCOA_VK_LEFT  123   /* kVK_LeftArrow  */
+#define COCOA_VK_RIGHT 124   /* kVK_RightArrow */
+
 static int cocoa_named_key(unsigned short keyCode) {
     switch (keyCode) {
-        case 126: return PX_KEY_UP;     /* kVK_UpArrow    */
-        case 125: return PX_KEY_DOWN;   /* kVK_DownArrow  */
-        case 123: return PX_KEY_LEFT;   /* kVK_LeftArrow  */
-        case 124: return PX_KEY_RIGHT;  /* kVK_RightArrow */
+        case COCOA_VK_UP:    return PX_KEY_UP;
+        case COCOA_VK_DOWN:  return PX_KEY_DOWN;
+        case COCOA_VK_LEFT:  return PX_KEY_LEFT;
+        case COCOA_VK_RIGHT: return PX_KEY_RIGHT;
         default:  return 0;
     }
 }

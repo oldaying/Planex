@@ -116,6 +116,9 @@ int main(void) {
     px_estimate* inputs[] = { app.saved_count };
     px_perception* p = px_perception_new("count", render_count, inputs, 1, NULL);
     if (!p) { fprintf(stderr, "FAIL: perception_new\n"); return 1; }
+    /* render_count returns a malloc'd char* — register the v0.6
+     * destructor so the representamen cache never leaks. */
+    px_perception_set_free_fn(p, free);
 
     px_loop* loop_plain = px_loop_new(c_save_plain, p);
     px_loop* loop_alert = px_loop_new(c_save_alert, p);

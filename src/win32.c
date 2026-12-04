@@ -161,7 +161,7 @@ static LRESULT CALLBACK planex_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
                 w->queued_event.x = (int)(short)LOWORD(lp);
                 w->queued_event.y = (int)(short)HIWORD(lp);
                 w->queued_event.wheel_dy =
-                    -((int)(short)HIWORD(wp)) / 120;  /* WHEEL_DELTA */
+                    -((int)(short)HIWORD(wp)) / WHEEL_DELTA;
                 w->has_queued = true;
             }
             return 0;
