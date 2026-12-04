@@ -122,7 +122,7 @@ A tree can only express containment (`A contains B`). But UI has many other rela
 - **Dependency** — A's value depends on B (`all_valid` depends on every field's validity)
 - **Causality** — clicking A triggers B (button triggers counter change)
 - **Spatial** — A is beside B (layout)
-- **Affordance** — A affords action B (button affords clicking)
+- **[Affordance](../../reference/glossary.md#affords)** — A affords action B (button affords clicking)
 
 Trees force all of these into parent-child, losing semantic precision. Relations make each kind first-class.
 

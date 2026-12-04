@@ -14,19 +14,31 @@ name: Docs
 #     .github/PULL_REQUEST_TEMPLATE.md (a separate file, not a CI gate;
 #     the rubric is human-applied at PR review time, not CI-scored).
 #
-# The 12 gates are: 8 shell scripts (check_doc_sections,
-# check_adr_lifecycle, gen_adr_index, check_links, find_orphans,
-# check_terms, check_stale_abstraction_count,
+# The 13 gates are: 9 shell scripts (check_doc_sections,
+# check_doc_freshness, check_adr_lifecycle, gen_adr_index,
+# check_links, find_orphans, check_terms,
+# check_stale_abstraction_count,
 # check_limitations_freshness) + 4 make targets
 # (check-completeness, check-compression, check-examples,
-# check-essence). All 12 are wired across 5 jobs. Each gate is its own
+# check-essence). All 13 are wired across 5 jobs. Each gate is its own
 # step so the GitHub UI shows which contract broke.
 #
 # Gate 13 (scripts/check_build_sync.sh, `make check-build-sync`) lives
 # in ci.yml's linux-make + strict-warnings jobs instead of here: it
 # guards the BUILD files (Makefile/CMakeLists/examples/), which this
 # workflow's paths filter would not reliably trigger on. Pure shell,
-# no toolchain — same constraint class as the 8 scripts above.
+# no toolchain — same constraint class as the 9 scripts above.
+#
+# Gate 14 (scripts/check_doc_freshness.sh, `make check-docs`) is wired
+# below: it machine-checks the MARKDOWN side of the claim/reality
+# pairs the .c-only gates could not see (glossary version vs
+# PLANEX_VERSION; corpus Grand Summary vs test_completeness
+# constants; cited-ADR existence) — closing the blind spot the
+# 2026-12 essence cross-check exposed when four authoritative docs
+# drifted while every gate stayed green. Numbered by arrival, not
+# position: Gates 1-12 landed here first and Gate 13 in ci.yml, so
+# this one takes 14 and the earlier numbers stay stable (an ADR or
+# deferral-table row citing "Gate 7" or "Gate 13" never goes stale).
 
 on:
   push:
@@ -67,6 +79,13 @@ jobs:
       # ------------------------------------------------------------------
       - name: check_doc_sections (ADR section completeness + ADR-0024 four-column)
         run: scripts/check_doc_sections.sh --check --four-column
+
+      # ------------------------------------------------------------------
+      # Gate 14: the doc-freshness gate (the 13th gate in THIS file,
+      # numbered 14 overall — see the numbering note in the header).
+      # ------------------------------------------------------------------
+      - name: check_doc_freshness (markdown side of the claim/reality pairs)
+        run: scripts/check_doc_freshness.sh --check
 
       # ------------------------------------------------------------------
       # Gate 2: ADR directory state matches the Status field in the file.
@@ -157,7 +176,7 @@ jobs:
 
   completeness-corpus:
     # Separate job from doc-org-contract because it needs the C toolchain
-    # to build tests/test_completeness.c. The 8 doc-org gates above are
+    # to build tests/test_completeness.c. The 9 doc-org gates above are
     # pure shell; this one compiles and runs a C test binary.
     runs-on: ubuntu-latest
     steps:
@@ -167,7 +186,7 @@ jobs:
       # ------------------------------------------------------------------
       # Gate 9: 68-pattern UI corpus invariants hold (75 checks: count
       # + verdict distribution + grounding). Runs in its own job because
-      # it needs the C toolchain; the 8 shell gates above are pure shell.
+      # it needs the C toolchain; the 9 shell gates above are pure shell.
       # ------------------------------------------------------------------
       - name: Build and run completeness corpus test (68 patterns x 4 invariants)
         run: make BACKEND=headless check-completeness

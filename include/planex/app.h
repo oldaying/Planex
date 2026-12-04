@@ -74,9 +74,25 @@ typedef struct {
      * (x, y) is the cursor position at scroll time.
      * Return true if state changed (forces re-render).
      *
-     * Routing role (ADR-0022): the ONLY surface for this event class —
-     * no compile form exists yet (L12 owns the abstraction question). */
+     * Routing role (ADR-0022): the FALLBACK for wheel positions the
+     * graph does not resolve (v0.9, ADR-0031 — the compile form
+     * px_afford_compile_wheel now serves the declared regions); the
+     * only surface when intent_graph is not set. */
     bool  (*on_wheel)(int x, int y, int dy, void* user);
+
+    /* v0.9 (ADR-0031): called when a wheel event COMPILES against
+     * the intent graph — the cursor is over a region that affords
+     * wheel adjustment of an estimate. `intent` carries the
+     * embedded region label, the signed ticks, and the modifiers;
+     * `target` is the estimate the AFFORDS edge named (the unit
+     * conversion — ticks to pixels, items, or zoom — is the app's
+     * semantics; the compile translated WHERE, the hook decides
+     * WHAT). Return true if state changed (forces re-render).
+     * The on_focus precedent: a semantic payload hook, not a raw
+     * coordinate one. NULL = the app takes no compiled wheel
+     * intents (they fall back to on_wheel like unresolved ones). */
+    bool  (*on_wheel_intent)(const px_wheel_intent* intent,
+                             px_estimate* target, void* user);
 
     /* Called on key press. Return true if state changed.
      *

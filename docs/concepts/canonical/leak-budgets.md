@@ -366,10 +366,10 @@ ADR-0017 (intent compilation) and ADR-0018 (px_interaction) promoted two prototy
 
 | Op class | Ops | L1 | L2 |
 |---|---|---|---|
-| Region lifecycle + data | `px_region_new/free/rect/label/set_rect` | 1 (`label` returns borrowed `const char*` — lifetime tied to the region) | 0 |
+| [Region](../../reference/glossary.md#region) lifecycle + data | `px_region_new/free/rect/label/set_rect` | 1 (`label` returns borrowed `const char*` — lifetime tied to the region) | 0 |
 | Registry + graph queries | `px_region_at`, `px_afford_at`, `px_afford_compile` | 1 (afford queries return a borrowed closure pointer) | 0 |
 
-**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared AFFORDS wins) is a specified semantic pinned by `test_v07.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
+**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared [AFFORDS](../../reference/glossary.md#affords) wins) is a specified semantic pinned by `test_v07.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
 
 ### px_interaction (ADR-0018) — 22 ops
 

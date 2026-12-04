@@ -1,0 +1,30 @@
+Planex afford_hints_demo — the presentation half of the afford query (ADR-0030)
+==================================================================================
+Validates: available affordances are VISIBLE, derived from the
+           same AFFORDS edges the compile steps read.
+
+[1] the query half — compile resolves where you act:
+    click at (5,4)  -> closure ok (region 'ok')
+    press at (5,11) -> process (region 'brightness')
+    press at (25,4) on the dual-form chip -> process (region 'chip')
+    press at (25,11) on 'note' -> nothing (no AFFORDS edge)
+
+[2] the presentation half — px_afford_draw_hints derives
+    the SAME edges as visible outlines (no extra data):
+
+    hinted regions: 3 (ok=closure, slide=process, chip=process;
+    note gets nothing — it affords nothing)
+
+........: 
+.:::.: .  
+
+[3] the hints follow the graph, not a cached list:
+    px_undeclare(slide AFFORDS drag) -> hinted regions: 2
+    (the slider stopped being draggable, so it stopped
+     being hinted — same commit, both sides)
+
+What this proves (ADR-0030):
+  1. Affordance visibility is DERIVED from the AFFORDS graph
+  2. The query half and the presentation half read ONE graph
+  3. Dual-form regions hint what a press will begin (process)
+  4. Unaffording regions are never hinted, by construction

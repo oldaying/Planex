@@ -8,6 +8,72 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0031: the wheel compiles — the estimate-target form (corpus P34/P38, forced to clean)
+
+- **`px_afford_compile_wheel(g, x, y, dy, mods, &out)`** ([`src/hit.c`](../src/hit.c) + [`include/planex/planex.h`](../include/planex/planex.h)): the wheel event class gains its compile form — the raw-only debt ADR-0022's census named. An AFFORDS edge whose target is a live `px_estimate` now means "this region affords wheel adjustment of this estimate" (the target-kind principle: closure → press, interaction → drag, estimate → wheel; one relation, three forms, no second vocabulary). Resolution is the deliberate asymmetry: a press belongs to the topmost object, a wheel adjustment SCANS DOWN the z-order to the scrollable container (bubbling as one registry pass). The product is a value — `px_wheel_intent` { embedded region label, signed ticks, modifiers } — serializable, replayable, auditable; ticks and modifiers are payload, never routing keys.
+- **`on_wheel_intent(intent, target_estimate, user)`** ([`include/planex/app.h`](../include/planex/app.h) + [`src/app.c`](../src/app.c)): the semantic hook (the `on_focus` precedent). `px_app_run`'s `PX_EV_WHEEL` case compiles before dispatch; unresolved wheels fall back to raw `on_wheel`, which hereby retires from "the only surface" to "the fallback" — ADR-0022's retirement conditions are met (compile form + real example + corpus re-score, same commit).
+- **`px_region_affords_estimate(g, r)`**: the pure query — the estimate-form sibling of `px_region_affords_process`/`_closure`; consumed by the a11y projection and the hint renderer.
+- **`PX_A11Y_STATE_SCROLLABLE`** (bit 1<<7, [a11y.h](../include/planex/a11y.h)): the DRAGGABLE discipline extended — derived from the graph, never hand-set; rides the AT-SPI2 description (no atk scrollable state).
+- **Hint renderer third color**: `px_afford_hint_style.wheel_hint` (default `PX_WARNING`) — estimate-only regions outline in the wheel color; precedence process > closure > wheel (a press owns the outline). "Where can I act?" now answers on the wheel's channel too.
+- **`px_is_estimate(node)`**: the public kind predicate — the same live-registry discipline as `px_is_closure`/`px_is_interaction`.
+- **Headless wheel script entries**: `'w <dy>'` (wheel) + `'m <x> <y>'` (cursor placement) in [headless.c](../src/headless.c) — the 't'/'T'/'e' precedent; the wheel channel is testable and demonstrable without a display.
+- **Corpus re-score**: P34 Infinite scroll and P38 Scroll position both ⚠️→✅ on `scroll_list.c` evidence (the wheel routed through the graph; the offset an Estimate the render reads — position-as-state, unbounded for the endless feed); distribution `42 clean + 20 forced + 6 cannot = 68` (corpus + `tests/test_completeness.c` constants + Grand Summary updated in the same commit, per the closing rule).
+- **`tests/test_wheel.c`** — 11 sections: the compile, the value contract (survives region free), the z-scan-down bubbling (a press on the row compiles the row; a wheel over the row bubbles to the list), the miss/fallback contract, last-declared-first, live-filtered lifetime, the pure query, the hint third color, the a11y derivation, and the exact app-level routing decision. Make target `test_wheel` + ctest `wheel_tests`.
+- **`examples/scroll_list.c`** (+ `.expected`): the retirement-condition example — a clamped palette and an endless feed, both wheel-routed; the bubbling asymmetry live; the raw fallback over undeclared space; the third projection (hints).
+- **Limitations**: L12's wheel-position half closed (touch/gesture recognition remain); L16's wheel row retired to fallback (the census is recomputed by this PR, per its own recomputation duty).
+
+### Added — ADR-0032: the afford-forms scan — one edge pass replaces the per-region query loop
+
+- **`px_afford_forms_scan(g, report, user)`** ([`src/hit.c`](../src/hit.c) + [`include/planex/planex.h`](../include/planex/planex.h)): the frame-scale affordance reader. One pass over the AFFORDS edges (internal `px__edges_each`, relation.c — the px__ cross-TU precedent) classifies every endpoint pair, a per-call open-addressing table aggregates forms per region pointer, and the report walks the REGISTRY (newest first) — the same order the per-region loop produced, so hint pixels are byte-identical. Replaces `px_afford_draw_hints`'s per-region `px_query` loop (each a full double edge-list walk): O(regions + edges) instead of O(regions × edges). V1' A/B experiment (the retired path re-implemented as the reference arm, zero code sharing): at 1000 regions the per-region path measures 15.0 ms mean / 22.9 ms worst — WITH THREE FORMS IT BLOWS THE 16 MS BUDGET (the pre-wheel two-form path measured 7.7 ms; the third color doubled the bill, exactly ADR-0032's Context prediction) — while the scan measures 96 us mean / 107 us worst: a 215x worst-case speedup, byte-identical pixels at all three scales.
+- **`tests/test_forms_scan.c`** — 9 sections: equivalence with the per-region path (mixed fixture + 200 randomized graphs, zero divergence), registry report order, forms OR, once-only reports, degenerate inputs, bidirectional matching fidelity (reversed declarations count, exactly as `px_query` does), freed-target/dangling-source lifetime safety, single-pass edge accounting (`px_relation_edges_walked` proves exactly-once). Make target `test_forms_scan` + ctest `forms_scan_tests`.
+
+### Added — ADR-0033: the label defense — constant table at compile time, visible failure at setup
+
+- **`px_region_find_by_label(label)`** ([`src/hit.c`](../src/hit.c)): the setup-time half of ADR-0017's label-typo known issue. Resolve labels ONCE at startup; a NULL at init names the typo'd label — a visible failure, not a click-time silence. Newest-wins on duplicates (the z-order rule). Pure registry query: no graph, no allocation.
+- **The convention** (documented, demonstrated in `scroll_list.c`'s `APP_L_*` table): the `px_region_new` declaration and every `strcmp` comparison share one macro table — a typo'd macro cannot compile, and declaration drift dies at setup. ADR-0017's known issue retires to "mitigated by convention + query".
+
+### Verification
+
+All gates re-run on this tree: root suites (39/39, ortho, feedback, v05-v08, redo 8/8, afford_hints 10/10, wheel 11/11, forms_scan 9/9), check-completeness (42/20/6), check-examples (17 PASS), check-essence, check-build-sync (29 examples), check-docs (freshness PASS at 42/20/6), compression metric — plus the v4 / v5 / slice trees untouched and green, and the V-series experiments (V1 re-run with the batch numbers).
+
+### Added — ADR-0029: redo as the undo graph's reverse stack (corpus P20, forced to clean)
+
+- **`px_redo()` / `px_redo_count()` / `px_redo_clear()`** ([`src/undo.c`](../src/undo.c) + [`include/planex/planex.h`](../include/planex/planex.h)): the reverse stack the P20 verdict named. `px_undo()` captures the post-state of the entries it is about to restore (live-filtered) onto a redo stack BEFORE restoring; `px_redo()` is the exact mirror — it re-captures the state it is about to overwrite back onto the undo stack, so undo and redo toggle indefinitely without re-running any closure action (state restoration, never re-execution). A new `px_undo_record` invalidates the redo branch: history is linear. Both restore paths are live-filtered (`px__estimate_is_live`) — the 2026-10 audit fix's discipline extended to the restore path, pinned by r8.
+- **Corpus re-score**: P20 Redo forced->clean; distribution `40 clean + 22 forced + 6 cannot = 68` (corpus + `tests/test_completeness.c` constants updated in the same commit, per the closing rule).
+- **`tests/test_redo.c`** — 8 sections: round trip, ping-pong idempotence (undo*redo = id in both orders), deep chain, linear-history invalidation, multi-entry snapshots, scoping, clear semantics, freed-Estimate lifetime safety. Make target `test_redo` + ctest `redo_tests`.
+- **`examples/undo_via_graph.c`** extended with tests 8-9 (the toggle + branch invalidation); `.expected` regenerated deliberately.
+- **Limitations L4** advanced to MOSTLY RESOLVED (the redo half landed; loop-level `px_replay` remains open).
+
+### Added — ADR-0030: affordance visual differentiation — the presentation half of the afford query
+
+- **`px_afford_draw_hints(g, fb, style)`** ([`src/fb.c`](../src/fb.c) + [`include/planex/fb.h`](../include/planex/fb.h)): visible outlines for regions that afford something, DERIVED from the same AFFORDS edges the compile steps read — the app declares nothing extra. Dual-form regions show the process hint (what a press will begin, per ADR-0021's rule). `style == NULL` selects `PX_ACCENT` / `PX_SUCCESS`. Closes the ui-essence-layers.md Layer 4 presentation-half gap: the a11y focus ring (ADR-0020) gets its pixel-channel sibling.
+- **`px_region_affords_closure(g, r)`** ([`src/hit.c`](../src/hit.c)): the closure-form sibling of `px_region_affords_process` — the pure graph query behind focusability; `region_is_focusable` now delegates to it (one rule, two projections).
+- **`px_region_first()` / `px_region_next(r)`** ([`src/hit.c`](../src/hit.c)): registry enumeration, newest-first (the z-order scan order, read forward) — the presentation-side reader's projection; nowhere rules match the focus walk.
+- **`tests/test_afford_hints.c`** — 10 sections: derivation, negative, process form, dual-form precedence, default style, count, purity (byte-identical renders), enumeration, NULL safety, mirror queries. Make target `test_afford_hints` + ctest `afford_hint_tests`.
+- **`examples/afford_hints_demo.c`** (+ `.expected`): the query half and the presentation half reading ONE graph; registered in both build systems (`check_build_sync` PASS at 28 examples).
+- **ui-essence-layers.md Layer 4 status** advanced to fully implemented (query half AND presentation half canonical).
+
+### Changed — doc alignment (the 2026-12 audit's four drifts)
+
+- **`PLANEX_VERSION` switched to 0.8.0** ([`include/planex/planex.h`](../include/planex/planex.h) lines 97-100 + the header status note): the constant had trailed the landed v0.8 lines since 2026-08-30 (ADR-0020/0021/0022 + Cross-cutting A all validated on the tree) — feature detection and the upgrade guide get their anchor back; the corpus had already spoken of "the v0.8 re-score" while the constant still said 0.7.0.
+- **`docs/reference/glossary.md` refreshed to v0.8**: the "Applies to" line moved from v0.4 to v0.8.0; the Perception entry rewritten (it still described the superseded ADR-0001 no-op era — Perception has been the 4th abstraction since ADR-0005 with a multi-channel registry); the Closure stage entries now name the 5-stage execution-side form.
+- **`docs/how-to/create-a-button.md` rewritten** to the `px_region` + `px_afford_compile` route (the compiled-intent first lesson); the handwritten hit-test survives only as an explicitly labeled anti-pattern contrast (the D-A1 gulf-outsourcing class the drift-probe taxonomy names).
+- The audit's fourth alleged drift (corpus Grand Summary `38/24/6`) did NOT reproduce at d454447 — the table, the header sentence, and the test constants were already consistent at `39/23/6`; recorded here so the audit trail stays honest.
+
+### Added — the doc-freshness gate (closing the gate blind spot the audit exposed)
+
+- **`scripts/check_doc_freshness.sh`**: machine-checks the markdown side of the invariants the .c-only gates could not see — (1) glossary.md's "Applies to" version must equal `PLANEX_VERSION` in planex.h; (2) the corpus Grand Summary totals must equal `tests/test_completeness.c`'s `EXPECTED_*` constants (both sides of the same-commit rule, now both machine-checked); (3) every ADR the corpus re-score lines cite must exist on disk. House-style bite: `--synthetic` plants a mismatch in a temp copy and the gate must fire — the falsifiability demonstration.
+- **`make check-docs`** target + wired into `.github/workflows/docs.yml`.
+- **The v0.9 kernel suites wired into `ci.yml`** (the T9 precedent applied to this wave): `test_redo` / `test_afford_hints` / `test_wheel` / `test_forms_scan` run in all 4 code jobs — `linux-cmake` runs the cmake-built binaries, `linux-make` + `strict-warnings` run the make targets (the latter under `-Werror`), `windows` runs the `.exe`s (precheck + run arrays) — so a regression re-breaking the redo stack, the hint renderer, the wheel form, or the forms scan fails CI instead of surfacing only in local runs.
+- **`intent.md`'s CI contract refreshed to 14 gates**: Gate 14 (`make check-docs`) had landed wired in `docs.yml` while the canonical page still said 13 gates — the Gap-A shape (stale gate count on the entry-point doc) from the T9 consolidation, fixed here in the same commit. Gate 14 keeps its arrival number (no renumbering of Gates 1-13): gate numbers are stable references, so a "Gate 7" or "Gate 13" citation in an ADR or deferral row never goes stale. The wiring is logged as T11 in `doc-organization.md` Part IX.
+
+### Verification
+
+All gates re-run on this tree: root suites (39/39, ortho, feedback, v05-v08, redo 8/8, afford_hints 10/10), check-completeness (40/22/6), check-examples (16 PASS), check-essence, check-build-sync (28 examples), check-docs, compression metric — plus the v4 / v5 / slice trees untouched and green.
+
+## [0.8.0] — 2026-12-03
+
+
 ### Changed — the ADR lifecycle ruling: ADR-0024 through ADR-0028 advance Proposed → Validated; ADR-0023 stays a research record
 
 - **The ruling, on ADR-0014's registered criterion** (an ADR whose enforcement mechanism is implemented and proven to fire on a synthetic violation case may occupy the Validated stage): the five gated ADRs of the research series move `docs/decisions/proposed/` → `docs/decisions/validated/`, their `## Status` fields advance to **Validated.** with the enforcement-and-bite evidence each cites (the rebound gate and its synthetic-bite demonstration for ADR-0025; the extended rebound gate with the S15 visual-field ban plus the R1 differential and the essence-admission catch for ADR-0026; the sample-purity ban catching its planted `if5__append` for ADR-0027; the two new bans each catching their planted synthetics plus `check_e_series_runbook.sh` for ADR-0028), and each `## HISTORY` logs the transition. Promotion to Accepted is NOT consumed — every moved ADR's Status text leaves acceptance as a maintainer ruling, and ADR-0026's §5 tree-promotion gate (pre-committed to the E-series degradation clauses) is explicitly untouched: v5 stays a parallel tree, the shipping API stays the frozen control arm.
@@ -291,6 +357,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed — v0.8: a11y.c strict compile (local-toolchain found)
 
 - `src/a11y.c` gained `#define _POSIX_C_SOURCE 200809L` (the same header pattern every other src/ file carries): without it, `px_sleep_ms`'s `nanosleep` is an implicit declaration under `-std=c17` on GCC 14 — invisible on CI's GCC 13, an error on newer toolchains. (Sibling of the Task-12 fix that added the same macro to `a11y_bridge_atspi.c`.)
+
+### Changed — the version constant cuts with the release
+
+- `PLANEX_VERSION` moves `0.7.0` -> `0.8.0` with this release — the v0.8 lines (ADR-0020 keyboard channel, ADR-0021 drag-begin afford, ADR-0022 dual-path adjudication, Cross-cutting A the observed orca pass) were complete and validated on the tree; the release cut is the constant catching up.
 
 ## [0.7.0] — 2026-08-30
 

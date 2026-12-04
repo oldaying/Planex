@@ -81,11 +81,11 @@ These patterns involve state that is temporary, continuous, or contextual. **Re-
 | 31 | Tooltip on hover (delayed) | ⚠️ timer hack | — | — | ⚠️ | ⚠️ | hover is clean now; the time-delay dimension still needs on_tick hacks |
 | 32 | Context menu (right-click) | ✅ menu state | ✅ compiled REQUEST | ✅ AFFORDS | ✅ | ✅ | button-3 compiles to px_pointer_intent; region label embedded (ADR-0017; palette_afford.c) |
 | 33 | Autocomplete suggestions | ⚠️ suggestions as Estimate | ✅ PROMISE (async fetch) | ✅ DEPENDS_ON | ⚠️ needs selection state | ⚠️ | async list + temporary selection — doable but forced |
-| 34 | Infinite scroll | ⚠️ page as Estimate | ✅ PROMISE (fetch next) | — | ⚠️ needs scroll position | ⚠️ | scroll position is transient + continuous |
+| 34 | Infinite scroll | ✅ Estimate-backed offset (unbounded) | ✅ PROMISE (fetch next) | — | ✅ wheel compile (ADR-0031) | ✅ | `scroll_list.c`: the endless feed's offset is an Estimate, the wheel routes through the graph (v0.9) |
 | 35 | Resizable panel (drag handle) | ✅ size | ✅ drag end = commit | ✅ AFFORDS possible | ✅ | ⚠️ | drag mechanism exists (ADR-0018) but drag-begin affordance seam + no demo = forced |
 | 36 | Color picker (drag slider) | ✅ committed value | ✅ commit closure | ✅ AFFORDS region | ✅ live preview derived | ✅ | live preview from trajectory, one committed write (ADR-0017 + 0018; palette_afford.c) |
 | 37 | Knob / rotary control | ✅ value | ✅ commit | ✅ AFFORDS possible | ✅ | ⚠️ | rotary = drag process + app-side angle math — derivable, undemonstrated (ADR-0018) |
-| 38 | Scroll position | ⚠️ can be Estimate but updates per-frame | — | — | ⚠️ needs scroll | ⚠️ | high-frequency, transient; wheel events landed (v0.6), no scroll abstraction |
+| 38 | Scroll position | ✅ offset as Estimate, render reads it | — | — | ✅ wheel compile (ADR-0031) | ✅ | position-as-state demonstrated: `scroll_list.c` (v0.9); the framework owns no scroll widget — the position is app state by design |
 
 **Summary: 7/15 ✅, 7 ⚠️, 1 ❌ (v0.7 re-score; was 0/12/3).** The boundary zone moved: what the 4/5-abstraction set forced into Estimate is now split between region queries (hover/position), compiled intents (context menus, slider commits), and inert-trajectory processes (drag previews, reorder, pressed states). What remains is multi-touch (NG-6), timing-delay composites, and scroll-position transients.
 

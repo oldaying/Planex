@@ -19,18 +19,23 @@ Setup:
 [test 5] trigger dec (count 0->-1), undo restores to 0 ... PASS
 [test 6] disable undo, trigger doesn't snapshot ... PASS (count=2, undo_count=0)
 [test 7] re-enable, inc then dec, undo reverses dec only ... PASS
+[test 8] px_redo() — count goes 2->3->2->3 (toggle) ... PASS
+        count=2, redo_count=0
+[test 9] undo, then a new trigger kills the redo branch ... PASS
 
 [final] unrelated Estimate value across all operations: 999
        (expected 999.0 — never touched by undo) ✓
 
 === undo_via_graph proof complete ===
 
-What this proves (ADR-0002):
+What this proves (ADR-0002 + ADR-0029):
   1. px_undo_record uses Relation graph to find affected Estimates
   2. Only Estimates reachable via TRIGGERS are snapshotted
   3. Unrelated Estimates are NEVER touched by undo
   4. Undo stack works (push, pop, count, clear)
   5. Undo can be enabled/disabled globally
+  6. Redo is the same mechanism read backward (reverse stack)
+  7. History is linear: a new action kills the redo branch
 
 Why Solid.js cannot do this:
   Solid tracks dependencies PER-EFFECT. Each effect knows its

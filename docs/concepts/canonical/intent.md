@@ -51,9 +51,9 @@ A contribution that breaks any of these three pillars is not a Planex contributi
 | 1 | **[Estimate](../../reference/glossary.md#estimate)** | What will the world be? | Elliott's denotative FRP; Friston's predictive coding | `px_estimate_new/set/animate/confidence` — time + uncertainty first-class |
 | 2 | **[Closure](../../reference/glossary.md#closure)** | What completed? | Searle's illocutionary act; Winograd/Flores' speech acts | 5-stage closure (Goal/Intent/Action/Execution/Evaluation) + replay |
 | 3 | **[Perception](../../reference/glossary.md#perception)** | What is the world? | Peirce's percept; Norman's stages 5-6 | pure-function denotations, multi-channel, parallel (visual / a11y / JSON / log) |
-| 4 | **[Relation](../../reference/glossary.md#relation)** | What is connected to what? | Heidegger's Mitsein; Simmel; Alexander's "not a tree" | `px_declare/px_query` — TRIGGERS / DEPENDS_ON / BESIDE / AFFORDS, undo-via-graph |
+| 4 | **[Relation](../../reference/glossary.md#relation)** | What is connected to what? | Heidegger's Mitsein; Simmel; Alexander's "not a tree" | `px_declare/px_query` — TRIGGERS / DEPENDS_ON / BESIDE / [AFFORDS](../../reference/glossary.md#affords), undo-via-graph |
 | 5 | **`px_loop`** | When does control yield? | Hoare's CSP; Harel's statecharts | `px_loop_new(closure, perception) / px_loop_step` — first-class loop, auditable + replayable |
-| 6 | **Intent compilation** | What does this input denote? | Gibson's affordances; CLIM presentation types | `px_region` + AFFORDS edges + `px_afford_compile` — `px_pointer_intent` as a replayable value; app-level `intent_graph` routing ([ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) |
+| 6 | **[Intent compilation](../../reference/glossary.md#intent-compilation)** | What does this input denote? | Gibson's affordances; CLIM presentation types | `px_region` + AFFORDS edges + `px_afford_compile` — `px_pointer_intent` as a replayable value; app-level `intent_graph` routing ([ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) |
 | 7 | **`px_interaction`** | What is the user doing over time? | Hoare's CSP (prefix + choice); Harel's statecharts | begin → sample* → commit\|cancel with inert hot path; transitions-only bridges ([ADR-0018](../../decisions/accepted/ADR-0018-interaction-process-promotion.md)) |
 
 v4 design proposal (clean-room, not shipping): adds **Interpretant** (Peirce's interpretant), **Perlocution** (Searle's perlocutionary act), **Breakdown** (Heidegger's Zuhandenheit, Winograd/Flores). Pressure-tested by ADR-0012; not yet promoted.
@@ -127,7 +127,8 @@ Event routing has two surfaces, decided **per event class** ([ADR-0022](../../de
 | Pointer-down, discrete act | `px_afford_compile` — the closure form ([ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) | `on_click` = fallback for unresolved presses |
 | Pointer gesture (drag) | `px_afford_compile_process` — the process form ([ADR-0021](../../decisions/accepted/ADR-0021-v08-drag-begin-afford.md)) | `on_mouse_move` / `on_mouse_up` suppressed — the process owns the stream |
 | Keyboard focus + activation | focus-ring walk + `px_afford_compile_focus` ([ADR-0020](../../decisions/accepted/ADR-0020-v08-keyboard-channel.md)) | `on_key` = fallback for keys that compile to nothing |
-| Wheel, non-activation keys, IME | none yet | `on_wheel` / `on_key` / `on_ime_commit` = the only surface |
+| Wheel | `px_afford_compile_wheel` — the estimate-target form ([ADR-0031](../../decisions/proposed/ADR-0031-wheel-compile-form.md)) | `on_wheel` = fallback for unresolved wheels; `on_wheel_intent` = the semantic hook |
+| Non-activation keys, IME | none yet | `on_key` / `on_ime_commit` = the only surface |
 
 The afford path is canonical for every class it serves; the raw callbacks are a **declared transition state** with per-callback retirement conditions (ADR-0022), and **no new event class may ship raw-only** — the drift guard that keeps "type drives interaction routing" from degrading into an optional convenience.
 
@@ -161,9 +162,9 @@ A future audit that finds one of these prerequisites broken flips Planex's form 
 
 ---
 
-## The CI contract (13 gates)
+## The CI contract (14 gates)
 
-The doc-organization contract is enforced by 13 CI gates. If any one fails, the PR cannot merge. Gates 1-12 are listed in `.github/workflows/docs.yml`; Gate 13 runs in `.github/workflows/ci.yml` (it guards the build files, which the docs.yml paths filter would not reliably trigger on).
+The doc-organization contract is enforced by 14 CI gates. If any one fails, the PR cannot merge. Gates 1-12 and 14 are listed in `.github/workflows/docs.yml`; Gate 13 runs in `.github/workflows/ci.yml` (it guards the build files, which the docs.yml paths filter would not reliably trigger on). Gate 14 arrived last (2026-12) and keeps its arrival number instead of renumbering Gates 1-13: gate numbers are stable references — ADRs and deferral-table rows that cite "Gate 7" or "Gate 13" never go stale when a new gate lands.
 
 | Gate | What it falsifies |
 |---|---|
@@ -180,8 +181,9 @@ The doc-organization contract is enforced by 13 CI gates. If any one fails, the 
 | 11. `make check-examples` | Every `examples/X.expected` matches the actual output of `examples/X.c` (timestamps normalized) — closes Wave 4.3 |
 | 12. `make check-essence` | Every ADR with `## Essence Check` section passes ADR-0011's three-criterion admission gate (tradition-cite + real alternatives + negative consequences); the synthetic case `tests/synthetic_adr_0015.md` correctly triggers the lint — closes ADR-0014's `Validated` stage |
 | 13. `make check-build-sync` (`check_build_sync.sh`, ci.yml) | Every `examples/*.c` is in BOTH build lists, every `src/*.c` is referenced by BOTH build systems, no phantom demos, no dead `run-*` targets — machine-enforces CONTRIBUTING.md rule 1, whose 20+-commit CI breakage was previously caught only by humans (the 2026-10 external audit found it drifted in both directions at once) |
+| 14. `make check-docs` (`check_doc_freshness.sh`) | The MARKDOWN side of the claim/reality pairs the .c-only gates could not see: glossary.md's "Applies to" version == `PLANEX_VERSION` in planex.h; the corpus Grand Summary totals == `test_completeness.c`'s `EXPECTED_*` constants (the closing rule's markdown half, now machine-checked); every ADR-NNNN cited under docs/ exists on disk (ADR-0015 exempt as the retired synthetic number) — closes the 2026-12 blind spot where four authoritative docs drifted while every gate stayed green |
 
-Plus the 4 code jobs in `.github/workflows/ci.yml`: 3 build jobs (`linux-cmake`, `linux-make`, `windows`) running `test_core` + `test_orthogonality` + `test_feedback` + `test_v05_retire`, plus a `strict-warnings` job re-running the same test suite under `-Werror`. The `test_completeness` corpus runs in `docs.yml` Gate 9 (not in `ci.yml`) because the 68-pattern corpus is a doc-org concern, not a code-build concern. `test_v3_prototype` and `test_v4_orthogonality` are CMake-built but **not** CI-enforced — they pressure-test v3/v4 proposal-stage designs that are not yet promoted to shipping (per ADR-0009 Proposed + ADR-0012 accepted-but-not-promoted); running them locally requires `cc -std=c17 -I v4/include tests/test_v4_orthogonality.c v4/src/*.c -lm`.
+Plus the 4 code jobs in `.github/workflows/ci.yml`: 3 build jobs (`linux-cmake`, `linux-make`, `windows`) running `test_core` + `test_orthogonality` + `test_feedback` + `test_v05_retire` + `test_v06_interaction` + `test_v07` + `test_v08` + the four v0.9 kernel suites (`test_redo`, `test_afford_hints`, `test_wheel`, `test_forms_scan` — wired into all 4 jobs per the T9 precedent, so a regression re-breaking the redo stack, the hint renderer, the wheel form, or the forms scan fails CI instead of surfacing only in local runs), plus a `strict-warnings` job re-running the same suite under `-Werror`. The `test_completeness` corpus runs in `docs.yml` Gate 9 (not in `ci.yml`) because the 68-pattern corpus is a doc-org concern, not a code-build concern. `test_v3_prototype` and `test_v4_orthogonality` are CMake-built but **not** CI-enforced — they pressure-test v3/v4 proposal-stage designs that are not yet promoted to shipping (per ADR-0009 Proposed + ADR-0012 accepted-but-not-promoted); running them locally requires `cc -std=c17 -I v4/include tests/test_v4_orthogonality.c v4/src/*.c -lm`.
 
 ---
 

@@ -21,6 +21,11 @@ ADR-0015 is permanently reserved by `tests/synthetic_adr_0015.md` — the delibe
 | ADR-0009 | [Essence re-derivation v3 + Path B prototype (Proposed)](proposed/ADR-0009-essence-rederivation-v3.md) | proposed |
 | ADR-0016 | [Interaction prototype — continuous interaction process (Option B)](proposed/ADR-0016-interaction-prototype-option-b.md) | proposed |
 | ADR-0023 | [The semantic-drift probe — mid-flight reinterpretation as the B→C stress test](proposed/ADR-0023-semantic-drift-probe.md) | proposed |
+| ADR-0029 | [Redo is the undo graph's reverse stack — the P20 re-verdict](proposed/ADR-0029-redo-reverse-stack.md) | proposed |
+| ADR-0030 | [Affordance visual differentiation — the presentation half of the afford query](proposed/ADR-0030-affordance-visual-differentiation.md) | proposed |
+| ADR-0031 | [The wheel compiles — the estimate-target form of intent compilation, the P34/P38 re-verdict](proposed/ADR-0031-wheel-compile-form.md) | proposed |
+| ADR-0032 | [The afford-forms scan — one edge pass replaces the per-region query loop](proposed/ADR-0032-afford-forms-scan.md) | proposed |
+| ADR-0033 | [The label defense — a constant table at compile time, a visible failure at setup](proposed/ADR-0033-label-defense.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

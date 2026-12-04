@@ -633,11 +633,16 @@ void px_a11y_bridge_atspi_flush(px_a11y_bridge* b) {
      * from AtkStateTypes), so the bit the graph derived
      * (px_region_affords_process -> PX_A11Y_STATE_DRAGGABLE) is
      * surfaced honestly as text until a value/state-carrying
-     * AtkObject subclass lands (the same posture as values). */
+     * AtkObject subclass lands (the same posture as values).
+     * v0.9 (ADR-0031): SCROLLABLE rides the same way — no atk
+     * scrollable state either, so the wheel form's graph-derived
+     * bit (px_region_affords_estimate ->
+     * PX_A11Y_STATE_SCROLLABLE) is surfaced as text beside it. */
     char desc[160];
-    snprintf(desc, sizeof(desc), "value: %s%s",
+    snprintf(desc, sizeof(desc), "value: %s%s%s",
              value ? value : "",
-             (state & PX_A11Y_STATE_DRAGGABLE) ? " draggable" : "");
+             (state & PX_A11Y_STATE_DRAGGABLE) ? " draggable" : "",
+             (state & PX_A11Y_STATE_SCROLLABLE) ? " scrollable" : "");
     if (transition || strcmp(desc, b->last_element_desc) != 0) {
         snprintf(b->last_element_desc,
                  sizeof(b->last_element_desc), "%s", desc);

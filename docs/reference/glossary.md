@@ -1,6 +1,8 @@
 # Glossary
 
-> **Applies to**: v0.4. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.8.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+>
+> Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
 
 Planex uses several terms in ways that may differ from common UI library usage. This glossary is the canonical source of definitions — if a term is used in the docs without explanation, it should be defined here.
 
@@ -15,7 +17,7 @@ For the theoretical foundations of these terms, see [Why Four Abstractions](../c
 
 The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates when the Closure is triggered. Receives the Intent and user data as arguments.
 
-**Not the same as an Event** — Events in React fire callbacks that immediately mutate state; Actions are part of a structured 7-stage interaction with explicit Intent, Perception, and Evaluation.
+**Not the same as an Event** — Events in React fire callbacks that immediately mutate state; Actions are part of a structured 5-stage interaction with explicit Intent, Perception, and Evaluation.
 
 ---
 
@@ -35,17 +37,17 @@ Borrowed from Conal Elliott's FRP. A time-varying value, formally `Time → a`. 
 <a id="closure"></a>
 ### Closure
 
-One of the three core abstractions. A first-class object representing a complete interaction loop, modeled on Don Norman's 7-stage cognitive model:
+One of the core abstractions. A first-class object representing the execution side of an interaction, restructured since v0.4 (ADR-0005) to **5 stages** — Don Norman's model with the human-side stages left to the human:
 
 1. Goal (human-readable description)
 2. Intent (a typed value — see Intent)
 3. Action (function that mutates state)
 4. Execution (runtime invokes the action)
-5. Perception (function returning visible state)
-6. Interpretation (user reads the screen)
-7. Evaluation (function checking if goal was achieved)
+5. Evaluation (function checking if goal was achieved)
 
 Status transitions: `IDLE → RUNNING → DONE` or `IDLE → RUNNING → FAILED`.
+
+The user-side stages of Norman's loop (Perceive → Interpret → Evaluate against the goal) are the user's job; the machine-side half is the Closure, the other half is Perception (the machine→user channel).
 
 **Not the same as a JavaScript closure** (a function capturing lexical scope). Planex Closures are named after the "closing" of an interaction loop, not after lexical closures.
 
@@ -75,7 +77,27 @@ px_declare(graph, source_estimate, PX_REL_DEPENDS_ON, derived_estimate);
 
 ---
 
+<a id="affords"></a>
+### AFFORDS
+
+The Relation kind behind intent compilation (v0.7, [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md)):
+
+```c
+px_declare(graph, region, PX_REL_AFFORDS, closure);   /* or a px_interaction */
+```
+
+An AFFORDS edge says: input landing on this `a` (usually a Region) resolves to this affordance (a Closure for discrete acts, or a `px_interaction` for processes). The focus ring, the pointer/key/drag compile steps, the a11y draggable state, and the affordance hint renderer all read the SAME edges — one relation, many projections.
+
+---
+
 <a id="declare"></a>
+<a id="afford-forms-scan"></a>
+### Afford-forms scan
+
+`px_afford_forms_scan` (v0.9, [ADR-0032](../decisions/proposed/ADR-0032-afford-forms-scan.md)) — the frame-scale reader of affordance data: ONE pass over the AFFORDS edges classifies every region's form set (closure / process / wheel), reported once per region in registry order. The replacement for per-region `px_query` loops in frame-scale readers (the hint renderer); equivalence with the per-region path is property-tested. Event-scale questions still use the per-node queries.
+
+---
+
 ### Declare
 
 A machine-initiated Intent kind: "X is done". Transitions a Closure from RUNNING to DONE. See also: Promise, Fail.
@@ -89,7 +111,7 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 <a id="estimate"></a>
 ### Estimate
 
-One of the three core abstractions. State with time and uncertainty. Fields:
+One of the core abstractions. State with time and uncertainty. Fields:
 
 - value (current snapshot)
 - confidence (0.0 to 1.0)
@@ -105,7 +127,7 @@ Subsumes both static values and Conal's Behaviors (`Time → a`).
 <a id="evaluation"></a>
 ### Evaluation
 
-The seventh stage of a Closure. A function (`px_eval_fn`) that returns `bool` — true if the Goal was achieved, false otherwise. If false, the runtime auto-sets the Closure's status to `PX_CLOSURE_FAILED` and generates feedback text.
+The fifth stage of a Closure. A function (`px_eval_fn`) that returns `bool` — true if the Goal was achieved, false otherwise. If false, the runtime auto-sets the Closure's status to `PX_CLOSURE_FAILED` and generates feedback text.
 
 This is Norman's "Gulf of Evaluation" made machine-checkable. React callbacks return `void` — there's no built-in way to know if the action succeeded.
 
@@ -165,10 +187,33 @@ In React, `onClick={() => submit()}` — the intent is hidden inside the functio
 
 ---
 
+<a id="intent-compilation"></a>
+### Intent compilation
+
+The **6th abstraction** (v0.7, [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md)) — the decode side of intent space: region + AFFORDS graph queries (`px_region_at`, `px_afford_at`, `px_afford_compile`, since v0.8 `px_afford_compile_focus` / `px_afford_compile_process`, and since v0.9 `px_afford_compile_wheel` — the estimate-target form, [ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md)). It answers "what does this input denote?" — the compile step that keeps Norman's execution-gulf translation in the framework instead of outsourcing it to every app's `on_click(ev.x, ev.y)`. One relation, three forms: the target's kind selects the form (closure → press, interaction → drag, estimate → wheel adjustment).
+
+---
+
+<a id="px-interaction"></a>
+### px_interaction
+
+The **7th abstraction** (v0.7, [ADR-0018](../decisions/accepted/ADR-0018-interaction-process-promotion.md)) — the process side of intent space: a trajectory (ring-buffered samples) plus a phase machine with an inert hot path, answering "what is the user doing over time?" (hover, drag, commit, cancel). An AFFORDS edge can target one (the process form — drag-ability as graph data, ADR-0021).
+
+---
+
 <a id="interpretation"></a>
 ### Interpretation
 
-The sixth stage of a Closure. The user's cognitive act of interpreting what they perceive. Not modeled in code — this is the user's job, not Planex's. Listed for completeness (Norman's model has 7 stages; Planex implements 6 in code, with #6 being human-side).
+The user's cognitive act of interpreting what they perceive. Not modeled in code — this is the user's job, not Planex's. Listed for completeness: Norman's model keeps the full 7 stages; Planex's Closure implements the 5 machine-side stages and hands the user-side stages to Perception's channels (pixels, a11y, log).
+
+---
+
+## L
+
+<a id="label-defense"></a>
+### Label defense
+
+The two-layer pattern (v0.9, [ADR-0033](../decisions/proposed/ADR-0033-label-defense.md)) that retires ADR-0017's "label typos fail silently at runtime" known issue. The compile-time half: a per-app label constant table (`#define APP_L_…`) shared by the `px_region_new` declaration and every `strcmp` comparison — a typo'd macro cannot compile. The setup-time half: `px_region_find_by_label(label)` resolves labels once at startup — a NULL names the typo'd label visibly, instead of a silent miss at click time.
 
 ---
 
@@ -177,7 +222,9 @@ The sixth stage of a Closure. The user's cognitive act of interpreting what they
 <a id="perception"></a>
 ### Perception
 
-The fifth stage of a Closure. A function (`px_perception_fn`) that returns the visible state after the Action executes. **Currently a no-op placeholder** — see [ADR-0001](../decisions/superseded/ADR-0001-perception-currently-noop.md) and [Limitations L1](../concepts/state/limitations.md#l1-perception-is-a-no-op-architectural-gap).
+The **4th first-class abstraction** (promoted v0.4, [ADR-0005](../decisions/accepted/ADR-0005-promote-perception-to-fourth-abstraction.md)) — the machine→user direction. A pure function that *denotes* state into a channel: pixels, a11y announcements, or log text. Multiple Perceptions can denote the same Estimates (multi-denotation is the a11y/test-snapshot differentiator — see `examples/multi_perception.c`).
+
+**Historical note:** until v0.4, Perception was a Closure stage described as a no-op placeholder (the superseded [ADR-0001](../decisions/superseded/ADR-0001-perception-currently-noop.md)); that era ended with the promotion. This entry tracked the old wording until the 2026-12 doc-alignment pass — the drift the doc-freshness gate now prevents.
 
 ---
 
@@ -190,6 +237,20 @@ See also: Declare, Fail.
 
 ---
 
+<a id="px-loop"></a>
+### px_loop
+
+The **5th abstraction** (v0.4, [ADR-0008](../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md)) — feedback / closed-loop coupling: lifecycle, audit, interruption, and replay, with a 16ms frame budget that overruns loudly. Where Petzold-style message loops are implicit and unauditable, px_loop is a first-class, inspectable value.
+
+---
+
+<a id="px-wheel-intent"></a>
+### px_wheel_intent
+
+The wheel channel's intent value (v0.9, [ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md)) — the compile product of the estimate-target form: `{ region (embedded label), delta (signed ticks), modifiers }`. The label is embedded so the value survives capture/replay after the region's death; ticks and modifiers are payload (the unit conversion is the app's semantics), never routing keys. Compiled by `px_afford_compile_wheel` — which scans DOWN the z-order to the scrollable container (bubbling as one registry pass), the deliberate asymmetry with the press forms.
+
+---
+
 <a id="px-rel"></a>
 ### PX_REL_*
 
@@ -197,6 +258,7 @@ Relation kind constants:
 
 - `PX_REL_DEPENDS_ON` — value derivation (A's value depends on B)
 - `PX_REL_TRIGGERS` — causal (A triggering causes B to fire)
+- `PX_REL_AFFORDS` — intent compilation (input on A resolves to B; the 6th abstraction's relation, v0.7)
 - `PX_REL_BESIDE` — spatial (A is beside B in layout)
 - `PX_REL_BELOW` — spatial (A is below B in layout)
 - `PX_REL_CONTAINS` — structural (A contains B)
@@ -211,11 +273,11 @@ See `include/planex/planex.h` for the complete list.
 <a id="relation"></a>
 ### Relation
 
-One of the three core abstractions. A first-class, queryable graph connecting Estimates and Closures. Modeled on Sketchpad's constraint graph and Christopher Alexander's semilattice concept.
+One of the core abstractions. A first-class, queryable graph connecting Estimates, Closures, Regions, and Interactions. Modeled on Sketchpad's constraint graph and Christopher Alexander's semilattice concept.
 
-**Not the same as React's component tree** — a tree can only express containment; a graph can express dependency, causality, spatial layout, and grouping uniformly.
+**Not the same as React's component tree** — a tree can only express containment; a graph can express dependency, causality, spatial layout, grouping, and affordance uniformly.
 
-See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md) for the open question of Relation's necessity.
+See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md): the necessity question it left open is closed — undo-via-graph (and since v0.9 redo, the same mechanism read backward, [ADR-0029](../decisions/proposed/ADR-0029-redo-reverse-stack.md)) is the proof.
 
 ---
 
@@ -227,6 +289,13 @@ See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md
 A graph-theoretic structure where each node can have multiple parents, contrasting with a tree where each node has at most one parent. From Christopher Alexander's "A City is Not a Tree" (1965).
 
 Planex's Relation is a semilattice, not a tree. This is why Relation can express multi-source dependencies (`all_valid` depending on multiple field estimates) that a tree cannot.
+
+---
+
+<a id="region"></a>
+### Region
+
+Pure data — a rectangle plus a label (`px_region_new`). It exists to be the `a` node of an AFFORDS edge (v0.7, ADR-0017): the compile step (pointer, key, or drag) resolves a physical input against the region registry and the graph's AFFORDS edges, turning "where you acted" into "what you meant". Regions are a process-global registry scanned most-recently-declared-first (z-order by declaration order).
 
 ---
 

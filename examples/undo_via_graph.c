@@ -26,6 +26,9 @@
  * is a natural consequence.
  *
  * This demo closes ADR-0002: Relation's necessity is proven.
+ * The redo extension (ADR-0029) closes the corpus P20 verdict's
+ * missing half on the same evidence: the reverse stack is the
+ * undo mechanism read backward, so the proof extends unchanged.
  *
  * Build:
  *   cc -std=c17 -I include examples/undo_via_graph.c \
@@ -178,6 +181,28 @@ int main(void) {
     assert(px_estimate_value(app.count) == 2.0);
     printf("PASS\n");
 
+    /* === Test 8: redo re-restores the undone step (ADR-0029) === */
+    printf("[test 8] px_redo() — count goes 2->3->2->3 (toggle) ... ");
+    assert(px_redo_count() == 2);
+    px_redo();  /* re-restore to 3 */
+    assert(px_estimate_value(app.count) == 3.0);
+    px_redo();  /* re-restore to 2 */
+    assert(px_estimate_value(app.count) == 2.0);
+    assert(px_redo_count() == 0);
+    printf("PASS\n");
+    printf("        count=%.0f, redo_count=%d\n",
+           px_estimate_value(app.count), px_redo_count());
+
+    /* === Test 9: a new action invalidates the redo branch === */
+    printf("[test 9] undo, then a new trigger kills the redo branch ... ");
+    px_undo();  /* 2->3, redo = 1 */
+    px_closure_trigger(inc, NULL, 0);  /* 3->4, branch dead */
+    assert(px_estimate_value(app.count) == 4.0);
+    assert(px_redo_count() == 0);
+    assert(px_redo() == 0);  /* nothing to redo — history is linear */
+    assert(px_estimate_value(app.count) == 4.0);
+    printf("PASS\n");
+
     /* === The KEY assertion: unrelated Estimate NEVER changes === */
     printf("\n[final] unrelated Estimate value across all operations: %.0f\n",
            px_estimate_value(app.unrelated));
@@ -193,12 +218,14 @@ int main(void) {
     px_estimate_free(app.unrelated);
 
     printf("\n=== undo_via_graph proof complete ===\n");
-    printf("\nWhat this proves (ADR-0002):\n");
+    printf("\nWhat this proves (ADR-0002 + ADR-0029):\n");
     printf("  1. px_undo_record uses Relation graph to find affected Estimates\n");
     printf("  2. Only Estimates reachable via TRIGGERS are snapshotted\n");
     printf("  3. Unrelated Estimates are NEVER touched by undo\n");
     printf("  4. Undo stack works (push, pop, count, clear)\n");
     printf("  5. Undo can be enabled/disabled globally\n");
+    printf("  6. Redo is the same mechanism read backward (reverse stack)\n");
+    printf("  7. History is linear: a new action kills the redo branch\n");
     printf("\nWhy Solid.js cannot do this:\n");
     printf("  Solid tracks dependencies PER-EFFECT. Each effect knows its\n");
     printf("  sources, but there is no global query 'which effects depend\n");

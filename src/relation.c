@@ -209,6 +209,38 @@ void px_node_list_free(px_node_list* list) {
 }
 
 /* ============================================================
+ * v0.9 (Line 2, ADR-0032): the single-pass edge walk
+ *
+ * px_query answers "which nodes does THIS node touch" and pays
+ * a full edge-list walk (twice: count, then fill) per call.
+ * Frame-scale readers that need EVERY region's answer — the
+ * afford-hint renderer — used px_query per region: O(regions x
+ * edges) edge visits per frame (V1 measured 7.7 ms at a
+ * thousand regions). This internal walker is the other shape:
+ * ONE pass over the edge list, every matching edge reported to
+ * the callback — O(edges) total. The walker reports (a, b,
+ * actor) in newest-declared-first order (the list order px_query
+ * already returns). Single-declaration discipline: an internal
+ * px__ function (the px__estimate_is_live cross-TU precedent,
+ * undo.c); not public API — the public surface is the batch
+ * scan built on it (hit.c px_afford_forms_scan).
+ * ============================================================ */
+int px__edges_each(px_graph* g, px_rel_kind kind,
+                   void (*fn)(void* a, void* b, void* actor, void* user),
+                   void* user) {
+    if (!g || !fn) return 0;
+    int n = 0;
+    for (px_relation* r = g->head; r; r = r->next) {
+        g_px_edges_walked++; /* the same accounting discipline as
+                              * px_query: every examined edge counts */
+        if (r->kind != kind) continue;
+        fn(r->a, r->b, r->actor, user);
+        n++;
+    }
+    return n;
+}
+
+/* ============================================================
  * Debug
  * ============================================================ */
 

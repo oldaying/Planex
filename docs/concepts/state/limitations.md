@@ -97,35 +97,33 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 ---
 
-## L4: Undo / redo — partially RESOLVED in v0.5 (undo-via-graph landed; redo not yet)
+## L4: Undo / redo — MOSTLY RESOLVED in v0.9 (undo-via-graph v0.5; redo reverse stack v0.9; loop-level replay open)
 
-**Severity:** ~~Low for users, High for the abstraction claim~~ **Partially closed in v0.5.** `px_undo()` and the undo recording API exist, are tested in CI via `examples/undo_via_graph.c`, and prove the Intent-as-value → undo-via-graph pipeline. `px_replay()` and `px_redo()` remain unimplemented.
+**Severity:** ~~Low for users, High for the abstraction claim~~ **Mostly closed.** `px_undo()` landed in v0.5; `px_redo()` landed in v0.9 ([ADR-0029](../../decisions/proposed/ADR-0029-redo-reverse-stack.md)) as the same snapshot mechanism read backward — undo/redo toggle indefinitely, history is linear (a new action invalidates the redo branch). Corpus P20 re-scored ⚠️→✅ (40/22/6). `px_replay()` (loop-level replay of an intent stream) remains open.
 
-**Status:** **PARTIALLY RESOLVED.** The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) lines 542–568 + [`src/undo.c`](../../../src/undo.c) (174 LOC):
+**Status:** **MOSTLY RESOLVED** (undo half v0.5; redo half v0.9). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c`](../../../src/undo.c):
 
 | API | Purpose | CI verification |
 |---|---|---|
 | `px_undo_record(g, c)` | Snapshots affected `Estimate`s before a `Closure` action | `examples/undo_via_graph.c` test 1 |
 | `px_undo()` | Restores the last snapshot | test 2 + test 3 (chain) |
 | `px_undo_count()` | Returns remaining undo steps | tests 4 + 6 |
-| `px_undo_clear()` | Clears undo history | (utility; not directly tested) |
+| `px_undo_clear()` | Clears undo history (both stacks since v0.9) | `tests/test_redo.c` r7 |
 | `px_undo_set_enabled(bool)` | Toggle undo recording at runtime | test 6 |
 | `px_undo_is_enabled()` | Query current toggle state | (utility) |
+| `px_redo()` (v0.9) | Re-restores the last undone snapshot — state restoration, never re-execution | `tests/test_redo.c` r1–r6; `undo_via_graph.c` tests 8–9 |
+| `px_redo_count()` (v0.9) | Returns available redo steps | `tests/test_redo.c` r3 |
+| `px_redo_clear()` (v0.9) | Clears the redo half only | `tests/test_redo.c` r7 |
 
 The undo path is the *scoped* undo-via-graph design (only `Estimate`s reachable via `TRIGGERS` from the triggering `Closure` are snapshotted); see L2 above for why this design simultaneously proves `Relation`'s necessity.
 
 ### What is still open
 
-- **`px_replay()` is not yet implemented.** Closure's Intent-as-value design enables replay (the intent stream can be re-fed into the closure), but no public replay API is shipped. The `Intent-as-value` claim is therefore about the *enabling property* (undo, which is now landed), not about *full round-trip* (replay, which remains open).
-- **`px_redo()` is not yet implemented.** The forward-equivalent of `px_undo()`; needs an undo-stack-walk in the opposite direction. Trivially implementable on top of the existing `px_undo_record` snapshot infrastructure.
+- **`px_replay()` (loop-level) is not yet implemented.** Closure-level replay exists (`px_closure_replay`, closure.c), but no loop-level replay of a recorded intent stream is shipped. The `Intent-as-value` claim's *full round-trip* half remains open.
 
-### Implication
+### Redo's design in one paragraph (ADR-0029)
 
-Users looking for "undo out of the box" get it (via `px_undo_record` + `px_undo` + `px_undo_set_enabled`). Users looking for full "undo/redo round-trip" or "intent stream replay" still need to wait for the follow-up `px_replay` / `px_redo` API — tracked in [doc-organization.md](../../doc-organization.md) Part IX deferral table.
-
-### Relationship to L2
-
-L2 (Relation necessity) is closed by undo-via-graph. L4 (undo/redo system) is partially closed by the same implementation. The two limitations are linked by design: undo-via-graph simultaneously proves Relation's necessity and ships the undo half of the Intent-as-value → undo/redo pipeline. A future `px_replay` / `px_redo` follow-up closes the second half of L4 without re-touching L2.
+The redo stack holds post-action states: `px_undo()` captures the CURRENT values of the entries it is about to restore (live-filtered) onto the redo stack before restoring; `px_redo()` is the exact mirror (it re-captures onto the undo stack, so the two toggle indefinitely without re-running any closure action). A new `px_undo_record` invalidates the redo branch — history is linear, the discipline the P20 re-verdict registers. Both restore paths are live-filtered (`px__estimate_is_live`): an `Estimate` freed mid-history drops out instead of being restored through (the 2026-10 audit fix's discipline, extended to the restore path; pinned by `tests/test_redo.c` r8).
 
 ---
 
@@ -262,7 +260,7 @@ Per the v0.7 corpus re-score: **7/15 continuous/transient interaction patterns a
 
 - Swipe gesture (P29: ⚠️ derivable from trajectory measures, but the touch input channel is NG-6)
 - Pinch-to-zoom (P30: ❌ simultaneous trajectories + cross-process arbitration missing)
-- Infinite scroll / scroll position (P34/P38: ⚠️ wheel events landed in v0.6, but position-as-transient-state has no abstraction)
+- Infinite scroll / scroll position (**P34/P38: ✅ retired in v0.9** — ADR-0031's wheel-compile form: the wheel routes through the graph to an app-owned offset Estimate; `scroll_list.c` is the evidence example. The framework still owns no scroll abstraction — the position is app state by design; what closed was the ROUTING debt, not a scroll-widget question)
 
 What remains for these: touch input (NG-6), multi-process arbitration, and a gesture recognizer stack — all recorded as future decisions, not commitments.
 - Autocomplete suggestions (forced — async list + temporary selection)
@@ -360,9 +358,9 @@ The begin step now resolves through the afford graph: an AFFORDS edge targeting 
 
 ## L16: The raw-coordinate routing surface is a declared transition state (v0.8, ADR-0022)
 
-**Severity:** Low — doctrine, not mechanism. The v0.8 Line 3 adjudication (ADR-0022) decided the dual-path question: **explicit keep, declared**. The afford graph is the canonical routing surface for every event class it serves (pointer discrete + continuous, keyboard focus + activation — ADR-0017/0021/0020); the raw callbacks (`on_click`, `on_mouse_move`, `on_mouse_up`, `on_wheel`, `on_key`, `on_ime_commit`) remain, in two declared roles: **(a) the fallback** for graph-served classes — a press the graph does not resolve, a key that compiles to nothing (the graph answers what it knows about declared regions; the app stays sovereign over the undeclared), and **(b) the only surface** for classes with no compile form: wheel (L12), non-activation keys (shortcuts, arrows — ADR-0020 CAVEATS), and IME commit.
+**Severity:** Low — doctrine, not mechanism. The v0.8 Line 3 adjudication (ADR-0022) decided the dual-path question: **explicit keep, declared**. The afford graph is the canonical routing surface for every event class it serves (pointer discrete + continuous, keyboard focus + activation — ADR-0017/0021/0020); the raw callbacks (`on_click`, `on_mouse_move`, `on_mouse_up`, `on_wheel`, `on_key`, `on_ime_commit`) remain, in two declared roles: **(a) the fallback** for graph-served classes — a press the graph does not resolve, a key that compiles to nothing, a wheel over no estimate-receiving region (v0.9, ADR-0031: the wheel channel gained its compile form, `px_afford_compile_wheel` + the `on_wheel_intent` hook, and `on_wheel` retired to the fallback role per the retirement conditions) — the graph answers what it knows about declared regions; the app stays sovereign over the undeclared, and **(b) the only surface** for classes with no compile form: non-activation keys (shortcuts, arrows — ADR-0020 CAVEATS), and IME commit.
 
-This is a declared state, not a silent default: ADR-0022 records the evidence census (event-class table; of 25 examples, 2 route through the graph — the evidence apps with `on_click` NULL by design — 2 windowed apps stay raw with recorded reasons, and 3 event classes have no compile form), the **per-callback retirement conditions** (a callback retires to the deprecation registry only when a compile form exists AND a real example routes that class through the graph AND the corpus re-score supports it), and the **drift guard**: no new event class may ship raw-only — it must land with a compile form or a ledger row naming the gap. The nearest retirement candidates are `on_mouse_up` and the drag-begin use of `on_mouse_move` (the compile form has existed since ADR-0021); the wheel channel is the standing raw-only debt. The census is a snapshot dated 2026-08-30 and must be recomputed by the PR that lands a new example or event class.
+This is a declared state, not a silent default: ADR-0022 records the evidence census (event-class table; of 25 examples, 2 route through the graph — the evidence apps with `on_click` NULL by design — 2 windowed apps stay raw with recorded reasons, and 3 event classes have no compile form), the **per-callback retirement conditions** (a callback retires to the deprecation registry only when a compile form exists AND a real example routes that class through the graph AND the corpus re-score supports it), and the **drift guard**: no new event class may ship raw-only — it must land with a compile form or a ledger row naming the gap. The nearest retirement candidates are `on_mouse_up` and the drag-begin use of `on_mouse_move` (the compile form has existed since ADR-0021); the wheel channel's debt was retired in v0.9 (ADR-0031 met all three retirement conditions in one commit: compile form, `scroll_list.c` routing wheel events through the graph, corpus re-score). The census is a snapshot dated 2026-08-30, recomputed 2026-12-04 by the ADR-0031 PR (which lands a new example and a compile form) — the standing raw-only remainder: non-activation keys and IME commit.
 
 ---
 

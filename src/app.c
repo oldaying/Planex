@@ -286,9 +286,38 @@ int px_app_run(const px_app_desc* desc) {
                     }
                     break;
                 case PX_EV_WHEEL:
-                    /* v0.6: scroll wheel — a continuous channel, distinct
-                     * from discrete clicks. Feed interactions or estimate
-                     * scroll state from the dy ticks. */
+                    /* v0.9 (ADR-0031): the wheel channel COMPILES
+                     * before dispatch — the same order as
+                     * pointer-downs and key-downs. A wheel over a
+                     * region affording an estimate compiles to
+                     * (region, ticks, modifiers) + the target
+                     * estimate, and goes to the semantic hook
+                     * (on_wheel_intent — the on_focus precedent: a
+                     * payload hook, not a raw-coordinate one). The
+                     * unit conversion (ticks to pixels, items,
+                     * zoom) is the app's semantics. Unresolved
+                     * wheels (cursor over no estimate-receiving
+                     * region, or no hook) fall back to the raw
+                     * on_wheel callback — the fallback, not the
+                     * path (ADR-0022's doctrine). */
+                    if (desc->intent_graph && desc->on_wheel_intent) {
+                        px_wheel_intent wi;
+                        px_estimate* target = px_afford_compile_wheel(
+                            desc->intent_graph, (double)ev.x,
+                            (double)ev.y, ev.wheel_dy, ev.modifiers,
+                            &wi);
+                        if (target) {
+                            if (desc->on_wheel_intent(&wi, target,
+                                                      desc->user)) {
+                                event_changed = true;
+                            }
+                            break;
+                        }
+                    }
+                    /* v0.6: the raw surface — now the FALLBACK for
+                     * wheel positions the graph does not resolve
+                     * (and the only surface without intent_graph,
+                     * per ADR-0022's split). */
                     if (desc->on_wheel) {
                         if (desc->on_wheel(ev.x, ev.y, ev.wheel_dy,
                                            desc->user)) {

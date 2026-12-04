@@ -24,6 +24,10 @@ jobs:
           ./build/test_v06_interaction
           ./build/test_v07
           ./build/test_v08
+          ./build/test_redo
+          ./build/test_afford_hints
+          ./build/test_wheel
+          ./build/test_forms_scan
           ./build/perception_smoke
           ./build/perception_phase2
           ./build/undo_via_graph
@@ -99,6 +103,14 @@ jobs:
         run: make test_v07
       - name: Run v0.8 line verification tests
         run: make test_v08
+      - name: Run v0.9 redo reverse-stack tests (ADR-0029)
+        run: make test_redo
+      - name: Run v0.9 affordance hint tests (ADR-0030)
+        run: make test_afford_hints
+      - name: Run v0.9 wheel compile-form tests (ADR-0031 + ADR-0033)
+        run: make test_wheel
+      - name: Run v0.9 afford-forms scan tests (ADR-0032)
+        run: make test_forms_scan
       - name: Run slice suites + rebound gate (ADR-0025)
         run: |
           make -C slice test
@@ -138,7 +150,7 @@ jobs:
         # the exact false-PASS shape the local pwsh loop hit during
         # the f702d0a diagnosis.
         run: |
-          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','test_redo','test_afford_hints','test_wheel','test_forms_scan','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
           $missing = $tests | Where-Object { -not (Test-Path ".\build\Release\${_}.exe") }
           if ($missing) {
             Write-Host "FAILED: missing test executable(s): $($missing -join ', ')"
@@ -153,7 +165,7 @@ jobs:
         # Assertions are live in Release per f702d0a's #undef NDEBUG
         # guards (Gate 4 of static-analysis.yml keeps them that way).
         run: |
-          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','test_redo','test_afford_hints','test_wheel','test_forms_scan','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
           $failed = @()
           foreach ($t in $tests) {
             Write-Host "=== $t ==="
@@ -208,6 +220,14 @@ jobs:
         run: make test_v07
       - name: Run v0.8 line verification tests
         run: make test_v08
+      - name: Run v0.9 redo reverse-stack tests (ADR-0029)
+        run: make test_redo
+      - name: Run v0.9 affordance hint tests (ADR-0030)
+        run: make test_afford_hints
+      - name: Run v0.9 wheel compile-form tests (ADR-0031 + ADR-0033)
+        run: make test_wheel
+      - name: Run v0.9 afford-forms scan tests (ADR-0032)
+        run: make test_forms_scan
       - name: Run slice suites + rebound gate under -Werror (ADR-0025)
         run: |
           make -C slice test

@@ -24,7 +24,7 @@
  *   - Alternative UI history (Sketchpad 1963, Garnet interactor,
  *     Genera presentation types)
  *
- * Status: v0.7.0 — stdout + windowed demos (X11/Win32/Cocoa) and a
+ * Status: v0.8.0 — stdout + windowed demos (X11/Win32/Cocoa) and a
  * headless backend, an AT-SPI2 a11y bridge behind its flag, and a
  * UBSan-strict CI battery. The current map is
  * docs/concepts/state/architecture.md.
@@ -95,9 +95,9 @@ static inline void px_sleep_ms(int ms) {
  * ============================================================ */
 
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 7
+#define PLANEX_VERSION_MINOR 8
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.7.0"
+#define PLANEX_VERSION "0.8.0"
 
 /* ============================================================
  * Relation — basic existence
@@ -700,6 +700,9 @@ int            px_perception_invoke_for_estimate(px_estimate* est);
  * px_undo(): restores the last snapshot
  * px_undo_count(): how many undo steps are available
  * px_undo_clear(): clears the undo history
+ *
+ * Redo (ADR-0029) is the same mechanism read backward — the
+ * reverse stack the corpus P20 verdict named as the missing half.
  * ============================================================ */
 
 /* Snapshot Estimates affected by a Closure (via TRIGGERS relation)
@@ -717,6 +720,22 @@ int            px_undo_count(void);
 
 /* Clear all undo history. */
 void           px_undo_clear(void);
+
+/* Redo the last undone step. The mirror of px_undo: before
+ * restoring, the state about to be overwritten is re-captured
+ * onto the undo stack, so undo and redo toggle indefinitely
+ * (state restoration — no closure action re-runs). Returns the
+ * number of Estimates restored, or 0 if no redo available.
+ * A new action (px_undo_record via px_closure_trigger) clears
+ * the redo branch: history is linear (ADR-0029). */
+int            px_redo(void);
+
+/* Number of redo steps available. */
+int            px_redo_count(void);
+
+/* Clear the redo history only (the undo stack is untouched —
+ * the mirror of what px_undo_clear does to the redo stack). */
+void           px_redo_clear(void);
 
 /* Enable/disable undo recording globally (default: disabled).
  * When disabled, px_closure_trigger does NOT call px_undo_record.
@@ -1428,13 +1447,185 @@ px_interaction* px_afford_compile_process(px_graph* g, double x, double y,
  * are discrete; the down keeps v0.7 semantics). */
 bool px_region_affords_process(px_graph* g, const px_region* r);
 
+/* Does this region afford at least one closure in `g`? The
+ * closure-form sibling of px_region_affords_process — the pure
+ * graph query behind focusability (the focus-ring rule, ADR-0020)
+ * and behind the affordance hint renderer's closure outline
+ * (fb.h, ADR-0030). Same discipline as the process form: a
+ * registry-backed kind predicate (px_is_closure) — no type punning
+ * on void* nodes. */
+bool px_region_affords_closure(px_graph* g, const px_region* r);
+
+/* ============================================================
+ * v0.9 (Line 1) — the wheel form: adjustment intent compilation
+ * (ADR-0031)
+ *
+ * L16/ADR-0022's census left ONE desktop event class raw-only:
+ * the wheel. Pointer, keyboard, and drag events compile; the
+ * wheel bypassed the intent pipeline — unserializable,
+ * unreplayable, unaudited — routed through the raw
+ * on_wheel(x, y, dy) callback alone.
+ *
+ * The compile form follows the target-kind principle ADR-0021
+ * pinned ("the target's kind selects the form; there is no
+ * second affordance vocabulary"): an AFFORDS edge whose target
+ * is a live px_estimate —
+ *
+ *     px_declare(g, list_region, PX_REL_AFFORDS, list_offset);
+ *
+ * — means "this region affords wheel ADJUSTMENT of this
+ * estimate". One relation, three forms: closure targets compile
+ * presses (discrete acts), interaction targets compile drags
+ * (processes), estimate targets compile wheels (continuous
+ * adjustment of view state). Discrete-vs-process-vs-adjustment
+ * is a property of the afforded action, not of the relation —
+ * Gibson's affordance stays ONE concept.
+ *
+ * Resolution differs from the closure form in one deliberate
+ * way: the wheel SCANS DOWN the z-order. A press belongs to the
+ * topmost object (you press the item you see); a wheel
+ * adjustment belongs to the scrollable CONTAINER under the
+ * cursor — wheel events bubble in every major toolkit, and the
+ * z-scan-down is bubbling expressed as one registry pass. The
+ * first containing region (topmost first) affording an
+ * estimate receives the wheel.
+ *
+ * The unit conversion stays the app's: delta arrives in ticks;
+ * the estimate's value domain (pixels, items, zoom factor) is
+ * app-defined, and the meaning of modifiers (Ctrl = zoom) is app
+ * knowledge. The compile step translates WHERE the gesture
+ * lands; the hook decides what the ticks mean — the same
+ * division px_pointer_intent already draws (the label is
+ * semantic; the coordinates are payload).
+ * ============================================================ */
+
+/* The wheel intent value — same value contract as the pointer /
+ * key / drag intents: the region label is EMBEDDED so the
+ * intent survives capture and replay after the region is
+ * freed. The ticks and modifiers ride along as context —
+ * payload for the adjusting code, never routing keys (the
+ * routing key was the region). */
+typedef struct {
+    char region[PX_REGION_LABEL_MAX]; /* receiving region's label, embedded */
+    int  delta;     /* signed ticks: + = down/away, - = up/toward — context */
+    int  modifiers; /* PX_MOD_* bitmask — the app reads (Ctrl = zoom),
+                     * the compile does not interpret                       */
+} px_wheel_intent;
+
+/* Compile a wheel event into (estimate, payload). Scans the
+ * registry topmost-first for the first region containing (x, y)
+ * whose AFFORDS edges include a live estimate target; on a hit,
+ * fills *out (embedded label + ticks + modifiers) and returns
+ * the LAST-declared estimate target (the same
+ * last-declared-first rule as the closure form — pinned by
+ * tests/test_wheel.c). Returns NULL (and zeroes *out) when the
+ * cursor is over no estimate-receiving region — the caller
+ * then falls back to the raw on_wheel callback. Window-free and
+ * backend-free by design: a pure function of (registry, graph,
+ * x, y, dy, modifiers), testable without a display. */
+px_estimate* px_afford_compile_wheel(px_graph* g, double x, double y,
+                                     int wheel_dy, int modifiers,
+                                     px_wheel_intent* out);
+
+/* Does this region afford wheel adjustment (an AFFORDS edge to
+ * a live estimate) in `g`? The pure graph query behind the wheel
+ * compile, the a11y projection (PX_A11Y_STATE_SCROLLABLE), and
+ * the hint renderer's third color — the estimate-form sibling
+ * of px_region_affords_process / px_region_affords_closure. A
+ * freed estimate target answers false (the live-registry
+ * predicate px_is_estimate, never a type pun on the void*
+ * node). */
+bool px_region_affords_estimate(px_graph* g, const px_region* r);
+
+/* Registry iteration, newest-first — the z-order scan order, read
+ * forward. The honest registry projection for presentation-side
+ * readers that enumerate ALL regions (not just the focusable
+ * ones): px_afford_draw_hints (fb.h) is the first consumer. The
+ * focus ring is the SAME registry read backward in creation
+ * order — one registry, three honest projections (z-order, focus
+ * order, enumeration).
+ *
+ *   px_region_first()          — newest-declared region, NULL if
+ *                               the registry is empty
+ *   px_region_next(r)          — the region declared just before
+ *                               r, NULL after the oldest; a freed
+ *                               or unknown r is treated as nowhere
+ *                               (returns the head, like the focus
+ *                               walk's nowhere rule)
+ *
+ * Pure queries over the registry — window-free by design. */
+px_region* px_region_first(void);
+px_region* px_region_next(const px_region* r);
+
+/* Find a live region by exact label — the setup-time half of
+ * the label defense (ADR-0017's known issue: label typos fail
+ * silently at runtime). Resolve labels ONCE at startup: a NULL
+ * return is a VISIBLE failure at init, not a silent miss at
+ * click time. The compile-time half is the label constant table
+ * (a how-to convention, ADR-0033): the declaration and the
+ * comparison share one macro, so a typo cannot compile, and
+ * this query catches the remaining case — a typo'd macro
+ * against the declaration — loudly at setup. Newest-declared
+ * wins on duplicate labels (the z-order rule). Pure registry
+ * query: pointer walk, no graph, no allocation. */
+px_region* px_region_find_by_label(const char* label);
+
 /* Kind predicates over void* graph nodes — registry-backed
- * (pointer identity against the live interaction / closure
- * registries), so they never dereference the node and never
- * type-pun. False for NULL, freed objects, regions, estimates,
- * graphs, and anything else that is not the asked kind. */
+ * (pointer identity against the live interaction / closure /
+ * estimate registries), so they never dereference the node and
+ * never type-pun. False for NULL, freed objects, regions,
+ * estimates, graphs, and anything else that is not the asked
+ * kind. px_is_estimate joins the set in v0.9: the wheel form
+ * classifies its AFFORDS targets exactly the way the closure
+ * and process forms already classified theirs. */
 bool px_is_interaction(const void* node);
 bool px_is_closure(const void* node);
+bool px_is_estimate(const void* node);
+
+/* ============================================================
+ * v0.9 (Line 2) — the batch afford-forms scan (ADR-0032)
+ *
+ * The per-region affordance queries (px_region_affords_process
+ * / _closure / _estimate) each run px_query, and every px_query
+ * walks the WHOLE edge list twice (count, then fill). A frame
+ * that classifies every region — the hint renderer — ran one to
+ * three queries per region: O(regions x edges) edge visits per
+ * frame. V1 measured the thousand-region case at 7.7 ms, half
+ * the 16 ms budget (ADR-0030's own O(regions) prediction, now
+ * with numbers).
+ *
+ * The scan walks the edge list ONCE, aggregates each endpoint's
+ * classified forms in a small open-addressing table, and then
+ * reports each live region once with the OR of its forms — in
+ * REGISTRY order (newest first), the same order the per-region
+ * loop produced, so hint pixels are byte-identical (V4's
+ * projection determinism holds). One walk: O(regions + edges)
+ * total, replacing O(regions x edges).
+ * ============================================================ */
+
+typedef enum {
+    PX_AFFORD_FORM_NONE     = 0,
+    PX_AFFORD_FORM_CLOSURE  = 1 << 0, /* region affords discrete acts    */
+    PX_AFFORD_FORM_PROCESS  = 1 << 1, /* region affords drag processes   */
+    PX_AFFORD_FORM_ESTIMATE = 1 << 2  /* region affords wheel adjustment */
+} px_afford_form;
+
+/* Report callback: one call per region with at least one
+ * classified AFFORDS target, `forms` = the OR of that region's
+ * forms. Report order is REGISTRY order (newest first). */
+typedef void (*px_afford_report_fn)(px_region* region, unsigned forms,
+                                    void* user);
+
+/* Report every afforded region once, forms OR-ed, registry
+ * order. Returns the number of reports (>= 0), or -1 on
+ * allocation failure. Aggregation matches the per-region
+ * queries exactly — including px_query's bidirectional matching
+ * (an edge names its region endpoint in either position) —
+ * pinned by tests/test_forms_scan.c against the per-region
+ * path on randomized graphs. Pure function of (registry,
+ * graph): no hidden state survives the call. */
+int px_afford_forms_scan(px_graph* g, px_afford_report_fn report,
+                         void* user);
 
 #ifdef __cplusplus
 }

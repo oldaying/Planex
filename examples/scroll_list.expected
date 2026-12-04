@@ -1,0 +1,53 @@
+Planex scroll_list — the wheel form (ADR-0031) + label defense (ADR-0033)
+==============================================================================
+Validates: the wheel COMPILES against the graph; scroll position IS
+           state; the label table makes typos impossible.
+
+[1] setup — the label table resolves at init:
+    APP_L_LIST/ROW/FEED/CLEAR all resolve (visible now,
+    not silently at click time). The typo case answers
+    NULL at setup: 'palette-lst' -> NULL (visible failure)
+
+[2] the wheel route — px_afford_compile_wheel, the exact
+    decision px_app_run runs on PX_EV_WHEEL:
+
+    wheel -3 over the list body -> compiled (region 'palette-list')
+    offset: 0 -> 3 (3 items up)
+    wheel -2 over the clickable row -> bubbles to 'palette-list'
+    (an adjustment belongs to the container)
+    offset: 3 -> 5; raw fallback hits: 0
+    press at the SAME spot -> compiles the row ('palette-row'):
+    you press the item you see; you scroll what contains it
+    wheel +4 over the empty strip -> RAW fallback (hits: 1)
+    Ctrl+wheel over the feed -> intent carries mods (0x2),
+    the compile passes them through untranslated
+
+[3] position-as-state — rows DERIVED from the estimate:
+
+    wheel -40 (clamped) -> offset 32; the render READS it:
+
+      | 32  | 33  | 34  | 35  | 36  | 37  | 38  | 39  |  (item, offset 32)
+      | 0   | 1   | 2   | 3   | 4   |  (feed, offset 0)
+
+[4] the endless feed — infinite scroll is the same
+    mechanism, unclamped:
+    4 x wheel -25 -> feed position 100 (no upper clamp —
+    the rows are derived, the window is unbounded)
+
+[5] the third projection — where can I act:
+    hinted regions: 3 (row=closure color, list+feed=wheel
+    color — the wheel's channel is visible too now)
+:::::::......
+.     :......
+.......      
+
+What this proves (ADR-0031/0033, P34/P38):
+  1. The wheel COMPILES: (region, ticks, mods) is a value —
+     serializable, replayable, auditable; the raw callback is
+     the FALLBACK now, per ADR-0022's retirement conditions
+  2. Scroll position IS state: an Estimate the render reads,
+     not a per-frame transient (P38); the endless feed shows
+     the same mechanism unclamped (P34)
+  3. The label table + find_by_label make silent label typos
+     structurally impossible: compile-time macros, setup-time
+     resolution, visible failure at init

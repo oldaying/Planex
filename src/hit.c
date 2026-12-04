@@ -215,10 +215,23 @@ px_closure* px_afford_compile(px_graph* g, double x, double y,
  * (the slider) is NOT focusable: Enter/Space compile closures, and
  * keyboard process-activation does not exist yet (recorded in
  * ADR-0021 CAVEATS). The Line 1 ring semantics are pinned by
- * tests/test_v08.c a4 and unchanged by the process form. */
+ * tests/test_v08.c a4 and unchanged by the process form.
+ *
+ * Public since ADR-0030 as the closure-form sibling of
+ * px_region_affords_process: the focus ring and the affordance
+ * hint renderer read the SAME query — one rule, two honest
+ * projections (a11y + pixels). */
 static bool region_is_focusable(px_graph* g, px_region* r) {
+    return px_region_affords_closure(g, r);
+}
+
+/* The public closure-form affordance query. Mirrors
+ * px_region_affords_process with the kind filter flipped — the
+ * registry-backed px_is_closure predicate, never a type pun on
+ * the void* node. */
+bool px_region_affords_closure(px_graph* g, const px_region* r) {
     if (!g || !r) return false;
-    px_node_list list = px_query(g, r, PX_REL_AFFORDS);
+    px_node_list list = px_query(g, (void*)r, PX_REL_AFFORDS);
     bool focusable = false;
     for (int i = 0; i < list.count; i++) {
         if (list.items[i] && px_is_closure(list.items[i])) {
@@ -359,6 +372,34 @@ bool px_region_affords_process(px_graph* g, const px_region* r) {
     return affords;
 }
 
+/* ============================================================
+ * Registry enumeration (ADR-0030) — the z-order scan order,
+ * read forward as an iterator for presentation-side readers.
+ *
+ * One registry, three honest projections: z-order (newest-first
+ * positional scan, px_region_at), focus order (oldest-first ring,
+ * the focus walk), and enumeration (newest-first iteration, the
+ * hint renderer). No layout-derived order anywhere: layout is
+ * Perception's business, not Relation's.
+ * ============================================================ */
+
+px_region* px_region_first(void) {
+    return g_regions ? g_regions->r : NULL;
+}
+
+px_region* px_region_next(const px_region* r) {
+    /* Nowhere — NULL, freed, or unknown — resolves to the HEAD,
+     * the focus walk's nowhere rule (start at the newest). */
+    if (!r) return g_regions ? g_regions->r : NULL;
+
+    for (px_region_node* node = g_regions; node; node = node->next) {
+        if (node->r == r) {
+            return node->next ? node->next->r : NULL;
+        }
+    }
+    return g_regions ? g_regions->r : NULL;
+}
+
 px_interaction* px_afford_compile_process(px_graph* g, double x, double y,
                                           int button, px_drag_intent* out) {
     if (out) memset(out, 0, sizeof(*out));
@@ -393,4 +434,220 @@ px_interaction* px_afford_compile_process(px_graph* g, double x, double y,
     strncpy(out->region, px_region_label(top), PX_REGION_LABEL_MAX - 1);
     out->region[PX_REGION_LABEL_MAX - 1] = 0;
     return result;
+}
+
+/* ============================================================
+ * v0.9 (Line 1) — the wheel form: adjustment intent compilation
+ * (ADR-0031). The estimate-target sibling of the closure form
+ * (px_afford_compile) and the process form
+ * (px_afford_compile_process): one relation, three forms, the
+ * target's kind selects the form.
+ * ============================================================ */
+
+bool px_region_affords_estimate(px_graph* g, const px_region* r) {
+    if (!g || !r) return false;
+    px_node_list list = px_query(g, (void*)r, PX_REL_AFFORDS);
+    bool affords = false;
+    for (int i = 0; i < list.count; i++) {
+        if (list.items[i] && px_is_estimate(list.items[i])) {
+            affords = true;
+            break;
+        }
+    }
+    px_node_list_free(&list);
+    return affords;
+}
+
+px_estimate* px_afford_compile_wheel(px_graph* g, double x, double y,
+                                     int wheel_dy, int modifiers,
+                                     px_wheel_intent* out) {
+    if (out) memset(out, 0, sizeof(*out));
+    if (!g || !out) return NULL;
+
+    /* The z-scan-down: a press belongs to the topmost object, a
+     * wheel adjustment belongs to the scrollable CONTAINER —
+     * bubbling expressed as one registry pass. The first
+     * containing region (topmost first) affording an estimate
+     * receives the wheel; containing regions affording none keep
+     * bubbling DOWN the z-order. */
+    for (px_region_node* node = g_regions; node; node = node->next) {
+        px_region* r = node->r;
+        if (!r || !region_contains(r, x, y)) continue;
+
+        px_node_list list = px_query(g, (void*)r, PX_REL_AFFORDS);
+        px_estimate* hit = NULL;
+        for (int i = 0; i < list.count; i++) {
+            /* px_query returns edges newest-first, so the first
+             * live estimate target is the LAST declared — the
+             * pinned last-declared-first rule, same as the
+             * closure and process forms. A freed estimate target
+             * is filtered by the live-registry predicate and
+             * falls through (no dereference ever happens). */
+            if (list.items[i] && px_is_estimate(list.items[i])) {
+                hit = (px_estimate*)list.items[i];
+                break;
+            }
+        }
+        px_node_list_free(&list);
+        if (hit) {
+            /* The value contract, same construction as the
+             * pointer / key / drag intents: the label is EMBEDDED
+             * — the compile product survives capture and replay
+             * after the region is freed. Ticks and modifiers are
+             * CONTEXT for the adjusting code, never routing keys
+             * (the routing key was the region). */
+            out->delta = wheel_dy;
+            out->modifiers = modifiers;
+            strncpy(out->region, r->label, PX_REGION_LABEL_MAX - 1);
+            out->region[PX_REGION_LABEL_MAX - 1] = 0;
+            return hit;
+        }
+        /* This containing region affords no estimate: keep
+         * bubbling down the z-order to the next containing
+         * region (the scrollable container beneath). */
+    }
+    return NULL;
+}
+
+/* Find a live region by exact label (ADR-0033's setup-time half
+ * of the label defense). Newest-declared wins on duplicates —
+ * the z-order rule, the same read px_region_at pins. */
+px_region* px_region_find_by_label(const char* label) {
+    if (!label || !label[0]) return NULL;
+    for (px_region_node* node = g_regions; node; node = node->next) {
+        if (node->r && strcmp(node->r->label, label) == 0) {
+            return node->r;
+        }
+    }
+    return NULL;
+}
+
+/* ============================================================
+ * v0.9 (Line 2, ADR-0032) — the batch afford-forms scan
+ *
+ * One pass over the graph's AFFORDS edges replaces a px_query
+ * per region (each a full double edge-list walk). Aggregation:
+ * a small open-addressing table keyed by node pointer; the
+ * report then walks the REGISTRY (newest first), so the caller
+ * sees the same order the per-region loop produced — hint
+ * pixels stay byte-identical.
+ *
+ * Bidirectional fidelity: px_query matches an edge from either
+ * endpoint, so a reversed declaration (target AFFORDS region)
+ * counts in the per-region path. The scan mirrors that exactly:
+ * for each edge, EACH endpoint receives the OTHER endpoint's
+ * classified form. Non-region pointers that land in the table
+ * are ballast — the report only ever names registry regions —
+ * and dangling endpoints are never dereferenced (pointer
+ * identity only), so the scan is as safe as the queries it
+ * replaces.
+ * ============================================================ */
+
+/* Internal single-pass edge walker (relation.c, the
+ * px__estimate_is_live cross-TU precedent). */
+extern int px__edges_each(px_graph* g, px_rel_kind kind,
+                          void (*fn)(void* a, void* b, void* actor,
+                                     void* user),
+                          void* user);
+
+typedef struct {
+    const void* key;   /* node pointer; NULL = empty slot          */
+    unsigned    forms; /* OR of px_afford_form — nonzero when used */
+} px_forms_slot;
+
+typedef struct {
+    px_forms_slot* slots;
+    int            cap;   /* power of two */
+    int            used;
+} px_forms_table;
+
+/* Knuth multiplicative hash on the pointer bits; the table size
+ * is a power of two and the shift keeps the high, well-mixed
+ * bits. */
+static unsigned forms_hash(const void* p) {
+    uintptr_t v = (uintptr_t)p;
+    return (unsigned)((v * 2654435761u) >> 12);
+}
+
+static void forms_add(px_forms_table* t, const void* node,
+                      unsigned form) {
+    if (!node || !form) return;
+    /* Near-full guard: a pathological graph (many dangling
+     * endpoints) must never spin. Dropping an aggregation only
+     * omits a hint outline — degrades visually, never UB. */
+    if (t->used >= t->cap - 1) return;
+    unsigned mask = (unsigned)t->cap - 1;
+    unsigned i = forms_hash(node) & mask;
+    while (t->slots[i].key && t->slots[i].key != node) {
+        i = (i + 1) & mask;
+    }
+    if (!t->slots[i].key) {
+        t->slots[i].key = node;
+        t->used++;
+    }
+    t->slots[i].forms |= form;
+}
+
+/* The px__edges_each callback: classify both endpoints, credit
+ * each with the OTHER endpoint's form — px_query's
+ * bidirectional matching, expressed once per edge. */
+static unsigned forms_classify(const void* node) {
+    if (px_is_closure(node))     return PX_AFFORD_FORM_CLOSURE;
+    if (px_is_interaction(node)) return PX_AFFORD_FORM_PROCESS;
+    if (px_is_estimate(node))    return PX_AFFORD_FORM_ESTIMATE;
+    return PX_AFFORD_FORM_NONE;
+}
+
+static void forms_edge(void* a, void* b, void* actor, void* user) {
+    (void)actor;
+    px_forms_table* t = (px_forms_table*)user;
+    unsigned fa = forms_classify(a);
+    unsigned fb = forms_classify(b);
+    if (fb) forms_add(t, a, fb);
+    if (fa) forms_add(t, b, fa);
+}
+
+int px_afford_forms_scan(px_graph* g, px_afford_report_fn report,
+                         void* user) {
+    if (!g || !report || g_region_count <= 0) return 0;
+
+    /* Size on regions + edges: every distinct endpoint of an
+     * AFFORDS edge is bounded by (live regions + declared
+     * targets), and targets are bounded by the edge count. The
+     * table is a per-call allocation — no state survives the
+     * scan (the purity discipline the per-region queries
+     * already follow). */
+    int bound = g_region_count + px_graph_count(g);
+    int cap = 16;
+    while (cap < bound * 2) cap <<= 1;
+
+    px_forms_table t;
+    t.slots = (px_forms_slot*)calloc((size_t)cap, sizeof(px_forms_slot));
+    if (!t.slots) return -1;
+    t.cap = cap;
+    t.used = 0;
+
+    px__edges_each(g, PX_REL_AFFORDS, forms_edge, &t);
+
+    /* The report: registry order (newest first) — the same
+     * order the per-region hint loop drew, so downstream pixels
+     * are byte-identical. Only registry regions are named; table
+     * entries for non-region nodes are never reported. */
+    int reported = 0;
+    for (px_region_node* node = g_regions; node; node = node->next) {
+        px_region* r = node->r;
+        if (!r) continue;
+        unsigned mask = (unsigned)t.cap - 1;
+        unsigned i = forms_hash(r) & mask;
+        while (t.slots[i].key) {
+            if (t.slots[i].key == (const void*)r) {
+                report(r, t.slots[i].forms, user);
+                reported++;
+                break;
+            }
+            i = (i + 1) & mask;
+        }
+    }
+    free(t.slots);
+    return reported;
 }

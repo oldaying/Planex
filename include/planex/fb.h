@@ -193,6 +193,45 @@ int      px_fb_draw_glyph_utf8(px_fb* fb, int x, int y, uint32_t codepoint,
 #define PX_DANGER        PX_RGB(0xf4, 0x87, 0x87)
 
 /* ============================================================
+ * Affordance visual hints (ADR-0030) — the presentation half of
+ * the affordance query
+ *
+ * Outlines the regions that afford something, DERIVED from the
+ * same AFFORDS edges the compile steps read — the app declares
+ * nothing extra. The a11y focus ring (ADR-0020) already derived
+ * affordance data; this gives the pixel channel its sibling, so
+ * "where can I act?" is visible without a screen reader.
+ *
+ * Pure function of (registry, graph, fb): window-free,
+ * backend-free, testable headless (tests/test_afford_hints.c).
+ * ============================================================ */
+
+typedef struct {
+    uint32_t closure_hint; /* outline color: regions affording closures  */
+    uint32_t process_hint; /* outline color: regions affording a process */
+    uint32_t wheel_hint;   /* outline color: regions affording wheel
+                              * adjustment of an estimate (v0.9, ADR-0031) */
+} px_afford_hint_style;
+
+/* Draw the affordance hints onto `fb`. A region affording BOTH
+ * press forms shows the PROCESS hint — the dual-form rule as the
+ * compile reads it (a press will begin the process); precedence
+ * is process > closure > wheel: the outline shows what a PRESS
+ * will do, and only a region affording neither press form shows
+ * its wheel color (its action channel). Regions affording
+ * nothing get no hint, by construction. `style == NULL` selects
+ * the library default (PX_ACCENT / PX_SUCCESS / PX_WARNING).
+ * Returns the number of hinted regions.
+ *
+ * v0.9 (ADR-0032): the per-region graph queries are gone — the
+ * walk is a single edge pass (px_afford_forms_scan), O(regions +
+ * edges) instead of O(regions x edges); the report order stays
+ * registry order (newest first), so the pixels are byte-identical
+ * to the per-region version (V4's determinism holds). */
+int px_afford_draw_hints(px_graph* g, px_fb* fb,
+                         const px_afford_hint_style* style);
+
+/* ============================================================
  * Output (BMP file, no platform dependency)
  * ============================================================ */
 

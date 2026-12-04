@@ -303,3 +303,86 @@ int px_fb_save_bmp(px_fb* fb, const char* path) {
     fclose(f);
     return 0;
 }
+
+/* ============================================================
+ * Affordance visual hints (ADR-0030) — the presentation half
+ * of the affordance query
+ *
+ * ui-essence-layers.md's own audit line said the query half is
+ * canonical while "rendering does not yet visually differentiate
+ * available affordances to the user" — the a11y focus ring
+ * derived affordance data (ADR-0020) while the pixel channel
+ * consumed none of it. This closes that half: the SAME AFFORDS
+ * edges the compile steps read, projected as visible outlines.
+ *
+ * Derived, not declared — the app adds NO data: a region shows
+ * a hint iff it affords something in `g`. The dual-form rule
+ * reads exactly as the compile does: a region affording BOTH
+ * forms shows the PROCESS hint, because that is what a press on
+ * it will begin (ADR-0021). Pure function of (registry, graph,
+ * fb): window-free, backend-free, testable headless.
+ * ============================================================ */
+
+static const px_afford_hint_style px_afford_hints_default = {
+    PX_ACCENT,   /* closure hint  — "this activates something"   */
+    PX_SUCCESS,  /* process hint  — "this begins a drag process" */
+    PX_WARNING   /* wheel hint    — "the wheel adjusts this"      */
+};
+
+/* The px_afford_forms_scan report sink: draw one outline per
+ * reported region. The scan already ordered the reports in
+ * registry order (newest first) — the same order the per-region
+ * loop drew — and OR-ed the forms per region, so the precedence
+ * is a single select here: process > closure > wheel (a press
+ * owns the outline; the wheel color shows only on regions no
+ * press form serves). */
+typedef struct {
+    px_fb*                fb;
+    const px_afford_hint_style* s;
+    int                   hinted;
+} px_hints_sink;
+
+static void px_hints_report(px_region* r, unsigned forms, void* user) {
+    px_hints_sink* sink = (px_hints_sink*)user;
+    uint32_t color;
+    if (forms & PX_AFFORD_FORM_PROCESS) {
+        /* Dual-form precedence: the process owns the down —
+         * the hint must show what a press will actually
+         * begin, so it wins over the closure outline. */
+        color = sink->s->process_hint;
+    } else if (forms & PX_AFFORD_FORM_CLOSURE) {
+        color = sink->s->closure_hint;
+    } else if (forms & PX_AFFORD_FORM_ESTIMATE) {
+        /* v0.9 (ADR-0031): the wheel form's projection — the
+         * region affords no press form; its action channel is
+         * the wheel. "Where can I act?" now answers on the
+         * wheel's channel too. */
+        color = sink->s->wheel_hint;
+    } else {
+        return;  /* affords nothing classified: no hint */
+    }
+    px_rect rc = px_region_rect(r);
+    px_fb_draw_rect(sink->fb, (int)rc.x, (int)rc.y,
+                    (int)rc.w, (int)rc.h, color);
+    sink->hinted++;
+}
+
+int px_afford_draw_hints(px_graph* g, px_fb* fb, const px_afford_hint_style* style) {
+    if (!g || !fb) return 0;
+
+    px_hints_sink sink;
+    sink.fb = fb;
+    sink.s = style ? style : &px_afford_hints_default;
+    sink.hinted = 0;
+
+    /* v0.9 (ADR-0032): one edge pass (px_afford_forms_scan)
+     * replaces the per-region px_query loop — O(regions +
+     * edges) instead of O(regions x edges). Report order is
+     * registry order (newest first), identical to the loop it
+     * replaces, so the rendered pixels are byte-identical
+     * (V4's determinism holds; pinned by test_forms_scan.c).
+     * Scan failure (allocation) returns -1 — the caller reads
+     * "no hints this frame" — a degraded frame, never UB. */
+    px_afford_forms_scan(g, px_hints_report, &sink);
+    return sink.hinted;
+}

@@ -37,8 +37,8 @@
  * ============================================================ */
 
 #define EXPECTED_TOTAL   68
-#define EXPECTED_CLEAN   39
-#define EXPECTED_FORCED  23
+#define EXPECTED_CLEAN   42
+#define EXPECTED_FORCED  20
 #define EXPECTED_CANNOT   6
 
 /* ============================================================
@@ -132,9 +132,11 @@ static const pattern_t kPatterns[] = {
     {17,  "Continuous data stream (sensor)", "B", CLEAN,  G_EXAMPLE,    "confidence_demo.c" },
     {18,  "Countdown timer",                 "B", CLEAN,  G_CLAIM_ONLY, NULL },
 
-    /* Category C: Undo / History (P19-P23) — 1 clean, 2 forced, 2 cannot */
+    /* Category C: Undo / History (P19-P23) — 2 clean, 1 forced, 2 cannot
+     * (P20 re-scored ⚠️→✅ at v0.9 by ADR-0029: the reverse stack
+     * landed as the undo mechanism read backward) */
     {19,  "Undo last action",                "C", CLEAN,  G_EXAMPLE,    "undo_via_graph.c" },
-    {20,  "Redo",                            "C", FORCED, G_LIMITATION, "L4" },
+    {20,  "Redo",                            "C", CLEAN,  G_EXAMPLE,    "undo_via_graph.c" },
     {21,  "Time travel (jump to any point)", "C", FORCED, G_LIMITATION, "L4" },
     {22,  "Branching history (fork)",        "C", CANNOT, G_LIMITATION, "L4" },
     {23,  "Collaborative editing (multi-user)", "C", CANNOT, G_NONGOAL, "NG-12" },
@@ -152,11 +154,11 @@ static const pattern_t kPatterns[] = {
     {31,  "Tooltip on hover (delayed)",     "D", FORCED, G_LIMITATION, "L11" },
     {32,  "Context menu (right-click)",     "D", CLEAN,  G_EXAMPLE,    "palette_afford.c" },
     {33,  "Autocomplete suggestions",       "D", FORCED, G_CLAIM_ONLY, NULL },
-    {34,  "Infinite scroll",                "D", FORCED, G_LIMITATION, "L12" },
+    {34,  "Infinite scroll",                "D", CLEAN,  G_EXAMPLE,    "scroll_list.c" },
     {35,  "Resizable panel (drag handle)",  "D", FORCED, G_LIMITATION, "L11" },
     {36,  "Color picker (drag slider)",      "D", CLEAN,  G_EXAMPLE,    "palette_afford.c" },
     {37,  "Knob / rotary control",          "D", FORCED, G_CLAIM_ONLY, NULL },
-    {38,  "Scroll position",                 "D", FORCED, G_LIMITATION, "L12" },
+    {38,  "Scroll position",                 "D", CLEAN,  G_EXAMPLE,    "scroll_list.c" },
 
     /* Category E: Layout & Spatial (P39-P44) — 2 clean, 4 forced */
     {39,  "Fixed layout",                   "E", CLEAN,  G_CLAIM_ONLY, NULL },

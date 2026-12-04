@@ -13,6 +13,10 @@
  *   - 'q' → close event
  *   - 'c <x> <y>' → mouse click at (x,y)
  *   - 'k <char>' → key press
+ *   - 'w <dy>' → scroll wheel (v0.9: the wheel-channel test
+ *     entry, the 't'/'T'/'e' precedent — a wheel script line for
+ *     the compile-form tests and demos; the cursor position is
+ *     the last click position, defaulting to the center)
  *
  * Or, if stdin is not a TTY, fires a auto-quit after PLANEX_HEADLESS_FRAMES
  * frames (default 60 = 1 second at 60fps).
@@ -50,6 +54,11 @@ struct px_window {
     /* Queued event from stdin */
     px_event     queued;
     bool         has_queued;
+    /* v0.9: the wheel script's cursor position (the wheel event
+     * needs a cursor to be "over" something; 'm' lines set it,
+     * the center is the default). */
+    int          last_pointer_x;
+    int          last_pointer_y;
 };
 
 const char* px_window_backend_name(void) {
@@ -68,6 +77,11 @@ px_window* px_window_new(int width, int height, const char* title) {
     w->should_close = false;
     w->visible = false;
     w->frames_rendered = 0;
+    /* v0.9: the wheel script's default cursor — the center, so
+     * a bare 'w <dy>' line scrolls what the middle of the
+     * window shows (the common case in the demos). */
+    w->last_pointer_x = width / 2;
+    w->last_pointer_y = height / 2;
 
     const char* max_env = getenv("PLANEX_HEADLESS_FRAMES");
     w->max_frames = max_env ? atoi(max_env) : 60;
@@ -135,6 +149,8 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
             out->x = x;
             out->y = y;
             out->button = 1;
+            w->last_pointer_x = x;
+            w->last_pointer_y = y;
             return true;
         }
     }
@@ -143,6 +159,36 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
         if (sscanf(line + 1, " %c", &k) == 1) {
             out->kind = PX_EV_KEY_DOWN;
             out->key_char = k;
+            return true;
+        }
+    }
+    /* v0.9 (ADR-0031): the wheel-channel test entry — the wheel
+     * event class gains a headless script line, so the compile
+     * form is testable and demonstrable without a display (the
+     * same reason 't'/'T'/'e' exist). The cursor position is the
+     * window center by default; a preceding 'm <x> <y>' move
+     * line sets it. */
+    if (cmd == 'w' || cmd == 'W') {
+        int dy = 0;
+        if (sscanf(line + 1, " %d", &dy) == 1) {
+            out->kind = PX_EV_WHEEL;
+            out->wheel_dy = dy;
+            out->x = w->last_pointer_x;
+            out->y = w->last_pointer_y;
+            return true;
+        }
+    }
+    /* v0.9: pointer-move script entry — sets the cursor position
+     * for subsequent wheel lines (a wheel over "what the cursor
+     * is on" needs a cursor to be on something). */
+    if (cmd == 'm' || cmd == 'M') {
+        int x = 0, y = 0;
+        if (sscanf(line + 1, " %d %d", &x, &y) == 2) {
+            w->last_pointer_x = x;
+            w->last_pointer_y = y;
+            out->kind = PX_EV_MOUSE_MOVE;
+            out->x = x;
+            out->y = y;
             return true;
         }
     }

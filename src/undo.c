@@ -23,6 +23,13 @@
  *   - px_undo_record queries the graph for TRIGGERS edges from
  *     the Closure, snapshots those Estimates
  *   - px_undo restores the last snapshot
+ *   - Redo (v0.9 line, ADR-0029) is the SAME mechanism read
+ *     backward: px_undo captures the post-state of the entries it
+ *     is about to restore onto a redo stack; px_redo pops it,
+ *     re-capturing the state it is about to overwrite back onto
+ *     the undo stack — undo/redo can toggle indefinitely. A new
+ *     px_undo_record invalidates the redo stack (linear history,
+ *     the discipline the corpus P20 re-verdict registers).
  *
  * SAFETY (2026-10 audit fix): Relation edges carry raw void* with no
  * type information, so a TRIGGERS target is not guaranteed to be an
@@ -72,11 +79,21 @@ typedef struct px_undo_snapshot {
 } px_undo_snapshot;
 
 /* ============================================================
- * Global undo state
+ * Global undo / redo state
+ *
+ * Two stacks, one discipline: the undo stack holds pre-action
+ * states (px_undo_record pushes them); the redo stack holds
+ * post-action states (px_undo pushes them, live-captured from
+ * the snapshot it is about to restore). px_redo is the exact
+ * mirror: it pops the redo stack and re-captures the state it
+ * is about to overwrite back onto the undo stack, so undo and
+ * redo toggle indefinitely without re-triggering any closure.
  * ============================================================ */
 
 static px_undo_snapshot* g_undo_stack = NULL;
 static int               g_undo_count = 0;
+static px_undo_snapshot* g_redo_stack = NULL;
+static int               g_redo_count = 0;
 static bool              g_undo_enabled = false;  /* default: off */
 
 /* ============================================================
@@ -95,6 +112,10 @@ int px_undo_count(void) {
     return g_undo_count;
 }
 
+int px_redo_count(void) {
+    return g_redo_count;
+}
+
 void px_undo_clear(void) {
     while (g_undo_stack) {
         px_undo_snapshot* s = g_undo_stack;
@@ -103,6 +124,59 @@ void px_undo_clear(void) {
         free(s);
     }
     g_undo_count = 0;
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+}
+
+void px_redo_clear(void) {
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+}
+
+/* Capture the CURRENT values of `snap`'s entries into a fresh
+ * snapshot, live-filtered (px__estimate_is_live, the record-time
+ * discipline: pointer comparison only, never dereference a
+ * candidate). Entries freed since `snap` was taken are dropped,
+ * not blind-restored later. Returns NULL when nothing live remains
+ * (an all-freed snapshot restores nothing — it is not pushed). */
+static px_undo_snapshot* capture_entries_current(const px_undo_snapshot* snap) {
+    if (!snap || snap->count <= 0) return NULL;
+
+    px_undo_snapshot* cur = (px_undo_snapshot*)calloc(1, sizeof(px_undo_snapshot));
+    if (!cur) return NULL;
+    cur->entries = (px_undo_entry*)calloc((size_t)snap->count, sizeof(px_undo_entry));
+    if (!cur->entries) {
+        free(cur);
+        return NULL;
+    }
+
+    int n = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (!est || !px__estimate_is_live(est)) continue;
+        cur->entries[n].est        = est;
+        cur->entries[n].value      = px_estimate_value(est);
+        cur->entries[n].confidence = px_estimate_confidence(est);
+        n++;
+    }
+
+    if (n == 0) {
+        free(cur->entries);
+        free(cur);
+        return NULL;
+    }
+    cur->count = n;
+    return cur;
 }
 
 /* Snapshot Estimates affected by Closure c (via TRIGGERS relation).
@@ -172,6 +246,19 @@ int px_undo_record(px_graph* g, px_closure* c) {
     g_undo_stack = snap;
     g_undo_count++;
 
+    /* Linear history (ADR-0029): a new action taken after undos
+     * invalidates the redo branch — the redo stack would
+     * otherwise restore a state the causal record no longer
+     * reaches. The corpus P20 closing rule and the undo.c header
+     * both register this as the discipline, not a convenience. */
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+
     px_node_list_free(&triggered);
     return n;
 }
@@ -183,11 +270,65 @@ int px_undo(void) {
     g_undo_stack = snap->next;
     g_undo_count--;
 
-    /* Restore each entry */
+    /* Capture the post-state of these same entries onto the redo
+     * stack BEFORE restoring — this is what makes undo/redo a
+     * toggle instead of a one-way door (ADR-0029). Live-filtered:
+     * entries freed since record time are dropped from the redo
+     * path, the same residual the record path already documents. */
+    px_undo_snapshot* redo_snap = capture_entries_current(snap);
+    if (redo_snap) {
+        redo_snap->next = g_redo_stack;
+        g_redo_stack = redo_snap;
+        g_redo_count++;
+    }
+
+    /* Restore each entry. Live-filtered at restore time too
+     * (the 2026-10 audit fix's discipline, extended to the
+     * restore path): an Estimate freed between the record and
+     * this undo is dropped, not dereferenced — the redo path
+     * (r8, tests/test_redo.c) pins this for px_redo; the undo
+     * side gets the same safety for free. */
     int restored = 0;
     for (int i = 0; i < snap->count; i++) {
         px_estimate* est = snap->entries[i].est;
-        if (est) {
+        if (est && px__estimate_is_live(est)) {
+            px_estimate_set(est,
+                            snap->entries[i].value,
+                            snap->entries[i].confidence);
+            restored++;
+        }
+    }
+
+    free(snap->entries);
+    free(snap);
+    return restored;
+}
+
+int px_redo(void) {
+    if (!g_redo_stack) return 0;
+
+    px_undo_snapshot* snap = g_redo_stack;
+    g_redo_stack = snap->next;
+    g_redo_count--;
+
+    /* Mirror of px_undo: capture the state about to be overwritten
+     * back onto the undo stack, so the NEXT px_undo re-reverts this
+     * redo — undo and redo toggle indefinitely without re-running
+     * any closure action (state restoration, not re-execution). */
+    px_undo_snapshot* undo_snap = capture_entries_current(snap);
+    if (undo_snap) {
+        undo_snap->next = g_undo_stack;
+        g_undo_stack = undo_snap;
+        g_undo_count++;
+    }
+
+    /* Restore, live-filtered — the same restore-path discipline as
+     * px_undo (ADR-0029): a freed Estimate drops out instead of
+     * being restored through. */
+    int restored = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (est && px__estimate_is_live(est)) {
             px_estimate_set(est,
                             snap->entries[i].value,
                             snap->entries[i].confidence);

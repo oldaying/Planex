@@ -165,13 +165,12 @@ It does not specify how affordances evolve or adapt over time (that is Layer 5).
 
 ### Planex status
 
-⚠ **Partially implemented — the query half is canonical, the presentation half is not.** v0.7 promoted intent compilation (region + `PX_REL_AFFORDS` + `px_afford_at`/`px_afford_compile`) to the 6th canonical abstraction (ADR-0017): affordances are now a first-class, queryable surface — "which affordance contains (x, y)" and "which closure does this input afford" are graph queries, and the v0.8 a11y focus ring is derived from the AFFORDS graph. What remains open:
+✅ **Implemented — the query half AND the presentation half are canonical.** v0.7 promoted intent compilation (region + `PX_REL_AFFORDS` + `px_afford_at`/`px_afford_compile`) to the 6th canonical abstraction (ADR-0017): affordances are a first-class, queryable surface — "which affordance contains (x, y)" and "which closure does this input afford" are graph queries, and the v0.8 a11y focus ring is derived from the AFFORDS graph. Since v0.9 (ADR-0030) the pixel channel consumes the SAME graph: `px_afford_draw_hints` renders visible outlines for regions that afford something — derived, not declared (the app adds no data), with the dual-form rule showing exactly what a press will begin. The presentation-half gap this section used to carry ("rendering does not yet visually differentiate available affordances") is closed by [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c) + `tests/test_afford_hints.c`. What remains open:
 
-- Rendering does not yet visually differentiate available affordances to the user
 - Ready-to-hand / breakdown (the Heidegger half) remains v3 prototype (`px_breakdown`, not admitted — see ADR-0010)
 - Affordance *adaptation* over time is Layer 5's job, out of scope here
 
-**Layer 4's action-possibilities vocabulary is canonical; its perception-side surfacing is not.** See [ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md) for the promotion record.
+**Layer 4's action-possibilities vocabulary is canonical; its perception-side surfacing is now carried by both channels (a11y + pixels).** See [ADR-0017](../../decisions/accepted/ADR-0017-intent-compilation-promotion.md) for the promotion record and [ADR-0030](../../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) for the presentation-half close.
 
 ### Source
 

@@ -10,13 +10,14 @@
 2. [Estimate](#estimate)
 3. [Derived Estimate](#derived-estimate)
 4. [Closure](#closure)
-5. [Relation](#relation)
-6. [Layout](#layout)
-7. [Framebuffer](#framebuffer)
-8. [Font](#font)
-9. [Window](#window)
-10. [App Loop](#app-loop)
-11. [Accessibility](#accessibility)
+5. [Undo / Redo](#undo--redo)
+6. [Relation](#relation)
+7. [Layout](#layout)
+8. [Framebuffer](#framebuffer)
+9. [Font](#font)
+10. [Window](#window)
+11. [App Loop](#app-loop)
+12. [Accessibility](#accessibility)
 
 ---
 
@@ -344,6 +345,40 @@ Machine-initiated status changes:
 
 ---
 
+## Undo / Redo
+
+Graph-derived snapshots (ADR-0002, extended by ADR-0029): only the Estimates reachable from a Closure via `PX_REL_TRIGGERS` edges are snapshotted — scoped, minimal, and queryable because Relation is a graph, not a per-effect dependency list.
+
+### Undo API
+
+```c
+int  px_undo_record(px_graph* g, px_closure* c);   /* auto-called by trigger when enabled */
+int  px_undo(void);                               /* restore the last snapshot */
+int  px_undo_count(void);
+void px_undo_clear(void);                          /* clears undo AND redo stacks */
+void px_undo_set_enabled(bool enabled);            /* default: disabled */
+bool px_undo_is_enabled(void);
+```
+
+### Redo API (v0.9, ADR-0029)
+
+```c
+int  px_redo(void);          /* re-restore the last undone step (state restoration, never re-execution) */
+int  px_redo_count(void);
+void px_redo_clear(void);    /* clears the redo half only */
+```
+
+Undo/redo is a toggle: `px_undo()` captures the post-state of the entries it restores onto the redo stack before restoring; `px_redo()` mirrors it back. History is linear — a new action invalidates the redo branch. Both restore paths are live-filtered: an Estimate freed mid-history drops out instead of being restored through.
+
+```c
+px_undo_set_enabled(true);
+px_closure_trigger(inc, NULL, 0);   /* snapshot recorded automatically */
+px_undo();                          /* revert */
+px_redo();                          /* re-apply — same values, no re-execution */
+```
+
+---
+
 ## Relation
 
 ### px_graph_new / px_graph_free
@@ -469,6 +504,57 @@ int      px_fb_draw_text_utf8(px_fb* fb, int x, int y, const char* utf8_str,
 ```c
 int  px_fb_save_bmp(px_fb* fb, const char* path);
 void px_fb_dump_ascii(px_fb* fb);
+```
+
+### Affordance visual hints (v0.9, ADR-0030; third color + batch walk, ADR-0031/0032)
+
+```c
+typedef struct {
+    uint32_t closure_hint; /* outline color: regions affording closures  */
+    uint32_t process_hint; /* outline color: regions affording a process */
+    uint32_t wheel_hint;   /* outline color: regions affording wheel adj. */
+} px_afford_hint_style;
+
+int px_afford_draw_hints(px_graph* g, px_fb* fb, const px_afford_hint_style* style);
+```
+
+Outlines every region that affords something — DERIVED from the same `AFFORDS` edges the compile steps read (the app declares nothing extra). Precedence: process > closure > wheel (a press owns the outline; the wheel color shows only on regions no press form serves). `style == NULL` selects `PX_ACCENT` / `PX_SUCCESS` / `PX_WARNING`. Returns the number of hinted regions. Pure function of (registry, graph, fb) — deterministic, window-free. Since ADR-0032 the classification is a single edge pass (`px_afford_forms_scan`), not a per-region query loop — byte-identical output, one order of magnitude fewer edge visits at registry scale.
+
+The wheel form (v0.9, ADR-0031) — the third compile form; an AFFORDS edge to a live `px_estimate` means "this region affords wheel adjustment of this estimate":
+
+```c
+typedef struct {
+    char region[PX_REGION_LABEL_MAX]; /* receiving region's label, embedded */
+    int  delta;     /* signed ticks: + = down/away, - = up/toward — context */
+    int  modifiers; /* PX_MOD_* bitmask — the app reads (Ctrl = zoom)       */
+} px_wheel_intent;
+
+px_estimate* px_afford_compile_wheel(px_graph* g, double x, double y,
+                                     int wheel_dy, int modifiers,
+                                     px_wheel_intent* out);
+bool px_region_affords_estimate(px_graph* g, const px_region* r);
+```
+
+A wheel SCANS DOWN the z-order: a press belongs to the topmost object (you press the item you see), a wheel adjustment belongs to the scrollable CONTAINER — bubbling as one registry pass. The unit conversion (ticks to pixels/items/zoom) is the app's semantics; the compile translates WHERE, the `on_wheel_intent` hook decides WHAT. Miss → NULL with `*out` zeroed → the raw `on_wheel` fallback.
+
+The label defense (v0.9, ADR-0033) — the setup-time half:
+
+```c
+px_region* px_region_find_by_label(const char* label);
+```
+
+Resolve labels ONCE at startup (newest-wins on duplicates); a NULL at init names the typo'd label — a visible failure, not a click-time silence. Pair with the compile-time half (an `APP_L_*` constant table shared by declaration and comparison — see `examples/scroll_list.c`).
+
+Supporting queries (see also [Intent compilation](#app-loop) notes in planex.h):
+
+```c
+bool       px_region_affords_closure(px_graph* g, const px_region* r);  /* the focus-ring rule, public */
+bool       px_region_affords_process(px_graph* g, const px_region* r);  /* drag-ability as data */
+bool       px_region_affords_estimate(px_graph* g, const px_region* r);  /* wheel-receivability as data */
+px_region* px_region_first(void);          /* registry enumeration, newest-first */
+px_region* px_region_next(const px_region* r);
+px_region* px_region_find_by_label(const char* label);  /* the setup-time label defense */
+bool       px_is_estimate(const void* node);             /* registry-backed kind predicate */
 ```
 
 ---

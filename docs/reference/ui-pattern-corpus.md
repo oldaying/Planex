@@ -1,10 +1,10 @@
 # UI Pattern Corpus — Closed Falsifiability Set
 
-> **Status:** Canonical reference. Versioned at v0.5; re-scored at v0.7 by [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md) + [ADR-0018](../decisions/accepted/ADR-0018-interaction-process-promotion.md). Date: 2026-08-30 (re-scored again at v0.8 by [ADR-0020](../decisions/accepted/ADR-0020-v08-keyboard-channel.md) — P61).
+> **Status:** Canonical reference. Versioned at v0.5; re-scored at v0.7 by [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md) + [ADR-0018](../decisions/accepted/ADR-0018-interaction-process-promotion.md). Date: 2026-08-30 (re-scored again at v0.8 by [ADR-0020](../decisions/accepted/ADR-0020-v08-keyboard-channel.md) — P61; re-scored at v0.9 by [ADR-0029](../decisions/proposed/ADR-0029-redo-reverse-stack.md) — P20).
 >
 > **Purpose:** Prerequisite 3 (falsifiability) Layer 3c — the closed UI-pattern corpus used to verify completeness of the abstraction set. Each pattern is either (a) cleanly expressible (✅, exemplified in `examples/`), (b) forced (⚠️, documented as a limitation in [`limitations.md`](../concepts/state/limitations.md)), or (c) impossible (❌, documented as a non-goal in [`non-goals.md`](../concepts/canonical/non-goals.md) or as a structural limitation).
 >
-> **Closing rule:** Adding, removing, or re-verdicting a pattern requires an ADR. The corpus is closed at **68 patterns**; the v0.7 re-score (Category D, per ADR-0017/0018) changed the distribution to **38 ✅ + 24 ⚠️ + 6 ❌ = 68**; the v0.8 re-score (P61, per ADR-0020) changed it to **39 ✅ + 23 ⚠️ + 6 ❌ = 68**. The count is an invariant — drift from this distribution is a CI failure surfaced by [`tests/test_completeness.c`](../../tests/test_completeness.c).
+> **Closing rule:** Adding, removing, or re-verdicting a pattern requires an ADR. The corpus is closed at **68 patterns**; the v0.7 re-score (Category D, per ADR-0017/0018) changed the distribution to **38 ✅ + 24 ⚠️ + 6 ❌ = 68**; the v0.8 re-score (P61, per ADR-0020) changed it to **39 ✅ + 23 ⚠️ + 6 ❌ = 68**; the v0.9 re-scores (P20 per ADR-0029; P34/P38 per ADR-0031) changed it to **42 ✅ + 20 ⚠️ + 6 ❌ = 68**. The count is an invariant — drift from this distribution is a CI failure surfaced by [`tests/test_completeness.c`](../../tests/test_completeness.c) and by the doc-freshness gate ([`scripts/check_doc_freshness.sh`](../../scripts/check_doc_freshness.sh)), which machine-checks the markdown side of the invariant too.
 >
 > **Companion documents:**
 > - [`../concepts/state/ui-pattern-coverage.md`](../concepts/state/ui-pattern-coverage.md) — the qualitative coverage matrix this corpus distills (one row per pattern with per-abstraction verdict + notes).
@@ -21,7 +21,7 @@
 The corpus is **closed** at 68 patterns. This means:
 
 1. **Count invariant** — `tests/test_completeness.c` asserts the count is exactly 68. If a pattern is added (e.g. P69: "Undo via voice command") or removed (e.g. P4 dropdown subsumed by P7 tabs), the test fails until the corpus and the test agree.
-2. **Verdict-distribution invariant** — `39 ✅ + 23 ⚠️ + 6 ❌ = 68` (v0.8 re-score; was `38 + 24 + 6` at v0.7, `31 + 29 + 8` at v0.5). If a re-verdict happens (e.g. P20 Redo moves from ⚠️ to ✅ when L4 closes), both this corpus and the test must be updated in the same commit. A one-sided update is a CI failure.
+2. **Verdict-distribution invariant** — `42 ✅ + 20 ⚠️ + 6 ❌ = 68` (v0.9 re-scores; was `40 + 22 + 6` at v0.9-P20, `39 + 23 + 6` at v0.8, `38 + 24 + 6` at v0.7, `31 + 29 + 8` at v0.5). If a re-verdict happens, both this corpus and the test must be updated in the same commit. A one-sided update is a CI failure — and the doc-freshness gate now catches the markdown side too, closing the gate blind spot the 2026-12 audit found.
 3. **Grounding invariant** — every ✅ pattern grounds to either (a) a file in `examples/` or (b) the `CLAIM_ONLY` sentinel (for trivially expressible patterns where a separate demo would be redundant). Every ⚠️/❌ pattern grounds to either (a) a limitation L# in `limitations.md` or (b) a non-goal NG-# in `non-goals.md`. Patterns without grounding are CI failures.
 
 These invariants compose with the leak-budget mechanism ([`leak-budgets.md`](../concepts/canonical/leak-budgets.md)) to form the falsifiability contract: the leak-budget catches *quantitative* leaks in implemented abstractions, the corpus catches *completeness* gaps in the abstraction set as a whole.
@@ -84,12 +84,12 @@ Estimate's time dimension. All 6 patterns are ✅ — `px_estimate_animate` was 
 
 ## Category C: Undo / History (P19–P23)
 
-Relation graph's strength. Undo works cleanly; redo/time-travel are forced (need extra stacks); fork/collaboration are impossible (no fork abstraction, no multi-writer).
+Relation graph's strength. Undo AND redo work cleanly (the reverse stack landed with ADR-0029 — same mechanism, read backward); time-travel is forced; fork/collaboration are impossible (no fork abstraction, no multi-writer).
 
 | ID | Pattern | Verdict | Grounding | Notes |
 |----|---------|---------|-----------|-------|
 | P19 | Undo last action | ✅ clean | EXAMPLE undo_via_graph.c | undo_via_graph demo — Closure trigger + auto-snapshot |
-| P20 | Redo | ⚠️ forced | LIMITATION L4 | Planex has undo but NOT redo — needs reverse stack |
+| P20 | Redo | ✅ clean | EXAMPLE undo_via_graph.c (v0.9, ADR-0029) | Reverse stack — undo mechanism read backward; undo/redo toggle, linear history |
 | P21 | Time travel (jump to any point) | ⚠️ forced | LIMITATION L4 | Intent is serializable (value) but no time-travel API |
 | P22 | Branching history (fork) | ❌ cannot | LIMITATION L4 | Trace has `branch_point` marker but no real fork |
 | P23 | Collaborative editing (multi-user) | ❌ cannot | NONGOAL NG-12 | Multi-process UI explicitly out of scope |
@@ -100,7 +100,7 @@ Relation graph's strength. Undo works cleanly; redo/time-travel are forced (need
 
 ## Category D: Continuous / Transient Interaction (P24–P38)
 
-The boundary zone, re-scored at v0.7. **7/15 patterns are clean** after the promotion of intent compilation (ADR-0017) and the interaction process (ADR-0018) to canonical abstractions. The remaining 8 are forced (⚠️) or impossible (❌) — dominated by multi-touch absence (NG-6), timing-delay patterns, and scroll-position transients.
+The boundary zone, re-scored at v0.9. **9/15 patterns are clean** after the promotion of intent compilation (ADR-0017), the interaction process (ADR-0018), and the wheel-compile form (ADR-0031). The remaining 6 are forced (⚠️) or impossible (❌) — dominated by multi-touch absence (NG-6), timing-delay patterns, and undemonstrated derivations.
 
 | ID | Pattern | Verdict | Grounding | Notes |
 |----|---------|---------|-----------|-------|
@@ -114,17 +114,19 @@ The boundary zone, re-scored at v0.7. **7/15 patterns are clean** after the prom
 | P31 | Tooltip on hover (delayed) | ⚠️ forced | LIMITATION L11 | Hover is clean now; the time-delay dimension still needs on_tick timing hacks |
 | P32 | Context menu (right-click) | ✅ clean | EXAMPLE palette_afford.c | Button-3 compiles to px_pointer_intent with region label embedded — position context is in the intent value (ADR-0017) |
 | P33 | Autocomplete suggestions | ⚠️ forced | CLAIM_ONLY | Async list + temporary selection — doable but forced |
-| P34 | Infinite scroll | ⚠️ forced | LIMITATION L12 | Scroll position is transient + continuous; wheel events landed but no scroll abstraction |
+| P34 | Infinite scroll | ✅ clean | EXAMPLE scroll_list.c | Wheel compiles to the feed-offset Estimate (ADR-0031); unbounded position-as-state, derived rows |
 | P35 | Resizable panel (drag handle) | ⚠️ forced | LIMITATION L11 | Drag-begin now afford-routes (ADR-0021) but no resizable-panel demo exists = forced |
 | P36 | Color picker (drag slider) | ✅ clean | EXAMPLE palette_afford.c | Live preview derived from trajectory, one committed estimate write (ADR-0017 + ADR-0018) |
 | P37 | Knob / rotary control | ⚠️ forced | CLAIM_ONLY | Rotary = drag process + app-side angle math — derivable but undemonstrated (ADR-0018) |
-| P38 | Scroll position | ⚠️ forced | LIMITATION L12 | High-frequency transient; wheel events land (v0.6) but position-as-state remains forced |
+| P38 | Scroll position | ✅ clean | EXAMPLE scroll_list.c | Position-as-state: the offset is an Estimate the render reads (ADR-0031); wheel routed through the graph |
 
-**Category verdict: 7/15 ✅, 7/15 ⚠️, 1/15 ❌.**
+**Category verdict: 9/15 ✅, 5/15 ⚠️, 1/15 ❌.**
 
 The v0.7 re-score (ADRs [0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md) and [0018](../decisions/accepted/ADR-0018-interaction-process-promotion.md)) flipped P24–P28, P32, P36 from ⚠️/❌ to ✅ and downgraded P29/P37 from ❌ to ⚠️. What remains: multi-touch (NG-6), timing-delay composites, and scroll-position transients. ADR-0006's deferral protocol completed: the boundary-exposing demo measured the pain, the prototypes landed in v0.6, the promotions landed in v0.7 on real-application evidence.
 
-The v0.8 Line 2 landing ([ADR-0021](../decisions/accepted/ADR-0021-v08-drag-begin-afford.md)) changed no verdicts: P28 and P36 were already ✅ on hand-wired-begin evidence — their *begin* evidence upgraded to graph-routed (`designer_tools.c`: drags compile through `px_afford_compile_process`), which strengthens the verdicts without re-scoring them (the closing rule requires an ADR to change a verdict; this is a recorded evidence upgrade, not a change). The v0.8 Line 3 adjudication ([ADR-0022](../decisions/accepted/ADR-0022-v08-dual-path-adjudication.md)) changed no verdicts either: it records the routing-surface census the Category D rows now read against (P34/P38 stay ⚠️ on L12 — the wheel channel is the census's standing raw-only debt), and P35's note is upgraded in place (the drag-begin seam closed; what keeps it forced is the missing resizable-panel demo).
+The v0.8 Line 2 landing ([ADR-0021](../decisions/accepted/ADR-0021-v08-drag-begin-afford.md)) changed no verdicts: P28 and P36 were already ✅ on hand-wired-begin evidence — their *begin* evidence upgraded to graph-routed (`designer_tools.c`: drags compile through `px_afford_compile_process`), which strengthens the verdicts without re-scoring them (the closing rule requires an ADR to change a verdict; this is a recorded evidence upgrade, not a change). The v0.8 Line 3 adjudication ([ADR-0022](../decisions/accepted/ADR-0022-v08-dual-path-adjudication.md)) changed no verdicts either: it records the routing-surface census the Category D rows then read against (P34/P38 stayed ⚠️ on the census's raw-only wheel debt), and P35's note is upgraded in place (the drag-begin seam closed; what keeps it forced is the missing resizable-panel demo).
+
+The v0.9 Line 1 landing ([ADR-0031](../decisions/proposed/ADR-0031-wheel-compile-form.md)) re-scored P34 and P38 ⚠️→✅ on `scroll_list.c` evidence: the wheel compiles against the graph (the estimate-target form — the raw-only debt ADR-0022's census named), and the scroll offset is an Estimate the render reads (position-as-state, P38's root cause; unbounded for the endless feed, P34). ADR-0022's retirement conditions for `on_wheel` are met (compile form + real example through the graph + corpus re-score, all in the same commit).
 
 ---
 
@@ -219,16 +221,16 @@ Extension is a gap (Layer 6 — medium). Planex is a library, not a platform; pl
 |----------|----------|-----------|-----------|-------|
 | A: Discrete state | 12 | 0 | 0 | 12 |
 | B: Animation & time | 6 | 0 | 0 | 6 |
-| C: Undo & history | 1 | 2 | 2 | 5 |
-| D: Continuous/transient interaction | 7 | 7 | 1 | 15 |
+| C: Undo & history | 2 | 1 | 2 | 5 |
+| D: Continuous/transient interaction | 9 | 5 | 1 | 15 |
 | E: Layout & spatial | 2 | 4 | 0 | 6 |
 | F: Async & external data | 4 | 4 | 0 | 8 |
 | G: Multi-window | 2 | 2 | 1 | 5 |
 | H: Accessibility | 3 | 3 | 0 | 6 |
 | I: Extension | 1 | 2 | 2 | 5 |
-| **Total** | **39** | **23** | **6** | **68** |
+| **Total** | **42** | **20** | **6** | **68** |
 
-**Closed-corpus invariant:** `39 + 23 + 6 = 68`. The test `tests/test_completeness.c` recomputes these counts from its hardcoded pattern table and asserts the equality; any drift is a CI failure. Re-scored at v0.7 by ADR-0017 + ADR-0018 (was `31 + 29 + 8` at v0.5); at v0.8 by ADR-0020 (P61).
+**Closed-corpus invariant:** `40 + 22 + 6 = 68`. The test `tests/test_completeness.c` recomputes these counts from its hardcoded pattern table and asserts the equality; any drift is a CI failure. Re-scored at v0.7 by ADR-0017 + ADR-0018 (was `31 + 29 + 8` at v0.5); at v0.8 by ADR-0020 (P61); at v0.9 by ADR-0029 (P20 — redo's reverse stack landed, ⚠️→✅).
 
 ---
 
@@ -267,7 +269,7 @@ To add, remove, or re-verdict a pattern:
    - The rationale (what new abstraction? what new limitation? what new demo?).
    - The new count and verdict distribution (must still sum to 68, or the new total if extending).
 2. **Update this corpus** in the same commit — the table row(s) change here, the count in the Grand Summary changes, and the test's expected count is updated.
-3. **Update `tests/test_completeness.c`** — the hardcoded pattern table must match this corpus exactly. The test's `EXPECTED_TOTAL = 68`, `EXPECTED_CLEAN = 38`, `EXPECTED_FORCED = 24`, `EXPECTED_CANNOT = 6` constants must be updated.
+3. **Update `tests/test_completeness.c`** — the hardcoded pattern table must match this corpus exactly. The test's `EXPECTED_TOTAL = 68`, `EXPECTED_CLEAN = 42`, `EXPECTED_FORCED = 20`, `EXPECTED_CANNOT = 6` constants must be updated.
 4. **Update `ui-pattern-coverage.md`** — the per-abstraction matrix row(s) for the affected pattern(s) must change too. The two documents are paired; one-sided updates are drift.
 5. **Run `make check-completeness`** — the test must pass after the update. If it fails, the corpus, the test, or `ui-pattern-coverage.md` is still inconsistent.
 

@@ -150,7 +150,8 @@ set(STDOUT_DEMOS
     multi_perception     # why Perception is a 4th abstraction
     perception_smoke     # Phase 1 API validation (9 tests)
     perception_phase2    # Phase 2 runtime validation (7 tests)
-    undo_via_graph       # ADR-0002 Relation necessity proof (7 tests)
+    undo_via_graph       # ADR-0002 Relation necessity proof (7+2 tests)
+    afford_hints_demo    # ADR-0030 the presentation half of the afford query
     antipattern_estimate  # why Estimate is necessary (3 anti-patterns)
     antipattern_closure   # why Closure is necessary (5 anti-patterns)
     antipattern_perception # why Perception is necessary (4 anti-patterns)
@@ -169,6 +170,7 @@ set(STDOUT_DEMOS
     v3_prototype_perlocution    # v3: Searle level 3 effect-of-utterance
     v3_prototype_interpretant  # v3: Peirce interpretant gap
     v3_prototype_breakdown     # v3: Zuhandenheit/breakdown (prototype, not admitted)
+    scroll_list               # v0.9 ADR-0031: the wheel form + label defense + P34/P38
 )
 
 foreach(demo ${STDOUT_DEMOS})
@@ -260,6 +262,37 @@ add_test(NAME v07_line_tests COMMAND test_v07)
 add_executable(test_v08 tests/test_v08.c)
 target_link_libraries(test_v08 planex_lib)
 add_test(NAME v08_line_tests COMMAND test_v08)
+
+# Redo suite — ADR-0029: the reverse stack the corpus P20 verdict
+# named. Verifies undo/redo toggle idempotence, linear-history
+# invalidation, multi-entry snapshots, and lifetime safety.
+add_executable(test_redo tests/test_redo.c)
+target_link_libraries(test_redo planex_lib)
+add_test(NAME redo_tests COMMAND test_redo)
+
+# Affordance hint suite — ADR-0030: the presentation half of the
+# affordance query. Verifies hints derive from AFFORDS edges, the
+# dual-form precedence rule, render purity, and registry enumeration.
+add_executable(test_afford_hints tests/test_afford_hints.c)
+target_link_libraries(test_afford_hints planex_lib)
+add_test(NAME afford_hint_tests COMMAND test_afford_hints)
+
+# Wheel suite — ADR-0031: the estimate-target compile form + the
+# label defense (ADR-0033). Verifies the compile, the value
+# contract, the z-scan-down bubbling, the miss/fallback contract,
+# lifetime filtering, the three projections, and the exact
+# app-level routing decision.
+add_executable(test_wheel tests/test_wheel.c)
+target_link_libraries(test_wheel planex_lib)
+add_test(NAME wheel_tests COMMAND test_wheel)
+
+# Forms-scan suite — ADR-0032: the batch afford-forms scan.
+# Verifies equivalence with the per-region path (randomized),
+# registry report order, forms OR, bidirectional matching,
+# lifetime safety, and single-pass edge accounting.
+add_executable(test_forms_scan tests/test_forms_scan.c)
+target_link_libraries(test_forms_scan planex_lib)
+add_test(NAME forms_scan_tests COMMAND test_forms_scan)
 
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)

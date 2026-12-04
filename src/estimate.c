@@ -164,6 +164,16 @@ bool px__estimate_is_live(const void* p) {
     return false;
 }
 
+/* v0.9 (ADR-0031): the public kind predicate — the estimate-form
+ * sibling of px_is_closure / px_is_interaction. Delegates to the
+ * same live registry the undo safety filters already use (one
+ * registry, one walker), so "is this AFFORDS target a live
+ * estimate?" answers by pointer identity alone — no
+ * dereference, no type punning on void* nodes. */
+bool px_is_estimate(const void* node) {
+    return px__estimate_is_live(node);
+}
+
 /* ============================================================
  * Lifecycle
  * ============================================================ */
