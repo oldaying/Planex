@@ -14,6 +14,7 @@ A "background" doc:
 |-----|------------------|
 | [`alternative-perspectives.md`](alternative-perspectives.md) | The 6 academic traditions Planex draws from: Peirce (semiotics), Winograd/Flores (Heideggerian HCI), Searle (speech acts), Friston (predictive coding), Conal Elliott (denotational design), Christopher Alexander (pattern language). |
 | [`path-C-lineage.md`](path-C-lineage.md) | Planex's "Path C" lineage — the (c) path in Conal Elliott's framework, which positions Planex as a denotational-design library rather than an encapsulation-style abstraction. |
+| [`theory-load-registry.md`](theory-load-registry.md) | The theory-side registry: every theory the repo cites at one of three load levels (load-bearing / suggested / background), each with its primary source, repo hook, and promotion/demotion condition — the operational form of "ideas have no age, only condition-match." |
 | [`ui-essence-layers.md`](ui-essence-layers.md) | The 5 essence layers (Material / Cognitive / Semantic / Behavioral / Reflective) and which Planex abstractions address each. |
 
 ## Why a separate directory

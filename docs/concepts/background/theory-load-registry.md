@@ -1,0 +1,64 @@
+# Theory Load Registry — which theories bear weight here, on what conditions
+
+> **Status**: A background registry (descriptive of the literature side, per this directory's charter). Registers every theory the repo cites, at one of three load levels, with its promotion/demotion condition. First compiled 2026-12-04 by the systems-level research pass (paradigm / ontology / theory layers); the pass's own record is frozen in the reports the glossary's theory entries cite.
+>
+> **The governing principle** (from the same pass): *ideas have no age, only condition-match*. A theory is not adopted because it is recent, nor rejected because it is old; it is registered with the conditions under which it holds, fails, and would enter or leave this repo. Most retired ideas in the Path C lineage died with their **host**, not by **refutation** — the distinction this registry exists to preserve.
+
+## The three load levels
+
+| Level | Definition (all three required to claim it) | What it may do |
+|---|---|---|
+| **load-bearing** | a repo hook (code, test, gate, or named mechanism) + a traceable primary source + a falsifiable commitment (something concrete breaks if the theory misleads) | justify design decisions; anchor ADR citations |
+| **suggested** | a registered landing point with a named trigger (usually "when ADR-X starts" or "when a real application demands it") | be cited in the ADR that fires its trigger |
+| **background** | registered vocabulary only; no mechanism reads it today | name things; await a trigger |
+
+A background-level entry is not useless — it is *not currently bearing weight*. The reverse also holds: nothing stays load-bearing by tenure; every entry's demotion condition names what would retire it.
+
+## Load-bearing (the theory side of shipped decisions)
+
+| Theory (primary source) | Repo hook | Falsifiable commitment |
+|---|---|---|
+| Norman's gulfs & action stages (Norman, *The Design of Everyday Things*, Basic Books, 1986; Hutchins, Hollan & Norman, "Direct Manipulation Interfaces", *HCI* 1(4), 1985, 311–338) | Closure's 5 machine-side stages; the semantic/pragmatic distance vocabulary in the compile ADRs | the 5-stage structure is what `px_closure_replay` round-trips; break the stages, break the replay |
+| Speech acts (Searle, "A Taxonomy of Illocutionary Acts", Minnesota Studies VII, 1975, 344–369; Winograd & Flores, *Understanding Computers and Cognition*, Ablex, 1986; Austin, *How to Do Things with Words*, Clarendon Press, 1962) | `PX_INTENT_*` five-kind vocabulary | intent kinds are serializable values whose type the audit log trusts |
+| Denotational FRP (Elliott & Hudak, "Functional Reactive Animation", ICFP 1997, 263–273; Elliott, "Denotational Design with Type Class Morphisms", LambdaPix TR-2009-01) | Estimate = `Time → a` + confidence; Perception as pure function | the frame budget test fails if denotation stops being pure |
+| Free-energy principle (Friston, *Nature Reviews Neuroscience* 11(2), 2010, 127–138) | `confidence` field + the predict → observe → update loop (`px_estimate_predict` / `px_estimate_surprise`, v0.6 — the "confidence is decorative" audit finding retired by leak-budgets.md) | `test_v06_interaction.c` section G (4 tests) |
+| Affordances as relations (Gibson, *The Ecological Approach to Visual Perception*, Houghton Mifflin, 1979; Chemero, "An Outline of a Theory of Affordances", *Ecological Psychology* 15(2), 2003, 181–195; Norman, "Affordance, Conventions, and Design", *interactions* 6(3), 1999, 38–43) | `PX_REL_AFFORDS` as an edge; conventions carry the hint colors (ADR-0030) | the compile forms and their tests (`test_v08`, `test_wheel`) |
+| CSP + statecharts (Hoare, *Communicating Sequential Processes*, Prentice Hall International, 1985; Harel, "Statecharts", *Science of Computer Programming* 8(3), 1987, 231–274) | `px_loop`; `px_interaction`'s phase machine | loop audit + replay; the bridges fire on transitions only |
+| Not a tree (Alexander, "A City is Not a Tree", 1965) | Relation as flat graph, not containment tree | undo-via-graph (ADR-0029's redo reads the same mechanism backward) |
+| Interactor (Myers, "A New Model for Handling Input", *ACM TOIS* 8(3), 1990, 289–320) | `px_interaction` begin → sample* → commit\|cancel | the inert hot path property the process tests pin |
+| Requisite variety (Ashby, *An Introduction to Cybernetics*, Chapman & Hall, 1956, p. 207) | the channel×form matrix; the residual ledger (cited by ADR-0031/0034) | each compiled form's compile test; the residual census in L16 |
+| Cognitive dimensions (Green, "Cognitive Dimensions of Notations", *People and Computers V*, CUP, 1989; Green & Petre, *JVLC* 7(2), 1996, 131–174) | the API audit ([`../../research/2026-12-04-api-cognitive-dimensions-audit.md`](../../research/2026-12-04-api-cognitive-dimensions-audit.md)); compression metric governs diffuseness; label defense governs error-proneness | the gates (`check-compression`, `check-examples`) |
+| Levels of abstraction (Floridi, *The Philosophy of Information*, OUP, 2011, ch. 3) | the four Perception channels as an LoA family | the multi-denotation consistency claim |
+| Metacommunication (de Souza, *The Semiotic Engineering of Human-Computer Interaction*, MIT Press, 2005) | the docs tree's identity (README, `canonical/intent.md`); the doc gates as verifiability engineering | the 14 CI gates |
+| Second-order understanding (Krippendorff, *The Semantic Turn*, CRC Press, 2005) | vocabulary governance: glossary + `check_terms` gate | the gate itself |
+| Paradigm stacking (Kuhn, *The Structure of Scientific Revolutions*, U Chicago Press, 1962; Harrison, Tatar & Sengers, "The Three Paradigms of HCI", CHI 2007 alt.chi; Bødker, NordiCHI '06 + *interactions* 22(5), 2015) | the four-schools position; the host-death reading of the Path C lineage | the lineage's failure-mode taxonomy |
+| Strong concepts (Höök & Löwgren, *ACM TOCHI* 19(3), Article 23, 2012) | ADR-0011's admission bar | Refutation Criteria in every ADR-0024+ decision |
+| Critical technical practice (Agre, "Toward a Critical Technical Practice", in Bowker et al. (eds.), Lawrence Erlbaum, 1997, 131–157) | the ADR + gate posture itself | the gates; the Essence Check sections |
+
+## Suggested (registered, trigger not yet fired)
+
+| Theory (primary source) | Landing point | Named trigger |
+|---|---|---|
+| Ecological interface design (Vicente & Rasmussen, *IEEE T-SMC* 22(4), 1992, 589–606) | constraint-level presentation on top of the convention layer | a real application whose users must read work-domain constraints; see [`../speculation/presentation-constraint-layer-speculation.md`](../speculation/presentation-constraint-layer-speculation.md) |
+| Joint cognitive systems + GOMS family (Hollnagel & Woods, *JCS*, CRC Press, 2005; Card, Moran & Newell, *The Psychology of HCI*, LEA, 1983) | the E-series human-leg experiment design (the D12 gap) | when the E-series human leg is designed |
+| Algebraic semiotics (Goguen, "An Introduction to Algebraic Semiotics", Springer LNCS 1560, 1999, 242–291) | typed Presentation; Perception channels as semiotic morphisms | ADR-0016's Option B startup; glossary entry at background until then |
+
+## Background (registered vocabulary; no mechanism reads it)
+
+| Theory (primary source) | Why background | Promotion condition |
+|---|---|---|
+| Calm technology / ubiquitous computing (Weiser, *Scientific American* 265(3), 1991, 94–104; Weiser & Brown, in *Beyond Calculation*, Springer, 1997, 75–85) | the founding conditions (multi-device, environment-embedded, attention economy) do not intersect the desktop single-window boundary | none foreseeable; registered as the paradigm-level counter-example to chase |
+| Activity theory (Vygotsky, *Mind in Society*, Harvard UP, 1978) | no measurable mechanism landing point (multi-subject, long-horizon analyses) | a multi-subject corpus class would need it first |
+| Distributed cognition (Hutchins, *Cognition in the Wild*, MIT Press, 1995; Hollan, Hutchins & Kirsh, *ACM TOCHI* 7(2), 2000, 174–196) | inspiration-level citation in `why-four-abstractions.md` already; no mechanism reads it | a tool-mediated-work pattern class in the corpus |
+| Boundary objects (Star & Griesemer, *Social Studies of Science* 19(3), 1989, 387–420) | intent-as-value already is the boundary object; the vocabulary adds a name, not a mechanism | the provenance speculation (if ever speculized beyond naming) |
+
+## How entries move
+
+Promotion and demotion both run through the same two doors: an **ADR** (for anything that touches design or code) or **doc governance** (for vocabulary-level moves, like this pass's nine glossary entries). A demotion from load-bearing requires saying what breaks without the theory — if the answer is "nothing the tests can see," the entry was never load-bearing. Entries citing theories whose *host* died (a platform, a formalism with no surviving implementation) stay registered with the host-death note, and are available for re-hosting — that is the registry's whole point.
+
+## See also
+
+- [`../../reference/glossary.md`](../../reference/glossary.md) — the nine theory entries with their Load status fields
+- [`../../research/2026-12-04-api-cognitive-dimensions-audit.md`](../../research/2026-12-04-api-cognitive-dimensions-audit.md) — the cognitive-dimensions audit (one load-bearing entry's hook)
+- [`alternative-perspectives.md`](alternative-perspectives.md) — the four-schools position (the paradigm-level ancestor of this registry)
+- [`path-C-lineage.md`](path-C-lineage.md) — the host-death vs refutation record this registry generalizes

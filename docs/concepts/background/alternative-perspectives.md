@@ -207,7 +207,7 @@ UI is a **prediction loop**. The brain is a prediction machine that minimizes "s
 
 ### Implications Planex acknowledges
 
-- The `confidence` field in Estimate is currently **decorative** — it has a theoretical foundation but no functional use
+- The `confidence` field in Estimate is **no longer decorative** — the v0.6 predict → observe → update loop consumes it (`px_estimate_predict` / `px_estimate_surprise`: a pending prediction decays confidence by normalized error on the resolving `px_estimate_set`, per `canonical/leak-budgets.md`; verified by `test_v06_interaction.c` section G). The earlier "decorative" reading on this page was written against v0.4 and was stale; corrected in the 2026-12-04 audit landing.
 - A future Planex could implement "predictive Estimates" — Estimates that forecast future values and update based on observation
 - This is recorded as future-research, not current commitment
 

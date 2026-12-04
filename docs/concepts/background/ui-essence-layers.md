@@ -214,7 +214,7 @@ It does not specify what "useful action" means in different contexts (that is La
 - Recognition of user intent gradient (low-confidence intent vs high-confidence intent)
 - Predictive presentation (showing what the user is likely to need next)
 
-**Layer 5 is documented as future work** — see the `continuous-intent-speculation.md` and the `Estimate.confidence` field (currently decorative, future predictive use). Planex's confidence field is a placeholder for Layer 5 functionality.
+**Layer 5 is documented as future work** — see the `continuous-intent-speculation.md` and the `Estimate.confidence` field. The field itself moved beyond placeholder status in v0.6 (`px_estimate_predict` / `px_estimate_surprise` consume it in a predict → observe → update loop, per `canonical/leak-budgets.md`); the layer-level adaptations above remain future work. (Corrected in the 2026-12-04 audit landing — this line previously said "currently decorative", which was stale against v0.6.)
 
 ### Source
 
