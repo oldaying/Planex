@@ -27,6 +27,7 @@ ADR-0015 is permanently reserved by `tests/synthetic_adr_0015.md` — the delibe
 | ADR-0032 | [The afford-forms scan — one edge pass replaces the per-region query loop](proposed/ADR-0032-afford-forms-scan.md) | proposed |
 | ADR-0033 | [The label defense — a constant table at compile time, a visible failure at setup](proposed/ADR-0033-label-defense.md) | proposed |
 | ADR-0034 | [The keyboard adjusts — the process form for the focus channel, the channel×form matrix's last desktop cell](proposed/ADR-0034-keyboard-process-form.md) | proposed |
+| ADR-0035 | [The conversation kernel spike — the turn (instant coherence) and repair as a protocol move, as the paradigm review's registered instrument](proposed/ADR-0035-conversation-kernel-spike.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
