@@ -1,0 +1,494 @@
+/*
+ * cnv_core.c — the conversation kernel: the turn (instant), the
+ * level-ordered propagation, and the uptake protocol.
+ *
+ * Three theorems, one implementation:
+ *
+ *   T1 instant coherence — cnv_commit is the ONLY place values become
+ *      visible: staged writes apply, THEN propagation runs to
+ *      completion, THEN observers fire, THEN the log appends. Four
+ *      phases, one instant; there is no code path that exposes a
+ *      half-applied turn.
+ *
+ *   T2 glitch-free propagation — derived words recompute in
+ *      dependency-LEVEL order (levels are assigned at word creation;
+ *      a source's level is always strictly lower than its dependents',
+ *      so the single ascending pass guarantees every source is final
+ *      before its dependents recompute). "Recompute at most once per
+ *      turn" is structural: each ref is visited exactly once per
+ *      commit. Memoization is change-driven: a derived word recomputes
+ *      only when some source CHANGED (not when it was written to the
+ *      same value, not when an unrelated sibling changed) — the
+ *      FrTime leveling discipline, in plain C17.
+ *
+ *   T3 repair as a protocol move — CONTESTED has no setter. It is
+ *      entered only by cnv_uptake's mismatch branch and left only by
+ *      cnv_repair's re-offer. breakdown_count is DERIVED state (a
+ *      counter incremented at the same single branch point), which is
+ *      the whole demonstration: v4's Breakdown as a derived protocol
+ *      position, not an 8th abstraction.
+ *
+ * The eager policy (the shipping engine's shape) is the degenerate
+ * case: cnv_write applies the SAME four phases per single write,
+ * mid-turn. It shares every line of the instant cycle with commit
+ * (apply_write_instant) — the degenerate case is the same machine run
+ * once per write instead of once per turn, which is exactly the claim
+ * under test: eager is turn-policy with turn granularity = one write.
+ *
+ * Determinism: zero allocation, zero float paths, every loop an
+ * array order, the log arbiter the total order on (turn, seq). The
+ * clock is the turn counter.
+ */
+#include "planex/cnv.h"
+
+#include <string.h>
+
+/* ============================================================
+ * Small helpers
+ * ============================================================ */
+
+static bool ref_ok(const cnv* c, int ref)
+{
+    return c != NULL && ref >= 0 && ref < c->n_refs;
+}
+
+/* |a - b| without the INT64_MIN trap (capped, never UB). */
+static int64_t abs_diff(int64_t a, int64_t b)
+{
+    if (a > b) {
+        return a - b;
+    }
+    uint64_t d = (uint64_t)b - (uint64_t)a;
+    if (d > (uint64_t)INT64_MAX) {
+        return INT64_MAX;
+    }
+    return (int64_t)d;
+}
+
+/* ============================================================
+ * Lifecycle
+ * ============================================================ */
+
+void cnv_init(cnv* c)
+{
+    if (!c) return;
+    memset(c, 0, sizeof *c);
+    /* Every field's zero value IS the start state (documented in the
+     * header); this function exists for self-documentation and for
+     * C++ callers that dislike memset on non-trivial types. */
+}
+
+void cnv_reset(cnv* c)
+{
+    cnv_init(c);
+}
+
+/* ============================================================
+ * Words
+ * ============================================================ */
+
+int cnv_ref_new(cnv* c, const cnv_ref_desc* d)
+{
+    if (!c || !d) return CNV_ERR;
+    if (c->n_refs >= CNV_MAX_REFS) return CNV_ERR;
+    if (c->open_turn != 0) return CNV_ERR;   /* no mid-turn restructure */
+
+    if (d->derive) {
+        if (d->n_sources < 1 || d->n_sources > CNV_MAX_SRC) return CNV_ERR;
+        for (int i = 0; i < d->n_sources; i++) {
+            if (!ref_ok(c, d->sources[i])) return CNV_ERR;
+        }
+    } else if (d->n_sources != 0) {
+        return CNV_ERR;   /* a base word has no sources */
+    }
+
+    int id = c->n_refs++;
+
+    /* The word. */
+    memset(&c->refs[id], 0, sizeof c->refs[id]);
+    if (d->name) {
+        /* Bounded copy, always NUL-terminated. */
+        size_t i = 0;
+        for (; i < CNV_NAME_MAX && d->name[i] != '\0'; i++) {
+            c->refs[id].name[i] = d->name[i];
+        }
+        c->refs[id].name[i] = '\0';
+    }
+    c->refs[id].value   = d->value;
+    c->refs[id].initial = d->value;
+    c->refs[id].derive  = d->derive;
+    c->refs[id].user    = d->user;
+    c->refs[id].n_sources = d->n_sources;
+    for (int i = 0; i < d->n_sources; i++) {
+        c->refs[id].sources[i] = d->sources[i];
+    }
+
+    /* Level: 1 + max(source levels); 0 for base words. Sources exist
+     * before their dependents (enforced above), so levels are well
+     * founded and the structure is a DAG BY CONSTRUCTION — no cycle
+     * detection exists because no cycle can be expressed. */
+    int level = 0;
+    for (int i = 0; i < d->n_sources; i++) {
+        int s = c->refs[d->sources[i]].level + 1;
+        if (s > level) level = s;
+    }
+    c->refs[id].level = level;
+
+    /* Reverse adjacency (dependents), for nothing in this kernel:
+     * propagation is level-driven, not adjacency-driven. The arrays
+     * are kept because the structure IS the dependency surface a
+     * successor instrument will want to query (the R2 lesson:
+     * dependency made structural, not subscribed). */
+    for (int i = 0; i < d->n_sources; i++) {
+        int s = d->sources[i];
+        int n = c->n_dependents[s];
+        if (n < CNV_MAX_REFS) {
+            c->dependents[s][n] = id;
+            c->n_dependents[s] = n + 1;
+        }
+    }
+
+    return id;
+}
+
+int64_t cnv_value(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].value : 0;
+}
+
+const char* cnv_ref_name(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].name : NULL;
+}
+
+int cnv_level(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].level : CNV_ERR;
+}
+
+bool cnv_is_derived(cnv* c, int ref)
+{
+    return ref_ok(c, ref) && c->refs[ref].derive != NULL;
+}
+
+int cnv_derive_calls(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].derive_calls : CNV_ERR;
+}
+
+int cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out)
+{
+    if (!ref_ok(c, ref) || !out) return CNV_ERR;
+    /* Latest log entry for this ref at or before `turn`. Array order
+     * is the arbiter: the last matching entry in scan order wins. */
+    for (int i = c->n_log - 1; i >= 0; i--) {
+        if (c->log[i].ref == ref && c->log[i].turn <= turn) {
+            *out = c->log[i].value;
+            return 0;
+        }
+    }
+    *out = c->refs[ref].initial;
+    return 0;
+}
+
+/* ============================================================
+ * The instant cycle (T1 + T2) — shared by commit and eager write
+ * ============================================================ */
+
+/* The full instant cycle over a set of applied base writes.
+ *
+ *   changed[] — the seed: base words whose value this step changed.
+ *
+ * Phase 1 (propagate): derived words, ascending level. A derived word
+ * recomputes iff some source is in changed[]. Levels strictly
+ * increase along edges, so a single ascending pass suffices and each
+ * derived word is visited at most once — "at most once per turn" is
+ * structural, not policed.
+ *
+ * Phase 2 (observe): observers fire in (level, ref) order, each at
+ * most once, strictly after every value is final. This is the pair
+ * an observer of two words reads: both final, or neither.
+ *
+ * Phase 3 (log): one entry per changed word, ascending ref order. */
+static void instant_cycle(cnv* c, uint32_t turn, bool* changed)
+{
+    int max_level = 0;
+    for (int i = 0; i < c->n_refs; i++) {
+        if (c->refs[i].level > max_level) max_level = c->refs[i].level;
+    }
+
+    /* Phase 1: propagate. */
+    for (int level = 0; level <= max_level; level++) {
+        for (int i = 0; i < c->n_refs; i++) {
+            if (c->refs[i].level != level || !c->refs[i].derive) continue;
+
+            /* Change-driven memoization gate. */
+            bool any_source_changed = false;
+            for (int s = 0; s < c->refs[i].n_sources; s++) {
+                if (changed[c->refs[i].sources[s]]) {
+                    any_source_changed = true;
+                    break;
+                }
+            }
+            if (!any_source_changed) continue;
+
+            int64_t src[CNV_MAX_SRC];
+            for (int s = 0; s < c->refs[i].n_sources; s++) {
+                src[s] = c->refs[c->refs[i].sources[s]].value;
+            }
+            int64_t out = c->refs[i].value;
+            c->refs[i].derive_calls++;
+            c->refs[i].derive(src, c->refs[i].n_sources, &out,
+                              c->refs[i].user);
+            if (out != c->refs[i].value) {
+                c->refs[i].value = out;
+                changed[i] = true;
+            }
+        }
+    }
+
+    /* Phase 2: observe (level order, then array order). */
+    for (int level = 0; level <= max_level; level++) {
+        for (int i = 0; i < c->n_refs; i++) {
+            if (c->refs[i].level != level || !changed[i]) continue;
+            for (int o = 0; o < c->n_obs; o++) {
+                if (c->obs[o].ref == i && c->obs[o].fn) {
+                    c->obs[o].fires++;
+                    c->obs[o].fn(c, i, c->refs[i].value, c->obs[o].user);
+                }
+            }
+        }
+    }
+
+    /* Phase 3: log (array order). */
+    for (int i = 0; i < c->n_refs; i++) {
+        if (!changed[i]) continue;
+        if (c->n_log < CNV_MAX_LOG) {
+            c->log[c->n_log].turn  = turn;
+            c->log[c->n_log].seq   = ++c->seq;
+            c->log[c->n_log].ref   = i;
+            c->log[c->n_log].value = c->refs[i].value;
+            c->n_log++;
+        }
+    }
+}
+
+/* Apply ONE base write as its own full instant (the eager policy's
+ * engine — and, unchanged, the degenerate-case demonstrator). */
+static void apply_write_instant(cnv* c, uint32_t turn, int ref,
+                                int64_t value)
+{
+    if (c->refs[ref].value == value) return;   /* memoized no-op */
+    bool changed[CNV_MAX_REFS];
+    memset(changed, 0, sizeof changed);
+    c->refs[ref].value = value;
+    changed[ref] = true;
+    instant_cycle(c, turn, changed);
+}
+
+/* ============================================================
+ * Observers
+ * ============================================================ */
+
+int cnv_observe(cnv* c, int ref, cnv_observer_fn fn, void* user)
+{
+    if (!c || !ref_ok(c, ref) || !fn) return CNV_ERR;
+    if (c->n_obs >= CNV_MAX_OBS) return CNV_ERR;
+    int id = c->n_obs++;
+    c->obs[id].ref  = ref;
+    c->obs[id].fn   = fn;
+    c->obs[id].user = user;
+    c->obs[id].fires = 0;
+    return id;
+}
+
+void cnv_unobserve(cnv* c, int obs_id)
+{
+    if (!c || obs_id < 0 || obs_id >= c->n_obs) return;
+    /* Order-stable removal (array order is an arbiter; keep it). */
+    for (int i = obs_id; i + 1 < c->n_obs; i++) {
+        c->obs[i] = c->obs[i + 1];
+    }
+    c->n_obs--;
+    memset(&c->obs[c->n_obs], 0, sizeof c->obs[c->n_obs]);
+}
+
+int cnv_observer_fires(cnv* c, int obs_id)
+{
+    if (!c || obs_id < 0 || obs_id >= c->n_obs) return CNV_ERR;
+    return c->obs[obs_id].fires;
+}
+
+/* ============================================================
+ * The turn
+ * ============================================================ */
+
+int cnv_begin(cnv* c)
+{
+    if (!c) return CNV_ERR;
+    if (c->open_turn != 0) return CNV_ERR;
+    c->open_turn = (int)(c->turns_committed + 1);
+    c->n_writes = 0;
+    return c->open_turn;
+}
+
+int cnv_write(cnv* c, int turn, int ref, int64_t value)
+{
+    if (!c || turn <= 0 || turn != c->open_turn) return CNV_ERR;
+    if (!ref_ok(c, ref)) return CNV_ERR;
+    if (c->refs[ref].derive) return CNV_ERR;   /* derived = read-only */
+
+    if (c->policy == CNV_POLICY_EAGER) {
+        /* The shipping engine's shape: every write is its own instant.
+         * The turn stays open; mid-turn states become visible. */
+        apply_write_instant(c, (uint32_t)turn, ref, value);
+        return 0;
+    }
+
+    /* Stage (later writes to the same word replace earlier ones —
+     * last write wins inside the turn; deterministic by array). */
+    for (int i = 0; i < c->n_writes; i++) {
+        if (c->writes[i].ref == ref) {
+            c->writes[i].value = value;
+            return 0;
+        }
+    }
+    if (c->n_writes >= CNV_MAX_WRITES) return CNV_ERR;
+    c->writes[c->n_writes].ref   = ref;
+    c->writes[c->n_writes].value = value;
+    c->n_writes++;
+    return 0;
+}
+
+int cnv_commit(cnv* c, int turn)
+{
+    if (!c || turn <= 0 || turn != c->open_turn) return CNV_ERR;
+
+    bool changed[CNV_MAX_REFS];
+    memset(changed, 0, sizeof changed);
+
+    /* Apply the staged base writes (deduplicated by write()). A
+     * write whose value equals the committed value contributes
+     * nothing (memoization: no propagation, no log, no fire). */
+    for (int i = 0; i < c->n_writes; i++) {
+        int ref = c->writes[i].ref;
+        if (c->refs[ref].value != c->writes[i].value) {
+            c->refs[ref].value = c->writes[i].value;
+            changed[ref] = true;
+        }
+    }
+
+    if (c->n_writes > 0) {
+        instant_cycle(c, (uint32_t)turn, changed);
+    }
+    /* An empty stage commits as a no-op turn: the turn count is the
+     * conversation's clock, and an empty move is still a move. */
+
+    c->turns_committed++;
+    c->open_turn = 0;
+    c->n_writes = 0;
+    return (int)c->turns_committed;
+}
+
+uint32_t cnv_turn_count(cnv* c)
+{
+    return c ? c->turns_committed : 0;
+}
+
+void cnv_set_policy(cnv* c, cnv_policy p)
+{
+    if (!c) return;
+    c->policy = p;
+}
+
+int cnv_log_len(cnv* c)
+{
+    return c ? c->n_log : CNV_ERR;
+}
+
+/* ============================================================
+ * The uptake protocol (T3 — the teach-back economy)
+ * ============================================================ */
+
+int cnv_utter(cnv* c, int topic, int64_t claimed)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    if (c->refs[topic].ground == CNV_OFFERED) return CNV_ERR;
+    c->refs[topic].ground   = CNV_OFFERED;
+    c->refs[topic].claimed  = claimed;
+    return 0;
+}
+
+int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    if (c->refs[topic].ground != CNV_OFFERED) return CNV_ERR;
+
+    c->uptake_count++;
+    int64_t surprise = abs_diff(demonstrated, c->refs[topic].claimed);
+    c->surprise_total += surprise;
+
+    if (surprise == 0) {
+        /* Agreement: the uptake demonstrated the claim. Teach-back
+         * passed; the word's common ground is restored. */
+        c->refs[topic].ground = CNV_GROUNDED;
+        return 0;
+    }
+
+    /* Mismatch: CONTESTED. This single branch is the ONLY place
+     * breakdown_count increments — no setter exists anywhere. The
+     * state is derived from the uptake comparison, which is the T3
+     * demonstration: v4's Breakdown is a protocol position. */
+    c->refs[topic].ground = CNV_CONTESTED;
+    c->breakdown_count++;
+    return surprise;
+}
+
+int cnv_repair(cnv* c, int topic, int64_t new_claim)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    if (c->refs[topic].ground != CNV_CONTESTED) return CNV_ERR;
+    c->refs[topic].ground  = CNV_OFFERED;
+    c->refs[topic].claimed = new_claim;
+    c->refs[topic].repairs++;
+    c->repair_count++;
+    return 0;
+}
+
+cnv_ground cnv_ground_of(cnv* c, int topic)
+{
+    if (!ref_ok(c, topic)) return CNV_GROUNDED;
+    return c->refs[topic].ground;
+}
+
+int64_t cnv_claim(cnv* c, int topic)
+{
+    if (!ref_ok(c, topic)) return 0;
+    return c->refs[topic].claimed;
+}
+
+int cnv_repairs_of(cnv* c, int topic)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    return c->refs[topic].repairs;
+}
+
+int64_t cnv_surprise_total(cnv* c)
+{
+    return c ? c->surprise_total : 0;
+}
+
+int cnv_uptake_count(cnv* c)
+{
+    return c ? c->uptake_count : CNV_ERR;
+}
+
+int cnv_repair_count(cnv* c)
+{
+    return c ? c->repair_count : CNV_ERR;
+}
+
+int cnv_breakdown_count(cnv* c)
+{
+    return c ? c->breakdown_count : CNV_ERR;
+}
