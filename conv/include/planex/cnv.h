@@ -1,7 +1,7 @@
 /*
  * cnv.h — the conversation kernel spike: the falsification instrument
- * for the conversational paradigm (v0.3.0-conv, ADR-0035 + ADR-0037
- * + ADR-0041).
+ * for the conversational paradigm (v0.4.0-conv, ADR-0035 + ADR-0037
+ * + ADR-0041 + ADR-0042).
  *
  * Lineage: this kernel is registered by ADR-0035 BEFORE it existed
  * (the ADR-0025 precedent — the instrument is registered, then built).
@@ -14,7 +14,11 @@
  * ADR-0041 as the T-W1 landing — the measured form of the CA
  * preference for self-correction (Schegloff, Jefferson & Sacks
  * 1977), the web excavation's first registered protocol-layer arm
- * under ADR-0040's layer mapping.
+ * under ADR-0040's layer mapping. The breakdown taxonomy (v0.4.0)
+ * is registered by ADR-0042 as the T-W2 landing — the typed
+ * contest, impasse (Soar) x validity claims (Habermas), the same
+ * excavation's second registered protocol-layer arm, and the
+ * instrument the ADR-0009 disposition is armed with.
  *
  * The paradigm question it exists to answer
  * ------------------------------------------
@@ -99,6 +103,57 @@
  *      resolution, i.e. the CA preference does not transfer — is
  *      live: it fires if the two orders ever measure equal across
  *      the whole battery.
+ *
+ *   T7 (the contest is typed — ADR-0042, the T-W2 landing). A
+ *      contested state is not one undifferentiated position: it
+ *      carries a two-axis classification.
+ *
+ *      The VALIDITY axis (Habermas) is DECLARED at the offer —
+ *      what kind of claim the utterance raises: TRUTH (the state
+ *      is wrong — the default; every untyped offer raises it, the
+ *      conservative reading as the compatibility default),
+ *      RIGHTNESS (the act is inappropriate), SINCERITY (the
+ *      intent is doubted). The vocabulary is OPEN: the three
+ *      named claims carry MATCHED repair resources and unnamed
+ *      claims behave permissively (the truth regime) — the kernel
+ *      never dispatches on a closed count. This is load-bearing
+ *      honesty, not vagueness: the source tradition itself
+ *      disagrees (SEP §2.1 reports the "three and only three"
+ *      claim as contested — Heath: only truth is meaning-critical;
+ *      early universal pragmatics carried a FOURTH,
+ *      Verständlichkeit), so typed-contest is a design space, not an
+ *      enum — the v4-clean ABI lesson applied to the protocol.
+ *
+ *      The IMPASSE axis (Soar) is DERIVED — no setter exists:
+ *      CONFLICT (a fresh equal-magnitude data disagreement —
+ *      teach-back: neither side wins by assertion), TIE (the
+ *      situation shifted under the offer: the topic word's
+ *      committed value changed since the current claim opened —
+ *      two live positions, no preference between them),
+ *      NO_CHANGE (the failed claim was a same-value re-offer —
+ *      the move happened, nothing moved), CONSTRAINT (a move
+ *      class is blocked: a repair attempt rejected on claim-type
+ *      or grounds, or the contested state exited by withdrawal —
+ *      the repair target itself is gone).
+ *
+ *      Repair resources are MATCHED to claim type: a truth
+ *      contest repairs by re-offer under ADR-0041's grounds
+ *      (self: any claim / other: the demonstrated value); a
+ *      sincerity contest is evidence-bound for BOTH parties (the
+ *      doubted intent is not its own grounds — the offerer must
+ *      re-offer what they demonstrated: show, not say); a
+ *      rightness contest resolves by WITHDRAWAL, not re-offer
+ *      (an inappropriate act is retracted, not re-valued —
+ *      re-offer attempts are rejected and counted).
+ *
+ *      The corpus classification (the falsifier's battery): the
+ *      four canonical breakdown classes each land in one cell —
+ *      INTERPRETANT_MISMATCH -> (conflict, truth),
+ *      SITUATION_SHIFT -> (tie, rightness), LOOP_STALL ->
+ *      (no-change, sincerity), AFFORDANCE_LOST -> (constraint,
+ *      truth). No residual class this pass; the registered
+ *      falsifier — a class fitting neither axis — stays live for
+ *      every future corpus class.
  *
  * The mapping this kernel demonstrates (the derivation claim)
  * ------------------------------------------------------------------
@@ -192,9 +247,9 @@ extern "C" {
  * ============================================================ */
 
 #define CNV_VERSION_MAJOR 0
-#define CNV_VERSION_MINOR 3
+#define CNV_VERSION_MINOR 4
 #define CNV_VERSION_PATCH 0
-#define CNV_VERSION "0.3.0-conv"
+#define CNV_VERSION "0.4.0-conv"
 
 /* ============================================================
  * Registered capacities (fixed arenas, zero allocation)
@@ -277,6 +332,80 @@ typedef enum cnv_repair_order {
 } cnv_repair_order;
 
 /* ============================================================
+ * The breakdown taxonomy (ADR-0042, the T-W2 landing): the
+ * contest's two classification axes
+ * ============================================================ */
+
+/* The VALIDITY axis (Habermas) — DECLARED at the offer: what kind
+ * of claim the utterance raises. An OPEN vocabulary, not a closed
+ * enum: the three named claims carry matched repair resources
+ * (below), and any other caller-declared claim value behaves
+ * permissively (the truth regime) — the kernel never dispatches
+ * on a closed count. The design-space honesty is load-bearing:
+ * the source tradition itself disagrees about the count (SEP
+ * §2.1 reports the triple as contested; Heath reads only truth
+ * as meaning-critical; early universal pragmatics carried a
+ * fourth, Verständlichkeit — a claim a caller may express as an
+ * unnamed value today, and which would have to EARN a named
+ * constant by naming its repair resources, the two-doors
+ * rule). The named three:
+ *
+ *   CNV_VALIDITY_TRUTH     — the state is wrong (what is said about
+ *                         the world). The DEFAULT: every
+ *                         untyped offer (cnv_utter /
+ *                         cnv_utter_as) raises a truth claim —
+ *                         the compatibility form.
+ *   CNV_VALIDITY_RIGHTNESS — the act is inappropriate (what is
+ *                         done in saying it).
+ *   CNV_VALIDITY_SINCERITY — the intent is doubted (what is
+ *                         expressed by the speaker).
+ */
+typedef enum cnv_validity {
+    CNV_VALIDITY_TRUTH     = 0,
+    CNV_VALIDITY_RIGHTNESS = 1,
+    CNV_VALIDITY_SINCERITY = 2
+} cnv_validity;
+
+/* The IMPASSE axis (Soar) — DERIVED, never declared: how the
+ * conversation is stuck. No setter exists anywhere; the
+ * classification is protocol arithmetic, read after the fact
+ * (cnv_impasse_of). The sticky record holds the classification
+ * of the topic's most recent CONTESTED state — it outlives the
+ * state (readable after a repair cycle moved on, and after a
+ * withdrawal exited the state unrepaired).
+ *
+ *   CNV_IMPASSE_NONE       — never contested on this topic.
+ *   CNV_IMPASSE_CONFLICT   — a fresh equal-magnitude data
+ *                            disagreement (teach-back: neither
+ *                            side wins by assertion — the
+ *                            plain misreading).
+ *   CNV_IMPASSE_TIE        — the situation shifted under the
+ *                            offer: the topic word's committed
+ *                            value changed since the current
+ *                            claim opened — two live positions,
+ *                            no preference between them.
+ *   CNV_IMPASSE_NO_CHANGE  — the failed claim was a same-value
+ *                            re-offer: the move happened,
+ *                            nothing moved (the spinning loop).
+ *   CNV_IMPASSE_CONSTRAINT — a move class is blocked: a repair
+ *                            attempt rejected on claim-type or
+ *                            grounds, or the state exited by
+ *                            withdrawal — the repair target is
+ *                            gone.
+ *
+ * Precedence at a fresh mismatch: NO_CHANGE over TIE (the
+ * repair history is the newer protocol event; a same-value
+ * re-offer that also sits on a shifted situation reads as the
+ * loop's own pathology — ADR-0042's CAVEATS owns the edge). */
+typedef enum cnv_impasse {
+    CNV_IMPASSE_NONE       = 0,
+    CNV_IMPASSE_CONFLICT   = 1,
+    CNV_IMPASSE_TIE        = 2,
+    CNV_IMPASSE_NO_CHANGE  = 3,
+    CNV_IMPASSE_CONSTRAINT = 4
+} cnv_impasse;
+
+/* ============================================================
  * Common ground: the uptake protocol's per-topic states
  * ============================================================ */
 
@@ -349,6 +478,26 @@ typedef struct cnv {
         int            deferrals;     /* repair attempts deferred
                                          on this topic (ADR-0041) */
 
+        /* The breakdown taxonomy (ADR-0042, T-W2): the contest's
+         * two axes. offer_validity is the current/last claim's type
+         * — DECLARED at the offer, carried across the repair
+         * cycle (a repair re-raises the same KIND of claim with
+         * new content). offer_turn is the committed-turn snapshot
+         * at which the current claim opened — the TIE derivation
+         * reads the topic word's journal for committed changes
+         * after it (the situation shifted under the offer).
+         * last_repair_same records whether the current claim was
+         * a same-value re-offer — the NO_CHANGE derivation.
+         * impasse is the sticky classification of the most
+         * recent contested state (set at its arising, updated to
+         * CONSTRAINT on rejects while contested and on the
+         * withdrawal exit — never writable by any other path). */
+        cnv_validity      offer_validity;   /* the claim's type (T-W2)  */
+        uint32_t       offer_turn;    /* when this claim opened    */
+        bool           last_repair_same; /* a same-value re-offer
+                                         produced this claim     */
+        cnv_impasse    impasse;       /* sticky, derived (T-W2)    */
+
         /* The epoch journal (ADR-0037, T4's arrangement): this
          * word's OWN committed-change timeline — one (turn, value)
          * entry per change, appended in the instant cycle's log
@@ -420,6 +569,23 @@ typedef struct cnv {
                                       slot): the new claim != the
                                       other's last demonstrated
                                       value                        */
+
+    /* The taxonomy ledger (ADR-0042, T-W2's measurement surface):
+     * the claim-type matching's bite and the withdrawal trace. */
+    int     claim_mismatch_rejects; /* repair attempts rejected
+                                      because the claim type's
+                                      MATCHED resources exclude
+                                      them (a rightness contest's
+                                      re-offer attempts; a
+                                      sincerity contest's
+                                      evidence-bound self-repair
+                                      carrying anything but the
+                                      demonstrated value)          */
+    int     withdraw_count;        /* offers retracted by their
+                                      offerer: OFFERED/CONTESTED
+                                      -> GROUNDED without repair
+                                      (the affordance-lost
+                                      trace)                        */
 
     /* The work counters (ADR-0037, T5's measurement instrument):
      * latency proxied by counted work — integer-only, deterministic,
@@ -547,6 +713,18 @@ int  cnv_log_len(cnv* c);
 int  cnv_utter(cnv* c, int topic, int64_t claimed);
 int  cnv_utter_as(cnv* c, int topic, cnv_party party, int64_t claimed);
 
+/* The typed offer (ADR-0042, the T-W2 landing): cnv_utter_as + the
+ * claim's TYPE on the validity axis (Habermas — every utterance
+ * raises a validity claim; the type names WHICH one). The type is
+ * carried across the repair cycle (a repair re-raises the same
+ * kind of claim with new content) and decides the contest's
+ * MATCHED repair resources (cnv_repair_as below). cnv_utter /
+ * cnv_utter_as remain the untyped forms — a truth claim, the
+ * default — so every pre-0042 script passes unmodified (the
+ * compatibility proof: the truth regime IS ADR-0041's grounds). */
+int  cnv_utter_typed(cnv* c, int topic, cnv_party party,
+                     cnv_validity claim, int64_t claimed);
+
 /* Uptake: demonstrate a value for the open claim. The offer does
  * NOT resolve by assertion — only by demonstrating the claimed
  * value (teach-back).
@@ -593,6 +771,17 @@ int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated);
 int  cnv_repair(cnv* c, int topic, int64_t new_claim);
 int  cnv_repair_as(cnv* c, int topic, cnv_party party, int64_t new_claim);
 
+/* Withdraw: the offerer retracts the open claim (ADR-0042).
+ * OFFERED/CONTESTED -> GROUNDED; the topic's VALUE is untouched
+ * (the protocol/value decoupling stands — a retraction is not a
+ * write). The matched repair resource of a RIGHTNESS contest (an
+ * inappropriate act is retracted, not re-valued) and the
+ * affordance-lost move class in general. Withdrawing from a
+ * CONTESTED state exits it unrepaired: the sticky classification
+ * reads CONSTRAINT (the repair target itself is gone) and the
+ * withdrawal is counted. CNV_ERR if no offer is open. */
+int  cnv_withdraw(cnv* c, int topic);
+
 /* Switch the repair order (takes effect from the next contested
  * state — the current one keeps its slot). */
 void cnv_set_repair_order(cnv* c, cnv_repair_order ro);
@@ -603,6 +792,17 @@ int64_t    cnv_claim(cnv* c, int topic);
 int        cnv_repairs_of(cnv* c, int topic);
 cnv_party  cnv_offerer_of(cnv* c, int topic);   /* the current/last claim's offerer */
 int        cnv_deferrals_of(cnv* c, int topic); /* deferred repair attempts on this topic */
+
+/* The taxonomy queries (ADR-0042, T-W2): the contest's two axes.
+ * cnv_validity_of is the current/last offer's validity type
+ * (declared; CNV_VALIDITY_TRUTH before any typed offer — the
+ * untyped form IS the truth form). cnv_impasse_of is the STICKY
+ * impasse classification of the most recent contested state
+ * (derived — there is no setter; CNV_IMPASSE_NONE before any
+ * contest, readable after the state exited by repair or
+ * withdrawal). */
+cnv_validity   cnv_validity_of(cnv* c, int topic);
+cnv_impasse cnv_impasse_of(cnv* c, int topic);
 
 /* The ledger (the v5 attention economy at conversation scale). */
 int64_t cnv_surprise_total(cnv* c);
@@ -615,6 +815,14 @@ int     cnv_breakdown_count(cnv* c);
  * other-repairs. */
 int     cnv_repair_deferrals(cnv* c);
 int     cnv_other_repair_rejects(cnv* c);
+
+/* The taxonomy ledger (ADR-0042): the claim-type matching's bite
+ * (re-offer attempts a rightness contest's resources exclude; a
+ * sincerity contest's evidence-bound self-repair carrying
+ * anything but the demonstrated value) and the withdrawal trace
+ * (offers retracted by their offerer — the affordance-lost exit). */
+int     cnv_claim_mismatch_rejects(cnv* c);
+int     cnv_withdraw_count(cnv* c);
 
 #ifdef __cplusplus
 }

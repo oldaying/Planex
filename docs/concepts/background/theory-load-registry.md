@@ -1,6 +1,6 @@
 # Theory Load Registry — which theories bear weight here, on what conditions
 
-> **Status**: A background registry (descriptive of the literature side, per this directory's charter). Registers every theory the repo cites, at one of three load levels, with its promotion/demotion condition. First compiled 2026-12-04 by the systems-level research pass (paradigm / ontology / theory layers); the pass's own record is frozen in the reports the glossary's theory entries cite.
+> **Status**: A background registry (descriptive of the literature side, per this directory's charter). Registers every theory the repo cites, at one of three load levels, with its promotion/demotion condition. First compiled 2026-12-04 by the systems-level research pass (paradigm / ontology / theory layers); the pass's own record is frozen in the reports the glossary's theory entries cite. Rows may land later through the two doors (an ADR or doc governance): 2026-12-07, ADR-0042 adopts the two T-W2 lineages (Habermas, Soar) and pays the T-W1 landing's registration debt (CA 1977) in the same window — the three rows the load-bearing table closes with.
 >
 > **The governing principle** (from the same pass): *ideas have no age, only condition-match*. A theory is not adopted because it is recent, nor rejected because it is old; it is registered with the conditions under which it holds, fails, and would enter or leave this repo. Most retired ideas in the Path C lineage died with their **host**, not by **refutation** — the distinction this registry exists to preserve.
 
@@ -34,6 +34,9 @@ A background-level entry is not useless — it is *not currently bearing weight*
 | Paradigm stacking (Kuhn, *The Structure of Scientific Revolutions*, U Chicago Press, 1962; Harrison, Tatar & Sengers, "The Three Paradigms of HCI", CHI 2007 alt.chi; Bødker, NordiCHI '06 + *interactions* 22(5), 2015) | the four-schools position; the host-death reading of the Path C lineage | the lineage's failure-mode taxonomy |
 | Strong concepts (Höök & Löwgren, *ACM TOCHI* 19(3), Article 23, 2012) | ADR-0011's admission bar | Refutation Criteria in every ADR-0024+ decision |
 | Critical technical practice (Agre, "Toward a Critical Technical Practice", in Bowker et al. (eds.), Lawrence Erlbaum, 1997, 131–157) | the ADR + gate posture itself | the gates; the Essence Check sections |
+| Repair organization (Schegloff, Jefferson & Sacks, "The Preference for Self-Correction in the Organization of Repair in Conversation", Language 53(2), 1977) | the repair-order policy pair, the slot machine, and the role-asymmetric grounds in the conversation kernel (ADR-0041) | the repair suite's T battery — the registered T-W1 falsifier fires the day the two orders measure equal everywhere on resolution cost |
+| Validity claims (Habermas; Finlayson, "Jürgen Habermas", SEP 2023 + the IEP entry, both opened full-text by the 2026-12-06 web excavation) | the typed offer and the claim-matched repair resources in the conversation kernel (ADR-0042) | the taxonomy suite's X + Y batteries — a rightness contest resolved by a re-offer, or a corpus breakdown class fitting no (impasse × validity) cell, breaks the reading |
+| Impasse detection (Soar: The Soar Users Manual, ch. "The Soar Architecture") | the derived impasse axis in the conversation kernel (ADR-0042) | the taxonomy suite's W battery — a contested state classified without its deriving event is a setter, and W5 pins that none exists |
 
 ## Suggested (registered, trigger not yet fired)
 

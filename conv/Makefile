@@ -1,9 +1,10 @@
 # Planex conv Makefile — the conversation kernel spike (ADR-0035 +
-# ADR-0037 + ADR-0041)
+# ADR-0037 + ADR-0041 + ADR-0042)
 #
-# Self-contained: builds the cnv_ core and its four suites (the
+# Self-contained: builds the cnv_ core and its five suites (the
 # instant half, the protocol half, the epoch half — ADR-0037's T-W5
-# landing — and the repair half — ADR-0041's T-W1 landing).
+# landing — the repair half — ADR-0041's T-W1 landing — and the
+# taxonomy half — ADR-0042's T-W2 landing).
 # CFLAGS_EXTRA passes through (the root Makefile's -Werror
 # discipline applies here unchanged).
 #
@@ -19,7 +20,9 @@
 # excavation.md's registered falsifiable next step). The
 # repair-order policy is registered by ADR-0041 (the T-W1 landing,
 # the same excavation's first registered protocol-layer arm under
-# ADR-0040's layer mapping).
+# ADR-0040's layer mapping). The breakdown taxonomy is registered
+# by ADR-0042 (the T-W2 landing, the second protocol-layer arm,
+# the instrument the ADR-0009 disposition is armed with).
 
 INC_DIR  = include
 SRC_DIR  = src
@@ -34,7 +37,8 @@ LDFLAGS ?=
 CNV_SRCS = $(SRC_DIR)/cnv_core.c
 CNV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CNV_SRCS))
 
-TESTS = test_cnv_instant test_cnv_protocol test_cnv_epoch test_cnv_repair
+TESTS = test_cnv_instant test_cnv_protocol test_cnv_epoch test_cnv_repair \
+	test_cnv_taxonomy
 
 .PHONY: all test clean $(TESTS)
 
@@ -60,9 +64,12 @@ $(BUILD)/test_cnv_epoch: $(TST_DIR)/test_cnv_epoch.c $(CNV_OBJS) | $(BUILD)
 $(BUILD)/test_cnv_repair: $(TST_DIR)/test_cnv_repair.c $(CNV_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
 
+$(BUILD)/test_cnv_taxonomy: $(TST_DIR)/test_cnv_taxonomy.c $(CNV_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
+
 test: $(addprefix $(BUILD)/,$(TESTS))
 	@echo ""
-	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041: the instant, the protocol, the epoch, and the repair) ==="
+	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041 + ADR-0042: the instant, the protocol, the epoch, the repair, and the taxonomy) ==="
 	@echo ""
 	@fail=0; \
 	for t in $(TESTS); do \

@@ -102,6 +102,23 @@ static int64_t abs_diff(int64_t a, int64_t b)
     return (int64_t)d;
 }
 
+/* ADR-0042 (T-W2): the situation shifted under the current claim
+ * iff the topic word's OWN epoch journal carries a committed change
+ * after the claim opened (turn > offer_turn) — two live positions
+ * (the claim's world and the current one), no preference between
+ * them. The journal keeps the NEWEST CNV_MAX_JLOG entries (overflow
+ * drops the OLDEST), so a post-offer change is always the surviving
+ * evidence; only a change that never committed is invisible to the
+ * derivation (the known issue the ADR registers). */
+static bool situation_shifted(const cnv* c, int topic)
+{
+    for (int i = 0; i < c->refs[topic].j_len; i++) {
+        if (c->refs[topic].j[i].turn > c->refs[topic].offer_turn)
+            return true;
+    }
+    return false;
+}
+
 /* ============================================================
  * Lifecycle
  * ============================================================ */
@@ -528,6 +545,17 @@ int cnv_utter(cnv* c, int topic, int64_t claimed)
 
 int cnv_utter_as(cnv* c, int topic, cnv_party party, int64_t claimed)
 {
+    /* The pre-0042 form: an untyped offer raises a TRUTH claim
+     * (the state is wrong) — the conservative reading as the
+     * compatibility default: the truth regime's repair resources
+     * ARE ADR-0041's grounds, so every pre-0041/0042 script passes
+     * unmodified (the compatibility proof). */
+    return cnv_utter_typed(c, topic, party, CNV_VALIDITY_TRUTH, claimed);
+}
+
+int cnv_utter_typed(cnv* c, int topic, cnv_party party,
+                    cnv_validity claim, int64_t claimed)
+{
     if (!ref_ok(c, topic)) return CNV_ERR;
     if (party != CNV_PARTY_A && party != CNV_PARTY_B) return CNV_ERR;
     if (c->refs[topic].ground == CNV_OFFERED) return CNV_ERR;
@@ -536,6 +564,16 @@ int cnv_utter_as(cnv* c, int topic, cnv_party party, int64_t claimed)
     /* ADR-0041: the utterer becomes the claim's offerer — the "self"
      * of any repair this claim will need. */
     c->refs[topic].offerer_party = party;
+    /* ADR-0042 (T-W2): the claim's TYPE on the validity axis —
+     * declared at the offer, an open vocabulary (the kernel never
+     * dispatches on a closed count; unnamed claims behave
+     * permissively as truth). The opening snapshot anchors the TIE
+     * derivation: a committed change to the topic word AFTER this
+     * turn is a situation shift under the claim. A fresh offer is
+     * not a re-offer. */
+    c->refs[topic].offer_validity      = claim;
+    c->refs[topic].offer_turn       = c->turns_committed;
+    c->refs[topic].last_repair_same = false;
     return 0;
 }
 
@@ -565,6 +603,24 @@ int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated)
      * demonstration: v4's Breakdown is a protocol position. */
     c->refs[topic].ground = CNV_CONTESTED;
     c->breakdown_count++;
+
+    /* ADR-0042 (T7, the T-W2 landing): the impasse classification —
+     * DERIVED at the state's arising, never declared. NO_CHANGE: the
+     * failed claim was a same-value re-offer (the move happened,
+     * nothing moved). TIE: the situation shifted under the claim
+     * (the topic word's journal carries a committed change after the
+     * claim opened — two live positions, no preference between
+     * them). CONFLICT otherwise (the fresh equal-magnitude data
+     * disagreement — teach-back: neither side wins by assertion).
+     * Precedence: NO_CHANGE over TIE — the repair history is the
+     * newer protocol event. */
+    if (c->refs[topic].last_repair_same) {
+        c->refs[topic].impasse = CNV_IMPASSE_NO_CHANGE;
+    } else if (situation_shifted(c, topic)) {
+        c->refs[topic].impasse = CNV_IMPASSE_TIE;
+    } else {
+        c->refs[topic].impasse = CNV_IMPASSE_CONFLICT;
+    }
 
     /* ADR-0041 (T6, the T-W1 landing): a fresh contested state is a
      * fresh trouble — its repair slot goes to the policy-preferred
@@ -601,7 +657,11 @@ int cnv_repair_as(cnv* c, int topic, cnv_party party, int64_t new_claim)
      * Anyone else's attempt is DEFERRED once — counted (the
      * preference's whole measurable price) — and passes the slot;
      * the next attempt by anyone is then accepted. Ordered, never
-     * a deadlock. */
+     * a deadlock. The slot runs BEFORE the claim-type matching
+     * (ADR-0042): the slot machine orders OPPORTUNITIES and never
+     * reads content — the deferral is the order's instrument, the
+     * claim-mismatch reject is the resource's (two instruments,
+     * two counters, deterministic precedence). */
     if (!c->refs[topic].slot_open && party != c->refs[topic].slot_party) {
         c->refs[topic].slot_open = true;
         c->refs[topic].deferrals++;
@@ -609,23 +669,83 @@ int cnv_repair_as(cnv* c, int topic, cnv_party party, int64_t new_claim)
         return CNV_ERR;
     }
 
+    /* ADR-0042 (T-W2): repair resources are MATCHED to the claim
+     * type. RIGHTNESS (the act is inappropriate): an inappropriate
+     * act is retracted, not re-valued — the matched resource is
+     * cnv_withdraw, and a re-offer attempt is rejected (counted:
+     * the matching's bite) with the classification reading
+     * CONSTRAINT: a move class is blocked. */
+    if (c->refs[topic].offer_validity == CNV_VALIDITY_RIGHTNESS) {
+        c->claim_mismatch_rejects++;
+        c->refs[topic].impasse = CNV_IMPASSE_CONSTRAINT;
+        return CNV_ERR;
+    }
+
+    /* SINCERITY (the intent is doubted): the doubted intent is not
+     * its own grounds — the offerer's SELF-repair must re-offer
+     * what they demonstrated (show, not say). Evidence-bound both
+     * ways: the other-repair keeps ADR-0041's standing demonstrated
+     * constraint (the grounds check below). */
+    if (c->refs[topic].offer_validity == CNV_VALIDITY_SINCERITY
+        && party == c->refs[topic].offerer_party
+        && new_claim != c->refs[topic].demonstrated) {
+        c->claim_mismatch_rejects++;
+        c->refs[topic].impasse = CNV_IMPASSE_CONSTRAINT;
+        return CNV_ERR;
+    }
+
     /* The grounds (ADR-0041), slot-independent: the offerer's
      * grounds are their intent (any new claim); the non-offerer's
      * only grounds are what they DEMONSTRATED — an other-repair may
-     * re-offer the evidence, nothing else. */
+     * re-offer the evidence, nothing else. ADR-0042: the grounds
+     * reject is a blocked move class too — CONSTRAINT. */
     if (party != c->refs[topic].offerer_party
         && new_claim != c->refs[topic].demonstrated) {
         c->other_repair_rejects++;
+        c->refs[topic].impasse = CNV_IMPASSE_CONSTRAINT;
         return CNV_ERR;
     }
+
+    /* The same-value re-offer derivation (ADR-0042): computed
+     * BEFORE the claim rotates — the NO_CHANGE evidence for the
+     * NEXT contested state this claim may enter. */
+    bool same_value = (new_claim == c->refs[topic].claimed);
 
     c->refs[topic].ground        = CNV_OFFERED;
     c->refs[topic].claimed       = new_claim;
     /* The repairing party authored the new claim: they are its
      * offerer, and the "self" of any repair IT will need. */
     c->refs[topic].offerer_party = party;
+    /* ADR-0042: the repair re-raises the same KIND of claim (the
+     * type is carried across the repair cycle) with new content;
+     * the re-offer's derivations — the same-value flag and the new
+     * claim's opening snapshot (the TIE horizon moves with the
+     * claim). */
+    c->refs[topic].last_repair_same = same_value;
+    c->refs[topic].offer_turn       = c->turns_committed;
     c->refs[topic].repairs++;
     c->repair_count++;
+    return 0;
+}
+
+int cnv_withdraw(cnv* c, int topic)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    if (c->refs[topic].ground != CNV_OFFERED
+        && c->refs[topic].ground != CNV_CONTESTED) return CNV_ERR;
+
+    if (c->refs[topic].ground == CNV_CONTESTED) {
+        /* Exiting a contested state unrepaired (ADR-0042): the
+         * repair target itself is gone — no re-offer can ever
+         * address a retracted claim, a move class is blocked, and
+         * the sticky classification reads CONSTRAINT (readable
+         * after the exit: the classification outlives the state). */
+        c->refs[topic].impasse = CNV_IMPASSE_CONSTRAINT;
+    }
+    /* The topic's VALUE is untouched (the protocol/value
+     * decoupling stands — a retraction is not a write). */
+    c->refs[topic].ground = CNV_GROUNDED;
+    c->withdraw_count++;
     return 0;
 }
 
@@ -694,6 +814,28 @@ int cnv_repair_deferrals(cnv* c)
 int cnv_other_repair_rejects(cnv* c)
 {
     return c ? c->other_repair_rejects : CNV_ERR;
+}
+
+cnv_validity cnv_validity_of(cnv* c, int topic)
+{
+    return ref_ok(c, topic) ? c->refs[topic].offer_validity
+                            : CNV_VALIDITY_TRUTH;
+}
+
+cnv_impasse cnv_impasse_of(cnv* c, int topic)
+{
+    return ref_ok(c, topic) ? c->refs[topic].impasse
+                            : CNV_IMPASSE_NONE;
+}
+
+int cnv_claim_mismatch_rejects(cnv* c)
+{
+    return c ? c->claim_mismatch_rejects : CNV_ERR;
+}
+
+int cnv_withdraw_count(cnv* c)
+{
+    return c ? c->withdraw_count : CNV_ERR;
 }
 
 uint64_t cnv_work_journal_probes(cnv* c)
