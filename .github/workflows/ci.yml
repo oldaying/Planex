@@ -134,10 +134,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build (cmake, warnings are errors)
-        # /WX is the MSVC -Werror equivalent. The build has been
+        # /WX is the MSVC -Werror equivalent. The build had been
         # warning-free since f702d0a (C4244 float literals and the
-        # C4996 POSIX-name nags fixed at the source level), so a new
-        # warning from a future toolchain/SDK rev fails the build
+        # C4996 POSIX-name nags fixed at the source level) until the
+        # windows-latest image moved to Visual Studio 18 2026 (MSVC
+        # 19.52) and /WX failed on exactly the anticipated class: a
+        # C4244 runtime-expression site (S6's fixture rects,
+        # tests/test_forms_scan.c — `k * 10`, an int expression
+        # initializing px_rect's float member) that no earlier image
+        # flagged and GCC's -Wall -Wextra -Wpedantic root battery
+        # structurally cannot see. Fixed at the source level the
+        # f702d0a way (float literals; the operand an explicit
+        # (float)k — no pragma, no flag retreat), so a new warning
+        # from a future toolchain/SDK rev again fails the build
         # instead of scrolling past. The old
         # -DCMAKE_EXE_LINKER_FLAGS="-lX11 ..." was copy residue from
         # the Linux config — GCC-style flags are meaningless to

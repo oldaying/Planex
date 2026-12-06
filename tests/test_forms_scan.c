@@ -336,8 +336,9 @@ static void test_s6_randomized_equivalence_200(void) {
         for (int k = 0; k < 8; k++) {
             char label[16];
             snprintf(label, sizeof(label), "r%d", k);
-            rs[k] = px_region_new((px_rect){ 0, k * 10, 10, 10 },
-                                 label);
+            rs[k] = px_region_new(
+                (px_rect){ 0.0f, (float)k * 10.0f, 10.0f, 10.0f },
+                label);
             n_r++;
         }
         /* Random edges: each region gets 0..3 edges of random
