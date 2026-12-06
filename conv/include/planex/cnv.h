@@ -1,6 +1,7 @@
 /*
  * cnv.h — the conversation kernel spike: the falsification instrument
- * for the conversational paradigm (v0.2.0-conv, ADR-0035 + ADR-0037).
+ * for the conversational paradigm (v0.3.0-conv, ADR-0035 + ADR-0037
+ * + ADR-0041).
  *
  * Lineage: this kernel is registered by ADR-0035 BEFORE it existed
  * (the ADR-0025 precedent — the instrument is registered, then built).
@@ -9,7 +10,11 @@
  * The epoch journal and the work counters (v0.2.0) are registered by
  * ADR-0037 as the T-W5 landing — the measured form of the turn=epoch
  * claim the 2026-12-06 web excavation registered as a falsifiable
- * next step.
+ * next step. The repair-order policy (v0.3.0) is registered by
+ * ADR-0041 as the T-W1 landing — the measured form of the CA
+ * preference for self-correction (Schegloff, Jefferson & Sacks
+ * 1977), the web excavation's first registered protocol-layer arm
+ * under ADR-0040's layer mapping.
  *
  * The paradigm question it exists to answer
  * ------------------------------------------
@@ -73,6 +78,27 @@
  *      work_derives): integer-only, deterministic, replayable —
  *      the zero-dependency discipline forbids wall-clock timing
  *      inside the instrument.
+ *
+ *   T6 (the repair order is a measured cost structure — ADR-0041,
+ *      the T-W1 landing). After a contested uptake the repair
+ *      slots are ORDERED: the preferred party's re-offer is
+ *      accepted, the other party's attempt is DEFERRED once
+ *      (returned as CNV_ERR, counted), and after that one deferral
+ *      the slot passes (the preference is ordered, never a
+ *      deadlock). Self-repair (the contested claim's offerer)
+ *      carries any new claim — the offerer's grounds are their
+ *      intent; other-repair (anyone else) is evidence-bound: the
+ *      new claim must equal the OTHER's last demonstrated value —
+ *      the non-offerer's only grounds are what they demonstrated.
+ *      The order is a policy pair (CNV_REPAIR_SELF_FIRST, the 1977
+ *      preference, the default / CNV_REPAIR_OTHER_FIRST) and the
+ *      resolution difference is MEASURED: which trouble type the
+ *      conversation is in decides which order resolves it cheaper
+ *      (the repair suite's T battery). The falsifier T-W1
+ *      registered — no measurable difference in contested-state
+ *      resolution, i.e. the CA preference does not transfer — is
+ *      live: it fires if the two orders ever measure equal across
+ *      the whole battery.
  *
  * The mapping this kernel demonstrates (the derivation claim)
  * ------------------------------------------------------------------
@@ -166,9 +192,9 @@ extern "C" {
  * ============================================================ */
 
 #define CNV_VERSION_MAJOR 0
-#define CNV_VERSION_MINOR 2
+#define CNV_VERSION_MINOR 3
 #define CNV_VERSION_PATCH 0
-#define CNV_VERSION "0.2.0-conv"
+#define CNV_VERSION "0.3.0-conv"
 
 /* ============================================================
  * Registered capacities (fixed arenas, zero allocation)
@@ -208,6 +234,47 @@ typedef enum cnv_policy {
     CNV_POLICY_TURN  = 0,
     CNV_POLICY_EAGER = 1
 } cnv_policy;
+
+/* ============================================================
+ * Parties and the repair order (ADR-0041, the T-W1 landing)
+ * ============================================================ */
+
+/* The protocol's two sides — v4's Actor mapping made protocol-real:
+ * every uptake-protocol move is SOMEONE's move. The roles are
+ * relative per topic: whoever utters the current claim is its
+ * OFFERER (the "self" of any repair it needs); the other party is
+ * the "other". The plain pre-0041 moves (cnv_utter / cnv_repair)
+ * are party-A forms; cnv_repair is the offerer's move (self-repair)
+ * whatever the offerer's party is, so every pre-0041 script passes
+ * unmodified — the compatibility proof. */
+typedef enum cnv_party {
+    CNV_PARTY_A = 0,
+    CNV_PARTY_B = 1
+} cnv_party;
+
+/* The repair-order policy (the CNV_POLICY_EAGER-style pair the web
+ * excavation's T-W1 registered): which party owns the FIRST repair
+ * slot on a contested state.
+ *
+ *   CNV_REPAIR_SELF_FIRST  (default) — the CA preference for
+ *                          self-correction (Schegloff, Jefferson &
+ *                          Sacks 1977): the contested claim's
+ *                          offerer gets the first slot; the other
+ *                          party's repair attempt is deferred once
+ *                          (CNV_ERR, counted) and the slot passes —
+ *                          ordered, never a deadlock.
+ *   CNV_REPAIR_OTHER_FIRST — the mirror: the non-offerer first.
+ *
+ * Grounds are slot-independent: a self-repair carries any claim
+ * (the offerer's intent); an other-repair is accepted only with
+ * the other's last DEMONSTRATED value (evidence is the
+ * non-offerer's only grounds — the constraint that makes the two
+ * orders measurably different resolutions, not just mirrored
+ * scripts: the repair suite's T battery). */
+typedef enum cnv_repair_order {
+    CNV_REPAIR_SELF_FIRST  = 0,
+    CNV_REPAIR_OTHER_FIRST = 1
+} cnv_repair_order;
 
 /* ============================================================
  * Common ground: the uptake protocol's per-topic states
@@ -265,6 +332,22 @@ typedef struct cnv {
         cnv_ground     ground;        /* the uptake protocol       */
         int64_t        claimed;       /* the open offer            */
         int            repairs;       /* repair moves taken        */
+        cnv_party      offerer_party; /* who uttered the current/
+                                         last claim (ADR-0041)     */
+        int64_t        demonstrated;  /* the last uptake's shown
+                                         value (the other-repair's
+                                         grounds, ADR-0041)       */
+        bool           slot_open;     /* true once the contested
+                                         state's repair slot has
+                                         passed to anyone (one
+                                         deferral, ADR-0041)      */
+        cnv_party      slot_party;    /* the snapshot at mismatch:
+                                         this contested state's
+                                         slot owner — a policy
+                                         switch mid-state does
+                                         not move it (ADR-0041) */
+        int            deferrals;     /* repair attempts deferred
+                                         on this topic (ADR-0041) */
 
         /* The epoch journal (ADR-0037, T4's arrangement): this
          * word's OWN committed-change timeline — one (turn, value)
@@ -315,11 +398,28 @@ typedef struct cnv {
     /* Policy: instant batching (default) or eager per-write push. */
     cnv_policy policy;
 
+    /* The repair-order policy (ADR-0041): which party owns the
+     * first repair slot on a contested state. Zero value is
+     * CNV_REPAIR_SELF_FIRST — the CA default. */
+    cnv_repair_order repair_order;
+
     /* The teach-back ledger. */
     int64_t surprise_total;
     int     uptake_count;
     int     repair_count;
     int     breakdown_count;   /* derived: number of mismatches  */
+
+    /* The repair-order ledger (ADR-0041, T-W1's measurement
+     * surface): the CA preference's price in counted moves. */
+    int     repair_deferrals;      /* repair attempts deferred:
+                                      the wrong party in the
+                                      first slot (the preference's
+                                      whole measurable cost)      */
+    int     other_repair_rejects; /* evidence-bound other-repairs
+                                      rejected on grounds (not
+                                      slot): the new claim != the
+                                      other's last demonstrated
+                                      value                        */
 
     /* The work counters (ADR-0037, T5's measurement instrument):
      * latency proxied by counted work — integer-only, deterministic,
@@ -440,8 +540,12 @@ int  cnv_log_len(cnv* c);
 
 /* Offer: open a claim on a topic word. GROUNDED/CONTESTED ->
  * OFFERED. Only one offer may be open per topic (uttering again
- * while OFFERED is CNV_ERR — one move at a time). */
+ * while OFFERED is CNV_ERR — one move at a time). The party form
+ * (ADR-0041): the utterer becomes the claim's OFFERER — the "self"
+ * of any repair this claim will need. cnv_utter is cnv_utter_as
+ * with CNV_PARTY_A (the pre-0041 form). */
 int  cnv_utter(cnv* c, int topic, int64_t claimed);
+int  cnv_utter_as(cnv* c, int topic, cnv_party party, int64_t claimed);
 
 /* Uptake: demonstrate a value for the open claim. The offer does
  * NOT resolve by assertion — only by demonstrating the claimed
@@ -459,19 +563,58 @@ int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated);
 
 /* Repair: re-offer a contested topic (the repair move).
  * CONTESTED -> OFFERED with the new claim; repair_count++.
- * CNV_ERR if the topic is not CONTESTED. */
+ * CNV_ERR if the topic is not CONTESTED.
+ *
+ * The repair-order policy (ADR-0041, T-W1): the first repair slot
+ * on a fresh contested state belongs to the policy-preferred
+ * party (the offerer under CNV_REPAIR_SELF_FIRST — the CA 1977
+ * preference, the default; the other under OTHER_FIRST), snapshotted
+ * AT MISMATCH: switching the policy mid-state does not move an open
+ * slot. A repair attempt by any other party is DEFERRED (CNV_ERR,
+ * counted in repair_deferrals) and passes the slot; the SAME
+ * contested state's next attempt by anyone is then accepted
+ * (ordered, never a deadlock). A re-contest (a repaired claim
+ * failing its uptake again) is a NEW trouble: the slot resets to
+ * the policy-preferred party of the NEW offerer.
+ *
+ * Grounds (slot-independent): a SELF-repair (the attempt's party ==
+ * the contested claim's offerer) carries any new claim — the
+ * offerer's intent is their grounds; an OTHER-repair is accepted
+ * only with the other's LAST DEMONSTRATED value (CNV_ERR +
+ * other_repair_rejects otherwise) — evidence is the non-offerer's
+ * only grounds. On acceptance the repairing party becomes the new
+ * claim's offerer.
+ *
+ * cnv_repair is cnv_repair_as with the topic's CURRENT offerer as
+ * the party — the self-repair, whatever the offerer's party is, so
+ * every pre-0041 script passes unmodified under the default order
+ * (the compatibility proof: the offerer is always slot-legal under
+ * CNV_REPAIR_SELF_FIRST). */
 int  cnv_repair(cnv* c, int topic, int64_t new_claim);
+int  cnv_repair_as(cnv* c, int topic, cnv_party party, int64_t new_claim);
+
+/* Switch the repair order (takes effect from the next contested
+ * state — the current one keeps its slot). */
+void cnv_set_repair_order(cnv* c, cnv_repair_order ro);
 
 /* Pure queries. */
 cnv_ground cnv_ground_of(cnv* c, int topic);
 int64_t    cnv_claim(cnv* c, int topic);
 int        cnv_repairs_of(cnv* c, int topic);
+cnv_party  cnv_offerer_of(cnv* c, int topic);   /* the current/last claim's offerer */
+int        cnv_deferrals_of(cnv* c, int topic); /* deferred repair attempts on this topic */
 
 /* The ledger (the v5 attention economy at conversation scale). */
 int64_t cnv_surprise_total(cnv* c);
 int     cnv_uptake_count(cnv* c);
 int     cnv_repair_count(cnv* c);
 int     cnv_breakdown_count(cnv* c);
+
+/* The repair-order ledger (ADR-0041): the CA preference's price in
+ * counted moves — deferred attempts and grounds-rejected
+ * other-repairs. */
+int     cnv_repair_deferrals(cnv* c);
+int     cnv_other_repair_rejects(cnv* c);
 
 #ifdef __cplusplus
 }

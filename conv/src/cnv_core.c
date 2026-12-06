@@ -23,7 +23,7 @@
  *
  *   T3 repair as a protocol move — CONTESTED has no setter. It is
  *      entered only by cnv_uptake's mismatch branch and left only by
- *      cnv_repair's re-offer. breakdown_count is DERIVED state (a
+ *      a repair's re-offer. breakdown_count is DERIVED state (a
  *      counter incremented at the same single branch point), which is
  *      the whole demonstration: v4's Breakdown as a derived protocol
  *      position, not an 8th abstraction.
@@ -48,6 +48,22 @@
  *      the claim measured rather than asserted. Latency is proxied
  *      by counted work — integer-only, deterministic, replayable;
  *      no wall-clock timing exists in the instrument.
+ *
+ *   T6 the repair order is a measured cost structure, ADR-0041 —
+ *      the T-W1 landing. After a contested uptake the repair slots
+ *      are ORDERED (the 1977 preference for self-correction as a
+ *      policy pair, not a hardcoded law): the preferred party's
+ *      re-offer is accepted, the other party's attempt is deferred
+ *      ONCE (counted, the slot then passes — ordered, never a
+ *      deadlock), and the grounds differ by role (the offerer's
+ *      intent vs the other's demonstrated evidence) so the two
+ *      orders resolve the same trouble types at measured, different
+ *      costs. The slot owner is snapshotted at mismatch; a re-contest
+ *      is a fresh trouble with a fresh slot. The counters
+ *      (repair_deferrals / other_repair_rejects, per-topic
+ *      deferrals) are the falsifier T-W1 registered: they carry
+ *      whichever difference in contested-state resolution the
+ *      battery can find — or none (the falsifier fires).
  *
  * The eager policy (the shipping engine's shape) is the degenerate
  * case: cnv_write applies the SAME four phases per single write,
@@ -506,10 +522,20 @@ int cnv_log_len(cnv* c)
 
 int cnv_utter(cnv* c, int topic, int64_t claimed)
 {
+    /* The pre-0041 form: party A (the compatibility wrapper). */
+    return cnv_utter_as(c, topic, CNV_PARTY_A, claimed);
+}
+
+int cnv_utter_as(cnv* c, int topic, cnv_party party, int64_t claimed)
+{
     if (!ref_ok(c, topic)) return CNV_ERR;
+    if (party != CNV_PARTY_A && party != CNV_PARTY_B) return CNV_ERR;
     if (c->refs[topic].ground == CNV_OFFERED) return CNV_ERR;
-    c->refs[topic].ground   = CNV_OFFERED;
-    c->refs[topic].claimed  = claimed;
+    c->refs[topic].ground        = CNV_OFFERED;
+    c->refs[topic].claimed       = claimed;
+    /* ADR-0041: the utterer becomes the claim's offerer — the "self"
+     * of any repair this claim will need. */
+    c->refs[topic].offerer_party = party;
     return 0;
 }
 
@@ -521,6 +547,10 @@ int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated)
     c->uptake_count++;
     int64_t surprise = abs_diff(demonstrated, c->refs[topic].claimed);
     c->surprise_total += surprise;
+
+    /* ADR-0041: the demonstration is recorded — the other-repair's
+     * grounds (the non-offerer's only evidence for a claim). */
+    c->refs[topic].demonstrated = demonstrated;
 
     if (surprise == 0) {
         /* Agreement: the uptake demonstrated the claim. Teach-back
@@ -535,18 +565,76 @@ int64_t cnv_uptake(cnv* c, int topic, int64_t demonstrated)
      * demonstration: v4's Breakdown is a protocol position. */
     c->refs[topic].ground = CNV_CONTESTED;
     c->breakdown_count++;
+
+    /* ADR-0041 (T6, the T-W1 landing): a fresh contested state is a
+     * fresh trouble — its repair slot goes to the policy-preferred
+     * party, SNAPSHOT here (a mid-state policy switch does not move
+     * an open slot). The deferral budget is one attempt: the
+     * preference is ordered, never a deadlock. */
+    c->refs[topic].slot_open  = false;
+    c->refs[topic].slot_party =
+        (c->repair_order == CNV_REPAIR_SELF_FIRST)
+            ? c->refs[topic].offerer_party
+            : (c->refs[topic].offerer_party == CNV_PARTY_A
+                   ? CNV_PARTY_B : CNV_PARTY_A);
     return surprise;
 }
 
 int cnv_repair(cnv* c, int topic, int64_t new_claim)
 {
+    /* The pre-0041 form: the offerer's own move (the self-repair),
+     * whatever the offerer's party is — never deferred under the
+     * default order, so every pre-0041 script passes unmodified
+     * (the compatibility proof). */
     if (!ref_ok(c, topic)) return CNV_ERR;
+    return cnv_repair_as(c, topic, c->refs[topic].offerer_party, new_claim);
+}
+
+int cnv_repair_as(cnv* c, int topic, cnv_party party, int64_t new_claim)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    if (party != CNV_PARTY_A && party != CNV_PARTY_B) return CNV_ERR;
     if (c->refs[topic].ground != CNV_CONTESTED) return CNV_ERR;
-    c->refs[topic].ground  = CNV_OFFERED;
-    c->refs[topic].claimed = new_claim;
+
+    /* The slot (ADR-0041): the first repair attempt on a fresh
+     * contested state belongs to the snapshotted preferred party.
+     * Anyone else's attempt is DEFERRED once — counted (the
+     * preference's whole measurable price) — and passes the slot;
+     * the next attempt by anyone is then accepted. Ordered, never
+     * a deadlock. */
+    if (!c->refs[topic].slot_open && party != c->refs[topic].slot_party) {
+        c->refs[topic].slot_open = true;
+        c->refs[topic].deferrals++;
+        c->repair_deferrals++;
+        return CNV_ERR;
+    }
+
+    /* The grounds (ADR-0041), slot-independent: the offerer's
+     * grounds are their intent (any new claim); the non-offerer's
+     * only grounds are what they DEMONSTRATED — an other-repair may
+     * re-offer the evidence, nothing else. */
+    if (party != c->refs[topic].offerer_party
+        && new_claim != c->refs[topic].demonstrated) {
+        c->other_repair_rejects++;
+        return CNV_ERR;
+    }
+
+    c->refs[topic].ground        = CNV_OFFERED;
+    c->refs[topic].claimed       = new_claim;
+    /* The repairing party authored the new claim: they are its
+     * offerer, and the "self" of any repair IT will need. */
+    c->refs[topic].offerer_party = party;
     c->refs[topic].repairs++;
     c->repair_count++;
     return 0;
+}
+
+void cnv_set_repair_order(cnv* c, cnv_repair_order ro)
+{
+    if (!c) return;
+    /* Takes effect from the NEXT contested state — an open slot is
+     * a snapshot and does not move. */
+    c->repair_order = ro;
 }
 
 cnv_ground cnv_ground_of(cnv* c, int topic)
@@ -567,6 +655,17 @@ int cnv_repairs_of(cnv* c, int topic)
     return c->refs[topic].repairs;
 }
 
+cnv_party cnv_offerer_of(cnv* c, int topic)
+{
+    return ref_ok(c, topic) ? c->refs[topic].offerer_party : CNV_PARTY_A;
+}
+
+int cnv_deferrals_of(cnv* c, int topic)
+{
+    if (!ref_ok(c, topic)) return CNV_ERR;
+    return c->refs[topic].deferrals;
+}
+
 int64_t cnv_surprise_total(cnv* c)
 {
     return c ? c->surprise_total : 0;
@@ -585,6 +684,16 @@ int cnv_repair_count(cnv* c)
 int cnv_breakdown_count(cnv* c)
 {
     return c ? c->breakdown_count : CNV_ERR;
+}
+
+int cnv_repair_deferrals(cnv* c)
+{
+    return c ? c->repair_deferrals : CNV_ERR;
+}
+
+int cnv_other_repair_rejects(cnv* c)
+{
+    return c ? c->other_repair_rejects : CNV_ERR;
 }
 
 uint64_t cnv_work_journal_probes(cnv* c)
