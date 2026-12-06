@@ -1,8 +1,9 @@
-# Planex conv Makefile — the conversation kernel spike (ADR-0035)
+# Planex conv Makefile — the conversation kernel spike (ADR-0035 + ADR-0037)
 #
-# Self-contained: builds the cnv_ core and its two suites (the
-# instant half and the protocol half). CFLAGS_EXTRA passes through
-# (the root Makefile's -Werror discipline applies here unchanged).
+# Self-contained: builds the cnv_ core and its three suites (the
+# instant half, the protocol half, and the epoch half — ADR-0037's
+# T-W5 landing). CFLAGS_EXTRA passes through (the root Makefile's
+# -Werror discipline applies here unchanged).
 #
 # The spike does NOT link the shipping sources and is NOT wired
 # into the root build or CI (the v4/v5/slice status: a derivation
@@ -10,7 +11,10 @@
 #
 # Lineage: registered by ADR-0035 before this directory existed
 # (the ADR-0025 precedent); the research record is
-# docs/research/2026-12-05-paradigm-archaeology-review.md.
+# docs/research/2026-12-05-paradigm-archaeology-review.md. The
+# epoch journals and the work counters are registered by ADR-0037
+# (the T-W5 landing, docs/research/2026-12-06-paradigm-web-
+# excavation.md's registered falsifiable next step).
 
 INC_DIR  = include
 SRC_DIR  = src
@@ -25,7 +29,7 @@ LDFLAGS ?=
 CNV_SRCS = $(SRC_DIR)/cnv_core.c
 CNV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CNV_SRCS))
 
-TESTS = test_cnv_instant test_cnv_protocol
+TESTS = test_cnv_instant test_cnv_protocol test_cnv_epoch
 
 .PHONY: all test clean $(TESTS)
 
@@ -45,15 +49,18 @@ $(BUILD)/test_cnv_instant: $(TST_DIR)/test_cnv_instant.c $(CNV_OBJS) | $(BUILD)
 $(BUILD)/test_cnv_protocol: $(TST_DIR)/test_cnv_protocol.c $(CNV_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
 
+$(BUILD)/test_cnv_epoch: $(TST_DIR)/test_cnv_epoch.c $(CNV_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
+
 test: $(addprefix $(BUILD)/,$(TESTS))
 	@echo ""
-	@echo "=== conv suites (ADR-0035: the instant + the uptake protocol) ==="
+	@echo "=== conv suites (ADR-0035 + ADR-0037: the instant, the protocol, and the epoch) ==="
 	@echo ""
 	@fail=0; \
 	for t in $(TESTS); do \
-		echo "--- $$t ---"; \
-		./$(BUILD)/$$t || fail=1; \
-		echo ""; \
+	        echo "--- $$t ---"; \
+	        ./$(BUILD)/$$t || fail=1; \
+	        echo ""; \
 	done; \
 	exit $$fail
 

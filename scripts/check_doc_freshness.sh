@@ -169,6 +169,15 @@ run_checks() {
     fi
 
     # 3. ADR existence: every ADR-NNNN cited under docs/ exists on disk.
+    # Retired synthetic numbers, exempt from the existence check:
+    #   ADR-0015 — tests/synthetic_adr_0015.md (ADR-0014's committed
+    #   synthetic); ADR-0038 / ADR-0039 — ADR-0036's replayable
+    #   paradigm-check demonstration (its Validation section quotes
+    #   both synthetic files verbatim). Retired, not available — the
+    #   ADR-0015 pattern. This check postdates ADR-0024's
+    #   replay-from-section choice, under which a permanently cited
+    #   not-yet-real number would fail CI forever; the retirement is
+    #   the honest reconciliation, recorded in the ADR index header.
     local missing=0 cited=0 adr path
     while IFS= read -r adr; do
         cited=$((cited + 1))
@@ -179,7 +188,7 @@ run_checks() {
         fi
     done < <(grep -rhoE 'ADR-[0-9]{4}' "$root/docs" 2>/dev/null \
               | sort -u \
-              | grep -v '^ADR-0015$')  # the retired synthetic number
+              | grep -vE '^(ADR-0015|ADR-0038|ADR-0039)$')  # the retired synthetic numbers
     if [ "$missing" -gt 0 ]; then
         fails=$((fails + 1))
     fi

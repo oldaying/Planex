@@ -116,7 +116,7 @@ If a successor supersedes this ADR, it inherits: (a) the derived-state property 
 
 ## Known issues
 
-- `cnv_value_at` is a backward scan over the log (O(n_log); fine at instrument scale, a fold or per-word journal would be the library-grade form — the v5 pattern).
+- `cnv_value_at` is a backward scan over the log (O(n_log); fine at instrument scale, a fold or per-word journal would be the library-grade form — the v5 pattern). Landed by [ADR-0037](ADR-0037-epoch-journal-tw5.md): the per-word epoch journal (the library-grade form this issue named), with the degenerate scan kept public as the measured fallback.
 - A policy switch mid-turn is legal and the mixed turn commits its staged remainder through the instant cycle; the combination is tested only implicitly (the policy tests open their own turns). Registered, not pinned.
 - The uptake protocol resolves claims by exact integer equality (teach-back as demonstration); a tolerance-bearing claim (an interval uptake) is a library-grade question the instrument does not answer.
 

@@ -23,7 +23,9 @@
 3. Write the section. Then re-read this entry and check your section against
    the "Self-check" question. If the answer is "no", rewrite.
 4. Run `scripts/check_doc_sections.sh --report` to verify the mandatory
-   structural sections are present.
+   structural sections are present (add `--four-column`, the wired mode,
+   and — once ADR-0036 reaches Validated and the flag is wired per its
+   registered promotion procedure — `--paradigm-check`).
 5. Open the PR. Reviewer applies the rubric in [`REVIEW-RUBRIC.md`](REVIEW-RUBRIC.md).
 
 ---
@@ -80,6 +82,33 @@ state is "Claim = Implementation" written explicitly. Anything weaker
 must name the concrete gap and name the planned retire. See
 [`leak-budgets.md`](../concepts/canonical/leak-budgets.md) for the retire
 mechanism.
+
+### Paradigm Check (mandatory for ADR-0036 and later)
+
+The seven questions (`P1` through `P7`) are the paradigm coordinate
+system the [2026-12-06 impact survey](../research/2026-12-06-paradigm-impact-survey.md) §2 derived from ~50 external
+sources: every engineering paradigm is a bundle of default answers to
+seven structural questions, so "choosing a paradigm" is really
+"assigning seven defaults". The check makes those assignments — and
+re-assignments — visible per decision. The common failure mode is to
+write the escape line because the decision "feels engineering": a
+permission model, a persistence change, or a notification semantics
+change can re-assign P5 or P4 while touching no abstraction axis at
+all (the exact case Essence Check Q1 = None was built to wave through).
+
+Self-check: *for each P-question, could a reader who knows only the
+repo's current default tell from this section whether the decision
+changes it?* If a P-answer does not name the default it assigns (or
+"unchanged"), it names nothing. Answers are one line each — the check
+is a coordinate readout, not an essay; the reasoning belongs in Context
+and Alternatives Considered.
+
+The escape line is verbatim (`Not paradigm-level — no default
+re-assignment. See Alternatives Considered.`) and is self-declared:
+the gate checks presence, not honesty — an ADR that re-assigns a
+default while carrying the escape line is lying, and catching that is
+review's job (see ADR-0036's Refutation Criteria, which make this
+failure mode the decision's own named observable).
 
 ### Consequences (Positive / Negative / Neutral)
 
@@ -237,6 +266,8 @@ After writing any abstraction-affecting doc, ask:
 | **Context-as-history** | 1000+ words on the history of the project | Move to speculation doc; keep 3 bullets here |
 | **Decision-as-narrative** | "After discussion, we chose..." | Open with the decision: "Promote Perception to fourth abstraction." |
 | **Essence-Check-no-impact-skip** | Q1=none, Q2-Q5 omitted | Write the no-impact sentence; link to engineering justification |
+| **Escape-line-as-default** | A decision that changes state location, permission, or time modeling carries the Paradigm Check escape line | Answer P1-P7; the escape is for decisions that assign no default — see ADR-0036 Refutation Criteria 2 |
+| **Vague-defaults** | P1 answered "state lives in the right place" | Name the default ("the append-only log — unchanged") or write "unchanged"; an answer that names nothing fails the coordinate readout |
 | **Zero-negative-consequences** | Only positive + neutral | Name at least one real negative; "none identified" is suspect |
 | **Strawman-alternatives** | Only strawman + chosen | List at least two real alternatives that a reasonable engineer could advocate for |
 | **CAVEATS-as-alternatives** | "We could have done X instead" | Move to Alternatives; CAVEATS is for what the decision does NOT promise |

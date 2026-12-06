@@ -38,6 +38,8 @@ emit_header() {
     echo
     echo "ADR-0015 is permanently reserved by \`tests/synthetic_adr_0015.md\` — the deliberately bad synthetic ADR that \`check_essence_admission.sh --synthetic\` must reject (ADR-0014's falsifiability demonstration). The number is retired, not missing: no real ADR will ever carry it."
     echo
+    echo "ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm-check demonstration (its \`## Validation\` section quotes both synthetic files verbatim; \`check_doc_freshness.sh\`'s ADR-existence check exempts them). The numbers are retired, not missing: no real ADR will ever carry them."
+    echo
     echo "| # | Title | Status |"
     echo "|---|-------|--------|"
 }

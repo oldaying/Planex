@@ -25,6 +25,11 @@ freshness: { owner: "github-handle", reviewed: "YYYY-MM-DD" }
 > for ADR-0024 and every later ADR** (per ADR-0024, the four-column
 > discipline). ADR-0001..0023 predate the discipline and are exempt; new
 > ADRs may not be.
+>
+> The "Paradigm Check" section is **mandatory for ADR-0036 and every later
+> ADR** (per ADR-0036): either the seven default-assignment answers
+> (P1–P7) or the section's one-line escape. ADR-0001..0035 predate the
+> check and are exempt; new ADRs may not be.
 
 ## Status of This Memo
 
@@ -152,6 +157,56 @@ What kinds of use cases or scenarios where this decision **fails** or **does not
 If you cannot think of any counterexamples, write "None identified" — but be honest. A decision with no counterexamples is suspect; it usually means you haven't thought hard enough about its scope.
 
 **Scope statement:** This decision applies to [...]. It does NOT apply to [...].
+
+## Paradigm Check (mandatory for ADR-0036 and later)
+
+> Research basis: the [2026-12-06 paradigm impact survey](../research/2026-12-06-paradigm-impact-survey.md) §2 — every
+> engineering paradigm is a bundle of default answers to seven
+> structural questions, so a paradigm choice is a *default-assignment*
+> over those questions, not a religion conversion. Added by ADR-0036.
+> Distinct from Essence Check: the five essence questions ask what the
+> decision does to the abstraction axes; the seven paradigm questions
+> ask which structural defaults the decision sets or re-assigns — a
+> decision can be purely engineering at the essence level (Q1 = None)
+> and still re-assign a paradigm default (a permission model is P5).
+
+Every ADR numbered 0036 and later carries this section. If the decision
+does not touch the paradigm level, write the escape line verbatim and
+stop:
+
+Not paradigm-level — no default re-assignment. See Alternatives Considered.
+
+Otherwise answer all seven questions — one line each, naming the DEFAULT
+this decision assigns and, whenever it differs from the default the repo
+held before, the default it replaces (the re-assignment made visible):
+
+### P1. Where does state live?
+
+[one line: the default this decision assigns / "unchanged"]
+
+### P2. Who owns control flow?
+
+[one line]
+
+### P3. What is the unit of composition?
+
+[one line]
+
+### P4. How is time modeled?
+
+[one line]
+
+### P5. Who may change what? (the permission model)
+
+[one line]
+
+### P6. How does the system perceive itself?
+
+[one line]
+
+### P7. Through what channel does a human perceive change?
+
+[one line]
 
 ## Consequences
 

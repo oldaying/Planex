@@ -28,6 +28,27 @@
  *      the whole demonstration: v4's Breakdown as a derived protocol
  *      position, not an 8th abstraction.
  *
+ *   T4 read-path independence, ADR-0037 — the epoch journals. Each
+ *      word carries its OWN committed-change timeline (one (turn,
+ *      value) entry per change, appended in the same phase that
+ *      appends the log, never outrunning it), so cnv_value_at answers
+ *      from the word's own journal by binary search and never scans
+ *      the global log — except the declared horizon fallback, where
+ *      overflow dropped the word's pre-horizon history and the scan
+ *      is the only witness left. The degenerate scan path stays
+ *      public (cnv_value_at_scan) and measured: O(n_log) per query,
+ *      the hazard class the arrangement removes (the EAGER
+ *      precedent — kept, not deleted).
+ *
+ *   T5 write-path delta-proportionality, ADR-0037 — the work
+ *      counters. Propagation work per committed turn is proportional
+ *      to the turn's changed closure (change-driven memoization,
+ *      T2), not to log length or turn count; the counters
+ *      (work_journal_probes / work_scan_visits / work_derives) make
+ *      the claim measured rather than asserted. Latency is proxied
+ *      by counted work — integer-only, deterministic, replayable;
+ *      no wall-clock timing exists in the instrument.
+ *
  * The eager policy (the shipping engine's shape) is the degenerate
  * case: cnv_write applies the SAME four phases per single write,
  * mid-turn. It shares every line of the instant cycle with commit
@@ -179,9 +200,54 @@ int cnv_derive_calls(cnv* c, int ref)
 int cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out)
 {
     if (!ref_ok(c, ref) || !out) return CNV_ERR;
-    /* Latest log entry for this ref at or before `turn`. Array order
-     * is the arbiter: the last matching entry in scan order wins. */
+
+    /* T4's journal path: the word's OWN timeline, binary-searched —
+     * the global log is never touched here. */
+    if (c->refs[ref].j_len == 0) {
+        /* Never changed: the initial value at every turn. */
+        *out = c->refs[ref].initial;
+        return 0;
+    }
+    if (turn < c->refs[ref].j[0].turn) {
+        /* Before the first surviving journal entry. If nothing was
+         * dropped the journal is complete: the initial value. If
+         * entries were dropped, the pre-horizon truth lives only in
+         * the log — the declared scan fallback, measured. */
+        if (c->refs[ref].j_dropped == 0) {
+            *out = c->refs[ref].initial;
+            return 0;
+        }
+        return cnv_value_at_scan(c, ref, turn, out);
+    }
+
+    /* Rightmost entry with turn <= `turn` (duplicate turns: the
+     * latest append wins — the scan path's "last matching entry in
+     * scan order" semantics, kept exactly). */
+    int lo = 0, hi = c->refs[ref].j_len - 1, best = 0;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        c->work_journal_probes++;
+        if (c->refs[ref].j[mid].turn <= turn) {
+            best = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    *out = c->refs[ref].j[best].value;
+    return 0;
+}
+
+int cnv_value_at_scan(cnv* c, int ref, uint32_t turn, int64_t* out)
+{
+    if (!ref_ok(c, ref) || !out) return CNV_ERR;
+    /* THE DEGENERATE READ PATH (kept, public, measured): the pre-0037
+     * backward scan over the whole log — O(n_log) per query by
+     * construction. Latest log entry for this ref at or before
+     * `turn`; array order is the arbiter: the last matching entry in
+     * scan order wins. */
     for (int i = c->n_log - 1; i >= 0; i--) {
+        c->work_scan_visits++;
         if (c->log[i].ref == ref && c->log[i].turn <= turn) {
             *out = c->log[i].value;
             return 0;
@@ -189,6 +255,16 @@ int cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out)
     }
     *out = c->refs[ref].initial;
     return 0;
+}
+
+int cnv_journal_len(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].j_len : CNV_ERR;
+}
+
+int cnv_journal_dropped(cnv* c, int ref)
+{
+    return ref_ok(c, ref) ? c->refs[ref].j_dropped : CNV_ERR;
 }
 
 /* ============================================================
@@ -238,6 +314,7 @@ static void instant_cycle(cnv* c, uint32_t turn, bool* changed)
             }
             int64_t out = c->refs[i].value;
             c->refs[i].derive_calls++;
+            c->work_derives++;         /* T5's counter: measured work */
             c->refs[i].derive(src, c->refs[i].n_sources, &out,
                               c->refs[i].user);
             if (out != c->refs[i].value) {
@@ -260,16 +337,33 @@ static void instant_cycle(cnv* c, uint32_t turn, bool* changed)
         }
     }
 
-    /* Phase 3: log (array order). */
+    /* Phase 3: log (array order) + the epoch journals, in lockstep.
+     * The journal never outruns the record: when the log's arena
+     * closes, the journals close with it — the two read paths stay
+     * in agreement in every regime (the epoch suite's
+     * cross-validation depends on exactly this closure). */
     for (int i = 0; i < c->n_refs; i++) {
         if (!changed[i]) continue;
-        if (c->n_log < CNV_MAX_LOG) {
-            c->log[c->n_log].turn  = turn;
-            c->log[c->n_log].seq   = ++c->seq;
-            c->log[c->n_log].ref   = i;
-            c->log[c->n_log].value = c->refs[i].value;
-            c->n_log++;
+        if (c->n_log >= CNV_MAX_LOG) continue;   /* both, together */
+        c->log[c->n_log].turn  = turn;
+        c->log[c->n_log].seq   = ++c->seq;
+        c->log[c->n_log].ref   = i;
+        c->log[c->n_log].value = c->refs[i].value;
+        c->n_log++;
+
+        /* The epoch-journal append (T4's arrangement): one entry per
+         * change, the word's own timeline. Overflow drops the OLDEST
+         * entry (bounded memmove — no allocation, ever) and counts
+         * the drop; pre-horizon queries take the scan fallback. */
+        if (c->refs[i].j_len == CNV_MAX_JLOG) {
+            memmove(&c->refs[i].j[0], &c->refs[i].j[1],
+                    (size_t)(CNV_MAX_JLOG - 1) * sizeof c->refs[i].j[0]);
+            c->refs[i].j_len--;
+            c->refs[i].j_dropped++;
         }
+        c->refs[i].j[c->refs[i].j_len].turn  = turn;
+        c->refs[i].j[c->refs[i].j_len].value = c->refs[i].value;
+        c->refs[i].j_len++;
     }
 }
 
@@ -491,4 +585,19 @@ int cnv_repair_count(cnv* c)
 int cnv_breakdown_count(cnv* c)
 {
     return c ? c->breakdown_count : CNV_ERR;
+}
+
+uint64_t cnv_work_journal_probes(cnv* c)
+{
+    return c ? c->work_journal_probes : 0;
+}
+
+uint64_t cnv_work_scan_visits(cnv* c)
+{
+    return c ? c->work_scan_visits : 0;
+}
+
+uint64_t cnv_work_derives(cnv* c)
+{
+    return c ? c->work_derives : 0;
 }

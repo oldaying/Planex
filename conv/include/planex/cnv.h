@@ -1,11 +1,15 @@
 /*
  * cnv.h — the conversation kernel spike: the falsification instrument
- * for the conversational paradigm (v0.1.0-conv, ADR-0035).
+ * for the conversational paradigm (v0.2.0-conv, ADR-0035 + ADR-0037).
  *
  * Lineage: this kernel is registered by ADR-0035 BEFORE it existed
  * (the ADR-0025 precedent — the instrument is registered, then built).
  * The research record behind it is
  * docs/research/2026-12-05-paradigm-archaeology-review.md.
+ * The epoch journal and the work counters (v0.2.0) are registered by
+ * ADR-0037 as the T-W5 landing — the measured form of the turn=epoch
+ * claim the 2026-12-06 web excavation registered as a falsifiable
+ * next step.
  *
  * The paradigm question it exists to answer
  * ------------------------------------------
@@ -45,6 +49,30 @@
  *      protocol — the position a conversation is in when the uptake
  *      failed to demonstrate the claim. Repair is a move
  *      (re-offer), not a mechanism.
+ *
+ *   T4 (read-path independence — ADR-0037, the T-W5 landing). The
+ *      committed value of any word at the end of any turn is
+ *      answered from the word's OWN epoch journal (its
+ *      committed-change timeline, appended in lockstep with the
+ *      instant log) by binary search — never by scanning the global
+ *      log. Per-query work is bounded by the word's own journal
+ *      depth (at most floor(log2(CNV_MAX_JLOG)) + 1 comparisons —
+ *      7 at instrument scale), independent of the GLOBAL log
+ *      length. The degenerate read
+ *      path — the pre-0037 backward scan over the whole log — is
+ *      kept public (cnv_value_at_scan) and measured: its per-query
+ *      work grows linearly with the log, the hazard class,
+ *      demonstrated (the ADR-0035 EAGER precedent: the degenerate
+ *      case is kept, not deleted).
+ *
+ *   T5 (write-path delta-proportionality — ADR-0037). Per committed
+ *      turn, propagation work (derive calls, world-counted) is
+ *      proportional to the turn's changed closure — not to the log
+ *      length, not to the turn count. Latency is proxied by counted
+ *      work (work_journal_probes / work_scan_visits /
+ *      work_derives): integer-only, deterministic, replayable —
+ *      the zero-dependency discipline forbids wall-clock timing
+ *      inside the instrument.
  *
  * The mapping this kernel demonstrates (the derivation claim)
  * ------------------------------------------------------------------
@@ -138,9 +166,9 @@ extern "C" {
  * ============================================================ */
 
 #define CNV_VERSION_MAJOR 0
-#define CNV_VERSION_MINOR 1
+#define CNV_VERSION_MINOR 2
 #define CNV_VERSION_PATCH 0
-#define CNV_VERSION "0.1.0-conv"
+#define CNV_VERSION "0.2.0-conv"
 
 /* ============================================================
  * Registered capacities (fixed arenas, zero allocation)
@@ -152,6 +180,10 @@ extern "C" {
 #define CNV_MAX_LOG    4096    /* instant-log entries             */
 #define CNV_MAX_WRITES  64     /* staged writes per turn          */
 #define CNV_NAME_MAX     15    /* word names (metadata only)      */
+#define CNV_MAX_JLOG     64    /* per-word epoch-journal entries
+                                 (ADR-0037): 64 words x 64 entries
+                                 equals the log's total capacity —
+                                 the arrangement's memory price   */
 
 /* Error sentinel for int-returning calls. */
 #define CNV_ERR (-1)
@@ -233,6 +265,21 @@ typedef struct cnv {
         cnv_ground     ground;        /* the uptake protocol       */
         int64_t        claimed;       /* the open offer            */
         int            repairs;       /* repair moves taken        */
+
+        /* The epoch journal (ADR-0037, T4's arrangement): this
+         * word's OWN committed-change timeline — one (turn, value)
+         * entry per change, appended in the instant cycle's log
+         * phase, in lockstep with the global log (the journal never
+         * outruns the record: when the log's arena closes, the
+         * journals close with it — the two read paths stay in
+         * agreement in every regime). Overflow drops the OLDEST
+         * entry (bounded memmove, never allocation) and counts the
+         * drop in j_dropped; queries at or before the dropped
+         * horizon fall back to the scan path — correct, slow,
+         * measured. */
+        struct { uint32_t turn; int64_t value; } j[CNV_MAX_JLOG];
+        int            j_len;         /* entries in use            */
+        int            j_dropped;     /* overflow drops, counted   */
     } refs[CNV_MAX_REFS];
     int n_refs;
 
@@ -273,6 +320,14 @@ typedef struct cnv {
     int     uptake_count;
     int     repair_count;
     int     breakdown_count;   /* derived: number of mismatches  */
+
+    /* The work counters (ADR-0037, T5's measurement instrument):
+     * latency proxied by counted work — integer-only, deterministic,
+     * replayable; no wall-clock timing exists anywhere in the
+     * instrument (the zero-dependency discipline). */
+    uint64_t work_journal_probes;  /* binary-search comparisons    */
+    uint64_t work_scan_visits;     /* log entries visited (scans)  */
+    uint64_t work_derives;         /* derive calls (propagation)    */
 } cnv;
 
 /* ============================================================
@@ -310,8 +365,31 @@ int          cnv_derive_calls(cnv* c, int ref);
  * (0 = before the first commit). CNV_ERR return = bad ref; the
  * value falls back to the initial value when no log entry exists.
  * Under CNV_POLICY_EAGER mid-turn intermediate states ARE logged —
- * that visibility is the demonstrated hazard, not a bug. */
+ * that visibility is the demonstrated hazard, not a bug.
+ * ADR-0037 (T4): answered from the word's OWN epoch journal by
+ * binary search — per-query work bounded by the word's journal
+ * depth, independent of the global log length. Queries at or
+ * before a dropped-journal horizon fall back to the scan path
+ * (below). The semantics are the pre-0037 ones, unchanged — the
+ * epoch suite cross-validates the two paths on every sample. */
 int  cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out);
+
+/* The degenerate read path, kept public and measured (the
+ * ADR-0035 EAGER precedent: the degenerate case is kept, not
+ * deleted): the pre-0037 backward scan over the global log —
+ * O(n_log) per query by construction, the measured hazard class
+ * T4's arrangement exists to remove. Also the correctness
+ * fallback for journal-horizon queries. */
+int  cnv_value_at_scan(cnv* c, int ref, uint32_t turn, int64_t* out);
+
+/* Epoch-journal introspection (instrumentation). */
+int  cnv_journal_len(cnv* c, int ref);
+int  cnv_journal_dropped(cnv* c, int ref);
+
+/* The work counters (the measured-latency proxies). */
+uint64_t cnv_work_journal_probes(cnv* c);
+uint64_t cnv_work_scan_visits(cnv* c);
+uint64_t cnv_work_derives(cnv* c);
 
 /* ============================================================
  * Observers (the perception channels)
