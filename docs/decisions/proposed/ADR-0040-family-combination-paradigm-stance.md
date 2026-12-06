@@ -397,7 +397,7 @@ unaudited system-initiated default.
   (the fifth paradigm pass: the external criteria applied to the task
   domain; §5 the four combinations, §7 the default-diffs, §8 the
   continuation queue mapping)
-- Related ADRs: [ADR-0036](ADR-0036-paradigm-check-template.md) (the
+- Related ADRs: [ADR-0036](../validated/ADR-0036-paradigm-check-template.md) (the
   paradigm-check regime this ADR exercises — the first re-assigning
   entry), [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the unchanged
   P1/P4/P6 answers stand; the substrate this ADR does not disturb),

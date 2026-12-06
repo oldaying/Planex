@@ -10,7 +10,8 @@ freshness: { owner: "oldaying", reviewed: "2026-12-06" }
 
 # ADR-0036: The paradigm check — every ADR states its seven-question default-assignment
 
-> Filed under `decisions/proposed/` per the lifecycle. This ADR follows
+> Filed under `decisions/validated/` per the lifecycle — promoted from
+> `proposed/` on 2026-12-06 (see HISTORY). This ADR follows
 > ADR-0024's pattern exactly (a template discipline lands as its own ADR,
 > with the enforcement mechanism implemented and demonstrated on a synthetic
 > case at proposal time, wired at promotion). The research record behind it
@@ -50,7 +51,7 @@ seven questions — it only makes each decision's answers to them visible.
 
 ## Status
 
-Proposed
+**Validated.** Date: 2026-12-06.
 
 ## Context
 
@@ -440,6 +441,22 @@ to invoke `scripts/check_doc_sections.sh --check --four-column
 belongs in the promoting PR's description, mirroring how ADR-0024's
 demonstration was preserved.
 
+Executed 2026-12-06: the promoting commit flipped the `docs.yml` step
+to `--check --four-column --paradigm-check` under the name
+`check_doc_sections (ADR section completeness + ADR-0024 four-column
++ ADR-0036 paradigm check)` and replayed both synthetic cases on the
+promoted tree (ADR-0038: the missing `## Paradigm Check` section;
+ADR-0039: all seven missing `### P1.`–`### P7.` headings — each exit 1
+with exactly the expected findings, nothing else reported; plain
+`--check --four-column` on the same dirty tree exit 0; the restored
+tree clean in the full mode) — the transcript is preserved in the
+promoting commit's description and summarized in `## HISTORY`. The
+promotion fires with the regime already exercised twice in the tree:
+ADR-0037's filled P1–P7 (the first instrument answers) and ADR-0040's
+seven answers with two default-diffs (the first re-assigning entry);
+the next paradigm-level ADR to land does so under the enforced
+regime.
+
 ## Known issues
 
 - **Two number slots retired** (ADR-0038, ADR-0039): the permanent
@@ -464,6 +481,19 @@ demonstration was preserved.
 ## HISTORY
 
 - 2026-12-06: Proposed
+- 2026-12-06: Validated — the registered promotion procedure
+  executed: `docs.yml` wired to `--check --four-column
+  --paradigm-check` (step renamed), both synthetic cases replayed on
+  the promoted tree (each exit 1 with exactly the expected findings —
+  the missing section for ADR-0038-synthetic, the seven missing
+  sub-question headings for ADR-0039-synthetic; plain `--check
+  --four-column` on the same dirty tree exit 0; the restored tree
+  clean in the full mode), the transcript preserved in the promoting
+  commit's description. The promotion fires with the regime already
+  exercised twice (ADR-0037's filled answers; ADR-0040's two
+  default-diffs) — the first ADR to land under the enforced regime
+  is the queue's next protocol-layer arm (the T-W1 landing, per the
+  family interrogation's §8 continuation table).
 
 ## References
 
@@ -474,9 +504,11 @@ demonstration was preserved.
 - Related ADRs: [ADR-0024](../validated/ADR-0024-adr-four-column-discipline.md)
   (the template-discipline precedent this ADR follows step for step),
   [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md)
-  (the Validated track the promotion follows), [ADR-0035](ADR-0035-conversation-kernel-spike.md)
+  (the Validated track the promotion follows), [ADR-0035](../proposed/ADR-0035-conversation-kernel-spike.md)
   (the paradigm-level ADR whose Essence Check anticipated the frame),
-  [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the first filled P1–P7)
+  [ADR-0037](../proposed/ADR-0037-epoch-journal-tw5.md) (the first filled
+  P1–P7, and the epoch suite whose standing enforcement this ADR's
+  wiring carries)
 - Docs: [the 2026-12-06 paradigm impact survey](../../research/2026-12-06-paradigm-impact-survey.md)
   §2 (the coordinate system) and §6.1 (this landing as the pass's own
   cheapest actionable output)

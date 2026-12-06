@@ -87,8 +87,8 @@ jobs:
       # Closes the docBlame-style "is the heading present?" contract.
       # Research basis: Mathlib's docBlame linter.
       # ------------------------------------------------------------------
-      - name: check_doc_sections (ADR section completeness + ADR-0024 four-column)
-        run: scripts/check_doc_sections.sh --check --four-column
+      - name: check_doc_sections (ADR section completeness + ADR-0024 four-column + ADR-0036 paradigm check)
+        run: scripts/check_doc_sections.sh --check --four-column --paradigm-check
 
       # ------------------------------------------------------------------
       # Gate 14: the doc-freshness gate (the 13th gate in THIS file,

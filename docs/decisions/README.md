@@ -30,7 +30,6 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0033 | [The label defense — a constant table at compile time, a visible failure at setup](proposed/ADR-0033-label-defense.md) | proposed |
 | ADR-0034 | [The keyboard adjusts — the process form for the focus channel, the channel×form matrix's last desktop cell](proposed/ADR-0034-keyboard-process-form.md) | proposed |
 | ADR-0035 | [The conversation kernel spike — the turn (instant coherence) and repair as a protocol move, as the paradigm review's registered instrument](proposed/ADR-0035-conversation-kernel-spike.md) | proposed |
-| ADR-0036 | [The paradigm check — every ADR states its seven-question default-assignment](proposed/ADR-0036-paradigm-check-template.md) | proposed |
 | ADR-0037 | [The epoch journal — the turn = epoch read path, measured (the T-W5 landing in conv/)](proposed/ADR-0037-epoch-journal-tw5.md) | proposed |
 | ADR-0040 | [The family combination — direct manipulation as the base channel, the conversation as the coordination protocol, delegation uncertainty-gated (the chapter-15 interrogation)](proposed/ADR-0040-family-combination-paradigm-stance.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
@@ -39,6 +38,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0026 | [The v5 derivation — the full rewrite begins as a parallel tree, gated](validated/ADR-0026-v5-intent-flow-derivation.md) | validated |
 | ADR-0027 | [Stage R2 — the mechanism layer re-derived: seven abstractions as projections, queries, and judgments over the durable core](validated/ADR-0027-r2-mechanism-layer.md) | validated |
 | ADR-0028 | [Stage R3 — the presentation client: the tree rendered from outside, addresses named and persisted, the E-series commissioning kit registered ready-not-run](validated/ADR-0028-r3-presentation-client.md) | validated |
+| ADR-0036 | [The paradigm check — every ADR states its seven-question default-assignment](validated/ADR-0036-paradigm-check-template.md) | validated |
 | ADR-0002 | [Relation's necessity is not yet proven](accepted/ADR-0002-relation-necessity-pending-undo.md) | accepted |
 | ADR-0003 | [No AI integration in Planex core](accepted/ADR-0003-no-ai-integration.md) | accepted |
 | ADR-0004 | [Implementation language is C17, not Rust / Zig / C++](accepted/ADR-0004-use-c-not-rust-zig-cpp.md) | accepted |

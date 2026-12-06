@@ -145,7 +145,7 @@ Two eliminations deserve their reasoning stated, because they are the ones a rea
 
 ## 7. The default-diffs — what hands over to the ADR
 
-The combination re-assigns two of the seven coordinate-system defaults ([ADR-0036](../decisions/proposed/ADR-0036-paradigm-check-template.md)'s ledger):
+The combination re-assigns two of the seven coordinate-system defaults ([ADR-0036](../decisions/validated/ADR-0036-paradigm-check-template.md)'s ledger):
 
 - **P7 (through what channel does a human perceive change): re-assigned.** From *the conversation* (the single-channel reading the four passes left standing) to *the layered combination*: continuous direct-manipulation denotation as the base channel, the conversation as the coordination protocol above it, the record as the medium. The web excavation's "the conversation survives as protocol, not runtime" is thereby converted from a *finding* into a *default*; the impact survey's no-swap finding is confirmed rather than contradicted (nothing is replaced — the layers are re-titled).
 - **P2 (who owns control flow): refined.** The kernel's turn cycle still owns propagation (unchanged); the initiative to *open* a turn becomes an explicitly priced design variable — mixed by default, gated by inferred uncertainty, debited in the ledger — replacing the implicit user-always-initiates default.
