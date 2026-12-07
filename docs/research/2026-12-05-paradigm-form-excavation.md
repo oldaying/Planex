@@ -1,6 +1,6 @@
 # The paradigm-form excavation — beyond abstraction-as-form, which form should the paradigm take?
 
-> **Status**: Research record, frozen at its date (2026-12-05). Filed per the research charter: investigative, dated, frozen. The decision it informs is a FUTURE form-level ADR (deliberately not numbered here — this document registers no decision); the open dispositions it would touch are [ADR-0009](../decisions/proposed/ADR-0009-essence-rederivation-v3.md)'s and the conditional thesis of [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) itself. The questions it takes up are the ones the [2026-12-05 paradigm archaeology review](2026-12-05-paradigm-archaeology-review.md) left one level down.
+> **Status**: Research record, frozen at its date (2026-12-05). Filed per the research charter: investigative, dated, frozen. The decision it informs is a FUTURE form-level ADR (deliberately not numbered here — this document registers no decision); the open dispositions it would touch are [ADR-0009](../decisions/accepted/ADR-0009-essence-rederivation-v3.md)'s and the conditional thesis of [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) itself. The questions it takes up are the ones the [2026-12-05 paradigm archaeology review](2026-12-05-paradigm-archaeology-review.md) left one level down.
 >
 > **The question (the commissioning brief)**: the abstraction paradigm is claimed not to be the most suitable paradigm FORM for Planex, and the mainstream UI libraries' engineering paradigms are claimed unsuitable as well. Excavate broadly — books, papers, communities, blogs, traditions far outside UI-land — for candidate FORMS, explicitly including non-mainstream, niche, and mutually contradictory ideas, each taken for its unique inspiration; evaluate them against the repo's own judgment standard; and recommend, with reasons.
 >
@@ -213,7 +213,7 @@ Every entry below was located and opened (search-snippet or full text) on 2026-1
 - [2026-12-05-paradigm-archaeology-review.md](2026-12-05-paradigm-archaeology-review.md) — the content-level excavation this document lifts one level (its R1–R3 standard is this document's F1–F3)
 - [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) — the conversation kernel spike; its promotion criteria are corpus-economy checks, i.e., the drift this document names
 - [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — the conditional thesis under examination (its own three-prerequisite structure is what F1 subsumes)
-- [ADR-0009](../decisions/proposed/ADR-0009-essence-rederivation-v3.md) — the open disposition a corpus-first form would turn into an articulation
+- [ADR-0009](../decisions/accepted/ADR-0009-essence-rederivation-v3.md) — the open disposition a corpus-first form would turn into an articulation
 - [`essence-derivation-v4-clean.md`](../concepts/history/essence-derivation-v4-clean.md) — Part VII's audit (Kuhn, Lakatos, Wittgenstein) and Part VIII's self-critique: the enumeration confession at its source
 - [`theory-load-registry.md`](../concepts/background/theory-load-registry.md) — where the excavated lineages would land (suggested level, named triggers) if a future form ADR promotes them
 - [`ui-pattern-corpus.md`](../reference/ui-pattern-corpus.md) — the corpus: the carrier the recommended form puts first

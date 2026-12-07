@@ -301,7 +301,7 @@ ADR's downgraded framing:
 - `docs/concepts/history/essence-derivation-v2.md` — same as v3.
 - `docs/concepts/history/essence-derivation-v1.md` (v1) — marked SUPERSEDED
   by v2; no change.
-- `docs/decisions/proposed/ADR-0009-essence-rederivation-v3.md` —
+- `docs/decisions/accepted/ADR-0009-essence-rederivation-v3.md` —
   implementation decisions stand; D4 and D5 essence-claim
   language is downgraded by this ADR (see D4 above).
 - `docs/concepts/canonical/why-four-abstractions.md` — uses the older "4
@@ -666,7 +666,7 @@ The ADR's only commitment: as of v0.5, v4 is framed as "design rationale, not es
 - [essence-derivation-v4-clean.md](../../concepts/history/essence-derivation-v4-clean.md)
   — the v4 design analysis (Part VII audit + Appendix honest
   framing); the source document for this ADR's conclusion.
-- [ADR-0009](../proposed/ADR-0009-essence-rederivation-v3.md) — v3 Path B
+- [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) — v3 Path B
   implementation ADR (Proposed). Implementation decisions stand;
   D4/D5 essence-claim language downgraded by this ADR.
 - [ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md) —
@@ -696,7 +696,7 @@ The ADR's only commitment: as of v0.5, v4 is framed as "design rationale, not es
   own ADR (the "framing corrected by ADR-0007" note on ADR-0005's
   status line is the same pattern this ADR applies at larger
   scope).
-- [ADR-0009](../proposed/ADR-0009-essence-rederivation-v3.md) — the ADR most
+- [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) — the ADR most
   affected by this ADR's downgrade. Future contributors reading
   ADR-0009 should also read this ADR to see the framing
   correction.

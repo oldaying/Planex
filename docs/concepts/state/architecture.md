@@ -174,7 +174,7 @@ ADR-0002's proof that Relation is necessary: snapshots only the Estimates reacha
 Proposal-stage essence candidates from essence-derivation v3 (ADR-0009 Proposed): the actor parameter of the 3-place Relation, and Zuhandenheit/breakdown. Compiled and tested (`tests/test_v3_prototype.c`) but **not promoted** — they are not part of the 7 canonical abstractions.
 
 **Size:** ~2.4 KB + ~7.3 KB
-**See:** [ADR-0009](../../decisions/proposed/ADR-0009-essence-rederivation-v3.md)
+**See:** [ADR-0009](../../decisions/accepted/ADR-0009-essence-rederivation-v3.md)
 
 ---
 

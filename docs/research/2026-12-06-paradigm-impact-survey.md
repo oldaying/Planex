@@ -1,6 +1,6 @@
 # The paradigm impact survey — from zero: what each engineering paradigm would DO to this project
 
-> **Status**: Research record, frozen at its date (2026-12-06). Filed per the research charter: investigative, dated, frozen. It registers no decision (§7). The open dispositions it may eventually inform are [ADR-0009](../decisions/proposed/ADR-0009-essence-rederivation-v3.md)'s and the conditional thesis of [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — the same open dispositions as the [2026-12-06 web excavation](2026-12-06-paradigm-web-excavation.md), which this document does not revisit.
+> **Status**: Research record, frozen at its date (2026-12-06). Filed per the research charter: investigative, dated, frozen. It registers no decision (§7). The open dispositions it may eventually inform are [ADR-0009](../decisions/accepted/ADR-0009-essence-rederivation-v3.md)'s and the conditional thesis of [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — the same open dispositions as the [2026-12-06 web excavation](2026-12-06-paradigm-web-excavation.md), which this document does not revisit.
 >
 > **The question (the commissioning brief, verbatim)**: 「暂时放下Planex，从零开始思考，这个世界上有众多的工程范式，选择不同的范式，对本项目有什么不同的影响，联网广泛搜索」— set the project aside temporarily; think from zero; the world holds many engineering paradigms; what DIFFERENT impacts would choosing each one have on this project; search the open web broadly.
 >

@@ -594,7 +594,7 @@ must name what the four impasses and the claim types were measuring.
   types; the quarantine that stands), [ADR-0041](ADR-0041-repair-order-policy-tw1.md) (the grounds the truth regime IS; the slot machine this
   ADR leaves claim-type-blind; the vacuity-trap lessons), [ADR-0040](ADR-0040-family-combination-paradigm-stance.md) (the family
   combination whose protocol layer this arms; Decision 5's picking
-  order), [ADR-0009](ADR-0009-essence-rederivation-v3.md) (the
+  order), [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) (the
   disposition this ADR arms — its instrument lands here; the
   disposition itself remains its own process), [ADR-0036](../validated/ADR-0036-paradigm-check-template.md) (the enforced
   regime; P5's second refinement is the ledger's fourth default-diff)

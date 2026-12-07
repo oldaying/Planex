@@ -2,9 +2,9 @@
 
 > **Status:** Canonical manifesto, revised for v0.4.
 >
-> **Applies to**: v0.4. The "4 abstractions" tagline was set in v0.2; the manifesto was rewritten in v0.3 to reflect v2 essence-derivation revisions; v0.4 added `px_loop` as 5th abstraction (Feedback essence category, ADR-0008). Future revisions pending ADR-0009 (Proposed) and ADR-0010 (Accepted, framing downgrade).
+> **Applies to**: v0.4. The "4 abstractions" tagline was set in v0.2; the manifesto was rewritten in v0.3 to reflect v2 essence-derivation revisions; v0.4 added `px_loop` as 5th abstraction (Feedback essence category, ADR-0008). The pending revision is resolved (2026-12-07): ADR-0009 is Accepted with its essence claim retired by [ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md) — the v3 categories are conversation roles, not abstractions; the why-six rename is refused with cause, and this manifesto's own count stands.
 >
-> Per [essence-derivation-v2.md](../history/essence-derivation-v2.md), [ADR-0007](../../decisions/accepted/ADR-0007-essence-derivation-v2-revision.md), and [ADR-0008](../../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md): Planex implements **5 of 5 essence categories** (Feedback was added in v0.4 as `px_loop`), with 4 additional essence candidates (Embodiment, Situatedness, Affordance-as-relation, Breakdown) deferred as acknowledged.
+> Per [essence-derivation-v2.md](../history/essence-derivation-v2.md), [ADR-0007](../../decisions/accepted/ADR-0007-essence-derivation-v2-revision.md), and [ADR-0008](../../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md): Planex implements **5 of 5 essence categories** (Feedback was added in v0.4 as `px_loop`), with 4 additional essence candidates (Embodiment, Situatedness, Affordance-as-relation, Breakdown) deferred as acknowledged — of which Breakdown is since adjudicated ([ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md), 2026-12-07): not an essence category but a derived protocol position of the uptake protocol; the other three remain deferred.
 >
 > This document replaces the earlier "4 abstractions = 4 essence axes" framing. v0.4 closes the gap acknowledged in v0.3's essence-derivation v2.
 >

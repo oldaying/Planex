@@ -1,8 +1,14 @@
-# ADR-0009: Essence re-derivation v3 + Path B prototype (Proposed)
+# ADR-0009: Essence re-derivation v3 + Path B prototype (Accepted)
 
 ## Status
 
-Proposed (not yet Accepted). Date: 2026-08-27.
+Accepted — 2026-12-07 (first Proposed 2026-08-27). The D1–D3 implementation
+decisions stand — the v3 API surface ships as design rationale. The
+essence-elevation framing is resolved by
+[ADR-0048](ADR-0048-adr-0009-disposition.md): the v3 categories re-derived
+as conversation roles (the enumerated-essence reading retired), completing
+the downgrade ADR-0010 recorded. The deferred doc cascade fired in the
+adjudicated form (see ADR-0048's Consequences for each item's fate).
 
 Implements: the design analysis in
 [essence-derivation-v3.md](../../concepts/history/essence-derivation-v3.md)
@@ -11,7 +17,7 @@ of the v3 prototype; the v3 derivation document itself is the
 theory-level record.
 
 Supersedes: the "5 of 5 essence categories implemented" claim in
-[ADR-0008](../accepted/ADR-0008-feedback-as-fifth-essence-category.md).
+[ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md).
 ADR-0008's `px_loop` decision stands; what changes is the essence
 *coverage* claim.
 
@@ -475,12 +481,29 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
 - **Why accepted**: defining a free_fn convention requires choosing between caller-provided free_fn, stack-allocated convention, or refcounting. Each has tradeoffs; the v3 prototype exposes the leak as a known cost rather than locking in one convention prematurely.
 - **Tracking**: documented in `src/feedback.c` comment. Production fix: caller-provided free_fn or stack-allocated convention. Deferred to v1.0+.
 - **Mitigation**: callers using `interpret_fn` should manually free the returned interpretant if ownership is unclear; the examples show this pattern.
+- **Resolution (2026-12-07)**: resolved out-of-band by the v0.6 ownership
+  convention — `px_perception_set_interpret_free_fn` (the registered
+  destructor, landed with the e29448a LSan audit). The deferral above is
+  the historical record; the leak is gone.
 
 ## HISTORY
 
 - 2026-08-27: Proposed (with the v3 Path B prototype implementation in repo)
 - 2026-08-27: Essence-claim framing downgraded by ADR-0010 (v4 is design rationale, not essence discovery) — the implementation decisions stand; the framing language is stale until this ADR is Accepted or Rejected
 - 2026-08-28: Confirmed still-Proposed at v0.5 cycle close; no acceptance, no rejection; implementation remains in `v4/src/` as prototype; framing remains downgraded per ADR-0010
+- 2026-12-07: The record catches up (the honest ledger): the v3 API surfaces
+  were promoted into the shipping tree (ADR-0017/ADR-0018 the authority —
+  the prototype labels outlived their promotions, cleaned in 4e7ab2a); the
+  interpretant-leak Known issue above was resolved by the v0.6 free_fn
+  convention (the e29448a LSan audit); ADR-0042 armed the disposition (the
+  taxonomy instrument: the four canonical classes each classify into one
+  (impasse × validity) cell, the sincerity cell standing open)
+- 2026-12-07: Accepted — the disposition landed as ADR-0048: the
+  essence-elevation claim retired (the v3 categories are conversation
+  roles, derived — Interpretant the demonstrated uptake, Perlocution the
+  surprise debit, Breakdown the CONTESTED state), D1–D3 standing as design
+  rationale. The why-six-abstractions rename is refused with cause; the
+  deferred doc updates fired in the adjudicated form
 
 ## References
 
@@ -488,9 +511,9 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
   — the v3 design analysis (theory level)
 - [essence-derivation-v2.md](../../concepts/history/essence-derivation-v2.md)
   — the v2 derivation this supersedes (theory level)
-- [ADR-0007](../accepted/ADR-0007-essence-derivation-v2-revision.md) — v2
+- [ADR-0007](ADR-0007-essence-derivation-v2-revision.md) — v2
   essence framing (superseded by this ADR's essence claim)
-- [ADR-0008](../accepted/ADR-0008-feedback-as-fifth-essence-category.md) —
+- [ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md) —
   px_loop (stands; audit struct extended by this ADR)
 - [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md)
   — canonical manifesto (rename to why-six-abstractions.md

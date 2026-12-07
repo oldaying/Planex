@@ -20,7 +20,6 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 
 | # | Title | Status |
 |---|-------|--------|
-| ADR-0009 | [Essence re-derivation v3 + Path B prototype (Proposed)](proposed/ADR-0009-essence-rederivation-v3.md) | proposed |
 | ADR-0016 | [Interaction prototype — continuous interaction process (Option B)](proposed/ADR-0016-interaction-prototype-option-b.md) | proposed |
 | ADR-0023 | [The semantic-drift probe — mid-flight reinterpretation as the B→C stress test](proposed/ADR-0023-semantic-drift-probe.md) | proposed |
 | ADR-0029 | [Redo is the undo graph's reverse stack — the P20 re-verdict](proposed/ADR-0029-redo-reverse-stack.md) | proposed |
@@ -53,6 +52,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0006 | [Continuous interaction abstraction deferred to v1.0+](accepted/ADR-0006-continuous-interaction-deferred.md) | accepted |
 | ADR-0007 | [Essence Derivation v2 — revised essence claim](accepted/ADR-0007-essence-derivation-v2-revision.md) | accepted |
 | ADR-0008 | [Feedback as 5th essence category (v0.4)](accepted/ADR-0008-feedback-as-fifth-essence-category.md) | accepted |
+| ADR-0009 | [Essence re-derivation v3 + Path B prototype (Accepted)](accepted/ADR-0009-essence-rederivation-v3.md) | accepted |
 | ADR-0010 | [v4 essence derivation is design rationale, not essence discovery](accepted/ADR-0010-v4-design-rationale-not-essence-discovery.md) | accepted |
 | ADR-0011 | [Essence-justified abstraction is exempt from the Rule of Three](accepted/ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) | accepted |
 | ADR-0012 | [v4 Orthogonality Pressure Test — Four Findings (Two L2 Leaks + One Migration Gap + One Protocol Coupling)](accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) | accepted |
@@ -63,6 +63,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0020 | [The keyboard channel — derived focus ring + key-intent compile (L15a retire)](accepted/ADR-0020-v08-keyboard-channel.md) | accepted |
 | ADR-0021 | [The drag-begin afford — the process form of intent compilation (L15b retire)](accepted/ADR-0021-v08-drag-begin-afford.md) | accepted |
 | ADR-0022 | [The dual-path adjudication — the raw-coordinate surface is a declared transition state](accepted/ADR-0022-v08-dual-path-adjudication.md) | accepted |
+| ADR-0048 | [The ADR-0009 disposition — the v3 categories re-derived as conversation roles, the enumerated-essence reading retired](accepted/ADR-0048-adr-0009-disposition.md) | accepted |
 | ADR-0001 | [Perception is currently a no-op placeholder](superseded/ADR-0001-perception-currently-noop.md) | superseded |
 
 ## Templates and rules

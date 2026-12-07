@@ -329,14 +329,15 @@ Affordance is a relation between world and actor, not a property. UI's essence i
 
 UI's essence includes the moment of breakdown — when the tool becomes present-at-hand. This is when the user notices the UI itself (an error, a confusion, a surprise).
 
-- **Why deferred**: requires a notion of "normal flow" vs "interrupted flow" that Planex's current abstractions don't express
+- **Adjudicated (2026-12-07, [ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md))**: the essence claim is retired. `px_breakdown` ships as design rationale (the v3 API, ADR-0009 D1–D3 standing), and the four canonical classes are derived (impasse × validity) protocol positions of the uptake protocol (the conversation kernel's taxonomy battery, ADR-0042) — not an essence category. The deferred-candidate list drops to three.
+- **Why deferred (the historical record)**: requires a notion of "normal flow" vs "interrupted flow" that Planex's current abstractions don't express
 - **Source**: research/reports/05-phenomenology.md §1 (Heidegger), §2 (Winograd/Flores)
 
 ### Why these are deferred, not dismissed
 
 Per essence-driven principle (ADR-0007): **a deferred essence candidate must remain acknowledged**. If Planex silently drops them, it commits the same over-claim that v2 corrected. Future revisions should pick these up when use cases demand, not when completeness anxiety demands.
 
-**Decision:** ADR-0007 acknowledges these as deferred essence. No implementation is planned until use-case pressure demands.
+**Decision:** ADR-0007 acknowledges these as deferred essence. No implementation is planned until use-case pressure demands. 2026-12-07 update ([ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md)): Breakdown (D4) is adjudicated OUT of the candidate list — a derived protocol position, not an essence category; the remaining candidates are Embodiment (D1), Situatedness (D2), and Affordance-as-relation's actor half (D3).
 
 ---
 

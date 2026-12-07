@@ -233,4 +233,4 @@ Every entry below was located and opened (search-snippet or full text) on 2026-1
 - [theory-load-registry.md](../concepts/background/theory-load-registry.md) — where the excavated lineages land (suggested level, named triggers)
 - [continuous-intent-speculation.md](../concepts/speculation/continuous-intent-speculation.md) — the wager §6 claims the layering dissolves
 - [essence-derivation-v4-clean.md](../concepts/history/essence-derivation-v4-clean.md) — the enumeration method's own confession (§2)
-- [ADR-0009](../decisions/proposed/ADR-0009-essence-rederivation-v3.md) — the disposition this review offers a principle for
+- [ADR-0009](../decisions/accepted/ADR-0009-essence-rederivation-v3.md) — the disposition this review offers a principle for

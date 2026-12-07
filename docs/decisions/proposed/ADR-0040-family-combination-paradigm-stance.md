@@ -47,7 +47,7 @@ combination whose coordination protocol is conversational."
 
 This decision does NOT govern code, API surface, suites, or the build —
 it moves no source file and adds no symbol. It does not close
-[ADR-0009](ADR-0009-essence-rederivation-v3.md)'s disposition or the
+[ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md)'s disposition or the
 conditional thesis of
 [`abstraction-form.md`](../../concepts/canonical/abstraction-form.md) (both
 remain open; the family combination is orthogonal to the
@@ -403,7 +403,7 @@ unaudited system-initiated default.
   P1/P4/P6 answers stand; the substrate this ADR does not disturb),
   [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the thesis sentence
   that survives as layer 2's description; the protocol instrument),
-  [ADR-0009](ADR-0009-essence-rederivation-v3.md) (the open disposition
+  [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) (the open disposition
   this ADR does not close),
   [ADR-0003](../accepted/ADR-0003-no-ai-integration.md) (the NG-1 bound
   Decision 3 restates at the paradigm level),

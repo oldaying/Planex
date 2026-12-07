@@ -290,7 +290,7 @@ This ADR does NOT:
   Option B definition + decision criteria
 - [UI Pattern Coverage](../../concepts/state/ui-pattern-coverage.md) —
   Category D 0/15 (v0.4 snapshot)
-- [ADR-0009](../proposed/ADR-0009-essence-rederivation-v3.md) — the
+- [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) — the
   v3 prototype precedent this follows
 - [ADR-0011](../accepted/ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) —
   the admission bar any promotion must pass
