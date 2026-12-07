@@ -119,8 +119,11 @@ bool cnv_chunk_matches(const cnv* c, const cnv_chunks* k, int topic)
     const cnv_chunk* ck = cnv_chunk_of(k, topic);
     if (!ck) return false;
     /* The recurrence question: the topic's CURRENT sticky class is
-     * the folded trouble's class. */
-    return cnv_impasse_of((cnv*)c, topic) == ck->impasse;
+     * the folded trouble's class. ADR-0049: the cast this call once
+     * carried is gone — the kernel's pure queries are const-correct
+     * now, and the type system proves what the comment always
+     * claimed (this layer reads; it never mutates). */
+    return cnv_impasse_of(c, topic) == ck->impasse;
 }
 
 /* ============================================================

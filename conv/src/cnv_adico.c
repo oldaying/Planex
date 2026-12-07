@@ -193,6 +193,16 @@ static const char* OELSE_STR[] = {
 int cnv_adico_render(const cnv_rule* r, char* buf, size_t n)
 {
     if (!r || !buf || n == 0) return -1;
+    /* ADR-0049: the renderer is TOTAL. The bounds check is the
+     * minimum the string-table indexing needs to be safe on every
+     * bit pattern — it is NOT a grammatical judgment (the parser
+     * above stays the grammar's only authority: a structurally
+     * ill-formed but in-vocabulary statement still renders; its
+     * verdict is parse's to give). */
+    if (!attr_ok(r->attribute) || !deontic_ok(r->deontic)
+        || !aim_ok(r->aim) || !when_ok(r->when)
+        || !oelse_ok(r->or_else))
+        return -1;
     /* The institutional voice: ATTRIBUTE DEONTIC AIM [WHEN][,
      * OR-ELSE]. An always-statement drops the empty condition; the
      * unrepresentable or-else reads as the decoupling's own form
@@ -226,6 +236,9 @@ static const char* STATUS_STR[] = {
 int cnv_adico_render_counts(const cnv_counts* d, char* buf, size_t n)
 {
     if (!d || !buf || n == 0) return -1;
+    /* ADR-0049: total, same bounds-only discipline — the public
+     * cnv_adico_counts_ok is the vocabulary check. */
+    if (!cnv_adico_counts_ok(d)) return -1;
     return snprintf(buf, n, "%s %s",
                     EVENT_STR[d->event], STATUS_STR[d->status]);
 }

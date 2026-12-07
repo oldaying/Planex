@@ -250,7 +250,12 @@ int              cnv_adico_counts_len(void);
  * line is the registration's own claim made checkable: the page
  * renders 22 lines, each within the 79-column line discipline —
  * ONE PAGE. Writes at most n bytes incl. NUL; returns the length
- * that would have been written (snprintf discipline). */
+ * that would have been written (snprintf discipline). TOTAL
+ * (ADR-0049): an out-of-vocabulary component returns -1 (the
+ * same loud negative as a NULL argument) — the bounds the
+ * string-table indexing needs, not a grammatical judgment (a
+ * structurally ill-formed but in-vocabulary statement still
+ * renders; parse stays the grammar's only authority). */
 int cnv_adico_render(const cnv_rule* r, char* buf, size_t n);
 int cnv_adico_render_counts(const cnv_counts* d, char* buf, size_t n);
 

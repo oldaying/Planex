@@ -27,6 +27,14 @@
  *   G — the turn lifecycle contract: bad ids, derived-write
  *       rejection, double-write dedup, unobserve
  *
+ *   H — the read-only view (ADR-0049, the code review's
+ *       disposition): every PURE query is callable through a
+ *       const cnv* — the "pure queries" claim made a compile-time
+ *       fact — while the two instrumented queries (value_at and
+ *       its scan fallback) stay mutable-side by design: reading
+ *       history through them IS the measurement, and the const
+ *       view reads the counters they advance.
+ *
  * Build (or: make, in conv/):
  *   cc -std=c17 -I include tests/test_cnv_instant.c src/cnv_core.c \
  *       -o build/test_cnv_instant
@@ -470,6 +478,87 @@ static void test_g3_unobserve(void)
 }
 
 /* ============================================================
+ * H — the read-only view (ADR-0049)
+ * ============================================================ */
+
+/* One scene, then EVERY pure query read through a const cnv*: the
+ * word layer, the protocol layer, and the ledgers. The compile is
+ * the claim — a query that mutates cannot take a const view — and
+ * the asserts keep the view honest (each returns the scene's own
+ * value, not a lucky initial state). The two instrumented queries
+ * are exercised through the MUTABLE pointer on purpose: the
+ * carve-out's own demonstration (the query advances the work
+ * counter; the const view reads what it advanced). */
+static void test_h1_the_read_only_view(void)
+{
+    cnv_init(&C);
+    cnv_ref_desc x = { "x", 0, NULL, NULL, 0, NULL };
+    int rx = cnv_ref_new(&C, &x);
+    int src_x[1] = { rx };
+    cnv_ref_desc d = { "d", 0, derive_sum, src_x, 1, NULL };
+    int rd = cnv_ref_new(&C, &d);
+    int ob = cnv_observe(&C, rx, fire_counter, NULL);
+
+    /* One committed turn: x -> 5, d recomputes to 5. */
+    int t = cnv_begin(&C);
+    assert(cnv_write(&C, t, rx, 5) == 0);
+    assert(cnv_commit(&C, t) == 1);
+
+    /* One protocol cycle on x: offer 10, contest 7, self-repair 7,
+     * agreement. */
+    assert(cnv_utter(&C, rx, 10) == 0);
+    assert(cnv_uptake(&C, rx, 7) == 3);   /* the mismatch debits 3 */
+    assert(cnv_ground_of(&C, rx) == CNV_CONTESTED);
+    assert(cnv_repair(&C, rx, 7) == 0);   /* self-repair, any claim */
+    assert(cnv_uptake(&C, rx, 7) == 0);   /* demonstrated == claimed */
+
+    /* The read-only view. */
+    const cnv* ro = &C;
+
+    /* Word layer. */
+    assert(cnv_value(ro, rx) == 5);
+    assert(strcmp(cnv_ref_name(ro, rx), "x") == 0);
+    assert(cnv_level(ro, rx) == 0);
+    assert(!cnv_is_derived(ro, rx));
+    assert(cnv_is_derived(ro, rd));
+    assert(cnv_derive_calls(ro, rd) == 1);
+    assert(cnv_journal_len(ro, rx) == 1);
+    assert(cnv_journal_dropped(ro, rx) == 0);
+    assert(cnv_observer_fires(ro, ob) == 1);
+    assert(cnv_turn_count(ro) == 1);
+    assert(cnv_log_len(ro) == 2);         /* x and d both changed */
+
+    /* Protocol layer. */
+    assert(cnv_ground_of(ro, rx) == CNV_GROUNDED);
+    assert(cnv_claim(ro, rx) == 7);
+    assert(cnv_repairs_of(ro, rx) == 1);
+    assert(cnv_offerer_of(ro, rx) == CNV_PARTY_A);
+    assert(cnv_deferrals_of(ro, rx) == 0);
+    assert(cnv_validity_of(ro, rx) == CNV_VALIDITY_TRUTH);
+    assert(cnv_impasse_of(ro, rx) == CNV_IMPASSE_CONFLICT);
+
+    /* The ledgers. */
+    assert(cnv_surprise_total(ro) == 3);
+    assert(cnv_uptake_count(ro) == 2);
+    assert(cnv_repair_count(ro) == 1);
+    assert(cnv_breakdown_count(ro) == 1);
+    assert(cnv_repair_deferrals(ro) == 0);
+    assert(cnv_other_repair_rejects(ro) == 0);
+    assert(cnv_claim_mismatch_rejects(ro) == 0);
+    assert(cnv_withdraw_count(ro) == 0);
+
+    /* The instrumented half of the contract: value_at cannot take
+     * the view (this line is the carve-out, lived), and its work
+     * is visible through the view that may only read. */
+    uint64_t probes_before = cnv_work_journal_probes(ro);
+    int64_t at1 = 0;
+    assert(cnv_value_at(&C, rx, 1, &at1) == 0 && at1 == 5);
+    assert(cnv_work_journal_probes(ro) == probes_before + 1);
+    assert(cnv_work_scan_visits(ro) == 0);   /* journal path, no scan */
+    assert(cnv_work_derives(ro) == 1);
+}
+
+/* ============================================================
  * main
  * ============================================================ */
 
@@ -490,6 +579,7 @@ int main(void)
     TEST(g1_turn_contract);
     TEST(g2_double_write_dedup);
     TEST(g3_unobserve);
+    TEST(h1_the_read_only_view);
 
     printf("\n-------------------\n%d/%d passed\n",
            g_tests_pass, g_tests_run);

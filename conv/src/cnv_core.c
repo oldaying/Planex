@@ -205,27 +205,27 @@ int cnv_ref_new(cnv* c, const cnv_ref_desc* d)
     return id;
 }
 
-int64_t cnv_value(cnv* c, int ref)
+int64_t cnv_value(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].value : 0;
 }
 
-const char* cnv_ref_name(cnv* c, int ref)
+const char* cnv_ref_name(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].name : NULL;
 }
 
-int cnv_level(cnv* c, int ref)
+int cnv_level(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].level : CNV_ERR;
 }
 
-bool cnv_is_derived(cnv* c, int ref)
+bool cnv_is_derived(const cnv* c, int ref)
 {
     return ref_ok(c, ref) && c->refs[ref].derive != NULL;
 }
 
-int cnv_derive_calls(cnv* c, int ref)
+int cnv_derive_calls(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].derive_calls : CNV_ERR;
 }
@@ -290,12 +290,12 @@ int cnv_value_at_scan(cnv* c, int ref, uint32_t turn, int64_t* out)
     return 0;
 }
 
-int cnv_journal_len(cnv* c, int ref)
+int cnv_journal_len(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].j_len : CNV_ERR;
 }
 
-int cnv_journal_dropped(cnv* c, int ref)
+int cnv_journal_dropped(const cnv* c, int ref)
 {
     return ref_ok(c, ref) ? c->refs[ref].j_dropped : CNV_ERR;
 }
@@ -440,7 +440,7 @@ void cnv_unobserve(cnv* c, int obs_id)
     memset(&c->obs[c->n_obs], 0, sizeof c->obs[c->n_obs]);
 }
 
-int cnv_observer_fires(cnv* c, int obs_id)
+int cnv_observer_fires(const cnv* c, int obs_id)
 {
     if (!c || obs_id < 0 || obs_id >= c->n_obs) return CNV_ERR;
     return c->obs[obs_id].fires;
@@ -517,7 +517,7 @@ int cnv_commit(cnv* c, int turn)
     return (int)c->turns_committed;
 }
 
-uint32_t cnv_turn_count(cnv* c)
+uint32_t cnv_turn_count(const cnv* c)
 {
     return c ? c->turns_committed : 0;
 }
@@ -528,7 +528,7 @@ void cnv_set_policy(cnv* c, cnv_policy p)
     c->policy = p;
 }
 
-int cnv_log_len(cnv* c)
+int cnv_log_len(const cnv* c)
 {
     return c ? c->n_log : CNV_ERR;
 }
@@ -757,98 +757,99 @@ void cnv_set_repair_order(cnv* c, cnv_repair_order ro)
     c->repair_order = ro;
 }
 
-cnv_ground cnv_ground_of(cnv* c, int topic)
+cnv_ground cnv_ground_of(const cnv* c, int topic)
 {
     if (!ref_ok(c, topic)) return CNV_GROUNDED;
     return c->refs[topic].ground;
 }
 
-int64_t cnv_claim(cnv* c, int topic)
+int64_t cnv_claim(const cnv* c, int topic)
 {
     if (!ref_ok(c, topic)) return 0;
     return c->refs[topic].claimed;
 }
 
-int cnv_repairs_of(cnv* c, int topic)
+int cnv_repairs_of(const cnv* c, int topic)
 {
     if (!ref_ok(c, topic)) return CNV_ERR;
     return c->refs[topic].repairs;
 }
 
-cnv_party cnv_offerer_of(cnv* c, int topic)
+cnv_party cnv_offerer_of(const cnv* c, int topic)
 {
-    return ref_ok(c, topic) ? c->refs[topic].offerer_party : CNV_PARTY_A;
+    return ref_ok(c, topic) ? c->refs[topic].offerer_party
+                            : CNV_PARTY_A;
 }
 
-int cnv_deferrals_of(cnv* c, int topic)
+int cnv_deferrals_of(const cnv* c, int topic)
 {
     if (!ref_ok(c, topic)) return CNV_ERR;
     return c->refs[topic].deferrals;
 }
 
-int64_t cnv_surprise_total(cnv* c)
+int64_t cnv_surprise_total(const cnv* c)
 {
     return c ? c->surprise_total : 0;
 }
 
-int cnv_uptake_count(cnv* c)
+int cnv_uptake_count(const cnv* c)
 {
     return c ? c->uptake_count : CNV_ERR;
 }
 
-int cnv_repair_count(cnv* c)
+int cnv_repair_count(const cnv* c)
 {
     return c ? c->repair_count : CNV_ERR;
 }
 
-int cnv_breakdown_count(cnv* c)
+int cnv_breakdown_count(const cnv* c)
 {
     return c ? c->breakdown_count : CNV_ERR;
 }
 
-int cnv_repair_deferrals(cnv* c)
+int cnv_repair_deferrals(const cnv* c)
 {
     return c ? c->repair_deferrals : CNV_ERR;
 }
 
-int cnv_other_repair_rejects(cnv* c)
+int cnv_other_repair_rejects(const cnv* c)
 {
     return c ? c->other_repair_rejects : CNV_ERR;
 }
 
-cnv_validity cnv_validity_of(cnv* c, int topic)
+cnv_validity cnv_validity_of(const cnv* c, int topic)
 {
     return ref_ok(c, topic) ? c->refs[topic].offer_validity
                             : CNV_VALIDITY_TRUTH;
 }
 
-cnv_impasse cnv_impasse_of(cnv* c, int topic)
+cnv_impasse cnv_impasse_of(const cnv* c, int topic)
 {
     return ref_ok(c, topic) ? c->refs[topic].impasse
                             : CNV_IMPASSE_NONE;
 }
 
-int cnv_claim_mismatch_rejects(cnv* c)
+int cnv_claim_mismatch_rejects(const cnv* c)
 {
     return c ? c->claim_mismatch_rejects : CNV_ERR;
 }
 
-int cnv_withdraw_count(cnv* c)
+int cnv_withdraw_count(const cnv* c)
 {
     return c ? c->withdraw_count : CNV_ERR;
 }
 
-uint64_t cnv_work_journal_probes(cnv* c)
+uint64_t cnv_work_journal_probes(const cnv* c)
 {
     return c ? c->work_journal_probes : 0;
 }
 
-uint64_t cnv_work_scan_visits(cnv* c)
+uint64_t cnv_work_scan_visits(const cnv* c)
 {
     return c ? c->work_scan_visits : 0;
 }
 
-uint64_t cnv_work_derives(cnv* c)
+uint64_t cnv_work_derives(const cnv* c)
 {
     return c ? c->work_derives : 0;
 }

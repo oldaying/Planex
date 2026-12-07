@@ -10,7 +10,9 @@
  *        parser's verdicts (strategy / norm / rule, plus the two
  *        structural rejections: a sanction with no deontic, a
  *        sanctioned permission), the vocabulary bounds, and the
- *        renderer's determinism
+ *        renderer's determinism + totality (ADR-0049: an
+ *        out-of-vocabulary component renders as a loud -1, never
+ *        an out-of-bounds index)
  *
  *   AH — the page: every one of the kernel's 17 regulative
  *        statements parses (none ill-formed, none a bare strategy
@@ -233,6 +235,64 @@ static void test_ag3_the_render_is_deterministic(void)
         assert(la == lb && la > 0 && la <= 79);
         assert(strcmp(a, b) == 0);
     }
+}
+
+/* ADR-0049: the renderer is TOTAL. Every out-of-vocabulary
+ * component — each of the five in turn — returns the loud -1, and
+ * the buffer is not written; the same for an out-of-range
+ * counts-as component. The positive control: an in-vocabulary but
+ * STRUCTURALLY ill-formed statement (the sanctioned permission,
+ * the grammar's own g2 rejection) still renders — the bounds check
+ * is safety, not a second grammar; parse stays the only verdict
+ * authority. */
+static void test_ag4_the_render_is_total(void)
+{
+    char buf[128];
+    cnv_rule r = { CNV_A_ANY, CNV_D_MUST_NOT, CNV_I_UTTER,
+                   CNV_C_OFFERED, CNV_O_REFUSED };
+
+    /* The baseline: the valid rule renders. */
+    assert(cnv_adico_render(&r, buf, sizeof buf) > 0);
+
+    /* Each component out of vocabulary, one at a time. */
+    cnv_rule bad = r;
+    bad.attribute = (cnv_attr)7;
+    assert(cnv_adico_render(&bad, buf, sizeof buf) == -1);
+    bad = r;
+    bad.deontic = (cnv_deontic)9;
+    assert(cnv_adico_render(&bad, buf, sizeof buf) == -1);
+    bad = r;
+    bad.aim = (cnv_aim)9;
+    assert(cnv_adico_render(&bad, buf, sizeof buf) == -1);
+    bad = r;
+    bad.when = (cnv_when)99;
+    assert(cnv_adico_render(&bad, buf, sizeof buf) == -1);
+    bad = r;
+    bad.or_else = (cnv_oelse)9;
+    assert(cnv_adico_render(&bad, buf, sizeof buf) == -1);
+
+    /* The argument guards stand (the pre-existing half of the
+     * contract, unchanged). */
+    assert(cnv_adico_render(NULL, buf, sizeof buf) == -1);
+    assert(cnv_adico_render(&r, NULL, sizeof buf) == -1);
+    assert(cnv_adico_render(&r, buf, 0) == -1);
+
+    /* The positive control: in-vocabulary but structurally
+     * ill-formed (a sanctioned permission — parse's g2 rejection)
+     * STILL renders; the bounds check is not a grammar. */
+    cnv_rule may_s = { CNV_A_ANY, CNV_D_MAY, CNV_I_UTTER,
+                       CNV_C_OFFERED, CNV_O_REFUSED };
+    assert(cnv_adico_parse(&may_s) == CNV_STMT_ILL_FORMED);
+    assert(cnv_adico_render(&may_s, buf, sizeof buf) > 0);
+
+    /* The counts-as voice, same discipline. */
+    cnv_counts d = { CNV_S_UTTER, CNV_Y_OPEN_OFFER };
+    assert(cnv_adico_render_counts(&d, buf, sizeof buf) > 0);
+    cnv_counts de = { (cnv_smove)77, CNV_Y_OPEN_OFFER };
+    assert(cnv_adico_render_counts(&de, buf, sizeof buf) == -1);
+    cnv_counts dy = { CNV_S_UTTER, (cnv_status)77 };
+    assert(cnv_adico_render_counts(&dy, buf, sizeof buf) == -1);
+    assert(cnv_adico_render_counts(NULL, buf, sizeof buf) == -1);
 }
 
 /* ============================================================
@@ -602,6 +662,7 @@ int main(void)
     TEST(ag1_the_typology);
     TEST(ag2_the_vocabulary);
     TEST(ag3_the_render_is_deterministic);
+    TEST(ag4_the_render_is_total);
 
     TEST(ah1_every_statement_parses);
     TEST(ah2_the_census);

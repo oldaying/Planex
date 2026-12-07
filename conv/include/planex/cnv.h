@@ -1,7 +1,7 @@
 /*
  * cnv.h — the conversation kernel spike: the falsification instrument
- * for the conversational paradigm (v0.4.0-conv, ADR-0035 + ADR-0037
- * + ADR-0041 + ADR-0042).
+ * for the conversational paradigm (v0.4.1-conv, ADR-0035 + ADR-0037
+ * + ADR-0041 + ADR-0042 + ADR-0049).
  *
  * Lineage: this kernel is registered by ADR-0035 BEFORE it existed
  * (the ADR-0025 precedent — the instrument is registered, then built).
@@ -18,7 +18,11 @@
  * is registered by ADR-0042 as the T-W2 landing — the typed
  * contest, impasse (Soar) x validity claims (Habermas), the same
  * excavation's second registered protocol-layer arm, and the
- * instrument the ADR-0009 disposition is armed with.
+ * instrument the ADR-0009 disposition is armed with. The const-
+ * correct query surface (v0.4.1) is ADR-0049 — the code review's
+ * disposition: the "pure queries" claim moved from the comment
+ * into the type system, with the two instrumented queries (the
+ * measured read paths) carved out and documented.
  *
  * The paradigm question it exists to answer
  * ------------------------------------------
@@ -248,8 +252,8 @@ extern "C" {
 
 #define CNV_VERSION_MAJOR 0
 #define CNV_VERSION_MINOR 4
-#define CNV_VERSION_PATCH 0
-#define CNV_VERSION "0.4.0-conv"
+#define CNV_VERSION_PATCH 1
+#define CNV_VERSION "0.4.1-conv"
 
 /* ============================================================
  * Registered capacities (fixed arenas, zero allocation)
@@ -620,12 +624,16 @@ void cnv_reset(cnv* c);
  * : 0. */
 int  cnv_ref_new(cnv* c, const cnv_ref_desc* d);
 
-/* Pure queries. */
-int64_t      cnv_value(cnv* c, int ref);
-const char*  cnv_ref_name(cnv* c, int ref);
-int          cnv_level(cnv* c, int ref);
-bool         cnv_is_derived(cnv* c, int ref);
-int          cnv_derive_calls(cnv* c, int ref);
+/* Pure queries (ADR-0049: const-correct — the read-only view is
+ * the type system's own proof that a query never mutates; the
+ * chunk layer's class-match query holds a const cnv* and compiles
+ * cast-free). The instrumented queries below are the documented
+ * exception. */
+int64_t      cnv_value(const cnv* c, int ref);
+const char*  cnv_ref_name(const cnv* c, int ref);
+int          cnv_level(const cnv* c, int ref);
+bool         cnv_is_derived(const cnv* c, int ref);
+int          cnv_derive_calls(const cnv* c, int ref);
 
 /* The committed value of `ref` as of the END of turn `turn`
  * (0 = before the first commit). CNV_ERR return = bad ref; the
@@ -637,7 +645,11 @@ int          cnv_derive_calls(cnv* c, int ref);
  * depth, independent of the global log length. Queries at or
  * before a dropped-journal horizon fall back to the scan path
  * (below). The semantics are the pre-0037 ones, unchanged — the
- * epoch suite cross-validates the two paths on every sample. */
+ * epoch suite cross-validates the two paths on every sample.
+ * NOT const, BY DESIGN (ADR-0049's carve-out): reading history
+ * through this path ADVANCES the work counter — the query IS the
+ * measurement (the T4/T5 instrument), and a const signature would
+ * be a lie about the only mutation it performs. */
 int  cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out);
 
 /* The degenerate read path, kept public and measured (the
@@ -645,17 +657,21 @@ int  cnv_value_at(cnv* c, int ref, uint32_t turn, int64_t* out);
  * deleted): the pre-0037 backward scan over the global log —
  * O(n_log) per query by construction, the measured hazard class
  * T4's arrangement exists to remove. Also the correctness
- * fallback for journal-horizon queries. */
+ * fallback for journal-horizon queries. NOT const for the same
+ * measured reason as cnv_value_at (ADR-0049): every visited log
+ * entry advances work_scan_visits. */
 int  cnv_value_at_scan(cnv* c, int ref, uint32_t turn, int64_t* out);
 
 /* Epoch-journal introspection (instrumentation). */
-int  cnv_journal_len(cnv* c, int ref);
-int  cnv_journal_dropped(cnv* c, int ref);
+int  cnv_journal_len(const cnv* c, int ref);
+int  cnv_journal_dropped(const cnv* c, int ref);
 
-/* The work counters (the measured-latency proxies). */
-uint64_t cnv_work_journal_probes(cnv* c);
-uint64_t cnv_work_scan_visits(cnv* c);
-uint64_t cnv_work_derives(cnv* c);
+/* The work counters (the measured-latency proxies). Reading the
+ * counters is pure — advancing them happens inside the two
+ * instrumented queries above, never here. */
+uint64_t cnv_work_journal_probes(const cnv* c);
+uint64_t cnv_work_scan_visits(const cnv* c);
+uint64_t cnv_work_derives(const cnv* c);
 
 /* ============================================================
  * Observers (the perception channels)
@@ -664,7 +680,7 @@ uint64_t cnv_work_derives(cnv* c);
 /* Observe a word. Returns observer id or CNV_ERR. */
 int  cnv_observe(cnv* c, int ref, cnv_observer_fn fn, void* user);
 void cnv_unobserve(cnv* c, int obs_id);
-int  cnv_observer_fires(cnv* c, int obs_id);
+int  cnv_observer_fires(const cnv* c, int obs_id);
 
 /* ============================================================
  * The turn (the instant)
@@ -692,13 +708,13 @@ int  cnv_write(cnv* c, int turn, int ref, int64_t value);
 int  cnv_commit(cnv* c, int turn);
 
 /* How many turns have committed. */
-uint32_t cnv_turn_count(cnv* c);
+uint32_t cnv_turn_count(const cnv* c);
 
 /* Switch policy (takes effect from the next write). */
 void cnv_set_policy(cnv* c, cnv_policy p);
 
 /* Log length (instrumentation). */
-int  cnv_log_len(cnv* c);
+int  cnv_log_len(const cnv* c);
 
 /* ============================================================
  * The uptake protocol (the teach-back economy)
@@ -786,12 +802,13 @@ int  cnv_withdraw(cnv* c, int topic);
  * state — the current one keeps its slot). */
 void cnv_set_repair_order(cnv* c, cnv_repair_order ro);
 
-/* Pure queries. */
-cnv_ground cnv_ground_of(cnv* c, int topic);
-int64_t    cnv_claim(cnv* c, int topic);
-int        cnv_repairs_of(cnv* c, int topic);
-cnv_party  cnv_offerer_of(cnv* c, int topic);   /* the current/last claim's offerer */
-int        cnv_deferrals_of(cnv* c, int topic); /* deferred repair attempts on this topic */
+/* Pure queries (ADR-0049: const-correct — the same read-only-view
+ * contract as the word-layer queries above). */
+cnv_ground cnv_ground_of(const cnv* c, int topic);
+int64_t    cnv_claim(const cnv* c, int topic);
+int        cnv_repairs_of(const cnv* c, int topic);
+cnv_party  cnv_offerer_of(const cnv* c, int topic);   /* the current/last claim's offerer */
+int        cnv_deferrals_of(const cnv* c, int topic); /* deferred repair attempts on this topic */
 
 /* The taxonomy queries (ADR-0042, T-W2): the contest's two axes.
  * cnv_validity_of is the current/last offer's validity type
@@ -801,28 +818,28 @@ int        cnv_deferrals_of(cnv* c, int topic); /* deferred repair attempts on t
  * (derived — there is no setter; CNV_IMPASSE_NONE before any
  * contest, readable after the state exited by repair or
  * withdrawal). */
-cnv_validity   cnv_validity_of(cnv* c, int topic);
-cnv_impasse cnv_impasse_of(cnv* c, int topic);
+cnv_validity   cnv_validity_of(const cnv* c, int topic);
+cnv_impasse cnv_impasse_of(const cnv* c, int topic);
 
 /* The ledger (the v5 attention economy at conversation scale). */
-int64_t cnv_surprise_total(cnv* c);
-int     cnv_uptake_count(cnv* c);
-int     cnv_repair_count(cnv* c);
-int     cnv_breakdown_count(cnv* c);
+int64_t cnv_surprise_total(const cnv* c);
+int     cnv_uptake_count(const cnv* c);
+int     cnv_repair_count(const cnv* c);
+int     cnv_breakdown_count(const cnv* c);
 
 /* The repair-order ledger (ADR-0041): the CA preference's price in
  * counted moves — deferred attempts and grounds-rejected
  * other-repairs. */
-int     cnv_repair_deferrals(cnv* c);
-int     cnv_other_repair_rejects(cnv* c);
+int     cnv_repair_deferrals(const cnv* c);
+int     cnv_other_repair_rejects(const cnv* c);
 
 /* The taxonomy ledger (ADR-0042): the claim-type matching's bite
  * (re-offer attempts a rightness contest's resources exclude; a
  * sincerity contest's evidence-bound self-repair carrying
  * anything but the demonstrated value) and the withdrawal trace
  * (offers retracted by their offerer — the affordance-lost exit). */
-int     cnv_claim_mismatch_rejects(cnv* c);
-int     cnv_withdraw_count(cnv* c);
+int     cnv_claim_mismatch_rejects(const cnv* c);
+int     cnv_withdraw_count(const cnv* c);
 
 #ifdef __cplusplus
 }
