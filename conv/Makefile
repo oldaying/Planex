@@ -1,8 +1,10 @@
 # Planex conv Makefile — the conversation kernel spike (ADR-0035 +
-# ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044 + ADR-0046)
+# ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044 + ADR-0046 +
+# ADR-0047)
 #
 # Self-contained: builds the cnv_ core, the session layer, the
-# ADICO layer, the chunk layer, and its eight suites (the instant half, the protocol
+# ADICO layer, the chunk layer, the blackboard layer, and its
+# nine suites (the instant half, the protocol
 # half, the epoch half — ADR-0037's T-W5 landing — the repair half
 # — ADR-0041's T-W1 landing — the taxonomy half — ADR-0042's T-W2
 # landing — the session half — ADR-0043's T-W3 landing, an
@@ -39,7 +41,11 @@
 # repair chunk is registered by ADR-0046 (the T-W6 landing, the
 # protocol + corpus arm: Soar's chunking as an inspectable record
 # over the unchanged kernel — the fold, the compiled repair, and
-# the measurement; the kernel core still untouched).
+# the measurement; the kernel core still untouched). The
+# blackboard agenda is registered by ADR-0047 (the reallocation-4
+# landing, the impact survey's initiative-layer arm: knowledge-
+# source volunteers inside the open turn, the pump refusing the
+# closed boundary; the kernel core STILL untouched).
 
 INC_DIR  = include
 SRC_DIR  = src
@@ -52,11 +58,13 @@ CFLAGS  += $(CFLAGS_EXTRA)
 LDFLAGS ?=
 
 CNV_SRCS = $(SRC_DIR)/cnv_core.c $(SRC_DIR)/cnv_session.c \
-	   $(SRC_DIR)/cnv_adico.c $(SRC_DIR)/cnv_chunk.c
+	   $(SRC_DIR)/cnv_adico.c $(SRC_DIR)/cnv_chunk.c \
+	   $(SRC_DIR)/cnv_blackboard.c
 CNV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CNV_SRCS))
 
 TESTS = test_cnv_instant test_cnv_protocol test_cnv_epoch test_cnv_repair \
-	test_cnv_taxonomy test_cnv_session test_cnv_adico test_cnv_chunk
+	test_cnv_taxonomy test_cnv_session test_cnv_adico test_cnv_chunk \
+        test_cnv_blackboard
 
 .PHONY: all test clean $(TESTS)
 
@@ -66,7 +74,8 @@ $(BUILD):
 	mkdir -p $(BUILD)
 
 HDRS = $(INC_DIR)/planex/cnv.h $(INC_DIR)/planex/cnv_session.h \
-       $(INC_DIR)/planex/cnv_adico.h $(INC_DIR)/planex/cnv_chunk.h
+       $(INC_DIR)/planex/cnv_adico.h $(INC_DIR)/planex/cnv_chunk.h \
+       $(INC_DIR)/planex/cnv_blackboard.h
 
 $(BUILD)/%.o: $(SRC_DIR)/%.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
@@ -95,9 +104,12 @@ $(BUILD)/test_cnv_adico: $(TST_DIR)/test_cnv_adico.c $(CNV_OBJS) | $(BUILD)
 $(BUILD)/test_cnv_chunk: $(TST_DIR)/test_cnv_chunk.c $(CNV_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
 
+$(BUILD)/test_cnv_blackboard: $(TST_DIR)/test_cnv_blackboard.c $(CNV_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
+
 test: $(addprefix $(BUILD)/,$(TESTS))
 	@echo ""
-	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044 + ADR-0046: the instant, the protocol, the epoch, the repair, the taxonomy, the session, the ADICO, and the chunk) ==="
+	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044 + ADR-0046: the instant, the protocol, the epoch, the repair, the taxonomy, the session, the ADICO, the chunk, and the blackboard) ==="
 	@echo ""
 	@fail=0; \
 	for t in $(TESTS); do \
