@@ -113,7 +113,7 @@ static void app_render_frame(const px_app_desc* desc, px_window* win, px_fb* fb)
                 uint32_t* dst = px_fb_pixels_mutable(fb);
                 size_t row_bytes = (size_t)copyW * sizeof(uint32_t);
                 for (int y = 0; y < copyH; y++) {
-                    memcpy(dst + (size_t)y * W, src + (size_t)y * W, row_bytes);
+                    memcpy(dst + (size_t)y * (size_t)W, src + (size_t)y * (size_t)W, row_bytes);
                 }
             } else {
                 /* Clipped path: widths differ — per-pixel copy. */
@@ -239,7 +239,7 @@ int px_app_run(const px_app_desc* desc) {
                             px_interaction_begin(proc);
                             px_int_sample press = {
                                 px_now_ms(), di.x, di.y, 0.0,
-                                di.button, ev.modifiers
+                                di.button, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(proc, &press);
                             active = proc;
@@ -288,7 +288,7 @@ int px_app_run(const px_app_desc* desc) {
                         } else {
                             px_int_sample move = {
                                 px_now_ms(), (double)ev.x, (double)ev.y,
-                                0.0, 0, ev.modifiers
+                                0.0, 0, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(active, &move);
                             event_changed = true;
@@ -314,7 +314,7 @@ int px_app_run(const px_app_desc* desc) {
                             ph != PX_INT_CANCELLED) {
                             px_int_sample release = {
                                 px_now_ms(), (double)ev.x, (double)ev.y,
-                                0.0, ev.button, ev.modifiers
+                                0.0, ev.button, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(active, &release);
                             px_interaction_commit(active);
@@ -399,7 +399,7 @@ int px_app_run(const px_app_desc* desc) {
                             px_interaction_phase(kb_active) != PX_INT_CANCELLED) {
                             px_int_sample rep = {
                                 px_now_ms(), 0.0, 0.0, 0.0,
-                                ev.key, ev.modifiers
+                                ev.key, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(kb_active, &rep);
                             event_changed = true;
@@ -436,7 +436,7 @@ int px_app_run(const px_app_desc* desc) {
                             px_interaction_begin(proc);
                             px_int_sample press = {
                                 px_now_ms(), 0.0, 0.0, 0.0,
-                                ev.key, ev.modifiers
+                                ev.key, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(proc, &press);
                             kb_active = proc;
@@ -528,7 +528,7 @@ int px_app_run(const px_app_desc* desc) {
                             ph != PX_INT_CANCELLED) {
                             px_int_sample release = {
                                 px_now_ms(), 0.0, 0.0, 0.0,
-                                ev.key, ev.modifiers
+                                ev.key, (unsigned)ev.modifiers
                             };
                             px_interaction_sample(kb_active, &release);
                             px_interaction_commit(kb_active);

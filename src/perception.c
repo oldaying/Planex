@@ -155,13 +155,13 @@ px_perception* px_perception_new(
     p->user = user;
 
     if (n_inputs > 0) {
-        p->inputs = (px_estimate**)calloc(n_inputs, sizeof(px_estimate*));
+        p->inputs = (px_estimate**)calloc((size_t)n_inputs, sizeof(px_estimate*));
         if (!p->inputs) {
             free(p->name);
             free(p);
             return NULL;
         }
-        memcpy(p->inputs, inputs, n_inputs * sizeof(px_estimate*));
+        memcpy(p->inputs, inputs, (size_t)n_inputs * sizeof(px_estimate*));
     }
 
     /* Register in global list */
@@ -235,7 +235,7 @@ px_perception** px_perceptions_for_estimate(px_estimate* est, int* out_count) {
     if (match_count == 0) return NULL;
 
     /* Allocate result array */
-    px_perception** result = (px_perception**)calloc(match_count, sizeof(px_perception*));
+    px_perception** result = (px_perception**)calloc((size_t)match_count, sizeof(px_perception*));
     if (!result) {
         if (out_count) *out_count = 0;
         return NULL;

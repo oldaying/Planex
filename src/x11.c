@@ -151,7 +151,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
     w->window = XCreateSimpleWindow(
         w->display, root,
-        0, 0, width, height,
+        0, 0, (unsigned)width, (unsigned)height,
         0, black, black);
 
     if (title) XStoreName(w->display, w->window, title);
@@ -179,7 +179,7 @@ px_window* px_window_new(int width, int height, const char* title) {
     /* Allocate BGRX image buffer at physical resolution (Stage 15) */
     int img_w = phys_w(w);
     int img_h = phys_h(w);
-    size_t buf_size = (size_t)img_w * img_h * 4;
+    size_t buf_size = (size_t)img_w * (size_t)img_h * 4;
     Visual* vis = DefaultVisual(w->display, w->screen);
     int depth = DefaultDepth(w->display, w->screen);
 
@@ -188,14 +188,14 @@ px_window* px_window_new(int width, int height, const char* title) {
         w->image = XShmCreateImage(
             w->display,
             vis,
-            depth,
+            (unsigned)depth,
             ZPixmap,
             NULL,
             &w->shm_info,
-            img_w, img_h);
+            (unsigned)img_w, (unsigned)img_h);
         if (w->image) {
             /* Allocate shared memory segment of the right size */
-            w->shm_info.shmid = shmget(IPC_PRIVATE, (size_t)w->image->bytes_per_line * w->image->height,
+            w->shm_info.shmid = shmget(IPC_PRIVATE, (size_t)w->image->bytes_per_line * (size_t)w->image->height,
                                         IPC_CREAT | 0777);
             if (w->shm_info.shmid >= 0) {
                 w->shm_info.shmaddr = (char*)shmat(w->shm_info.shmid, NULL, 0);
@@ -254,10 +254,10 @@ px_window* px_window_new(int width, int height, const char* title) {
         memset(w->image_data, 0, buf_size);
 
         w->image = XCreateImage(
-            w->display, vis, depth,
+            w->display, vis, (unsigned)depth,
             ZPixmap, 0,
             w->image_data,
-            img_w, img_h,
+            (unsigned)img_w, (unsigned)img_h,
             32, img_w * 4);
         if (!w->image) {
             fprintf(stderr, "Planex X11: XCreateImage failed\n");
@@ -406,11 +406,11 @@ static void rebuild_image(px_window* w, int new_log_w, int new_log_h) {
     int depth = DefaultDepth(w->display, w->screen);
 
     if (w->shm_available) {
-        w->image = XShmCreateImage(w->display, vis, depth, ZPixmap,
-                                    NULL, &w->shm_info, new_w, new_h);
+        w->image = XShmCreateImage(w->display, vis, (unsigned)depth, ZPixmap,
+                                    NULL, &w->shm_info, (unsigned)new_w, (unsigned)new_h);
         if (w->image) {
             w->shm_info.shmid = shmget(IPC_PRIVATE,
-                                        (size_t)w->image->bytes_per_line * w->image->height,
+                                        (size_t)w->image->bytes_per_line * (size_t)w->image->height,
                                         IPC_CREAT | 0777);
             if (w->shm_info.shmid >= 0) {
                 w->shm_info.shmaddr = (char*)shmat(w->shm_info.shmid, NULL, 0);
@@ -449,13 +449,13 @@ static void rebuild_image(px_window* w, int new_log_w, int new_log_h) {
     }
 
     if (!w->image) {
-        size_t buf_size = (size_t)new_w * new_h * 4;
+        size_t buf_size = (size_t)new_w * (size_t)new_h * 4;
         w->image_data = (char*)malloc(buf_size);
         if (!w->image_data) return;
         memset(w->image_data, 0, buf_size);
 
-        w->image = XCreateImage(w->display, vis, depth, ZPixmap, 0,
-                                 w->image_data, new_w, new_h, 32, new_w * 4);
+        w->image = XCreateImage(w->display, vis, (unsigned)depth, ZPixmap, 0,
+                                 w->image_data, (unsigned)new_w, (unsigned)new_h, 32, new_w * 4);
         if (!w->image) {
             free(w->image_data);
             w->image_data = NULL;
@@ -611,7 +611,7 @@ px_event px_window_poll_event(px_window* w) {
             ev.kind = PX_EV_MOUSE_DOWN;
             ev.x = xev.xbutton.x;
             ev.y = xev.xbutton.y;
-            ev.button = xev.xbutton.button;
+            ev.button = (int)xev.xbutton.button;
             break;
         case ButtonRelease:
             /* Wheel releases are swallowed — the press already delivered
@@ -623,7 +623,7 @@ px_event px_window_poll_event(px_window* w) {
             ev.kind = PX_EV_MOUSE_UP;
             ev.x = xev.xbutton.x;
             ev.y = xev.xbutton.y;
-            ev.button = xev.xbutton.button;
+            ev.button = (int)xev.xbutton.button;
             break;
         case KeyPress: {
             /* v0.8: modifiers first — every key event carries them. */
@@ -643,39 +643,39 @@ px_event px_window_poll_event(px_window* w) {
                 if (n == 1 && (unsigned char)buf[0] < 0x80) {
                     /* ASCII single char — emit as KEY_DOWN for backward compat */
                     ev.kind = PX_EV_KEY_DOWN;
-                    ev.key = xev.xkey.keycode;
+                    ev.key = (int)xev.xkey.keycode;
                     ev.key_char = buf[0];
                 } else {
                     /* Multi-byte (UTF-8) — IME commit or non-ASCII text */
                     ev.kind = PX_EV_IME_COMMIT;
-                    ev.key = xev.xkey.keycode;
+                    ev.key = (int)xev.xkey.keycode;
                     strncpy(ev.ime_text, buf, sizeof(ev.ime_text) - 1);
                     ev.ime_text[sizeof(ev.ime_text) - 1] = 0;
                 }
             } else {
                 /* No text — modifier / arrow / function key */
                 ev.kind = PX_EV_KEY_DOWN;
-                ev.key = xev.xkey.keycode;
-                int named = keycode_named_key(w->display, xev.xkey.keycode);
+                ev.key = (int)xev.xkey.keycode;
+                int named = keycode_named_key(w->display, (KeyCode)xev.xkey.keycode);
                 if (named) ev.key = named;  /* ADR-0034: arrows */
-                ev.key_char = keycode_to_char(w->display, xev.xkey.keycode);
+                ev.key_char = keycode_to_char(w->display, (KeyCode)xev.xkey.keycode);
             }
             break;
         }
         case KeyRelease:
             ev.kind = PX_EV_KEY_UP;
-            ev.key = xev.xkey.keycode;
+            ev.key = (int)xev.xkey.keycode;
             {
                 /* v0.9 (ADR-0034): the release of the HELD arrow is
                  * the commit half of the keyboard process — the
                  * named-key mapping applies to KeyRelease too. */
-                int named = keycode_named_key(w->display, xev.xkey.keycode);
+                int named = keycode_named_key(w->display, (KeyCode)xev.xkey.keycode);
                 if (named) ev.key = named;
             }
             if (xev.xkey.state & ShiftMask)   ev.modifiers |= PX_MOD_SHIFT;
             if (xev.xkey.state & ControlMask) ev.modifiers |= PX_MOD_CTRL;
             if (xev.xkey.state & Mod1Mask)    ev.modifiers |= PX_MOD_ALT;
-            ev.key_char = keycode_to_char(w->display, xev.xkey.keycode);
+            ev.key_char = keycode_to_char(w->display, (KeyCode)xev.xkey.keycode);
             break;
         case ClientMessage: {
             Atom wm_delete_window = XInternAtom(w->display, "WM_DELETE_WINDOW", False);
@@ -710,7 +710,7 @@ void px_window_present(px_window* w) {
 
     const uint32_t* src = px_fb_pixels(w->fb);
     uint32_t*       dst = (uint32_t*)w->image_data;
-    size_t n = (size_t)w->width * w->height;
+    size_t n = (size_t)w->width * (size_t)w->height;
 
     /* RGBA → BGRX: drop alpha, swap R and B */
     for (size_t i = 0; i < n; i++) {
@@ -735,11 +735,11 @@ void px_window_present(px_window* w) {
          * buffers. On real X servers (Xorg on hardware), XShm is
          * typically 2-5x faster because it avoids the IPC copy. */
         XShmPutImage(w->display, w->window, w->gc, w->image,
-                     0, 0, 0, 0, w->width, w->height, False);
+                     0, 0, 0, 0, (unsigned)w->width, (unsigned)w->height, False);
         XSync(w->display, False);
     } else {
         XPutImage(w->display, w->window, w->gc, w->image,
-                  0, 0, 0, 0, w->width, w->height);
+                  0, 0, 0, 0, (unsigned)w->width, (unsigned)w->height);
         XFlush(w->display);
     }
 }

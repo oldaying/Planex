@@ -204,7 +204,7 @@ int px_undo_record(px_graph* g, px_closure* c) {
         return -1;
     }
 
-    snap->entries = (px_undo_entry*)calloc(triggered.count, sizeof(px_undo_entry));
+    snap->entries = (px_undo_entry*)calloc((size_t)triggered.count, sizeof(px_undo_entry));
     if (!snap->entries) {
         free(snap);
         px_node_list_free(&triggered);

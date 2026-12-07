@@ -131,7 +131,7 @@ px_font* px_font_load(const char* ttf_path, int pixel_size) {
     font->ft_face = face;
 
     /* Set pixel size — FreeType will compute metrics */
-    if (FT_Set_Pixel_Sizes(face, 0, pixel_size) != 0) {
+    if (FT_Set_Pixel_Sizes(face, 0, (FT_UInt)pixel_size) != 0) {
         fprintf(stderr, "Planex font: FT_Set_Pixel_Sizes failed\n");
         FT_Done_Face(face);
         FT_Done_FreeType(lib);
@@ -193,7 +193,7 @@ int px_font_add_fallback(px_font* font, const char* ttf_path) {
     /* Stage 12: color emoji fonts are fixed-size — try FT_Set_Pixel_Sizes
      * first (works for scalable fonts), fall back to FT_Select_Size
      * (for fixed-size fonts like NotoColorEmoji). */
-    if (FT_Set_Pixel_Sizes(face, 0, font->pixel_size) != 0) {
+    if (FT_Set_Pixel_Sizes(face, 0, (FT_UInt)font->pixel_size) != 0) {
         /* Fixed-size font — find closest strike */
         int best_idx = 0;
         FT_Long best_diff = 0x7FFFFFFF;
@@ -300,7 +300,7 @@ static px_glyph* rasterize_into(FT_Face face, px_glyph* cache_slot, uint32_t cod
     /* Stage 12: detect color vs grayscale */
     bool is_color = (bmp->pixel_mode == FT_PIXEL_MODE_BGRA);
     size_t bytes_per_pixel = is_color ? 4 : 1;
-    size_t buf_size = (size_t)w * h * bytes_per_pixel;
+    size_t buf_size = (size_t)w * (size_t)h * bytes_per_pixel;
 
     uint8_t* bmp_copy = (uint8_t*)malloc(buf_size);
     if (!bmp_copy) return NULL;

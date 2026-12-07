@@ -40,7 +40,7 @@ px_fb* px_fb_new(int width, int height) {
     if (!fb) return NULL;
     fb->width  = width;
     fb->height = height;
-    fb->pixels = (uint32_t*)calloc((size_t)width * height, sizeof(uint32_t));
+    fb->pixels = (uint32_t*)calloc((size_t)width * (size_t)height, sizeof(uint32_t));
     if (!fb->pixels) {
         free(fb);
         return NULL;
@@ -62,7 +62,7 @@ int px_fb_resize(px_fb* fb, int width, int height) {
     /* Skip if no change */
     if (width == fb->width && height == fb->height) return 0;
     /* Realloc pixel buffer */
-    uint32_t* new_pixels = (uint32_t*)calloc((size_t)width * height, sizeof(uint32_t));
+    uint32_t* new_pixels = (uint32_t*)calloc((size_t)width * (size_t)height, sizeof(uint32_t));
     if (!new_pixels) return -1;  /* fb stays at old size */
     free(fb->pixels);
     fb->pixels = new_pixels;
@@ -77,7 +77,7 @@ int px_fb_resize(px_fb* fb, int width, int height) {
 
 void px_fb_clear(px_fb* fb, uint32_t rgba) {
     if (!fb) return;
-    size_t n = (size_t)fb->width * fb->height;
+    size_t n = (size_t)fb->width * (size_t)fb->height;
     for (size_t i = 0; i < n; i++) fb->pixels[i] = rgba;
 }
 
@@ -232,7 +232,7 @@ static void put_u32(FILE* f, uint32_t v) {
     fputc(v & 0xFF, f);
     fputc((v >> 8)  & 0xFF, f);
     fputc((v >> 16) & 0xFF, f);
-    fputc((v >> 24) & 0xFF, f);
+    fputc((int)((v >> 24) & 0xFF), f);
 }
 
 int px_fb_save_bmp(px_fb* fb, const char* path) {
@@ -262,7 +262,7 @@ int px_fb_save_bmp(px_fb* fb, const char* path) {
     /* BMP file header (14 bytes) */
     fwrite("BM", 1, 2, f);
     /* file size = 14 + 40 + 12 + width * height * 4 (BGRA) */
-    uint32_t pixel_data_size = (uint32_t)fb->width * fb->height * 4;
+    uint32_t pixel_data_size = (uint32_t)fb->width * (uint32_t)fb->height * 4u;
     uint32_t file_size = 14 + 40 + 12 + pixel_data_size;
     put_u32(f, file_size);
     put_u16(f, 0); /* reserved */
@@ -296,7 +296,7 @@ int px_fb_save_bmp(px_fb* fb, const char* path) {
             fputc((c >> 0)  & 0xFF, f);  /* B */
             fputc((c >> 8)  & 0xFF, f);  /* G */
             fputc((c >> 16) & 0xFF, f);  /* R */
-            fputc((c >> 24) & 0xFF, f);  /* A */
+            fputc((int)((c >> 24) & 0xFF), f);  /* A */
         }
     }
 
