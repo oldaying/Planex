@@ -233,7 +233,7 @@ void         px_estimate_animate(px_estimate* e, double target, double duration_
  * or directly:
  *   px_estimate_sample(e, px_now_ms() - start_time);  // if start_time known
  * The first form is preferred (start_time is internal). */
-double       px_estimate_sample(px_estimate* e, double t_ms);
+double       px_estimate_sample(const px_estimate* e, double t_ms);
 
 /* Get current cached value (alias of px_estimate_value). Kept for
  * back-compat with code that reads the cached value. To get the
@@ -647,7 +647,7 @@ void           px_perception_set_free_fn(px_perception* p,
  * Used by the app loop to know which perceptions to re-evaluate.
  * Returns heap-allocated array (caller frees) of matching perceptions.
  * *out_count is set to the number of matches (0 if none). */
-px_perception** px_perceptions_for_estimate(px_estimate* est, int* out_count);
+px_perception** px_perceptions_for_estimate(const px_estimate* est, int* out_count);
 
 /* Total registered perceptions (for debugging). */
 int            px_perception_count(void);
@@ -1098,7 +1098,7 @@ px_breakdown* px_breakdown_record(px_actor* actor,
                                     const char* reason,
                                     void* related);
 void          px_breakdown_recover(px_breakdown* b, const char* how);
-int           px_breakdown_count(px_actor* actor);
+int           px_breakdown_count(const px_actor* actor);
 px_breakdown* px_breakdown_get(px_actor* actor, int idx);
 const char*   px_breakdown_reason(const px_breakdown* b);
 const char*   px_breakdown_kind_str(px_breakdown_kind k);

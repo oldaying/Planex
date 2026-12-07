@@ -115,20 +115,20 @@ px_fb*     px_window_fb(px_window* w);
 
 /* Current window size in logical pixels (CSS-like units).
  * On a 2x HiDPI display, fb physical size = logical * scale. */
-int        px_window_width(px_window* w);
-int        px_window_height(px_window* w);
+int        px_window_width(const px_window* w);
+int        px_window_height(const px_window* w);
 
 /* DPI scale factor (Stage 15).
  * 1.0 = standard DPI (96 on Windows, 72 on macOS)
  * 2.0 = Retina / HiDPI
  * 1.5 = 144 DPI Windows display
  * Call this after px_window_show() to get the correct value. */
-double     px_window_scale(px_window* w);
+double     px_window_scale(const px_window* w);
 
 /* Physical (fb) dimensions = logical * scale.
  * fb is always allocated at physical resolution. */
-int        px_window_fb_width(px_window* w);
-int        px_window_fb_height(px_window* w);
+int        px_window_fb_width(const px_window* w);
+int        px_window_fb_height(const px_window* w);
 
 /* Set a resize callback. Called when the window is resized by the
  * user or programmatically. The callback receives the new width/height.
@@ -150,7 +150,7 @@ void       px_window_present(px_window* w);
 void       px_window_close(px_window* w);
 
 /* Check if the user requested close (clicked X, alt-f4, etc.). */
-bool       px_window_should_close(px_window* w);
+bool       px_window_should_close(const px_window* w);
 
 /* ============================================================
  * Backend info

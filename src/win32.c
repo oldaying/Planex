@@ -410,13 +410,13 @@ void px_window_on_resize(px_window* w, px_resize_callback cb, void* user) {
     w->on_resize_user = user;
 }
 
-int px_window_width(px_window* w)  { return w ? w->width  : 0; }
-int px_window_height(px_window* w) { return w ? w->height : 0; }
-double px_window_scale(px_window* w) { return w ? w->scale : 1.0; }
-int px_window_fb_width(px_window* w) {
+int px_window_width(const px_window* w)  { return w ? w->width  : 0; }
+int px_window_height(const px_window* w) { return w ? w->height : 0; }
+double px_window_scale(const px_window* w) { return w ? w->scale : 1.0; }
+int px_window_fb_width(const px_window* w) {
     return w ? (int)(w->width * w->scale) : 0;
 }
-int px_window_fb_height(px_window* w) {
+int px_window_fb_height(const px_window* w) {
     return w ? (int)(w->height * w->scale) : 0;
 }
 
@@ -491,7 +491,7 @@ void px_window_close(px_window* w) {
     if (w->hwnd) PostMessage(w->hwnd, WM_CLOSE, 0, 0);
 }
 
-bool px_window_should_close(px_window* w) {
+bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
 }
 

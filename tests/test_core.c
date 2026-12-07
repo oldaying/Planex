@@ -809,6 +809,127 @@ static void test_derived_death_unsubscribes(void) {
 }
 
 /* ============================================================
+ * Const view (ADR-0050 — the ADR-0049 mirror on the shipping API)
+ * ============================================================ */
+
+static void* cv_perceive_noop(px_estimate* const* inputs, int n, void* user) {
+    (void)inputs; (void)n; (void)user;
+    return NULL;
+}
+
+/* CV1: every pure query reads through a const pointer — the
+ * read-only view is a test, not a comment (the ADR-0049 H-battery
+ * pattern). Fourteen queries, one scene. */
+static void test_constview_pure_queries(void) {
+    /* estimate: an animating read sampled mid-flight */
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_estimate_animate(e, 100, 1000);
+    const px_estimate* ce = e;
+    double mid = px_estimate_sample(ce, 500);
+    assert(mid > 70 && mid < 80);          /* ease-out midpoint */
+    assert(px_estimate_sample(ce, 1000) == 100);
+
+    /* actor: breakdowns counted through the view */
+    px_actor* actor = px_actor_new("cv_actor", NULL);
+    px_breakdown_record(actor, PX_BD_INTERPRETANT_MISMATCH, "cv", NULL);
+    px_breakdown_record(actor, PX_BD_SITUATION_SHIFT, "cv", NULL);
+    const px_actor* ca = actor;
+    assert(px_breakdown_count(ca) == 2);
+
+    /* font: the default font's metrics through the view */
+    px_font* font = px_font_default();
+    const px_font* cfont = font;
+    assert(px_font_line_height(cfont) > 0);
+    assert(px_font_ascent(cfont) > 0);
+    assert(px_font_descent(cfont) > 0);
+
+    /* fb: pixels read, file written, fb itself untouched */
+    px_fb* fb = px_fb_new(16, 8);
+    px_fb_fill_rect(fb, 0, 0, 16, 8, 0xFF3366CCu);
+    const px_fb* cfb = fb;
+    px_fb_dump_ascii(cfb);
+    assert(px_fb_save_bmp(cfb, "build/cv_constview.bmp") == 0);
+    remove("build/cv_constview.bmp");
+
+    /* perception registry: the match read through the view */
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("cv_p", cv_perceive_noop, srcs, 1, NULL);
+    const px_estimate* csrc = e;
+    int n_match = 0;
+    px_perception** matches = px_perceptions_for_estimate(csrc, &n_match);
+    assert(matches != NULL && n_match >= 1);
+    int found = 0;
+    for (int i = 0; i < n_match; i++) if (matches[i] == p) found = 1;
+    assert(found);
+    free(matches);
+
+    /* window: the six state queries through the view */
+    px_window* win = px_window_new(64, 32, "cv");
+    const px_window* cw = win;
+    assert(px_window_width(cw) == 64);
+    assert(px_window_height(cw) == 32);
+    assert(px_window_scale(cw) == 1.0);
+    assert(px_window_fb_width(cw) == 64);
+    assert(px_window_fb_height(cw) == 32);
+    assert(!px_window_should_close(cw));
+
+    px_window_free(win);
+    px_perception_free(p);
+    px_fb_free(fb);
+    px_actor_free(actor);
+    px_estimate_free(e);
+}
+
+/* CV2: the instrumented carve-out LIVED — the graph-query family
+ * advances px_relation_edges_walked (the v0.7 Line 2 propagation
+ * accounting), which is exactly why they stay non-const (the
+ * ADR-0049 D2 pattern: the query IS the measurement); and the
+ * fourteen pure queries advance it by zero. */
+static void test_constview_instrumented_carveout(void) {
+    px_graph* g = px_graph_new();
+    int a = 1, b = 2, c = 3, d = 4;
+    px_declare(g, &a, PX_REL_BESIDE, &b);
+    px_declare(g, &a, PX_REL_BESIDE, &c);
+    px_declare(g, &a, PX_REL_DEPENDS_ON, &d);
+
+    /* has_relation walks the edge list — a miss walks it all */
+    unsigned long long before = px_relation_edges_walked();
+    assert(!px_has_relation(g, &a, PX_REL_CONTAINS, &d));
+    assert(px_relation_edges_walked() - before == 3);
+
+    /* query walks it twice (count pass + fill pass) */
+    before = px_relation_edges_walked();
+    px_node_list list = px_query(g, &a, PX_REL_BESIDE);
+    assert(px_relation_edges_walked() - before == 6);
+    px_node_list_free(&list);
+
+    /* the afford family rides px_query — the accounting rides it */
+    px_region* r = px_region_new((px_rect){0, 0, 10, 10}, "cv_region");
+    px_declare(g, r, PX_REL_AFFORDS, &b);
+    before = px_relation_edges_walked();
+    (void)px_region_affords_closure(g, r);
+    assert(px_relation_edges_walked() - before > 0);
+
+    /* the pure queries walk nothing */
+    px_estimate* e = px_estimate_new(7, 1.0);
+    const px_estimate* ce = e;
+    px_window* win = px_window_new(8, 8, "cv2");
+    const px_window* cw = win;
+    before = px_relation_edges_walked();
+    (void)px_estimate_sample(ce, 0);
+    (void)px_breakdown_count(NULL);
+    (void)px_font_ascent(px_font_default());
+    (void)px_window_width(cw);
+    (void)px_window_should_close(cw);
+    assert(px_relation_edges_walked() - before == 0);
+
+    px_window_free(win);
+    px_estimate_free(e);
+    px_region_free(r);
+    px_graph_free(g);
+}
+
+/* ============================================================
  * Main
  * ============================================================ */
 
@@ -874,6 +995,10 @@ int main(void) {
     TEST(unobserve_first_match_only);
     TEST(remove_source_unsubscribes);
     TEST(derived_death_unsubscribes);
+
+    printf("\n[Const view (ADR-0050)]\n");
+    TEST(constview_pure_queries);
+    TEST(constview_instrumented_carveout);
 
     printf("\n-------------------\n");
     printf("%d/%d passed\n", g_tests_pass, g_tests_run);

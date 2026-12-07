@@ -100,8 +100,8 @@ static double detect_dpi_scale(Display* display, int screen) {
 }
 
 /* Compute physical size from logical + scale */
-static int phys_w(px_window* w) { return (int)(w->width * w->scale); }
-static int phys_h(px_window* w) { return (int)(w->height * w->scale); }
+static int phys_w(const px_window* w) { return (int)(w->width * w->scale); }
+static int phys_h(const px_window* w) { return (int)(w->height * w->scale); }
 
 /* ============================================================
  * Window lifecycle
@@ -337,11 +337,11 @@ void px_window_on_resize(px_window* w, px_resize_callback cb, void* user) {
     w->on_resize_user = user;
 }
 
-int px_window_width(px_window* w)  { return w ? w->width  : 0; }
-int px_window_height(px_window* w) { return w ? w->height : 0; }
-double px_window_scale(px_window* w) { return w ? w->scale : 1.0; }
-int px_window_fb_width(px_window* w) { return w ? phys_w(w) : 0; }
-int px_window_fb_height(px_window* w) { return w ? phys_h(w) : 0; }
+int px_window_width(const px_window* w)  { return w ? w->width  : 0; }
+int px_window_height(const px_window* w) { return w ? w->height : 0; }
+double px_window_scale(const px_window* w) { return w ? w->scale : 1.0; }
+int px_window_fb_width(const px_window* w) { return w ? phys_w(w) : 0; }
+int px_window_fb_height(const px_window* w) { return w ? phys_h(w) : 0; }
 
 void px_window_free(px_window* w) {
     if (!w) return;
@@ -749,6 +749,6 @@ void px_window_close(px_window* w) {
     w->should_close = true;
 }
 
-bool px_window_should_close(px_window* w) {
+bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
 }

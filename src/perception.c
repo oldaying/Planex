@@ -215,7 +215,7 @@ const char* px_perception_name(const px_perception* p) {
 /* Phase 2: iterate registry, find perceptions whose inputs contain est.
  * Returns a heap-allocated array of perception pointers (caller frees).
  * *out_count is set to the number of matches (0 if none). */
-px_perception** px_perceptions_for_estimate(px_estimate* est, int* out_count) {
+px_perception** px_perceptions_for_estimate(const px_estimate* est, int* out_count) {
     if (out_count) *out_count = 0;
     if (!est) return NULL;
 

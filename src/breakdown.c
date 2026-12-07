@@ -135,7 +135,7 @@ void px_breakdown_recover(px_breakdown* b_public, const char* how) {
  * Query
  * ============================================================ */
 
-int px_breakdown_count(px_actor* actor) {
+int px_breakdown_count(const px_actor* actor) {
     if (!actor) return 0;
     int n = 0;
     for (struct px_breakdown* b = g_breakdowns; b; b = b->next) {

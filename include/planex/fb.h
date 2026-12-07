@@ -154,9 +154,9 @@ int      px_font_add_fallback(px_font* font, const char* ttf_path);
 int      px_font_add_fallback_named(px_font* font, const char* family_name);
 
 /* Get font metrics: line height, ascent, descent. */
-int      px_font_line_height(px_font* font);
-int      px_font_ascent(px_font* font);
-int      px_font_descent(px_font* font);
+int      px_font_line_height(const px_font* font);
+int      px_font_ascent(const px_font* font);
+int      px_font_descent(const px_font* font);
 
 /* Draw a UTF-8 string at (x, y). Returns advance width in pixels.
  * Handles multi-byte sequences (CJK, emoji). Falls back to the
@@ -236,10 +236,10 @@ int px_afford_draw_hints(px_graph* g, px_fb* fb,
  * ============================================================ */
 
 /* Save framebuffer as 32bpp BMP file. Returns 0 on success. */
-int    px_fb_save_bmp(px_fb* fb, const char* path);
+int    px_fb_save_bmp(const px_fb* fb, const char* path);
 
 /* Dump to stdout as ASCII art (16 levels). */
-void   px_fb_dump_ascii(px_fb* fb);
+void   px_fb_dump_ascii(const px_fb* fb);
 
 #ifdef __cplusplus
 }

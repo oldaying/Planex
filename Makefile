@@ -186,8 +186,11 @@ $(BUILD)/%: $(EX_DIR)/%.c $(CORE_OBJS) | $(BUILD)
 test: $(TEST_BIN)
 	./$(TEST_BIN)
 
-$(TEST_BIN): $(TEST_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+# The core suite links the backend objects too: ADR-0050's const-view
+# battery exercises the six window queries, and those are per-backend
+# (headless.o under the CI battery - no display needed).
+$(TEST_BIN): $(TEST_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS)
 
 test_ortho: $(TEST_ORTHO)
 	./$(TEST_ORTHO)

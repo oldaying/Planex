@@ -472,7 +472,7 @@ void px_estimate_animate(px_estimate* e, double target, double duration_ms) {
     e->start_time_ms = px_now_ms();
 }
 
-double px_estimate_sample(px_estimate* e, double t_ms) {
+double px_estimate_sample(const px_estimate* e, double t_ms) {
     if (!e) return 0.0;
     if (!e->animating) return e->value;
 

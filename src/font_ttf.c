@@ -243,9 +243,9 @@ void px_font_free(px_font* font) {
     free(font);
 }
 
-int px_font_line_height(px_font* font) { return font ? font->line_height : 0; }
-int px_font_ascent(px_font* font)       { return font ? font->ascent      : 0; }
-int px_font_descent(px_font* font)     { return font ? font->descent    : 0; }
+int px_font_line_height(const px_font* font) { return font ? font->line_height : 0; }
+int px_font_ascent(const px_font* font)       { return font ? font->ascent      : 0; }
+int px_font_descent(const px_font* font)     { return font ? font->descent    : 0; }
 
 /* ============================================================
  * Glyph rasterization (TTF mode)

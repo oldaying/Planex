@@ -192,7 +192,7 @@ int px_fb_draw_text_bg(px_fb* fb, int x, int y, const char* s,
  * ASCII art dump (for debugging)
  * ============================================================ */
 
-void px_fb_dump_ascii(px_fb* fb) {
+void px_fb_dump_ascii(const px_fb* fb) {
     if (!fb) return;
     /* Sample every 4x8 pixels for terminal aspect ratio */
     int sx = 4, sy = 8;
@@ -235,7 +235,7 @@ static void put_u32(FILE* f, uint32_t v) {
     fputc((int)((v >> 24) & 0xFF), f);
 }
 
-int px_fb_save_bmp(px_fb* fb, const char* path) {
+int px_fb_save_bmp(const px_fb* fb, const char* path) {
     if (!fb || !path) return -1;
 
 #ifdef _WIN32
