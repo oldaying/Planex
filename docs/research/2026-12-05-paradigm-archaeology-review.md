@@ -1,6 +1,6 @@
 # The Paradigm Archaeology Review — can a buried paradigm replace the current one?
 
-> **Status**: Research record, frozen at its date (2026-12-05). Filed per the research charter: investigative, dated, frozen. The decision it informs is [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md); the instrument it registers is `conv/`.
+> **Status**: Research record, frozen at its date (2026-12-05). Filed per the research charter: investigative, dated, frozen. The decision it informs is [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md); the instrument it registers is `conv/`.
 >
 > **The question (the commissioning brief)**: step OUTSIDE Planex's current abstraction paradigm; excavate buried ideas from the long river of UI design thought; examine whether switching to a different paradigm could replace the current one — with the explicit standard: **if every candidate is a replacement-in-kind (平替) rather than a surpassing (超越), that finding itself demonstrates the current paradigm is not the uniquely most-suitable one — and the honest move is then to construct, from first principles, the paradigm the enumeration method cannot reach.**
 >
@@ -160,7 +160,7 @@ The full mapping table with the API-level correspondence is in `conv/include/pla
 
 ## 7. The construction (ADR-0035 + the instrument)
 
-Per the brief's final clause — dare to construct, from first principles — the review lands its own instrument, registered by [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) before advocacy begins (the ADR-0025 precedent):
+Per the brief's final clause — dare to construct, from first principles — the review lands its own instrument, registered by [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) before advocacy begins (the ADR-0025 precedent):
 
 - `conv/` — the conversation kernel (`cnv_` namespace): zero-dependency C17, integer-only, fixed arenas, no allocation, no shipping linkage, not in root CI (the v4/v5/slice status).
 - **T1 instant coherence** — `test_cnv_instant` a1-f2 (13/13): two writes one turn → one fire, the aggregate channel reads the final pair; the half-applied pair is unrepresentable.
@@ -227,7 +227,7 @@ Every entry below was located and opened (search-snippet or full text) on 2026-1
 
 ## 10. See also
 
-- [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) — the decision this review informs (the instrument, the theorems, the promotion criteria)
+- [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) — the decision this review informs (the instrument, the theorems, the promotion criteria)
 - `conv/include/planex/cnv.h` — the mapping table and the API
 - [path-C-lineage.md](../concepts/background/path-C-lineage.md) — the failure-mode record this review builds on
 - [theory-load-registry.md](../concepts/background/theory-load-registry.md) — where the excavated lineages land (suggested level, named triggers)

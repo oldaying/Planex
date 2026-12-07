@@ -392,7 +392,7 @@ output — the same one-page 22 lines — is byte-identical.
 
 ## References
 
-- [ADR-0035](ADR-0035-conversation-kernel-spike.md) — the
+- [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) — the
   conversation kernel; the quarantine this landing stays inside
 - [ADR-0037](ADR-0037-epoch-journal-tw5.md) — the epoch journal and
   the work counters (the instrument the carve-out protects)

@@ -504,7 +504,7 @@ regime.
 - Related ADRs: [ADR-0024](../validated/ADR-0024-adr-four-column-discipline.md)
   (the template-discipline precedent this ADR follows step for step),
   [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md)
-  (the Validated track the promotion follows), [ADR-0035](../proposed/ADR-0035-conversation-kernel-spike.md)
+  (the Validated track the promotion follows), [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md)
   (the paradigm-level ADR whose Essence Check anticipated the frame),
   [ADR-0037](../proposed/ADR-0037-epoch-journal-tw5.md) (the first filled
   P1–P7, and the epoch suite whose standing enforcement this ADR's

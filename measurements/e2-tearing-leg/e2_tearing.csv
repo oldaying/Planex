@@ -1,0 +1,5 @@
+# e2_tearing_leg — ADR-0035 criterion (a): the shipping coherence hazard, measured
+# arm,moves,channel_firings,torn_firings,coherent_firings,derived_recomputes,loop_renders
+push,500,1000,500,500,1000,0
+pause,500,1000,500,500,1000,500
+# self-judging: structural integrity held for both arms

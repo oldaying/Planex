@@ -516,7 +516,7 @@ offerer model)
   quoted, the repair-should-compile gem, the inspectability
   tension), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer mapping
   that arms T-W6 as the protocol + corpus item)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   uptake protocol and no-setter discipline the chunk layer
   mirrors; the quarantine that stands), [ADR-0041](ADR-0041-repair-order-policy-tw1.md) (the repair machinery the
   compiled repair moves through — the slot and the grounds apply

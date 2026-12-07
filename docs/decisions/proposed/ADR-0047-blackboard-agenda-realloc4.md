@@ -548,7 +548,7 @@ uptake protocol)
   F12 (the 2025 revival), [2026-12-06 web excavation](../../research/2026-12-06-paradigm-web-excavation.md) W3 (Nii
   1986, full-text), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the
   layer mapping whose queue this closes)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   turn cycle the agenda lives inside; T1/T2, the theorems that
   must survive; the quarantine that stands), [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the
   commit's read path, undisturbed here), [ADR-0041](ADR-0041-repair-order-policy-tw1.md) / [ADR-0042](ADR-0042-breakdown-taxonomy-tw2.md) / [ADR-0043](ADR-0043-session-types-tw3.md) / [ADR-0044](ADR-0044-institutional-grammar-tw7.md) (the

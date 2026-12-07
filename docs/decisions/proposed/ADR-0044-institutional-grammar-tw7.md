@@ -559,7 +559,7 @@ decision, like any other unit boundary).
   and §6.7 (the registered contradiction the decision belongs to),
   [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer mapping
   that orders T-W7 fourth)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   uptake protocol and the no-setter discipline the constitutive
   half states as an institution; the quarantine that stands),
   [ADR-0041](ADR-0041-repair-order-policy-tw1.md) (the slot

@@ -211,7 +211,7 @@ Every entry below was located and opened (search-snippet or full text) on 2026-1
 ## 11. See also
 
 - [2026-12-05-paradigm-archaeology-review.md](2026-12-05-paradigm-archaeology-review.md) — the content-level excavation this document lifts one level (its R1–R3 standard is this document's F1–F3)
-- [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) — the conversation kernel spike; its promotion criteria are corpus-economy checks, i.e., the drift this document names
+- [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) — the conversation kernel spike; its promotion criteria are corpus-economy checks, i.e., the drift this document names
 - [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — the conditional thesis under examination (its own three-prerequisite structure is what F1 subsumes)
 - [ADR-0009](../decisions/accepted/ADR-0009-essence-rederivation-v3.md) — the open disposition a corpus-first form would turn into an articulation
 - [`essence-derivation-v4-clean.md`](../concepts/history/essence-derivation-v4-clean.md) — Part VII's audit (Kuhn, Lakatos, Wittgenstein) and Part VIII's self-critique: the enumeration confession at its source

@@ -365,7 +365,7 @@ instrument (any successor work claim carries its own counters).
   falsifier), [2026-12-06 impact survey](../../research/2026-12-06-paradigm-impact-survey.md) §6.2 reallocation 3 (valid-time facts +
   differential maintenance — this landing's first measured instance) and
   §2 (the coordinate system the Paradigm Check answers)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   instrument this extends; the EAGER degenerate-case precedent this
   landing mirrors on the read path; the known issue this lands),
   [ADR-0025](../validated/ADR-0025-intent-flow-vertical-slice.md) (the

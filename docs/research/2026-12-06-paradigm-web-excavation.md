@@ -197,7 +197,7 @@ Every entry below was located on 2026-12-06; the level of verification is stated
 
 - [2026-12-05-paradigm-form-excavation.md](2026-12-05-paradigm-form-excavation.md) — the form-level excavation this pass extends (its F1–F3 standard, its C1–C5 candidates, and its T-F1–T-F4 steps are the standing structure this document amends)
 - [2026-12-05-paradigm-archaeology-review.md](2026-12-05-paradigm-archaeology-review.md) — the content-level excavation (the conversation kernel's derivation, Pask's line, the instant, the incremental theory)
-- [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) — the instrument the W1 cluster arms (its promotion criteria are the named triggers of T-W1/T-W2)
+- [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) — the instrument the W1 cluster arms (its promotion criteria are the named triggers of T-W1/T-W2)
 - [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — the conditional thesis under examination
 - [`theory-load-registry.md`](../concepts/background/theory-load-registry.md) — where the W1 companion lineages would land (suggested level, two-doors rule; this document adds no rows)
 - [`ui-pattern-corpus.md`](../reference/ui-pattern-corpus.md) — the carrier Amendment 3 addresses

@@ -495,7 +495,7 @@ what the parties were for.
 - Research records: [2026-12-06 web excavation](../../research/2026-12-06-paradigm-web-excavation.md) §7 (T-W1's registration and its falsifier) and §3 W1 (the 1977 find: the
   opportunity space, the skewing, the positional warning), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer mapping that
   orders T-W1 first — the protocol-layer arm)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   instrument this extends; the derived-CONTESTED property this ADR
   orders; the quarantine that stands), [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the counters-and-ladders
   measurement discipline this ADR follows; the substrate this ADR

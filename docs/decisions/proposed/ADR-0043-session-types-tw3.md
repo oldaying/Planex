@@ -573,7 +573,7 @@ session" back must name what the AA/AB agreement failed to hold.
   the duality rule, the landing prediction, the registered
   tension), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer
   mapping that orders T-W3 third)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   uptake protocol this types; the quarantine that stands),
   [ADR-0041](ADR-0041-repair-order-policy-tw1.md) (the parties, the
   slot machine, the grounds the type mirrors — including the

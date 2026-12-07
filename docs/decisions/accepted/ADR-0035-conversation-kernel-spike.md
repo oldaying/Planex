@@ -22,7 +22,7 @@ This decision does NOT govern the shipping API, the channel×form matrix, the fo
 
 ## Status
 
-Proposed
+Accepted — 2026-12-07 (all three promotion criteria fired: (a) the E2 tearing leg, (b) ADR-0046, (c) ADR-0048; see Decision 6 for the firing citations). The quarantine (Decision 8c) SURVIVES acceptance: `conv/` remains a derivation instrument, and any shipping change still requires its own shipping ADR citing the measured evidence.
 
 ## Context
 
@@ -49,7 +49,7 @@ Both engines lack the same joint. That joint is what this ADR registers an instr
 3. **The degenerate case is kept, not deleted:** `CNV_POLICY_EAGER` runs the SAME instant cycle once per write — the shipping engine's shape — and the suites assert it tears (`e1`) and double-derives (`e2`). If EAGER ever stops tearing, T1 is claiming to remove a hazard that does not exist; the guard is the theorem's honesty.
 4. **The derivation claim is registered as a claim, not a result:** the seven shipping abstractions + v4's three are all ROLES of one conversation structure (the mapping table is in `conv/include/planex/cnv.h`), which is why this is a paradigm question rather than an engine question. The D1-D4 deferrals under this frame: affordance-as-relation = the OFFERED word (an affordance is an offer under negotiation); situatedness = an uptake's surprise is read against the CURRENT claim; breakdown = CONTESTED (absorbed); embodiment = the control hierarchy's plant side — honestly still unrepresented (the instrument covers Layers 1-3 semantics only).
 5. **The theory-load registry gains suggested-level rows** for the excavated lineages (Pask; Powers + Farrell & Hollands + Taylor; Berry/Halbwachs synchronous; Cooper-Krishnamurthi FrTime + Acar/Adapton/Mokhov incremental; Tanimoto liveness; Laurel; Beaudouin-Lafon instruments), each with its primary source and named trigger — the vocabulary-level landing of the archaeology. The Engelbart row already exists implicitly through ui-essence-layers' Layer 6; Tanimoto's trigger is the E-series residency leg's scale.
-6. **Promotion criteria (the falsifiable path out of Proposed):** the conversational paradigm graduates from instrument to derivation direction only if: (a) the shipping coherence hazard is MEASURED real in a corpus app (an aggregate channel tearing — the E-series residency leg is the natural carrier); (b) at least one vNN extension re-expresses as protocol moves over turns with less code than its current form; (c) the ADR-0009 disposition cites the turn/uptake semantics as the derivation principle rather than another enumerated category list.
+6. **Promotion criteria (the falsifiable path out of Proposed):** the conversational paradigm graduates from instrument to derivation direction only if: (a) the shipping coherence hazard is MEASURED real in a corpus app (an aggregate channel tearing — the E-series residency leg is the natural carrier) — **FIRED 2026-12-07, the E2 tearing leg** ([measurements/e2-tearing-leg/](../../../measurements/e2-tearing-leg/)): 500 torn aggregate announcements in 500 logical moves under the shipping engine's per-write push (a 1:1 rate, reproducible on any checkout), the named manual mitigation (`px_loop_pause`/`resume`) measured NOT to cover the v0.5 Phase 2 auto-invoke seam (the pause arm tears identically), and the diamond double-fire counted (1000 recomputes for 500 moves); (b) at least one vNN extension re-expresses as protocol moves over turns with less code than its current form — **FIRED, ADR-0046** (the chunk suite's AO battery: repairs 6 vs 4, breakdowns 6 vs 4, surprise 9 vs 7); (c) the ADR-0009 disposition cites the turn/uptake semantics as the derivation principle rather than another enumerated category list — **FIRED, ADR-0048**. All three fired: the paradigm graduates from instrument to derivation direction. The quarantine clause (Decision 8c) survives this graduation — the instrument's semantics still do not leak into the shipping API without a shipping ADR citing the measured evidence, and this clause does not allow a successor to waive it.
 
 ## Essence Check
 
@@ -116,12 +116,13 @@ If a successor supersedes this ADR, it inherits: (a) the derived-state property 
 
 ## Known issues
 
-- `cnv_value_at` is a backward scan over the log (O(n_log); fine at instrument scale, a fold or per-word journal would be the library-grade form — the v5 pattern). Landed by [ADR-0037](ADR-0037-epoch-journal-tw5.md): the per-word epoch journal (the library-grade form this issue named), with the degenerate scan kept public as the measured fallback.
+- `cnv_value_at` is a backward scan over the log (O(n_log); fine at instrument scale, a fold or per-word journal would be the library-grade form — the v5 pattern). Landed by [ADR-0037](../proposed/ADR-0037-epoch-journal-tw5.md): the per-word epoch journal (the library-grade form this issue named), with the degenerate scan kept public as the measured fallback.
 - A policy switch mid-turn is legal and the mixed turn commits its staged remainder through the instant cycle; the combination is tested only implicitly (the policy tests open their own turns). Registered, not pinned.
 - The uptake protocol resolves claims by exact integer equality (teach-back as demonstration); a tolerance-bearing claim (an interval uptake) is a library-grade question the instrument does not answer.
 
 ## HISTORY
 
+- 2026-12-07: Accepted — promotion criterion (a) fired by the E2 tearing leg ([measurements/e2-tearing-leg/](../../../measurements/e2-tearing-leg/), the corpus-idiom instrument on the shipping engine: 500 torn aggregate announcements per 500 logical moves, the pause discipline measured outside the auto-invoke seam's reach, the diamond double-fire counted), joining (b) (ADR-0046) and (c) (ADR-0048). The quarantine survives (Decision 8c); no shipping change is licensed without its own ADR.
 - 2026-12-05: Proposed. The kernel + both suites (24/24) + the paradigm archaeology research record + the registry's suggested rows land together (changelog [Unreleased]).
 
 ## References

@@ -878,4 +878,4 @@ No paradigm swap. The corpus-first form survives the from-zero pass untouched �
 - [2026-12-05-paradigm-archaeology-review.md](2026-12-05-paradigm-archaeology-review.md) — the content-level pass (can a buried paradigm replace the current one?)
 - [2026-12-05-paradigm-form-excavation.md](2026-12-05-paradigm-form-excavation.md) — the form-level pass (what paradigm FORM does Planex actually hold?)
 - [2026-12-06-paradigm-web-excavation.md](2026-12-06-paradigm-web-excavation.md) — the open-web form pass (the null result on rival forms; this document triangulates that result from a different question)
-- [ADR-0035](../decisions/proposed/ADR-0035-conversation-kernel-spike.md) — the instrument this survey's reference frame includes
+- [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) — the instrument this survey's reference frame includes

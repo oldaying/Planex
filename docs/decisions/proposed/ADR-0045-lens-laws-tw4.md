@@ -513,7 +513,7 @@ battery)
   falsifier) and §3 W2 (the lens find: the two laws quoted
   verbatim, the landing reading, the registered tension), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer mapping that arms T-W4 as
   the base/protocol boundary)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   uptake protocol whose repair moves the exceptions class names —
   the separation's other side), [ADR-0041](ADR-0041-repair-order-policy-tw1.md) and [ADR-0042](ADR-0042-breakdown-taxonomy-tw2.md) (the
   sanctioned information reweighting: surprise debits, impasse

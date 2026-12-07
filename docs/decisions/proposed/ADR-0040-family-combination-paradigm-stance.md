@@ -401,7 +401,7 @@ unaudited system-initiated default.
   paradigm-check regime this ADR exercises — the first re-assigning
   entry), [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the unchanged
   P1/P4/P6 answers stand; the substrate this ADR does not disturb),
-  [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the thesis sentence
+  [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the thesis sentence
   that survives as layer 2's description; the protocol instrument),
   [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) (the open disposition
   this ADR does not close),

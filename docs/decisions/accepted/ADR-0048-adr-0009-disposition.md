@@ -21,7 +21,7 @@ advances to Accepted in this same landing, its framing question resolved by
 this ADR. The parallel is ADR-0009's own: it superseded ADR-0008's coverage
 claim while ADR-0008's `px_loop` decision stood.
 
-Fires: [ADR-0035](../proposed/ADR-0035-conversation-kernel-spike.md)'s
+Fires: [ADR-0035](ADR-0035-conversation-kernel-spike.md)'s
 promotion criterion **(c)** — "the ADR-0009 disposition citing the turn/uptake
 semantics as its derivation principle". This ADR is that citation. Criterion
 (c) is MET; ADR-0035's own promotion remains governed by its own criteria
@@ -328,7 +328,7 @@ channel.
   framing downgrade this disposition completes
 - [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) —
   the admission bar a future sixth-abstraction candidate must clear
-- [ADR-0035](../proposed/ADR-0035-conversation-kernel-spike.md) — the
+- [ADR-0035](ADR-0035-conversation-kernel-spike.md) — the
   conversation kernel; promotion criterion (c) fired by this ADR
 - [ADR-0042](../proposed/ADR-0042-breakdown-taxonomy-tw2.md) — the arming
   (the taxonomy instrument and its classification battery)

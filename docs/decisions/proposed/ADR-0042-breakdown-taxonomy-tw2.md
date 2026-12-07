@@ -589,7 +589,7 @@ must name what the four impasses and the claim types were measuring.
   `conv/tests/test_cnv_taxonomy.c` (V–Z, 17 tests — the falsifier
   battery), `conv/Makefile` (the fifth suite)
 - Research records: [2026-12-06 web excavation](../../research/2026-12-06-paradigm-web-excavation.md) §7 (T-W2's registration and its falsifier), §3 W1 (Habermas' validity claims; the honesty caveat about the contested triple), and §3 W3 (Soar's four impasse types), [2026-12-06 family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md) §8 (the layer mapping that ordered T-W2 — the protocol layer's second arm)
-- Related ADRs: [ADR-0035](ADR-0035-conversation-kernel-spike.md) (the
+- Related ADRs: [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md) (the
   instrument this extends; the derived-CONTESTED property this ADR
   types; the quarantine that stands), [ADR-0041](ADR-0041-repair-order-policy-tw1.md) (the grounds the truth regime IS; the slot machine this
   ADR leaves claim-type-blind; the vacuity-trap lessons), [ADR-0040](ADR-0040-family-combination-paradigm-stance.md) (the family

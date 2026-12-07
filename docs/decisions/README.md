@@ -28,7 +28,6 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0032 | [The afford-forms scan — one edge pass replaces the per-region query loop](proposed/ADR-0032-afford-forms-scan.md) | proposed |
 | ADR-0033 | [The label defense — a constant table at compile time, a visible failure at setup](proposed/ADR-0033-label-defense.md) | proposed |
 | ADR-0034 | [The keyboard adjusts — the process form for the focus channel, the channel×form matrix's last desktop cell](proposed/ADR-0034-keyboard-process-form.md) | proposed |
-| ADR-0035 | [The conversation kernel spike — the turn (instant coherence) and repair as a protocol move, as the paradigm review's registered instrument](proposed/ADR-0035-conversation-kernel-spike.md) | proposed |
 | ADR-0037 | [The epoch journal — the turn = epoch read path, measured (the T-W5 landing in conv/)](proposed/ADR-0037-epoch-journal-tw5.md) | proposed |
 | ADR-0040 | [The family combination — direct manipulation as the base channel, the conversation as the coordination protocol, delegation uncertainty-gated (the chapter-15 interrogation)](proposed/ADR-0040-family-combination-paradigm-stance.md) | proposed |
 | ADR-0041 | [The repair-order policy — self-repair slots before other-repair, measured (the T-W1 landing in conv/)](proposed/ADR-0041-repair-order-policy-tw1.md) | proposed |
@@ -65,6 +64,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0020 | [The keyboard channel — derived focus ring + key-intent compile (L15a retire)](accepted/ADR-0020-v08-keyboard-channel.md) | accepted |
 | ADR-0021 | [The drag-begin afford — the process form of intent compilation (L15b retire)](accepted/ADR-0021-v08-drag-begin-afford.md) | accepted |
 | ADR-0022 | [The dual-path adjudication — the raw-coordinate surface is a declared transition state](accepted/ADR-0022-v08-dual-path-adjudication.md) | accepted |
+| ADR-0035 | [The conversation kernel spike — the turn (instant coherence) and repair as a protocol move, as the paradigm review's registered instrument](accepted/ADR-0035-conversation-kernel-spike.md) | accepted |
 | ADR-0048 | [The ADR-0009 disposition — the v3 categories re-derived as conversation roles, the enumerated-essence reading retired](accepted/ADR-0048-adr-0009-disposition.md) | accepted |
 | ADR-0001 | [Perception is currently a no-op placeholder](superseded/ADR-0001-perception-currently-noop.md) | superseded |
 

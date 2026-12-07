@@ -302,6 +302,24 @@ run-multi_perception: $(BUILD)/multi_perception ; ./$(BUILD)/multi_perception
 run-counter_perception_window: $(BUILD)/counter_perception_window ; ./$(BUILD)/counter_perception_window
 
 # ============================================================
+# The E2 tearing leg (ADR-0035 promotion criterion (a) — the
+# shipping coherence hazard, measured in a corpus-idiom app on
+# the shipping engine). NOT a run-* convenience target: this is a
+# measurement instrument (the E2 engineering leg convention —
+# self-judging, CSV to the measurements directory, recomputable
+# by scripts/analyze_e2_tearing.sh). Core objects only: the
+# instrument exercises the estimate/perception/closure/loop
+# surfaces, no backend.
+# ============================================================
+
+MEAS_DIR = measurements/e2-tearing-leg
+
+measure-e2-tearing: $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) -o $(BUILD)/e2_tearing_leg $(LDFLAGS)
+	./$(BUILD)/e2_tearing_leg > $(MEAS_DIR)/e2_tearing.csv
+	@echo "wrote $(MEAS_DIR)/e2_tearing.csv (recompute: scripts/analyze_e2_tearing.sh $(MEAS_DIR)/e2_tearing.csv)"
+
+# ============================================================
 # Compression metric - Planex Compression Metric (PCM) v0.1
 # Implements docs/concepts/state/compression-metric.md.
 # Two sub-metrics:
