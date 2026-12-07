@@ -111,6 +111,8 @@ jobs:
         run: make test_wheel
       - name: Run v0.9 afford-forms scan tests (ADR-0032)
         run: make test_forms_scan
+      - name: Run lens-laws property tests (ADR-0045, T-W4)
+        run: make test_lens
       - name: Run slice suites + rebound gate (ADR-0025)
         run: |
           make -C slice test
@@ -237,6 +239,8 @@ jobs:
         run: make test_wheel
       - name: Run v0.9 afford-forms scan tests (ADR-0032)
         run: make test_forms_scan
+      - name: Run lens-laws property tests (ADR-0045, T-W4)
+        run: make test_lens
       - name: Run slice suites + rebound gate under -Werror (ADR-0025)
         run: |
           make -C slice test

@@ -33,10 +33,10 @@ LDFLAGS += $(FREETYPE_LIBS) $(FONTCONFIG_LIBS)
 
 # Core sources (no backend dependency)
 CORE_SRCS = $(SRC_DIR)/relation.c $(SRC_DIR)/estimate.c $(SRC_DIR)/closure.c \
-            $(SRC_DIR)/perception.c $(SRC_DIR)/undo.c $(SRC_DIR)/feedback.c \
-            $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c $(SRC_DIR)/layout.c \
-            $(SRC_DIR)/interaction.c $(SRC_DIR)/hit.c $(SRC_DIR)/a11y_bridge_atspi.c \
-            $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c
+	    $(SRC_DIR)/perception.c $(SRC_DIR)/undo.c $(SRC_DIR)/feedback.c \
+	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c $(SRC_DIR)/layout.c \
+	    $(SRC_DIR)/interaction.c $(SRC_DIR)/hit.c $(SRC_DIR)/a11y_bridge_atspi.c \
+	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # ============================================================
@@ -103,11 +103,11 @@ BACKEND_OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(filter-out $(SRC_DIR)/a
 # ============================================================
 
 EXAMPLES_NO_X11 = counter_4abs multi_perception perception_smoke perception_phase2 \
-                  undo_via_graph afford_hints_demo antipattern_estimate antipattern_closure antipattern_perception \
-                  counter_denotative calculator_denotative editor_meaning hover_drag_interaction \
-                  palette_afford designer_tools animation_demo async_demo confidence_demo \
-                  integration_4abs semantic_drift_probe v3_prototype_actor v3_prototype_perlocution \
-                  v3_prototype_interpretant v3_prototype_breakdown scroll_list
+	          undo_via_graph afford_hints_demo antipattern_estimate antipattern_closure antipattern_perception \
+	          counter_denotative calculator_denotative editor_meaning hover_drag_interaction \
+	          palette_afford designer_tools animation_demo async_demo confidence_demo \
+	          integration_4abs semantic_drift_probe v3_prototype_actor v3_prototype_perlocution \
+	          v3_prototype_interpretant v3_prototype_breakdown scroll_list
 
 # All X11 demos work on all backends (public API is identical)
 EXAMPLES_WINDOWED = counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo
@@ -140,10 +140,12 @@ TEST_WHEEL     = $(BUILD)/test_wheel
 TEST_WHEEL_SRC = $(TST_DIR)/test_wheel.c
 TEST_FORMS     = $(BUILD)/test_forms_scan
 TEST_FORMS_SRC = $(TST_DIR)/test_forms_scan.c
+TEST_LENS      = $(BUILD)/test_lens
+TEST_LENS_SRC  = $(TST_DIR)/test_lens.c
 TEST_COMP      = $(BUILD)/test_completeness
 TEST_COMP_SRC  = $(TST_DIR)/test_completeness.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info
 
 all: examples test
 
@@ -247,6 +249,17 @@ test_forms_scan: $(TEST_FORMS)
 $(TEST_FORMS): $(TEST_FORMS_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_FORMS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
+# The lens-laws suite (ADR-0045, the T-W4 landing — the web
+# excavation's registered base/protocol-boundary arm): GetPut/
+# PutGet as property tests over Perception (the get) and
+# affordance-driven input (the putback) — the root battery's own
+# property-test suite over the shipping denotation pipeline.
+test_lens: $(TEST_LENS)
+	./$(TEST_LENS)
+
+$(TEST_LENS): $(TEST_LENS_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LENS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+
 # ============================================================
 # Completeness check — closed-corpus falsifiability test
 # Verifies the 68-pattern UI Pattern Corpus
@@ -311,25 +324,25 @@ check-compression:
 
 check-examples: examples
 	@for ex in $(EXAMPLES_NO_X11); do \
-            if [ -f examples/$$ex.expected ]; then \
-                ./build/$$ex > /tmp/_px_actual_$$ 2>&1; \
-                sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$$ex.expected > /tmp/_px_exp_$$; \
-                sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/_px_actual_$$ > /tmp/_px_act_norm_$$; \
-                if diff -q /tmp/_px_exp_$$ /tmp/_px_act_norm_$$ > /dev/null; then \
-                    echo "[PASS] $$ex"; \
-                else \
-                    echo "[FAIL] $$ex: output drift detected"; \
-                    echo "--- expected (first 20 lines, normalized) ---"; \
-                    head -20 /tmp/_px_exp_$$; \
-                    echo "--- actual (first 20 lines, normalized) ---"; \
-                    head -20 /tmp/_px_act_norm_$$; \
-                    rm -f /tmp/_px_actual_$$ /tmp/_px_exp_$$ /tmp/_px_act_norm_$$; \
-                    exit 1; \
-                fi; \
-                    rm -f /tmp/_px_actual_$$ /tmp/_px_exp_$$ /tmp/_px_act_norm_$$; \
-                else \
-                echo "[SKIP] $$ex: no .expected file"; \
-                fi; \
+	    if [ -f examples/$$ex.expected ]; then \
+	        ./build/$$ex > /tmp/_px_actual_$$ 2>&1; \
+	        sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$$ex.expected > /tmp/_px_exp_$$; \
+	        sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/_px_actual_$$ > /tmp/_px_act_norm_$$; \
+	        if diff -q /tmp/_px_exp_$$ /tmp/_px_act_norm_$$ > /dev/null; then \
+	            echo "[PASS] $$ex"; \
+	        else \
+	            echo "[FAIL] $$ex: output drift detected"; \
+	            echo "--- expected (first 20 lines, normalized) ---"; \
+	            head -20 /tmp/_px_exp_$$; \
+	            echo "--- actual (first 20 lines, normalized) ---"; \
+	            head -20 /tmp/_px_act_norm_$$; \
+	            rm -f /tmp/_px_actual_$$ /tmp/_px_exp_$$ /tmp/_px_act_norm_$$; \
+	            exit 1; \
+	        fi; \
+	            rm -f /tmp/_px_actual_$$ /tmp/_px_exp_$$ /tmp/_px_act_norm_$$; \
+	        else \
+	        echo "[SKIP] $$ex: no .expected file"; \
+	        fi; \
 	done
 
 # ============================================================

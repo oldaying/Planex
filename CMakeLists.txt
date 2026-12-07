@@ -294,6 +294,13 @@ add_executable(test_forms_scan tests/test_forms_scan.c)
 target_link_libraries(test_forms_scan planex_lib)
 add_test(NAME forms_scan_tests COMMAND test_forms_scan)
 
+# The lens-laws suite (ADR-0045, the T-W4 landing — the web excavation's
+# registered base/protocol-boundary arm): GetPut/PutGet as property tests
+# over Perception (the get) and affordance-driven input (the putback).
+add_executable(test_lens tests/test_lens.c)
+target_link_libraries(test_lens planex_lib)
+add_test(NAME lens_laws_tests COMMAND test_lens)
+
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)
 # are expressible in Planex's C17 zero-dependency API surface, and
