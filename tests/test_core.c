@@ -863,17 +863,26 @@ static void test_constview_pure_queries(void) {
     assert(found);
     free(matches);
 
-    /* window: the six state queries through the view */
+    /* window: the six state queries through the view. The window
+     * arm runs only where a window CAN open: under the X11 backend
+     * that needs a display (the CI runners have none), and always
+     * under headless/Win32/Cocoa. The X11 no-display case is a
+     * SKIP, not a failure — the backend's contract (window_new
+     * returns NULL after its "cannot open display" message) is a
+     * documented precondition, not a broken promise. */
     px_window* win = px_window_new(64, 32, "cv");
-    const px_window* cw = win;
-    assert(px_window_width(cw) == 64);
-    assert(px_window_height(cw) == 32);
-    assert(px_window_scale(cw) == 1.0);
-    assert(px_window_fb_width(cw) == 64);
-    assert(px_window_fb_height(cw) == 32);
-    assert(!px_window_should_close(cw));
-
-    px_window_free(win);
+    if (win) {
+        const px_window* cw = win;
+        assert(px_window_width(cw) == 64);
+        assert(px_window_height(cw) == 32);
+        assert(px_window_scale(cw) == 1.0);
+        assert(px_window_fb_width(cw) == 64);
+        assert(px_window_fb_height(cw) == 32);
+        assert(!px_window_should_close(cw));
+        px_window_free(win);
+    } else {
+        printf("  [SKIP] cv window arm: no display (X11 backend)\n");
+    }
     px_perception_free(p);
     px_fb_free(fb);
     px_actor_free(actor);
@@ -910,7 +919,12 @@ static void test_constview_instrumented_carveout(void) {
     (void)px_region_affords_closure(g, r);
     assert(px_relation_edges_walked() - before > 0);
 
-    /* the pure queries walk nothing */
+    /* the pure queries walk nothing. The window queries are pure
+     * only through a live view (NULL-degradation is the borrowed-
+     * handle line's zero side, not the const view being tested);
+     * where no window can open the arm skips — the counting
+     * discipline below still runs on the estimate/font/breakdown
+     * reads. */
     px_estimate* e = px_estimate_new(7, 1.0);
     const px_estimate* ce = e;
     px_window* win = px_window_new(8, 8, "cv2");
@@ -919,8 +933,10 @@ static void test_constview_instrumented_carveout(void) {
     (void)px_estimate_sample(ce, 0);
     (void)px_breakdown_count(NULL);
     (void)px_font_ascent(px_font_default());
-    (void)px_window_width(cw);
-    (void)px_window_should_close(cw);
+    if (cw) {
+        (void)px_window_width(cw);
+        (void)px_window_should_close(cw);
+    }
     assert(px_relation_edges_walked() - before == 0);
 
     px_window_free(win);
