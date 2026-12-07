@@ -1,12 +1,14 @@
 # Planex conv Makefile — the conversation kernel spike (ADR-0035 +
-# ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043)
+# ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044)
 #
-# Self-contained: builds the cnv_ core, the session layer, and its
-# six suites (the instant half, the protocol half, the epoch half —
-# ADR-0037's T-W5 landing — the repair half — ADR-0041's T-W1
-# landing — the taxonomy half — ADR-0042's T-W2 landing — and the
-# session half — ADR-0043's T-W3 landing, an independent typed view
-# over the UNCHANGED kernel core).
+# Self-contained: builds the cnv_ core, the session layer, the
+# ADICO layer, and its seven suites (the instant half, the protocol
+# half, the epoch half — ADR-0037's T-W5 landing — the repair half
+# — ADR-0041's T-W1 landing — the taxonomy half — ADR-0042's T-W2
+# landing — the session half — ADR-0043's T-W3 landing, an
+# independent typed view over the UNCHANGED kernel core — and
+# the ADICO half — ADR-0044's T-W7 landing, the protocol's law as
+# institutional statements).
 # CFLAGS_EXTRA passes through (the root Makefile's -Werror
 # discipline applies here unchanged).
 #
@@ -29,7 +31,11 @@
 # T-W3 landing, the third protocol-layer arm — the kernel's law
 # re-expressed as a type, in a separate translation unit that
 # never reads the kernel's state; the kernel core itself is
-# unchanged from v0.4.0).
+# unchanged from v0.4.0). The institutional grammar (ADICO /
+# counts-as) is registered by ADR-0044 (the T-W7 landing, the
+# fourth protocol-layer arm — the same law articulated one level
+# up, as Crawford & Ostrom statements and Searle declarations; a
+# page, a parser, and a battery — no kernel change again).
 
 INC_DIR  = include
 SRC_DIR  = src
@@ -41,11 +47,12 @@ CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
 CFLAGS  += $(CFLAGS_EXTRA)
 LDFLAGS ?=
 
-CNV_SRCS = $(SRC_DIR)/cnv_core.c $(SRC_DIR)/cnv_session.c
+CNV_SRCS = $(SRC_DIR)/cnv_core.c $(SRC_DIR)/cnv_session.c \
+	   $(SRC_DIR)/cnv_adico.c
 CNV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CNV_SRCS))
 
 TESTS = test_cnv_instant test_cnv_protocol test_cnv_epoch test_cnv_repair \
-	test_cnv_taxonomy test_cnv_session
+	test_cnv_taxonomy test_cnv_session test_cnv_adico
 
 .PHONY: all test clean $(TESTS)
 
@@ -54,7 +61,8 @@ all: test
 $(BUILD):
 	mkdir -p $(BUILD)
 
-HDRS = $(INC_DIR)/planex/cnv.h $(INC_DIR)/planex/cnv_session.h
+HDRS = $(INC_DIR)/planex/cnv.h $(INC_DIR)/planex/cnv_session.h \
+       $(INC_DIR)/planex/cnv_adico.h
 
 $(BUILD)/%.o: $(SRC_DIR)/%.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
@@ -77,9 +85,12 @@ $(BUILD)/test_cnv_taxonomy: $(TST_DIR)/test_cnv_taxonomy.c $(CNV_OBJS) | $(BUILD
 $(BUILD)/test_cnv_session: $(TST_DIR)/test_cnv_session.c $(CNV_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
 
+$(BUILD)/test_cnv_adico: $(TST_DIR)/test_cnv_adico.c $(CNV_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CNV_OBJS) -o $@
+
 test: $(addprefix $(BUILD)/,$(TESTS))
 	@echo ""
-	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043: the instant, the protocol, the epoch, the repair, the taxonomy, and the session) ==="
+	@echo "=== conv suites (ADR-0035 + ADR-0037 + ADR-0041 + ADR-0042 + ADR-0043 + ADR-0044: the instant, the protocol, the epoch, the repair, the taxonomy, the session, and the ADICO) ==="
 	@echo ""
 	@fail=0; \
 	for t in $(TESTS); do \
