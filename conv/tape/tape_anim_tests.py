@@ -312,6 +312,22 @@ def test_verdict_regression():
             check(f"VII4 {name} 最低方案锚点数稳定（±10%）",
                   abs(best["锚点数"] - expected[1]) <= expected[1] * 0.1 + 1,
                   f"got {best['锚点数']} want ~{expected[1]}")
+            # RMSE 数值钉：突变探针证明锚点数钉对"值错量没翻案"的
+            # 变异是盲的（int() 索引 bug 注回后锚点数不动、原 45 项
+            # 全过）。锚点数管"判决的形状"，RMSE 钉管"判决的血肉"。
+            rmse_pins = {"A 线性补间": (0.0, 1e-9),
+                         "B 弹簧阻尼（解析）": (0.511, 0.05),
+                         "C 耦合双弹簧（RK4）": (0.963, 0.05)}[name]
+            check(f"VII5 {name} 判决方案 RMSE 数值钉",
+                  abs(best["RMSE_px"] - rmse_pins[0]) <= rmse_pins[1],
+                  f"got {best['RMSE_px']:.4f} want {rmse_pins[0]}±{rmse_pins[1]}")
+            # 60Hz 全模式精确复原钉：锚点即帧网格时插值必须精确——
+            # 这就是曾被 0.126px 假地板掩盖、又被归因为 RK4 截断误差
+            # 的性质。修复后它应当永久成立，此处永久站岗。
+            exact = [r for r in sub if r["锚点Hz"] == 60]
+            check(f"VII6 {name} 60Hz 臂精确复原（<1e-6px）",
+                  all(r["RMSE_px"] < 1e-6 for r in exact),
+                  f"got {[r['RMSE_px'] for r in exact]}")
 
 
 # ============================================================================
