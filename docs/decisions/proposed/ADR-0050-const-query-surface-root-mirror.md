@@ -383,4 +383,4 @@ output; only the object they read from is now promised unmutated.
 - The mirror: [ADR-0049](ADR-0049-const-query-surface-review-disposition.md) — the conv/ landing whose D2 carve-out, D4 battery pattern, and D5 genre rule this ADR inherits and extends.
 - The v0.5 purity wave: the estimate-query const block in [`include/planex/planex.h`](../../../include/planex/planex.h) ("v0.5: queries are now pure") — the wave this landing completes for the sampler.
 - The instrumentation: `px_relation_edges_walked()` and the `g_px_edges_walked` accounting in [`src/relation.c`](../../../src/relation.c) (v0.7 Line 2, the propagation accounting; see the leak-budgets era's ADR-0013/0019 measurement posture).
-- The genre precedent for source-level, no-flag-retreat fixes: commits f702d0a / 39380cb (cited by ADR-0049 D5).
+- The genre precedent for source-level, no-flag-retreat fixes: commits f702d0a / 0bdea25 (cited by ADR-0049 D5).

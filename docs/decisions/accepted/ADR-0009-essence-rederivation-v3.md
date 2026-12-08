@@ -483,7 +483,7 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
 - **Mitigation**: callers using `interpret_fn` should manually free the returned interpretant if ownership is unclear; the examples show this pattern.
 - **Resolution (2026-12-07)**: resolved out-of-band by the v0.6 ownership
   convention — `px_perception_set_interpret_free_fn` (the registered
-  destructor, landed with the e29448a LSan audit). The deferral above is
+  destructor, landed with the c4ee7df LSan audit). The deferral above is
   the historical record; the leak is gone.
 
 ## HISTORY
@@ -495,7 +495,7 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
   were promoted into the shipping tree (ADR-0017/ADR-0018 the authority —
   the prototype labels outlived their promotions, cleaned in 4e7ab2a); the
   interpretant-leak Known issue above was resolved by the v0.6 free_fn
-  convention (the e29448a LSan audit); ADR-0042 armed the disposition (the
+  convention (the c4ee7df LSan audit); ADR-0042 armed the disposition (the
   taxonomy instrument: the four canonical classes each classify into one
   (impasse × validity) cell, the sincerity cell standing open)
 - 2026-12-07: Accepted — the disposition landed as ADR-0048: the

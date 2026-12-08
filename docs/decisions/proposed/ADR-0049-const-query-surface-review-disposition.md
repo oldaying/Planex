@@ -206,7 +206,7 @@ section and inherited by the Regression Clause: a review observation
 whose fix moves a public CONTRACT (a signature, a precondition, a
 totality boundary) gets an ADR, because the contract outlives the
 fix; a local defect with no contract surface gets a fix commit with
-its reasoning in the changelog (the f702d0a / 39380cb precedent).
+its reasoning in the changelog (the f702d0a / 0bdea25 precedent).
 Both observations here were contract-shaped — hence this memo.
 
 ## Consequences
@@ -275,7 +275,7 @@ inherits, unless it explicitly re-argues:
 ## Alternatives Considered
 
 - **Land both as an audit-fix commit, no ADR** (the f702d0a /
-  39380cb precedent). Rejected: both observations move public
+  0bdea25 precedent). Rejected: both observations move public
   contracts — a signature change on 28 functions and a totality
   boundary on the renderer — and the seven-landing window's own
   discipline (every kernel-surface decision an ADR) is the rule
