@@ -77,6 +77,7 @@ def semantics() -> Dict[str, Dict]:
             return [vx, -k * (x - y), vy, -k * (y - x) - 6.0 * vy]
         s = [1.0, 0.0, 0.8, 0.0]
         out, tt = [], 0.0
+        out.append(s[0])   # t=0 首样本：真值网格须含初值（tape_anim_tests III 组钉住）
         n = int(t_end / DT)
         for _ in range(n):
             k1 = f(s)
@@ -98,7 +99,11 @@ def semantics() -> Dict[str, Dict]:
             "truth": spring_damped,
         },
         "C 耦合双弹簧（RK4）": {
-            "truth": lambda t: coupled_truth[min(int(t / DT), len(coupled_truth) - 1)],
+            # round() 而非 int()：i/rate 与 i*DT 两种网格算术在浮点下
+            # 会差 1 ULP（31/60 vs 31*DT），下取整在网格点上会取到错一格
+            # 的样本——三处 int() 的合谋正是 60Hz "地板"的来源（ULP 栅栏 bug）
+            "truth": lambda t: coupled_truth[
+                min(round(t / DT), len(coupled_truth) - 1)],
         },
     }
 
