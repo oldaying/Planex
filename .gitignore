@@ -17,3 +17,4 @@ build-cmake/
 # Windows has no /tmp, so the tests write where they run)
 if5_*.bin
 if5c_*.snap.tmp
+__pycache__/
