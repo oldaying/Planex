@@ -31,17 +31,18 @@ has no place for: the physical contract (0.1 s direct-manipulation budget
 with a mechanical LOD ladder), the attention ledger (billed interruptions,
 Cowan 4±1 chunks), and inhabitation (arrangement as first-class tape state).
 
-## The five files
+## The files
 
 | file | role | verified state |
 | --- | --- | --- |
 | `tape_kernel.py` | the kernel (~600 lines): Entry / Tape / cursor / Gap / session protocols / attention ledger / FrameBudget LOD ladder | the mechanical landing of the laws |
 | `tape_tests.py` | eight law suites + 1000-random-tape fuzz invariants | 37/37 pass, zero fuzz violations |
 | `tape_bench.py` | the 10^5-entry benchmark (falsification condition (ii), attacked head-on) | append p99 = 0.0068 ms; incremental fold p99 = 6.14 ms — both far under the 100 ms direct-manipulation budget |
+| `tape_anim.py` | falsification condition (i)'s first targeted experiment: anchor interpolation vs real state over three semantics buckets (linear tween / damped-spring analytic / coupled dual-spring RK4 — the "real state" candidate), logged in `ANIM_LOG.txt` | all three buckets covered by anchors: A at 2 Hz exact, B at 5 Hz/catmull 0.511 px, C at 5 Hz 0.851 px (its 30 Hz floor of 0.126 px is the RK4 truth's own numerical error, not an interpolation defect); projection cost 0.7–6 μs per frame |
 | `tape_demo.py` | seven-scene walkthrough (rewind / gaps / arrangement / attention / session types / frame / audit) | full log in `DEMO_LOG.txt` |
-| `DEMO_LOG.txt` | the demo's captured output | consistent with the report's measured tables |
+| `ANIM_LOG.txt` / `DEMO_LOG.txt` | the experiments' captured outputs | consistent with the tables above |
 
-Run: `python3 tape_tests.py`, `python3 tape_bench.py`, `python3 tape_demo.py`.
+Run: `python3 tape_tests.py`, `python3 tape_bench.py`, `python3 tape_anim.py`, `python3 tape_demo.py`.
 No external dependencies (stdlib only).
 
 ## What this landing is NOT
