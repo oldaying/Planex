@@ -42,9 +42,10 @@ Cowan 4±1 chunks), and inhabitation (arrangement as first-class tape state).
 | `tape_anim.py` | falsification condition (i)'s first targeted experiment: anchor interpolation vs real state over three semantics buckets (linear tween / damped-spring analytic / coupled dual-spring RK4 — the "real state" candidate), logged in `ANIM_LOG.txt` | all three buckets covered by anchors: A at 2 Hz exact, B at 5 Hz/catmull 0.511 px, C at 5 Hz/catmull 0.963 px, the 60 Hz arm exact at 0.000 px (its earlier 0.126 px "floor" was traced by the test suite to a triple `int()` ULP-fence bug — three floor-roundings conspiring at grid points — not RK4 truncation; fixed with `round()` indexing, and the re-attribution recorded here); projection cost 0.7–6 μs per frame |
 | `tape_anim_tests.py` | the experiment's own audit, in the `tape_tests.py` idiom: interpolation closed-form oracles, truth-function oracles (B's analytic ODE residual, C's RK4 halved-step convergence), the C-bucket alignment audit (`truth(0) == x0`), anchor-structure laws, RMSE closed-form re-derivation, monotone economy, and the verdict regression pins — now with RMSE-value pins (VII5) and the 60 Hz exact-restoration pin (VII6), both added after a mutation probe showed the anchor-count pin alone was blind to the re-injected `int()` bug (re-injection now caught: VII6 fires at the 0.124 px floor) | 51/51 pass — the first run caught 4 failures: 2 real bugs in `tape_anim.py` (the missing t=0 sample shifting C's truth one frame; `int()` indexing mis-reading samples on the 1-ULP fence), both fixed; 2 wrong closed forms in the test itself (V-group), fixed in the test |
 | `tape_demo.py` | seven-scene walkthrough (rewind / gaps / arrangement / attention / session types / frame / audit) | full log in `DEMO_LOG.txt` |
-| `ANIM_LOG.txt` / `DEMO_LOG.txt` | the experiments' captured outputs | consistent with the tables above |
+| `c/` | the C leg: a faithful port of the kernel's operative surface (Tape body, unilateral-commitment + gap-ification, linear session-protocol subset, undo/redo/seek, fold windows, why-chains, LOD ladder, attention ledger, arrangement fold + invariant) with its own local Makefile — deliberately NOT wired into the root build; dead scaffolding from the Python side (`_protocol_at` / `_derived` / `register` / `ForeignKindError`, zero live callers) is deliberately not ported | `tape_tests` 35/35 (eight laws + 1000-tape fuzz, zero invariant violations); `tape_bench` rejects falsification condition (ii) again in C: append p99 0.0016 ms (~5× the Python 0.0068 ms), incremental fold p99 0.998 ms (vs Python 6.14 ms) — the physics contract holds in the deployment language, same machine, same day; mutation-probed: M-A (machine violation no longer rejected → L1 fires), M-B (fold-window off-by-one → L3/L4 fire, 5 checks), M-C (LOD ladder gap → L2 fires), all restored to green after; captured in `C_LOG.txt` |
+| `ANIM_LOG.txt` / `DEMO_LOG.txt` / `C_LOG.txt` | the experiments' captured outputs | consistent with the tables above |
 
-Run: `python3 tape_tests.py`, `python3 tape_bench.py`, `python3 tape_bench_tests.py`, `python3 tape_anim.py`, `python3 tape_anim_tests.py`, `python3 tape_demo.py`.
+Run: `python3 tape_tests.py`, `python3 tape_bench.py`, `python3 tape_bench_tests.py`, `python3 tape_anim.py`, `python3 tape_anim_tests.py`, `python3 tape_demo.py`; C leg: `cd c && make run`.
 No external dependencies (stdlib only).
 
 ## What this landing is NOT
@@ -54,8 +55,11 @@ No external dependencies (stdlib only).
   Planex's own (the E2 tearing leg, ADR-0046's economy numbers) without
   touching the shipping engine.
 - Not wired into the root build, CI, or the doc-gate surface: `conv/tape/`
-  is a Python instrument; the C battery, the check-docs enum surface, and
-  the 16-gate battery are untouched.
+  is an instrument (Python reference + the `c/` C evidence leg with its
+  own local Makefile); the shipping C battery, the check-docs enum
+  surface, and the 16-gate battery are untouched — the C leg lives
+  entirely inside this quarantine and borrows nothing from the root
+  build, so it strengthens the evidence without touching shipping.
 - Not registered as an ADR: the report is the research record; an ADR would
   be the *next* step if and only if the paradigm check (ADR-0036's
   replayable demonstration precedent) is run against it.
