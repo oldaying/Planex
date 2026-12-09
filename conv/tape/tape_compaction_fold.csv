@@ -1,7 +1,7 @@
 # tape_compaction_fold — the compacted tape's fold posture, re-measured (closing the registered not-re-measured boundary)
 entries,compacted_len,full_fold_p99_ms_compacted,full_fold_p99_ms_uncompacted_ref,equiv
-10000,1001,0.10,1.00,True
-50000,1001,0.10,5.43,True
-100000,1001,0.10,9.75,True
-250000,1001,0.10,30.47,True
-500000,1001,0.10,49.08,True
+10000,1001,0.10,1.10,True
+50000,1001,0.10,8.76,True
+100000,1001,0.10,16.34,True
+250000,1001,0.11,24.18,True
+500000,1001,0.10,56.56,True
