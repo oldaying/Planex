@@ -4,7 +4,7 @@
 tape_memory_ceiling.py — 证伪标准 4 的量化基线测量腿
 =================================================================
 
-ADR-0049 Refutation Criteria 4 的原文：
+ADR-0051 Refutation Criteria 4 的原文：
 
     The memory gap kills the direction. Long-session operation on the
     tape hits the unbounded window growth (the ~20 MB / 10^5 entries
@@ -114,7 +114,7 @@ def main() -> int:
     # ---- CSV 落盘 --------------------------------------------------------
     try:
         with open(csv_path, "w") as f:
-            f.write("# tape_memory_ceiling — ADR-0049 refutation "
+            f.write("# tape_memory_ceiling — ADR-0051 refutation "
                     "criterion 4 baseline: the uncompacted tape's "
                     "growth law, measured\n")
             f.write("# rung,entries,peak_mb(tracemalloc),"
@@ -158,7 +158,7 @@ def main() -> int:
               "not linear — the leg itself is broken)")
         return 1
     print("SELF-JUDGE: PASS (baseline registered; the verdict belongs "
-          "to ADR-0049's criterion 4, not to this leg)")
+          "to ADR-0051's criterion 4, not to this leg)")
     return 0
 
 

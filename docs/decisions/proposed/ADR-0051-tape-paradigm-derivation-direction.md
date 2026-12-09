@@ -8,14 +8,16 @@ flags ADRs whose reviewed: date is older than 12 months for re-review.
 freshness: { owner: "oldaying", reviewed: "2026-12-09" }
 -->
 
-# ADR-0049: The tape paradigm as a registered derivation direction — the E2 corpus idiom replayed on the tape kernel (ADR-0036's paradigm check, run against the tape paradigm)
+# ADR-0051: The tape paradigm as a registered derivation direction — the E2 corpus idiom replayed on the tape kernel (ADR-0036's paradigm check, run against the tape paradigm)
 
 > Filed under `decisions/proposed/` per the lifecycle. Paradigm Check
 > included (filled, P1–P7): this decision re-assigns paradigm defaults, so
 > the escape line is not available. Essence Check Q1 answers "the tape's
 > one-primitive ontology" because the decision registers a paradigm
-> candidate, not an abstraction bump. This is the EIGHTH ADR under the
-> enforced paradigm-check regime (ADR-0036's promotion wiring). The
+> candidate, not an abstraction bump. This is the ELEVENTH ADR under the
+> enforced paradigm-check regime (ADR-0036's promotion wiring; numbered
+> after the NINTH and TENTH — the const-query disposition ADR-0049 and
+> root-mirror ADR-0050, which landed in the same window ahead of it). The
 > quarantine (ADR-0035 Decision 8c) is unchanged and unchallenged: nothing
 > in this ADR leaks tape semantics into the shipping API; every artifact
 > cited lives inside `conv/tape/`, a derivation instrument.
@@ -281,7 +283,7 @@ fold, at the move boundary, coherent by construction of the anchor.
   follows from axioms; ADR: what the repo registers, measured, and
   with what boundary).
 - The archive's three-era style breaks (pre-0024 / 0024–0035 /
-  0036+) are untouched; this is the eighth filled P1–P7.
+  0036+) are untouched; this is the eleventh filled P1–P7.
 
 ## Refutation Criteria
 

@@ -1,8 +1,8 @@
-# tape_memory_ceiling — ADR-0049 refutation criterion 4 baseline: the uncompacted tape's growth law, measured
+# tape_memory_ceiling — ADR-0051 refutation criterion 4 baseline: the uncompacted tape's growth law, measured
 # rung,entries,peak_mb(tracemalloc),mb_per_1k_entries,full_fold_p99_ms,window_fold_p99_ms(window=1000)
 entries,peak_mb,mb_per_1k_entries,full_fold_p99_ms,window_fold_p99_ms
-10000,4.10,0.4096,0.97,0.62
-50000,21.61,0.4321,4.74,2.75
-100000,43.13,0.4313,9.45,5.46
-250000,105.39,0.4216,24.01,13.62
-500000,210.85,0.4217,48.65,54.61
+10000,4.10,0.4096,1.17,0.63
+50000,21.61,0.4321,4.79,3.12
+100000,43.13,0.4313,12.86,5.41
+250000,105.39,0.4216,27.93,14.46
+500000,210.85,0.4217,49.68,29.18

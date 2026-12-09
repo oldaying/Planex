@@ -1,4 +1,4 @@
-/* tape_e2.c — ADR-0049 范式检查腿的 C 移植（三语言同面纪律的第三面）
+/* tape_e2.c — ADR-0051 范式检查腿的 C 移植（三语言同面纪律的第三面）
  *
  * 场景与断言逐条对应 Python 母本 conv/tape/tape_e2_tearing.py：
  *   E2 corpus 惯用法（preset 切换：一个逻辑移动 = chips、tools 两条顺序写入）
@@ -136,7 +136,7 @@ int main(void)
 
     FILE *csv = fopen("tape_e2_tearing_c.csv", "w");
     if (csv) {
-        fprintf(csv, "# tape_e2_tearing_c — ADR-0049 paradigm-check leg, C port: "
+        fprintf(csv, "# tape_e2_tearing_c — ADR-0051 paradigm-check leg, C port: "
                       "the E2 corpus idiom replayed on the tape kernel\n");
         fprintf(csv, "arm,moves,channel_firings,torn_firings,"
                      "coherent_firings,derived_recomputes\n");

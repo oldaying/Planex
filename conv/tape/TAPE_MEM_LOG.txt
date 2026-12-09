@@ -9,4 +9,4 @@ rung,entries,peak_mb,mb_per_1k_entries,full_fold_p99_ms,window_fold_p99_ms
 外推 10^6 条目 ≈ 421 MB（无紧缩上限的量化）
 全量 fold p99 @5e5 = 67.4 ms（朴素姿态的死亡线）
 窗口 fold p99 @5e5 = 30.50 ms（预算内姿态）
-SELF-JUDGE: PASS (baseline registered; the verdict belongs to ADR-0049's criterion 4, not to this leg)
+SELF-JUDGE: PASS (baseline registered; the verdict belongs to ADR-0051's criterion 4, not to this leg)
