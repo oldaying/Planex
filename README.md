@@ -65,6 +65,10 @@ See [examples/counter_4abs.c](examples/counter_4abs.c) for the canonical hello w
 
 ---
 
+## Repository Map
+
+First visit? The repo holds multiple **strata** (research layers), not one project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/`+`include/`+`tests/` is the shipping seven-abstraction kernel; `conv/` is the active research front (the tape paradigm, with its own README under `conv/tape/`); `slice/`+`v5/` are frozen differential baselines the CI gates depend on (do not touch); `v4/` is a retired clean-room stratum awaiting an explicit deprecation ADR.
+
 ## Documentation
 
 ### For users (Diátaxis framework)
