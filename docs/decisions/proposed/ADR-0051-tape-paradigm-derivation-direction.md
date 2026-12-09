@@ -464,9 +464,14 @@ anchor, not by luck of the scenario.
   mechanism is demonstrated at the application layer (the
   kernel-grade compact() API — cursor safety under seek, just
   re-pointing, protocol-snapshot alignment — remains the report's
-  registered future work), the fold postures were not re-measured
-  on the compacted tape, and why-chains into the compacted history
-  terminate at the snapshot by design.
+  registered future work), and why-chains into the compacted history
+  terminate at the snapshot by design. The fold postures WERE
+  re-measured by the companion leg
+  (`conv/tape/tape_compaction_fold.py`): the compacted tape's
+  full-fold p99 = 0.10 ms, constant across all rungs (vs the
+  same-length uncompacted reference's 56.6 ms at 5×10^5) — the
+  appearance path went O(n) → O(W+1), equivalence asserted per
+  rung.
 
 ## References
 
