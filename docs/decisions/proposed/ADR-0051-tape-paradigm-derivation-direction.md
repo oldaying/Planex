@@ -451,10 +451,22 @@ anchor, not by luck of the scenario.
   growth is strictly linear at **0.4209 MB / 1k entries
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
-  are full-fold p99 67.4 ms vs window-fold p99 30.5 ms. The gap
-  itself (operation compaction, periodic snapshots) remains OPEN —
-  the baseline registers where the kill line sits, it does not
-  move it.
+  are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The kill line itself is now MOVED by the truncation-compaction
+  leg (`conv/tape/tape_compaction.py`, raw data
+  `tape_compaction.csv`, run log `TAPE_COMPACTION_LOG.txt`): the
+  pre-window history folded into a `__snapshot__` entry, the tape
+  rebuilt as [snapshot + kept window], appearance equivalence
+  asserted every compaction round against an analytic reference —
+  measured **1.21 MB flat at 5×10^5 entries vs the 210.85 MB
+  uncompacted baseline (174× reduction), memory bounded by the
+  window rather than session length**. The honest boundary: the
+  mechanism is demonstrated at the application layer (the
+  kernel-grade compact() API — cursor safety under seek, just
+  re-pointing, protocol-snapshot alignment — remains the report's
+  registered future work), the fold postures were not re-measured
+  on the compacted tape, and why-chains into the compacted history
+  terminate at the snapshot by design.
 
 ## References
 
@@ -507,3 +519,12 @@ anchor, not by luck of the scenario.
   same-face discipline is now complete on this ADR's own evidence
   (Known issues updated accordingly: the third face was the
   registered debt, now paid).
+- 2026-12-09 (the kill line moved, later the same day) — The
+  truncation-compaction leg landed
+  (`conv/tape/tape_compaction.py` + `tape_compaction.csv` +
+  `TAPE_COMPACTION_LOG.txt`): 5×10^5 entries at 1.21 MB vs the
+  210.85 MB uncompacted baseline (174× reduction, memory bounded by
+  the window), appearance equivalence asserted every compaction
+  round. Criterion 4's gap is now mechanism-addressed at the
+  application layer; the kernel-grade API remains registered future
+  work (Known issues updated in the same window).
