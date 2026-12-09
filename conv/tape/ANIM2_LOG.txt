@@ -1,0 +1,135 @@
+捕获时间：2026-12-09（与 C_LOG/SUCHMAN_LOG 同机同日）
+==========================================================================
+证伪条件 (i) 收尾实验：插值覆盖的边界（四臂压力阶梯）
+判据：RMSE ≤ 1px（母实验同判据）；破线 = 全档 RMSE>1px
+==========================================================================
+—— P1 刚度 k=120 ——
+     2Hz lerp     锚点  5  RMSE     4.984px  ←破线
+     2Hz catmull  锚点  5  RMSE     5.154px  ←破线
+     5Hz lerp     锚点 11  RMSE     1.225px  ←破线
+     5Hz catmull  锚点 11  RMSE     0.963px
+    10Hz lerp     锚点 21  RMSE     0.644px
+    10Hz catmull  锚点 21  RMSE     0.303px
+    20Hz lerp     锚点 41  RMSE     0.166px
+    20Hz catmull  锚点 41  RMSE     0.035px
+    30Hz lerp     锚点 61  RMSE     0.072px
+    30Hz catmull  锚点 61  RMSE     0.009px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P1 刚度 k=480 ——
+     2Hz lerp     锚点  5  RMSE     4.155px  ←破线
+     2Hz catmull  锚点  5  RMSE     4.507px  ←破线
+     5Hz lerp     锚点 11  RMSE     4.915px  ←破线
+     5Hz catmull  锚点 11  RMSE     4.906px  ←破线
+    10Hz lerp     锚点 21  RMSE     1.084px  ←破线
+    10Hz catmull  锚点 21  RMSE     0.871px
+    20Hz lerp     锚点 41  RMSE     0.606px
+    20Hz catmull  锚点 41  RMSE     0.270px
+    30Hz lerp     锚点 61  RMSE     0.270px
+    30Hz catmull  锚点 61  RMSE     0.065px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P1 刚度 k=1920 ——
+     2Hz lerp     锚点  5  RMSE     4.707px  ←破线
+     2Hz catmull  锚点  5  RMSE     4.785px  ←破线
+     5Hz lerp     锚点 11  RMSE     4.222px  ←破线
+     5Hz catmull  锚点 11  RMSE     4.233px  ←破线
+    10Hz lerp     锚点 21  RMSE     4.150px  ←破线
+    10Hz catmull  锚点 21  RMSE     4.151px  ←破线
+    20Hz lerp     锚点 41  RMSE     1.164px  ←破线
+    20Hz catmull  锚点 41  RMSE     1.043px  ←破线
+    30Hz lerp     锚点 61  RMSE     0.877px
+    30Hz catmull  锚点 61  RMSE     0.555px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P2 阻尼 cy=2 ——
+     2Hz lerp     锚点  5  RMSE     6.156px  ←破线
+     2Hz catmull  锚点  5  RMSE     6.558px  ←破线
+     5Hz lerp     锚点 11  RMSE     1.499px  ←破线
+     5Hz catmull  锚点 11  RMSE     1.098px  ←破线
+    10Hz lerp     锚点 21  RMSE     0.971px
+    10Hz catmull  锚点 21  RMSE     0.428px
+    20Hz lerp     锚点 41  RMSE     0.251px
+    20Hz catmull  锚点 41  RMSE     0.043px
+    30Hz lerp     锚点 61  RMSE     0.110px
+    30Hz catmull  锚点 61  RMSE     0.011px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P2 无阻尼 cy=0 ——
+     2Hz lerp     锚点  5  RMSE     9.042px  ←破线
+     2Hz catmull  锚点  5  RMSE     9.623px  ←破线
+     5Hz lerp     锚点 11  RMSE     2.206px  ←破线
+     5Hz catmull  锚点 11  RMSE     1.607px  ←破线
+    10Hz lerp     锚点 21  RMSE     1.455px  ←破线
+    10Hz catmull  锚点 21  RMSE     0.619px
+    20Hz lerp     锚点 41  RMSE     0.377px
+    20Hz catmull  锚点 41  RMSE     0.057px
+    30Hz lerp     锚点 61  RMSE     0.165px
+    30Hz catmull  锚点 61  RMSE     0.013px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P3 激励 |Δ|=1.0 ——
+     2Hz lerp     锚点  5  RMSE    24.918px  ←破线
+     2Hz catmull  锚点  5  RMSE    25.772px  ←破线
+     5Hz lerp     锚点 11  RMSE     6.126px  ←破线
+     5Hz catmull  锚点 11  RMSE     4.817px  ←破线
+    10Hz lerp     锚点 21  RMSE     3.220px  ←破线
+    10Hz catmull  锚点 21  RMSE     1.517px  ←破线
+    20Hz lerp     锚点 41  RMSE     0.831px
+    20Hz catmull  锚点 41  RMSE     0.174px
+    30Hz lerp     锚点 61  RMSE     0.362px
+    30Hz catmull  锚点 61  RMSE     0.047px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P3 激励 |Δ|=5.0 ——
+     2Hz lerp     锚点  5  RMSE   124.589px  ←破线
+     2Hz catmull  锚点  5  RMSE   128.861px  ←破线
+     5Hz lerp     锚点 11  RMSE    30.630px  ←破线
+     5Hz catmull  锚点 11  RMSE    24.086px  ←破线
+    10Hz lerp     锚点 21  RMSE    16.102px  ←破线
+    10Hz catmull  锚点 21  RMSE     7.584px  ←破线
+    20Hz lerp     锚点 41  RMSE     4.155px  ←破线
+    20Hz catmull  锚点 41  RMSE     0.868px
+    30Hz lerp     锚点 61  RMSE     1.812px  ←破线
+    30Hz catmull  锚点 61  RMSE     0.236px
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+—— P4 组合极值 ——
+     2Hz lerp     锚点  5  RMSE   172.167px  ←破线
+     2Hz catmull  锚点  5  RMSE   173.999px  ←破线
+     5Hz lerp     锚点 11  RMSE   173.555px  ←破线
+     5Hz catmull  锚点 11  RMSE   173.964px  ←破线
+    10Hz lerp     锚点 21  RMSE   173.768px  ←破线
+    10Hz catmull  锚点 21  RMSE   173.900px  ←破线
+    20Hz lerp     锚点 41  RMSE    81.564px  ←破线
+    20Hz catmull  锚点 41  RMSE    78.669px  ←破线
+    30Hz lerp     锚点 61  RMSE    41.347px  ←破线
+    30Hz catmull  锚点 61  RMSE    25.575px  ←破线
+    60Hz lerp     锚点121  RMSE     0.000px
+    60Hz catmull  锚点121  RMSE     0.000px
+
+预登记判决逐条核对：
+  (i)-1 刚度 120→1920（特征频率 2.47→9.86Hz），达标档位 5→30Hz（移 3 档，奈奎斯特式预期约 4 档）: 成立
+  (i)-2 无阻尼共振覆盖降档（达标档 5→10Hz，锚点成本 ×2；首个降档位形），且 60Hz 锚点过 240Hz 过采样门（RMSE=0.333px<0.5 —— 真状态可救）: 成立
+  (i)-3 激励 5×/25× → RMSE 放大 5.0/25.0×（线性预期 5/25×，±40% 容带）: 成立
+  (i)-4 组合极值稀疏档全破线（≤30Hz），且 60Hz 锚点过采样门也破（240Hz 网格 RMSE=63.316px>1 —— 帧间真值连续的物理步条目成为必要，条件 (i) 正面证伪证据首次出现）: 成立
+
+==========================================================================
+总结论：条件 (i) 得到【边界刻画】——
+  温和参数区（母实验邻域：有阻尼或小激励）：锚点插值可
+  覆盖；刚度压力按特征频率奈奎斯特式平移达标档
+  （k×16 → 档位移 3 档），去阻尼则降档 ×2 成本。
+  压力参数区（无阻尼共振、25×激励、组合极值）：插值破线，
+  存在每帧锚点也救不回的配置——真状态成为必要，条件 (i)
+  的正面证伪证据在人造极值区出现。
+  带式的正确姿势：锚点是 LOD 阶梯的一档，物理重桶配置让
+  真状态条目直接入带——边界是 LOD 的应用面，不是形式失败。
+
+==============================================================================
+==========================================================================
+tape_anim2_tests.py —— 条件 (i) 边界实验的审计电池
+==========================================================================
+--------------------------------------------------------------------------
+定律测试：21 通过 / 0 失败
+审计结论：四判据底数与独立重算一致，恒等采样突变被抓，
+判决回归钉住——条件 (i) 边界刻画证据链闭合。

@@ -1,0 +1,50 @@
+捕获时间：2026-12-09（bun 1.3.14 / node v24.23.0 同机同日；tsc --strict 0 错误）
+== bun ==
+==========================================================================
+tape_bind.ts —— 洋葱审计：八律断言在 TS 运行时（bun/node 同码）
+==========================================================================
+  ok   L1 人合法动作无 gap
+  ok   L1 越轨动作 gap 化
+  ok   L1 机器违约被拒（TapeException）
+  ok   L2 预算内 FULL
+  ok   L2 1.2x→REDUCED
+  ok   L2 2.5x→SKELETAL
+  ok   L2 5x→STALE
+  ok   L3 排列是带派生状态
+  ok   L3 排列随游标倒带
+  ok   L4 倒带世界
+  ok   L4 redo 前进
+  ok   L4 带本体长度不变
+  ok   L5 辩护链完整回溯
+  ok   L5 未来指针被拒
+  ok   L6 盗窃可查询
+  ok   L6 合法占用计数
+  ok   L7 预算内帧 FULL 且 on_time
+  ok   L7 超支帧降级 SKELETAL
+  ok   L8 append 保序
+洋葱层注：以上断言与 tape_tests.py（35 条）与 c/tape_tests（35 条）同一语义面——三层定律电池对齐。
+
+== node（同码 strip-types+transform-types）==
+==========================================================================
+tape_bind.ts —— 洋葱审计：八律断言在 TS 运行时（bun/node 同码）
+==========================================================================
+  ok   L1 人合法动作无 gap
+  ok   L1 越轨动作 gap 化
+  ok   L1 机器违约被拒（TapeException）
+  ok   L2 预算内 FULL
+  ok   L2 1.2x→REDUCED
+  ok   L2 2.5x→SKELETAL
+  ok   L2 5x→STALE
+  ok   L3 排列是带派生状态
+  ok   L3 排列随游标倒带
+  ok   L4 倒带世界
+  ok   L4 redo 前进
+  ok   L4 带本体长度不变
+  ok   L5 辩护链完整回溯
+  ok   L5 未来指针被拒
+  ok   L6 盗窃可查询
+  ok   L6 合法占用计数
+  ok   L7 预算内帧 FULL 且 on_time
+  ok   L7 超支帧降级 SKELETAL
+  ok   L8 append 保序
+洋葱层注：以上断言与 tape_tests.py（35 条）与 c/tape_tests（35 条）同一语义面——三层定律电池对齐。
