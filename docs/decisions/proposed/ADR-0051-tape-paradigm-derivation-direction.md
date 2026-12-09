@@ -436,12 +436,16 @@ anchor, not by luck of the scenario.
   demonstrates what wiring against it costs. A kernel-grade anchor
   API (e.g. a session-protocol move boundary consumed by the
   channel) is future work, not registered here.
-- The same-face discipline is now TWO legs deep on this scenario,
-  not three: the C port landed in the same window as this ADR
-  (`conv/tape/c/tape_e2.c`, column-for-column parity — push 1000
-  firings / 500 torn, tape 0 torn / 500 / 500), the TS leg does not
-  carry the scenario yet. A citation of this ADR toward shipping
-  owes the third face.
+- The same-face discipline is now THREE faces deep on this scenario
+  (the discipline complete): the C port landed in the same window as
+  this ADR (`conv/tape/c/tape_e2.c`, column-for-column parity — push
+  1000 firings / 500 torn, tape 0 torn / 500 / 500), and the TS
+  face landed in the follow-up window (`conv/tape/ts/tape_e2.ts`,
+  importing the kernel's TS face from `tape_bind.ts` — bun and node
+  both PASS, `tsc --noEmit --strict` zero errors; run log
+  `TAPE_E2_TS_LOG.txt`). The 0-torn result now holds in three
+  runtimes (the Python reference, the deployment language, the
+  web-front).
 - Refutation criterion 4 now has its baseline measured
   (`conv/tape/tape_memory_ceiling.py`): the uncompacted tape's
   growth is strictly linear at **0.4209 MB / 1k entries
@@ -496,3 +500,10 @@ anchor, not by luck of the scenario.
   `TAPE_MEM_LOG.txt` — the uncompacted growth law measured:
   0.4209 MB / 1k entries, R² = 0.99997, 421 MB extrapolated at
   10^6 entries). Known issues updated in the same window.
+- 2026-12-09 (the third face, later the same day) — The TS face
+  landed (`conv/tape/ts/tape_e2.ts` + `TAPE_E2_TS_LOG.txt`): bun
+  PASS, node PASS, `tsc --noEmit --strict` zero errors, column-for-
+  column parity (push 1000/500 torn, tape 0/500/500). The
+  same-face discipline is now complete on this ADR's own evidence
+  (Known issues updated accordingly: the third face was the
+  registered debt, now paid).

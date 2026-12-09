@@ -1,0 +1,31 @@
+  ok   undo 只移游标，带本体不变
+  ok   why 链可达且含头
+  ok   零 gap（人机合作全程合法）
+  ok   undo 只移游标，带本体不变
+  ok   why 链可达且含头
+  ok   零 gap（人机合作全程合法）
+  ok   push 臂撕裂为真（旧内核形状搬上带，撕裂随之而来）
+  ok   tape 臂撕裂为零（通告锚在移动边界）
+  ok   tape 臂通告恰每移动一次
+  ok   tape 臂菱形重算恰每移动一次（旧内核实测=1000）
+push 臂（逐写通告形状搬上带）: 500 moves, 1000 firings, torn=500, diamond=500
+tape 臂（通告锚在移动边界）  : 500 moves, 500 firings, torn=0, diamond=500
+SELF-JUDGE: PASS
+(node:7195) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7195) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/z/my-project/Planex/conv/tape/ts/tape_e2.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/z/my-project/package.json.
+  ok   undo 只移游标，带本体不变
+  ok   why 链可达且含头
+  ok   零 gap（人机合作全程合法）
+  ok   undo 只移游标，带本体不变
+  ok   why 链可达且含头
+  ok   零 gap（人机合作全程合法）
+  ok   push 臂撕裂为真（旧内核形状搬上带，撕裂随之而来）
+  ok   tape 臂撕裂为零（通告锚在移动边界）
+  ok   tape 臂通告恰每移动一次
+  ok   tape 臂菱形重算恰每移动一次（旧内核实测=1000）
+push 臂（逐写通告形状搬上带）: 500 moves, 1000 firings, torn=500, diamond=500
+tape 臂（通告锚在移动边界）  : 500 moves, 500 firings, torn=0, diamond=500
+SELF-JUDGE: PASS
