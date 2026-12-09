@@ -5,7 +5,7 @@
 
 CC      ?= cc
 CFLAGS  ?= -std=c99 -Wall -Wextra -Wpedantic -g -O2
-BIN     := tape_tests tape_bench
+BIN     := tape_tests tape_bench tape_e2
 
 .PHONY: all clean run
 
@@ -16,6 +16,9 @@ tape_tests: tape_kernel.c tape_tests.c tape_kernel.h
 
 tape_bench: tape_kernel.c tape_bench.c tape_kernel.h
 	$(CC) $(CFLAGS) -o $@ tape_kernel.c tape_bench.c
+
+tape_e2: tape_kernel.c tape_e2.c tape_kernel.h
+	$(CC) $(CFLAGS) -o $@ tape_kernel.c tape_e2.c
 
 run: all
 	./tape_tests

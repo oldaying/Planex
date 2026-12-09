@@ -434,10 +434,21 @@ anchor, not by luck of the scenario.
   demonstrates what wiring against it costs. A kernel-grade anchor
   API (e.g. a session-protocol move boundary consumed by the
   channel) is future work, not registered here.
-- Only the Python leg exists; the C and TS legs of the tape suite
-  do not carry this scenario yet. If the line is cited toward
-  shipping, the same-face discipline (three legs, same assertions)
-  applies to this leg too.
+- The same-face discipline is now TWO legs deep on this scenario,
+  not three: the C port landed in the same window as this ADR
+  (`conv/tape/c/tape_e2.c`, column-for-column parity — push 1000
+  firings / 500 torn, tape 0 torn / 500 / 500), the TS leg does not
+  carry the scenario yet. A citation of this ADR toward shipping
+  owes the third face.
+- Refutation criterion 4 now has its baseline measured
+  (`conv/tape/tape_memory_ceiling.py`): the uncompacted tape's
+  growth is strictly linear at **0.4209 MB / 1k entries
+  (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
+  421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
+  are full-fold p99 67.4 ms vs window-fold p99 30.5 ms. The gap
+  itself (operation compaction, periodic snapshots) remains OPEN —
+  the baseline registers where the kill line sits, it does not
+  move it.
 
 ## References
 
@@ -473,3 +484,13 @@ anchor, not by luck of the scenario.
   (`conv/tape/tape_e2_tearing.py` + `tape_e2_tearing.csv` +
   `TAPE_E2_LOG.txt`) filed in the same window; the leg's numbers
   are quoted in Decision 2 and Refutation Criteria 1.
+- 2026-12-09 (same window, later commits) — Two follow-up legs
+  filed under this ADR's umbrella: the C port of the paradigm-check
+  leg (`conv/tape/c/tape_e2.c` + `tape_e2_tearing_c.csv` +
+  `TAPE_E2_C_LOG.txt`, column-for-column parity with the Python
+  leg — the same-face discipline applied to this ADR's own
+  evidence) and the criterion-4 baseline leg
+  (`conv/tape/tape_memory_ceiling.py` + `tape_memory_ceiling.csv` +
+  `TAPE_MEM_LOG.txt` — the uncompacted growth law measured:
+  0.4209 MB / 1k entries, R² = 0.99997, 421 MB extrapolated at
+  10^6 entries). Known issues updated in the same window.
