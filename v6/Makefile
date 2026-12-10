@@ -28,7 +28,8 @@ SHIP_SRC = $(ROOT)/src
 SHIP_INC = $(ROOT)/include
 SHIP_CORE = $(SHIP_SRC)/relation.c $(SHIP_SRC)/estimate.c \
             $(SHIP_SRC)/closure.c $(SHIP_SRC)/perception.c \
-            $(SHIP_SRC)/undo.c $(SHIP_SRC)/feedback.c
+            $(SHIP_SRC)/undo.c $(SHIP_SRC)/feedback.c \
+            $(SHIP_SRC)/a11y.c
 
 CC      ?= cc
 CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
@@ -89,7 +90,16 @@ $(BUILD)/test_v6_differential3: $(TST_DIR)/test_v6_differential3.c \
 differential3: $(BUILD)/test_v6_differential3
 	./$(BUILD)/test_v6_differential3
 
-test: battery differential differential2 differential3 bench
+$(BUILD)/test_v6_differential4: $(TST_DIR)/test_v6_differential4.c \
+        $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential4.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_OBJS) $(LDFLAGS)
+
+differential4: $(BUILD)/test_v6_differential4
+	./$(BUILD)/test_v6_differential4
+
+test: battery differential differential2 differential3 differential4 bench
 
 clean:
 	rm -rf $(BUILD)

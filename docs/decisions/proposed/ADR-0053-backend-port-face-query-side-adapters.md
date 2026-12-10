@@ -295,7 +295,7 @@ establish:
 | Claim | Status | Evidence |
 | --- | --- | --- |
 | Shipping backend contracts are already query-side drains | READ at source level | `src/a11y.c:203` (ring push), `src/a11y_bridge_atspi.c` (attach/detach, "query-side" named in its own header), `include/planex/window.h` (present/poll wrapper), `src/fb.c` (pure queries) |
-| An adapter can be expressed as a fold over the band's suffix | DESIGN claim, unmeasured | Decided per-backend by that backend's own gate (Refutation 1); no gate exists yet — no implementation exists |
+| An adapter can be expressed as a fold over the band's suffix | a11y: MEASURED (gate layer 4, 11/11); window/font/fb: DESIGN claims | The a11y gate's B1-B5 verdict lines; the remaining backends are decided by their own future gates (Refutation 1) |
 | The announce channel's rate law survives the port (500/500 at move boundaries, 0 torn) | MEASURED on the kernel stratum | Gate layer 1's verdict lines; the port inherits the number, it does not re-measure it here |
 | Window/font/fb port shapes are SMALLER than a11y | STRUCTURAL reading | The wrapper contract survives verbatim (window.h's own design comment); risk-order a11y-first is a reading, not a measurement |
 | The bounded remainder's platform item is CLOSED by this ADR | NO — explicitly not | Decision 5's gate clause + Refutation 3; the port face is designed, not done |
@@ -344,6 +344,28 @@ criteria.
 
 ## Known issues
 
+- 2026-12-10 (first backend gate landed, thirteenth stratum
+  commit): the a11y face — the risk-order-first backend — now has
+  its per-backend gate (Decision 5's instrument): gate layer 4
+  (`v6/tests/test_v6_differential4.c`, 11/11): B1 the attach
+  shape (full-fold state acquisition + ring replay, read-back
+  sequences byte-equal against the shipping `px_a11y` ring),
+  B2 the steady shape (incremental-fold drain of the new suffix —
+  the fold-expressibility of the ring's incremental behavior),
+  B3 the capacity law (20 announces → 16 retained, oldest 4
+  dropped, wrap-order preserved), B4 the notification-rate
+  non-regression (500 moves → 500 fold-drain events, both rings
+  reading move 484 first), B5 the adapter purity law (the drain
+  writes nothing to the band; detach leaves the band untouched).
+  The gate's own honest find, registered: the first B2 passed
+  `until`/`since` INVERTED (folding the OLD suffix a second time
+  — the v6 ring read 6 vs the shipping 4); the count mismatch
+  caught it at the first run, and the correct incremental-drain
+  expression is `fold(until=cursor, since=old_head)` — the exact
+  parameter discipline the fold API's suffix semantics imply. The
+  a11y adapter face is now MEASURED fold-expressible (Refutation
+  1 does not fire for a11y); the window/font faces remain
+  design-claimed.
 - 2026-12-10 (filing): the design's platform-dependent testing face
   (D-Bus sessions, X servers, atk-bridge include paths) CANNOT be
   hermetic in this sandbox — the per-backend gates will drain against
