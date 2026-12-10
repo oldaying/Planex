@@ -452,6 +452,17 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The pair's SECOND half landed too (the periodic-snapshot leg,
+  `conv/tape/tape_periodic.py`, raw data `tape_periodic.csv`, run
+  log `TAPE_PERIODIC_LOG.txt`): a checkpoint entry (SNAPSHOT_KIND)
+  every D=1000 entries carrying that seq's full-fold appearance —
+  ANY past moment's appearance rebuilds from [latest snapshot +
+  the window after it] in true O(W). Measured: anchored rebuild
+  p99 = **0.161 ms at 5×10^5 entries vs the full fold's 86.9 ms
+  (~540×, constant across rungs — decoupled from session length)**;
+  checkpoint overhead 0.0048 ms/entry. ADR-0051 Q3's registered
+  pair (operation compaction + periodic snapshots) is now BOTH
+  landed, the compaction half kernel-grade (律 9).
 - The kill line itself is now MOVED by the truncation-compaction
   leg (`conv/tape/tape_compaction.py`, raw data
   `tape_compaction.csv`, run log `TAPE_COMPACTION_LOG.txt`): the
@@ -551,3 +562,13 @@ anchor, not by luck of the scenario.
   retired to a thin reducer wrapper over the kernel mechanism:
   its 174×/window-plateau measurements now test the kernel, not
   the leg's replacement code.
+- 2026-12-10 (the pair completes, same morning) — The
+  periodic-snapshot leg landed (`conv/tape/tape_periodic.py` +
+  `tape_periodic.csv` + `TAPE_PERIODIC_LOG.txt`): anchored
+  rebuild p99 0.161 ms at 5×10^5 vs the full fold's 86.9 ms,
+  constant across rungs; checkpoint overhead 0.0048 ms/entry.
+  Q3's registered pair — operation compaction + periodic
+  snapshots — is now both landed. Two of the leg's own
+  implementation defects were caught by its own readouts (the
+  O(n) snapshot lookup; the midpoint-blind binary search).
+
