@@ -387,8 +387,15 @@ grow up unmeasured again.
   budgeted solve step inside the fold, arrangement as fold
   derivation; solve cost rides the arrangement scale, not the
   band length — flat at ×10 entries, ~1.2M-fold budget margin);
-  time functions as fold and typed intents as session types
-  remain theoretical statements of the report.
+  time functions as fold is NOW MEASURED too (the construct leg
+  `conv/tape/tape_time_fn.py`: signal(t)=fold(band[:cursor],
+  clock) with binary interval location — future anchors never
+  change the old cursor's signal, undo as cursor move is 214×
+  faster than the Path C inverse-stack at 10k anchors, snapshot
+  caches reconcile-and-catch pollution, evaluation cost flat
+  1k→100k anchors while the no-fold replay arm is ×4002
+  slower); typed intents as session types remain the one
+  theoretical statement of the report.
 - The 0-torn result is a property of the tape's natural form under
   correct policy (anchor at move boundary). The push arm proves
   the hazard is writable on the tape too; this ADR does not promise
@@ -458,6 +465,19 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The construct-derivation leg 2/3 landed
+  (`conv/tape/tape_time_fn.py`, raw data
+  `tape_time_fn.csv`, run log `TAPE_TIME_FN_LOG.txt`): time
+  functions as fold is no longer a theoretical statement —
+  the band is time's causal source (5 future anchors appended
+  after probing leave the old cursor's signal byte-identical;
+  cursor moves slice it — 3 distinct values at the
+  boundary-sensitive probe), the clock supplies continuity
+  (Lipschitz within the truth's bound), undo as cursor move
+  beats the Path C inverse stack by 214× at 10k anchors, the
+  snapshot cache reconciles and catches pollution, and the
+  fold's evaluation locality holds 1k→100k anchors (×1.58)
+  against the no-fold replay's ×4002.
 - The construct-derivation leg 1/3 landed
   (`conv/tape/tape_constraint_fold.py`, raw data
   `tape_constraint_fold.csv`, run log
@@ -629,6 +649,15 @@ anchor, not by luck of the scenario.
   band length under the correct incremental posture. CAVEATS
   updated: of the three theoretical construct derivations, one
   is now measured; time functions and typed intents remain.
+- 2026-12-10 (construct 2/3 measured) — The time-function
+  construct leg (`conv/tape/tape_time_fn.py`): signal(t) =
+  fold(band[:cursor], clock) landed with all five verdicts
+  across three consecutive runs; four first-draft judge
+  errors (zero-point probe, non-boundary probe, too-small
+  contrast arm, off-interval pollution) caught by the leg's
+  own readouts and re-designed. CAVEATS updated: typed intents
+  as session types is the one remaining theoretical construct.
+
 
 
 
