@@ -306,6 +306,79 @@ int main(void)
     }
     (void)world_mismatches;
 
+    /* ---- G6–G8: the E2 leg's PUSH-mirror arm on the v6 band ----
+     * (tape_e2_tearing.py's run_arm("push"): the old kernel's
+     * write-then-immediately-announce shape carried ONTO the band —
+     * announce after write ONE reads the half-applied world: the
+     * torn pair is (new chips, OLD tools). The tearing is a property
+     * of the ANNOUNCE ANCHOR, not of the band — carried onto the
+     * band, it tears identically (the mirror's own integrity). */
+    {
+        V6Tape tp;
+        v6_tape_init(&tp, "push-mirror", NULL);
+        long push_firings = 0, push_torn = 0, unobservable = 0;
+        long prev_tools = 0, hw_prev_chips = 0;
+        for (int m = 0; m < MOVES; m++) {
+            long nc, nt;
+            /* strictly-changing supply (the gate arms' own discipline):
+             * a torn pair is OBSERVABLE only when old ≠ new — a
+             * collided value makes the half-applied world
+             * indistinguishable from the complete one, and the mother
+             * leg's 1:1 rate silently under-counts those rounds (the
+             * honest criterion counts them as unobservable and
+             * registers them, instead of betting on the rng). */
+            do { nc = (long)(e2_rng() % 1000) + 1; }
+            while (m > 0 && nc == (long)hw_prev_chips);
+            do { nt = (long)(e2_rng() % 1000) + 1; } while (nt == prev_tools);
+            char pj[32];
+            Seq s1 = v6_tape_head(&tp) + 1;
+            snprintf(pj, sizeof pj, "%ld", nc);
+            v6_tape_append(&tp, "estimate.chips", pj, NULL, 0,
+                           V6_ACTOR_HUMAN);
+            /* mirror: announce right after write one → half-applied */
+            push_firings++;
+            V6World hw;
+            memset(&hw, 0, sizeof hw);
+            v6_tape_fold(&tp, v6_world_fold, &hw, 0, 0);
+            if (hw.chips == nc && hw.tools != nt) push_torn++;
+            else if (hw.chips == nc) unobservable++;
+            prev_tools = nt;
+            hw_prev_chips = nc;
+            snprintf(pj, sizeof pj, "%ld", nt);
+            v6_tape_append(&tp, "estimate.tools", pj,
+                           &(Seq){ s1 }, 1, V6_ACTOR_HUMAN);
+            push_firings++;   /* write-two announce: world complete */
+        }
+        CHECK("G6 push-mirror torn = MOVES (the old shape carried "
+              "onto the band tears identically — strictly-changing "
+              "supply, every torn pair observable)",
+              push_torn == MOVES && unobservable == 0);
+        CHECK("G6 push-mirror channel = 2/move (1000)",
+              push_firings == 2L * MOVES);
+        v6_tape_free(&tp);
+    }
+
+    /* ---- G7: undo moves only the cursor; why-chains reach the
+     * head; zero gaps across the whole legal run (the E2 leg's
+     * accompanying paradigm assertions, on the gate's own band). */
+    {
+        size_t n_before = t.n;
+        v6_tape_undo(&t);
+        v6_tape_undo(&t);
+        CHECK("G7 undo moves only the cursor (band body unchanged)",
+              t.n == n_before);
+        v6_tape_redo(&t);
+        v6_tape_redo(&t);
+        Seq h = v6_tape_head(&t);
+        Seq chain[16];
+        size_t nc_ = v6_tape_why(&t, h, chain, 16);
+        CHECK("G7 why-chain reachable from the head",
+              nc_ >= 1 && chain[nc_ - 1] == h);
+        Seq gaps_[8];
+        size_t ng_ = v6_tape_gaps(&t, gaps_, 8);
+        CHECK("G7 zero gaps across the whole legal run", ng_ == 0);
+    }
+
     v6_tape_free(&t);
 
     /* raw CSV (same columns as the E2 legs' CSVs) */
