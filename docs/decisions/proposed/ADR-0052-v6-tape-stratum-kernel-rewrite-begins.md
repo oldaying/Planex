@@ -304,15 +304,23 @@ citing ADR — this one).
    single-entry undo, is PROBED and asserted — the per-move stack has
    no mid-move state at all); (S3) the E2-shaped load at 5,000 moves:
    plus — third layer, the surface-completion gate
-   (`test_v6_differential3.c`, the eleventh stratum commit, 15/15)
-   — the shipping kernel's API faces NEITHER layer had measured:
-   the time function (H1: the easing curve byte-equal through the
-   v6 fold — the derivation table's construct 2/3 measured IN a
-   gate), the confidence stream (H2), the explicit snapshot path
-   (H3), the redo fork law through the record boundary (H4), and
-   animate-under-undo (H5) — with the layer's two honest finds
-   (the mismatched animate inputs and the bare-set-vs-record fork
-   carrier) registered in Decision 3's eleventh-commit entry.
+   (`test_v6_differential3.c`, the eleventh + twelfth stratum
+   commits, 21/21) — the shipping kernel's API faces NEITHER
+   layer had measured: the time function (H1: the easing curve
+   byte-equal through the v6 fold — the derivation table's
+   construct 2/3 measured IN a gate), the confidence stream
+   (H2), the explicit snapshot path (H3), the redo fork law
+   through the record boundary (H4), animate-under-undo (H5), and
+   the closure LIFECYCLE state machine (H6: promise→RUNNING /
+   declare→DONE / fail→FAILED with the feedback string read back
+   at every boundary — the machine-initiated commitment face; the
+   v6 side is the session-types dual arm, the lifecycle as machine
+   entries on the band with state and feedback as fold derivations)
+   — with the layers' three honest finds (the mismatched animate
+   inputs, the bare-set-vs-record fork carrier, and the live-
+   pointer feedback read that exposed the criterion's own history-
+   snapshot discipline gap) registered in the changelog's gate
+   entries.
    The S3 scale arm: world byte-exact at 20 checkpoints, v6 economy
    1-fold/1-channel/0-torn per move. Raw data
    `v6/tests/v6_differential2.csv`. The shipping arm drives its per-write auto-invoke shape
