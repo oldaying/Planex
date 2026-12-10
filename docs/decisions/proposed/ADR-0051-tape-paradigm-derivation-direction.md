@@ -380,9 +380,15 @@ grow up unmeasured again.
 - This ADR does NOT adjudicate the strict-containment claim (the
   report's derivation mapping of the Path C constructs). Only the
   coherence construct has a measured demonstration registered here;
-  the other construct derivations (constraint solving as
-  fold-budget step, time functions as fold, typed intents as
-  session types) remain theoretical statements of the report.
+  of the other construct derivations, constraint solving as
+  fold-budget step is NOW MEASURED (the construct leg
+  `conv/tape/tape_constraint_fold.py`: the derivation table's
+  mechanical path landed — pre-append structural assertions, a
+  budgeted solve step inside the fold, arrangement as fold
+  derivation; solve cost rides the arrangement scale, not the
+  band length — flat at ×10 entries, ~1.2M-fold budget margin);
+  time functions as fold and typed intents as session types
+  remain theoretical statements of the report.
 - The 0-torn result is a property of the tape's natural form under
   correct policy (anchor at move boundary). The push arm proves
   the hazard is writable on the tape too; this ADR does not promise
@@ -452,6 +458,17 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The construct-derivation leg 1/3 landed
+  (`conv/tape/tape_constraint_fold.py`, raw data
+  `tape_constraint_fold.csv`, run log
+  `TAPE_CONSTRAINT_FOLD_LOG.txt`): constraint solving as a
+  fold-budget step is no longer a theoretical statement — the
+  solve step costs ride the arrangement scale (0.10→0.65 ms for
+  12→48 panels), NOT the band length (flat across ×10 entries,
+  median-of-5), with 0.8 µs pre-append assertions blocking
+  invariant violations at the band, and tightened budgets buying
+  cheaper relaxed solves (40 steps → 1 step: 1.20 ms → 0.07 ms)
+  instead of late frames.
 - The strong-judge leg closed TWO more registered gaps
   (`conv/tape/tape_lod_recovery.py`, raw data
   `tape_lod_recovery.csv`, run log `TAPE_LOD_RECOVERY_LOG.txt`):
@@ -604,5 +621,14 @@ anchor, not by luck of the scenario.
   pixel-distinguishable tiers), and the construct derivations
   (constraint solving, time functions, typed intents) remain
   theoretical statements — the next honest legs.
+- 2026-12-10 (construct 1/3 measured) — The constraint-solving
+  construct leg (`conv/tape/tape_constraint_fold.py`): the
+  derivation-table path (assertions at append + budgeted solve in
+  fold + arrangement as derivation) landed with all five
+  verdicts, three consecutive runs; solve cost flat across ×10
+  band length under the correct incremental posture. CAVEATS
+  updated: of the three theoretical construct derivations, one
+  is now measured; time functions and typed intents remain.
+
 
 
