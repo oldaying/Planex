@@ -305,6 +305,7 @@ establish:
 | An adapter can be expressed as a fold over the band's suffix | ALL THREE MEASURED: a11y 11/11 (gate 4), window/fb 8/8 (gate 5), font 10/10 (gate 6) | The three gates' verdict lines (B1-B5, W1-W5, F1-F5); Refutation 1 does not fire for any backend face |
 | The announce channel's rate law survives the port (500/500 at move boundaries, 0 torn) | MEASURED on the kernel stratum | Gate layer 1's verdict lines; the port inherits the number, it does not re-measure it here |
 | Window/font/fb port shapes are SMALLER than a11y | STRUCTURAL reading | The wrapper contract survives verbatim (window.h's own design comment); risk-order a11y-first is a reading, not a measurement |
+| The interaction/hit pair (trajectory + geometry queries) is a backend face needing a fourth gate | NO — adjudicated kernel semantics | interaction.c's own header (inert hot path, relations only at phase transitions — the v0.4 essence shape, covered by battery C9); hit.c's own header (the 6th abstraction, pure lookups over the relation graph); neither file holds a platform syscall or a backend entry-point contract |
 | The bounded remainder's platform item is CLOSED by this ADR | NO — explicitly not | Decision 5's gate clause + Refutation 3; the port face is designed, not done |
 
 The honesty rule this table exists under: a design ADR may cite the
@@ -425,6 +426,40 @@ criteria.
   reach) and the adoption PROCEDURE itself (the future ADR that
   swaps the shipping surface, which must cite ADR-0052's 5b
   matrix AND this ADR's three measured gates).
+- 2026-12-10 (boundary adjudication, the port face's own last
+  unexamined corner — read at source level, DECIDED, no code): the
+  interaction-trajectory sources (`src/interaction.c`, 401 lines;
+  `src/hit.c`, 707 lines) were the one named pair this ADR's When-
+  NOT-to-use clause placed as "kernel semantics, not platform
+  backends; conflating them reopens the P5 boundary" WITHOUT a
+  recorded adjudication of how that classification is known. The
+  reading, now registered: (1) `interaction.c` IS kernel semantics
+  by its own header — a continuous interaction PROCESS with
+  identity, trajectory, and terminal outcome, whose sample ring
+  (`px_interaction_sample`) is deliberately INERT on the hot path
+  ("no observer notification, no perception auto-invoke, no
+  relation update — the hot path is inert; this is what a
+  'process' is, versus 'state'"), with relations touched ONLY at
+  phase transitions — the v0.4-essence closed-loop shape, already
+  covered on the v6 arm by battery C9 (the Suchman three-arm:
+  the press/ack/sample/commit trajectory, gap-visible, zero
+  swallow — tape-level, no shipping API pulled in); (2) `hit.c`
+  is the 6th canonical abstraction (pure geometry queries:
+  `px_region_at`/`px_afford_at` are LOOKUPS over the relation
+  graph — a query over kernel state, which is the fold side's
+  native shape, not a platform call in sight; neither file
+  contains a platform syscall, a backend entry point, or an
+  announcement/present/poll-shaped contract). VERDICT, registered
+  against the CAVEATS discipline: the interaction/hit pair joins
+  the kernel-semantics column of the port face's boundary table
+  — NOT a fourth backend gate's subject. The v6 stratum's
+  differential gates cover its semantics face as they cover every
+  other kernel face (C9 for the trajectory; the 21/21 API-face
+  gate for the query shape); porting it is the adoption Stage-2
+  window's work (identical observable output), NOT this ADR's
+  adapter-fold work. No fourth face is opened; the three-face
+  port is COMPLETE as measured, and the boundary adjudication is
+  now recorded instead of implied.
 - 2026-12-10 (filing): the design's platform-dependent testing face
   (D-Bus sessions, X servers, atk-bridge include paths) CANNOT be
   hermetic in this sandbox — the per-backend gates will drain against
