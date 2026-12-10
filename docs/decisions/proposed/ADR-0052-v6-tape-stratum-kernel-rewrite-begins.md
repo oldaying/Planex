@@ -303,8 +303,19 @@ citing ADR — this one).
    registered not hidden; the v6 mid-pair world, reachable by one
    single-entry undo, is PROBED and asserted — the per-move stack has
    no mid-move state at all); (S3) the E2-shaped load at 5,000 moves:
-   world byte-exact at 20 checkpoints, v6 economy 1-fold/1-channel/
-   0-torn per move. Raw data `v6/tests/v6_differential2.csv`. The shipping arm drives its per-write auto-invoke shape
+   plus — third layer, the surface-completion gate
+   (`test_v6_differential3.c`, the eleventh stratum commit, 15/15)
+   — the shipping kernel's API faces NEITHER layer had measured:
+   the time function (H1: the easing curve byte-equal through the
+   v6 fold — the derivation table's construct 2/3 measured IN a
+   gate), the confidence stream (H2), the explicit snapshot path
+   (H3), the redo fork law through the record boundary (H4), and
+   animate-under-undo (H5) — with the layer's two honest finds
+   (the mismatched animate inputs and the bare-set-vs-record fork
+   carrier) registered in Decision 3's eleventh-commit entry.
+   The S3 scale arm: world byte-exact at 20 checkpoints, v6 economy
+   1-fold/1-channel/0-torn per move. Raw data
+   `v6/tests/v6_differential2.csv`. The shipping arm drives its per-write auto-invoke shape
    (the measured 500/500 torn, 1000 diamond shape, frozen in
    `measurements/e2-tearing-leg/`); the v6 arm drives the announcement
    anchor at the logical-move boundary. The compared surfaces: torn-firing

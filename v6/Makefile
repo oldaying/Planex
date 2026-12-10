@@ -80,7 +80,16 @@ $(BUILD)/test_v6_differential2: $(TST_DIR)/test_v6_differential2.c \
 differential2: $(BUILD)/test_v6_differential2
 	./$(BUILD)/test_v6_differential2
 
-test: battery differential differential2 bench
+$(BUILD)/test_v6_differential3: $(TST_DIR)/test_v6_differential3.c \
+        $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential3.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_OBJS) $(LDFLAGS)
+
+differential3: $(BUILD)/test_v6_differential3
+	./$(BUILD)/test_v6_differential3
+
+test: battery differential differential2 differential3 bench
 
 clean:
 	rm -rf $(BUILD)
