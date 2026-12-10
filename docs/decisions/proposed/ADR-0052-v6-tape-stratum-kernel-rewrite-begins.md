@@ -95,6 +95,32 @@ mechanics for exactly this: two cores in one binary, driven in lockstep,
 compared on named observation surfaces, "the rewrite may extend, never
 alter".
 
+**Stratum reality check (2026-12-10, after the seventh stratum
+commit):** the promotion path this ADR opened has since been walked.
+The head-to-head differential the Context above registered as missing
+NOW EXISTS — two layers of it (`v6/tests/test_v6_differential.c`:
+the E2 idiom, 500 moves, shipping arm reproducing the frozen
+tearing numbers / v6 arm zero-torn, world byte-exact; and
+`test_v6_differential2.c`: the v5 differential's three-layer shape
+— a 10,000-op seeded stream with world agreement at every move
+boundary and an alignment spine at every op, the undo/redo lockstep
+with the lawful divergence registered, and the 5,000-move scale
+arm). The law battery grew from 35 to 103 checks (laws C4 compaction
+with manifestation invariance, C5 periodic-snapshot anchoring, C6
+constraint-solving-as-fold-budget-step, C7 session types in their
+full Honda-1993 form, C8 the strong-judge LOD ladder + the anim2
+boundary pixel-level, C9 the Suchman three-arm comparison), the
+kernel gained the two memory-line mechanisms (`v6_tape_compact`,
+`v6_tape_snapshot_before`) and the branching-protocol compiler
+(`v6_proto_compile` + the branch-aware stepper), and the bench
+carries the physics-contract p99s. Every falsification condition
+of ADR-0051 that is measurable in this repository — (i) replay,
+(ii) latency, (iii) the Suchman trap, (iv) the memory line — now
+has BOTH a Python leg AND a C law on the stratum. What remains open
+is unchanged and unwaived: the ecosystem condition, and adoption
+itself (this ADR gates a stratum; it does not swap the shipping
+surface, and no future citation may claim it does).
+
 The user-level instruction "开始重构内核" (begin refactoring the kernel)
 arrives with the evidence ledger closed. The repo's strata rules
 (REPOSITORY_MAP.md: entry requires an ADR + a differential gate; old
@@ -301,7 +327,11 @@ is the full claim, and the battery + gate deliver exactly that.
 
 ### Q4. What is the cost, and who can verify it?
 
-Cost: the v6 stratum (~600 lines C + Makefile + battery + gate), the
+Cost: the v6 stratum (as of the seventh stratum commit: ~1,100
+lines of kernel C + ~1,700 lines of battery headers + the two
+differential gates + the bench, with its Makefile — grown from the
+~600-line initial promotion by exactly the registered mechanisms
+and laws, each growth step committed with its three-green-run bar), the
 differential binary build time, and the review burden of one ADR. Anyone
 verifies: `make -C v6 test` runs the battery and the differential; the
 gate's verdict lines print the torn/channel/diamond counts for both arms,
@@ -381,7 +411,8 @@ regress vs the shipping arm's 500.
 
 ### Negative
 
-- Repository surface grows by one stratum (~600 lines + Makefile + tests +
+- Repository surface grows by one stratum (kernel ~1.1k lines +
+battery headers ~1.7k + gates + bench + Makefile + tests +
   docs); the build matrix grows by one self-contained target. The
   differential binary links ~12k lines of shipping sources — slower build
   than a unit test, though still seconds.
