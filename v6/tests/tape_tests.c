@@ -31,6 +31,9 @@ static int n_failed = 0;
 } while (0)
 
 #include "tape_c6.h"      /* 构造律 C6（单文件注入） */
+#define C4_SNAP_KIND "__snapshot__"   /* 快照一等公民 kind（C4/C5
+                                        * 定律与 fuzz2 共用；原定义
+                                        * 在 C4 段内，fuzz2 更早用）*/
 #include "tape_c7.h"      /* 构造律 C7（会话类型完整形） */
 #include "tape_c8.h"      /* 构造律 C8（LOD 强判官+anim2 边界） */
 #include "tape_c9.h"      /* 构造律 C9（Suchman 三臂对照） */
@@ -371,6 +374,90 @@ static void fuzz_invariants(void)
           invariant_violations == 0);
 }
 
+/* fuzz2：随机带 + 压缩/快照混入的构造面不变量组合（C4/C5 机制
+ * 在随机带上的第一次不变量级测试——静态定律测的是契约形状，
+ * 这里测的是任意交错后的结构保持）。*/
+static void fuzz_construct_invariants(void)
+{
+    printf("fuzz2 400 条随机带×压缩/快照混入\n");
+    long violations = 0;
+    for (int it = 0; it < 400; it++) {
+        V6Tape t;
+        v6_tape_init(&t, "f2", NULL);
+        int steps = (int)(rng_next() * 24) + 6;
+        for (int s = 0; s < steps; s++) {
+            double r = rng_next();
+            if (r < 0.40) {
+                char pj[48];
+                snprintf(pj, sizeof pj, "{\"k\":%d,\"v\":%d}",
+                         it, (int)(rng_next() * 100));
+                v6_tape_append(&t, "estimate.chips", pj,
+                               NULL, 0, V6_ACTOR_HUMAN);
+            } else if (r < 0.55 && t.n > 0) {
+                v6_tape_undo(&t);
+            } else if (r < 0.70 && t.n > 0) {
+                v6_tape_redo(&t);
+            } else if (r < 0.85) {
+                /* 快照检查点混入（一等公民入带）*/
+                char pj[48];
+                snprintf(pj, sizeof pj, "{\"at\":%ld}",
+                         (long)v6_tape_head(&t));
+                v6_tape_append(&t, C4_SNAP_KIND, pj,
+                               NULL, 0, V6_ACTOR_HUMAN);
+            } else {
+                /* 压缩尝试：契约要求 cursor==head——游标悬过去
+                 * 会被拒绝（fail 路径走 longjmp，这里直接先归尾）*/
+                v6_tape_seek(&t, v6_tape_head(&t));
+                v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":1}");
+            }
+        }
+        /* 混入结束：回带尾，做一次终局压缩（长带才压）*/
+        v6_tape_seek(&t, v6_tape_head(&t));
+        if (t.n > 6)
+            v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":2}");
+
+        /* 不变量 A：seq 严格单调无空洞（压缩重编号后仍成立）*/
+        bool mono = true;
+        for (size_t i = 0; i < t.n; i++)
+            if (t.entries[i].seq != (Seq)(i + 1)) { mono = false; break; }
+        if (!mono) violations++;
+
+        /* 不变量 B：游标合法（终局压缩后 cursor==head==n）*/
+        if (t.cursor != v6_tape_head(&t)) violations++;
+
+        /* 不变量 C：fold 确定性（压缩带上仍逐字节确定）*/
+        KeyBag fa = { 0 }, fb = { 0 };
+        v6_tape_fold(&t, bag_fold, &fa, 0, 0);
+        v6_tape_fold(&t, bag_fold, &fb, 0, 0);
+        if (fa.n != fb.n || memcmp(fa.keys, fb.keys, fa.n * 48) != 0)
+            violations++;
+
+        /* 不变量 D：快照锚定查询单调（任意探针 → 锚 seq ≤ 探针，
+         * 且随探针降序锚不增——二分形状在随机带上保持）*/
+        Seq last_anchor = v6_tape_head(&t);
+        for (int pi = 0; pi < 5; pi++) {
+            Seq probe = (Seq)(v6_tape_head(&t)
+                        - (pi * (long)v6_tape_head(&t)) / 5);
+            if (probe < 1) probe = 1;
+            const V6Entry *a = v6_tape_snapshot_before(&t, probe,
+                                                        C4_SNAP_KIND);
+            if (a) {
+                if (a->seq > probe) violations++;
+                if (a->seq > last_anchor) violations++;
+                last_anchor = a->seq;
+            } else last_anchor = 0;
+        }
+
+        /* 不变量 E：undo 跨压缩带到黎明（压缩带仍可倒带）*/
+        while (v6_tape_undo(&t) != 0 && t.cursor > 0) { }
+        if (t.cursor != 0 && t.n > 0) violations++;
+
+        v6_tape_free(&t);
+    }
+    CHECK("Fuzz2 400 带×压缩/快照混入不变量（重编号/游标/fold 确定"
+          "/锚定单调/倒带到黎明）", violations == 0);
+}
+
 /* ================================================================ */
 /* 构造面定律（ADR-0052 Decision 3）                                */
 /* ================================================================ */
@@ -521,7 +608,6 @@ static void c4_fold(void *acc, const V6Entry *e)
     /* 快照条目不在词表：显现 fold 里不可见（Python 母本同形） */
 }
 
-#define C4_SNAP_KIND "__snapshot__"
 
 static void test_construct_compaction(void)
 {
@@ -756,6 +842,7 @@ int main(void)
     test_physical_contract();
     test_ontology();
     fuzz_invariants();
+    fuzz_construct_invariants();
     test_construct_compaction();
     test_construct_periodic_snapshots();
     test_construct_constraint_fold();
