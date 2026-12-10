@@ -14,6 +14,8 @@ name: Docs
 #     .github/PULL_REQUEST_TEMPLATE.md (a separate file, not a CI gate;
 #     the rubric is human-applied at PR review time, not CI-scored).
 #
+# Gate 15 (scripts/check_adoption_quarantine.sh, ADR-0054's
+# machine surface) landed 2026-12-10 in the adoption-quarantine job.
 # The 13 gates are: 9 shell scripts (check_doc_sections,
 # check_doc_freshness, check_adr_lifecycle, gen_adr_index,
 # check_links, find_orphans, check_terms,
@@ -238,6 +240,24 @@ jobs:
         run: make BACKEND=headless examples
       - name: Run examples-as-regression-tests (diff against .expected)
         run: make BACKEND=headless check-examples
+
+  adoption-quarantine:
+    # The 15th gate (arrival-numbered per the stable-reference rule):
+    # ADR-0054's machine surface. LEG 1 enforces the ADR-0052
+    # refutation-4 quarantine clause — while v6 is not the shipping
+    # surface, no root-build/examples/include/src surface may
+    # reference the v6 stratum (smuggling now breaks CI the moment
+    # it is attempted, not when an auditor happens to look). LEG 2
+    # reports the Stage-0 ecosystem precondition (MET only with a
+    # STAGE0.md marker citing a merged second-contributor PR or a
+    # second-repo consumer); in a single-author sandbox it is
+    # permanently UNMET — by design, reported honestly every run,
+    # and NOT a build failure (Stage 0 blocks the swap, not CI).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check_adoption_quarantine (quarantine enforced + Stage-0 reported)
+        run: scripts/check_adoption_quarantine.sh --check
 
   essence-admission:
     # The 12th gate: ADR-0014's essence-justified admission enforcement.

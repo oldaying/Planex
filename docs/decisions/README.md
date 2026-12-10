@@ -42,6 +42,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0051 | [The tape paradigm as a registered derivation direction — the E2 corpus idiom replayed on the tape kernel (ADR-0036's paradigm check, run against the tape paradigm)](proposed/ADR-0051-tape-paradigm-derivation-direction.md) | proposed |
 | ADR-0052 | [The v6 tape stratum — the kernel rewrite begins as a new layer with a differential gate against the shipping seven-abstraction kernel](proposed/ADR-0052-v6-tape-stratum-kernel-rewrite-begins.md) | proposed |
 | ADR-0053 | [The backend port face — the platform surfaces as query-side adapters over the tape stratum's band](proposed/ADR-0053-backend-port-face-query-side-adapters.md) | proposed |
+| ADR-0054 | [The adoption procedure — the staged checklist for swapping the shipping surface, designed but not executed, gated by the ecosystem precondition that cannot be satisfied in this sandbox](proposed/ADR-0054-adoption-procedure-staged-checklist.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

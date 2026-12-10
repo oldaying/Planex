@@ -26,7 +26,14 @@ freshness: { owner: "oldaying", reviewed: "2026-12-10" }
 This ADR records a decision of the Planex project. The initial status is
 **Proposed**. Upon acceptance, the status becomes **Accepted** and the file
 moves from `decisions/proposed/` to `decisions/accepted/`. The current
-authoritative status is in the `## HISTORY` log and the lifecycle
+authoritative status is in the `## Cross-reference
+
+- ADR-0054 (the adoption procedure this ADR's closing statement
+  obligates: the staged checklist that cites the 5b matrix and
+  these three gates at its Stage 1; its Gate 15 machine-enforces
+  the quarantine that keeps this port face honest)
+
+## HISTORY` log and the lifecycle
 subdirectory under which the file is filed.
 
 Date: 2026-12-10
