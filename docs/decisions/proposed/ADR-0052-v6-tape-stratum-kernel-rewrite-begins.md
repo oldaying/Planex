@@ -179,7 +179,23 @@ citing ADR — this one).
    test's failure-catch — the machine crashed as a DOUBLE-FREE
    in an unrelated test; instrumented stage prints caught the
    execution replay signature, the routing fix is one line of
-   dispatch). The battery now totals 88 checks. Target: the full
+   dispatch) — and, sixth stratum commit, C8 the strong-judge LOD
+   law + the anim2 boundary (`tape_lod_recovery.py`'s contract set
+   in C, pixel-level on the same rendering pipeline): the mother's
+   geometry re-implemented in C (coupled RK4 truth, anchor supply
+   at rate, lerp/catmull projection, the 320×180 raster) and the
+   bidirectional ladder at a 16.7ms budget with judges J1–J5
+   (up-ramp monotone non-increasing — the old judge preserved;
+   the down-ramp MUST contain a rising LOD frame — recoverability,
+   the weak judge's missing half; recovery reaches a higher tier
+   AND pays the supply price; honored through BOTH directions via
+   v6_frame_honored on a real band; the four LOD tiers
+   pixel-distinguishable pairwise SAD>1e-4 on the P4
+   high-frequency supply) and the anim2 boundary B1–B3 (the P4
+   extreme's sparse-tier pixel error VISIBLE; the re-bucketed
+   supply — 121 phys.step truth entries on a real band — pixel
+   error ZERO; the re-bucket arm stays FULL through 120 frames).
+   The battery now totals 98 checks. Target: the full
    battery exits 0 on every run, three consecutive runs before any
    commit. The bench instrument `v6/tests/v6_bench.c` carries the
    physics-contract numbers (append p99 ~1.5µs at 100k entries,
@@ -448,6 +464,31 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (sixth commit, C8): two intermittent-measurement
+  criteria found by long-run scanning (the acceptance bar was an
+  80-run green streak) and fixed as CRITERION DESIGN, not flaky
+  patches: (1) C5's anchor-location check was a bare latency mean
+  (<5µs) that one scheduler interruption in the 200-call loop
+  could break (1 failure in ~60 runs) — now STRUCTURAL (descending
+  probes → anchor seqs non-increasing: the true binary-search
+  shape, deterministic) with latency demoted to a 10×-looser
+  degradation guard (<50µs, three orders of margin — it catches
+  O(n) regressions, not jitter); (2) C6-S4's ×10-band growth
+  check flaked ×1.4 spuriously — the C port solves ~300× faster
+  than the Python mother (0.3µs vs 0.1ms per solve), so relative
+  timer noise is ~300× larger and interruption hit-rate scales with
+  loop length (the 5k arm runs 10× longer, so its p99 percentile
+  carries more interruptions); the fix chain, in order: true
+  p99-of-samples + 5-round median (the mother's discipline), 100×
+  per-sample repetition (signal amplification), cache-decoupled
+  solve window (the 2.5MB band body's cache pressure was leaking
+  into the solve timing — the input now copied to a local array
+  outside the window), and the round aggregator changed from
+  median to MIN (interruptions only ever ADD time — the min round
+  is the clean round; the mother's median was right for Python's
+  noise floor, the min selector is the C-facing adaptation at the
+  0.3µs floor). Measured growth now ×1.0–×1.15, 80 consecutive
+  green suite runs.
 - 2026-12-10 (fifth commit, C7): three honest finds on the way,
   all fixed and registered: (1) the ST first version kept the
   machine path on the LINEAR stepper while human entries already
