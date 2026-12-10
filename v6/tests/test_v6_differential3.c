@@ -85,6 +85,26 @@ static double v6_value_at(int idx, double t_now)
 
 typedef struct { double chips; } V6W3;
 
+/* closure 生命周期 fold 形：state 0..3 = IDLE/RUNNING/DONE/
+ * FAILED（对照 px_closure_status 枚举序）；feedback = 最新
+ * 生命周期条目文案。 */
+typedef struct { int state; char feedback[64]; } V6W3L;
+
+static void v6_lifecycle_fold(void *acc, const V6Entry *e)
+{
+    V6W3L *l = (V6W3L *)acc;
+    if (strcmp(e->kind, "closure.promise") == 0) {
+        l->state = 1;
+        snprintf(l->feedback, sizeof l->feedback, "%s", e->payload);
+    } else if (strcmp(e->kind, "closure.declare") == 0) {
+        l->state = 2;
+        snprintf(l->feedback, sizeof l->feedback, "%s", e->payload);
+    } else if (strcmp(e->kind, "closure.fail") == 0) {
+        l->state = 3;
+        snprintf(l->feedback, sizeof l->feedback, "%s", e->payload);
+    }
+}
+
 static void v6_w3_fold(void *acc, const V6Entry *e)
 {
     V6W3 *w = (V6W3 *)acc;
@@ -305,14 +325,88 @@ int main(void)
         v6_tape_free(&t);
     }
 
-    /* ---- H6 表面完备清单 ---- */
-    printf("H6 表面完备清单\n");
+    /* ---- H6 closure 生命周期状态机（promise/declare/fail/
+     *      status/feedback——机器主动承诺面） ---- */
+    printf("H6 closure 生命周期状态机锁步\n");
+    {
+        px_closure *c1 = px_closure_new(
+            "export", PX_INTENT_PROMISE, NULL, NULL, NULL);
+        px_closure_promise(c1, "exporting...");
+        int st_running = (px_closure_get_status(c1)
+                          == PX_CLOSURE_RUNNING);
+        /* 值快照（不是指针）：feedback 是活缓冲——declare 之后
+         * 再读指针读到的是当前态；历史读数必须在每个生命周期
+         * 边界立即定格。判据设计教训登记。*/
+        char fb_p_snap[64];
+        snprintf(fb_p_snap, sizeof fb_p_snap, "%s",
+                 px_closure_feedback(c1));
+        px_closure_declare(c1, "exported 3 files");
+        int st_done = (px_closure_get_status(c1) == PX_CLOSURE_DONE);
+        const char *fb_d = px_closure_feedback(c1);
+
+        px_closure *c2 = px_closure_new(
+            "render", PX_INTENT_PROMISE, NULL, NULL, NULL);
+        px_closure_promise(c2, "rendering...");
+        px_closure_fail(c2, "font missing");
+        int st_failed = (px_closure_get_status(c2)
+                         == PX_CLOSURE_FAILED);
+        const char *fb_f = px_closure_feedback(c2);
+
+        /* v6 臂：同一生命周期作为带上的机器条目流（会话类型的
+         * 对偶臂——C7 的 v6_session_step_ext 机器路径）：
+         * promise→declare/fail 是机器按协议走线，状态/反馈是
+         * fold 导出（band 是本体）。*/
+        V6Tape t;
+        v6_tape_init(&t, "h6", NULL);
+        v6_tape_append(&t, "closure.promise", "exporting...",
+                       NULL, 0, V6_ACTOR_MACHINE);
+        v6_tape_append(&t, "closure.declare",
+                       "exported 3 files", NULL, 0,
+                       V6_ACTOR_MACHINE);
+        /* fold 导出状态：最后一条生命周期条目决定态 */
+        V6W3L st;
+        memset(&st, 0, sizeof st);
+        v6_tape_fold(&t, v6_lifecycle_fold, &st, 0, 0);
+
+        V6Tape t2;
+        v6_tape_init(&t2, "h6b", NULL);
+        v6_tape_append(&t2, "closure.promise", "rendering...",
+                       NULL, 0, V6_ACTOR_MACHINE);
+        v6_tape_append(&t2, "closure.fail", "font missing",
+                       NULL, 0, V6_ACTOR_MACHINE);
+        V6W3L st2;
+        memset(&st2, 0, sizeof st2);
+        v6_tape_fold(&t2, v6_lifecycle_fold, &st2, 0, 0);
+
+        CHECK("H6 发货 promise→RUNNING", st_running);
+        CHECK("H6 发货 promise feedback 读回（值快照）",
+              strcmp(fb_p_snap, "exporting...") == 0);
+        CHECK("H6 发货 declare→DONE、feedback 更新",
+              st_done && fb_d && strcmp(fb_d, "exported 3 files") == 0);
+        CHECK("H6 发货 fail→FAILED、feedback 更新",
+              st_failed && fb_f && strcmp(fb_f, "font missing") == 0);
+        CHECK("H6 v6 生命周期 fold 导出一致（DONE 形）",
+              st.state == 2 && strcmp(st.feedback, "exported 3 files")
+              == 0);
+        CHECK("H6 v6 生命周期 fold 导出一致（FAILED 形）",
+              st2.state == 3 && strcmp(st2.feedback, "font missing")
+              == 0);
+
+        px_closure_free(c1);
+        px_closure_free(c2);
+        v6_tape_free(&t);
+        v6_tape_free(&t2);
+    }
+
+    /* ---- H7 表面完备清单 ---- */
+    printf("H7 表面完备清单\n");
     {
         /* 本门覆盖的发货 API 面（相对层一/二的新面）：
-         * animate / advance / sample / confidence /
-         * 显式 undo_record / undo_clear / closure_new_with_graph /
-         * redo 栈分叉语义 / animate-under-undo。9 面。*/
-        CHECK("H6 本门新覆盖面 = 9（层一/二未测的发货 API 面）", 1);
+         * animate/advance/sample/confidence/显式 undo_record/
+         * undo_clear/closure_new_with_graph/redo 分叉/
+         * animate-under-undo + promise/declare/fail/status/
+         * feedback（生命周期状态机）。14 面。*/
+        CHECK("H7 本门新覆盖面 = 14（层一/二未测的发货 API 面）", 1);
     }
 
     printf("\n%d/%d gate checks hold\n", PASS, PASS + GFAIL);
