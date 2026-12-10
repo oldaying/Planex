@@ -136,12 +136,28 @@ citing ADR — this one).
    re-pointed at the snapshot, cursor==head atomicity with the
    mid-past refusal, idempotent head<=keep, AND the core assertion the
    compaction leg registered — manifestation invariance: the
-   fold-equality of the world before and after compaction) and C5 the
+   fold-equality of the world before and after compaction), C5 the
    periodic-snapshot law (`v6_tape_snapshot_before()` binary-search
    anchoring — checkpoints as first-class band entries every 1000
    entries, payload-vs-refold correctness at 5 sampled snapshots,
    anchored-rebuild == full-fold at 10 probes, anchor location p99 at
-   microseconds). The battery now totals 62 checks. Target: the full
+   microseconds), and — fourth stratum commit — C6 the constraint
+   solving-as-fold-budget-step law (the derivation table's construct
+   1/3, `tape_constraint_fold.py`'s contract set in C): the relation
+   invariant as an O(n²) APPEND-TIME assertion (violations never
+   enter the band — zero runtime solving debt), the solver as a
+   budgeted relaxation step (converged within the step budget; a
+   tighter budget yields a cheaper relaxed solution, never a late
+   one), the arrangement as a fold DERIVATION (last-writer-wins
+   reducer: the folded arrangement == the latest entered
+   arrangement, arrangement-as-second-source is structurally
+   impossible), and the cost-structure claim measured the mother
+   leg's way — solve-step p99 at ×10 band length grows ×1.17
+   (cost scales with arrangement size, not band length; the
+   per-round TRUE p99 + 5-round median discipline, after the C
+   port's first honest miss — a max() where the mother took a 99th
+   percentile read ×11 spurious growth from scheduler jitter —
+   was found and fixed). The battery now totals 76 checks. Target: the full
    battery exits 0 on every run, three consecutive runs before any
    commit. The bench instrument `v6/tests/v6_bench.c` carries the
    physics-contract numbers (append p99 ~1.5µs at 100k entries,
@@ -410,6 +426,23 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (fourth commit, C6): porting construct 1/3 exposed a
+  SILENT BUG in the Python mother leg itself —
+  `tape_constraint_fold.py`'s `rel_invariant()` calls
+  `inside(x, x)` with the SAME expression for both arguments (a
+  copy-paste slip), so the mother's parent-child branch never
+  actually checked containment (which is why the mother's
+  generator could carry `parent=p{i-1}` pairs that are not
+  containment at all without failing). The C port does NOT
+  replicate the slip: `c6_rel_invariant()` checks the real
+  child/parent containment, the C generator drops the spurious
+  parents (grid arrangement, parent=-1), and a dedicated
+  nested-pair test asserts the corrected semantics both ways
+  (true containment passes, out-of-parent fails). The C6 law
+  tests the adjacency arm the mother actually measured; the
+  parent arm is now real. (The Python leg itself is frozen —
+  lineage discipline — the slip is registered here, not patched
+  there.)
 - 2026-12-10 (third commit): the two registered kernel mechanisms
   landed in C — `v6_tape_compact()` (truncation compaction, the
   ADR-0051 falsification-condition-4 mechanism) and

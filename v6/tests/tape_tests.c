@@ -9,6 +9,7 @@
  *      剧本 0 条目入带）
  * 运行：./tape_tests  （全过 exit 0；任何 FAIL → exit 1）
  */
+#define _POSIX_C_SOURCE 199309L   /* clock_gettime（C6 计时）*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,8 @@ static int n_failed = 0;
         if (n_failed < 64) n_failed++;                             \
         printf("  FAIL %s\n", name); }                             \
 } while (0)
+
+#include "tape_c6.h"      /* 构造律 C6（单文件注入） */
 
 /* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现）---- */
 static unsigned long long rng_state = 20261208ULL;
@@ -725,6 +728,7 @@ int main(void)
     fuzz_invariants();
     test_construct_compaction();
     test_construct_periodic_snapshots();
+    test_construct_constraint_fold();
     test_construct_undo_is_cursor();
     test_construct_fold_locality();
     test_construct_protocol_atomicity();
