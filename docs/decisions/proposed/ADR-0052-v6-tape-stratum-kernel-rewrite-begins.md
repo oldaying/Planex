@@ -416,7 +416,12 @@ citing ADR — this one).
      can measure; the unmeasured remainder is bounded, named, and
      unwaived — so the replacement question is answered
      affirmatively to the edge of what evidence can reach, and the
-     rest is procedure, not proof.**
+     rest is procedure, not proof.** The procedure half's first
+     step is now filed: ADR-0053 (the backend port face — the
+     platform surfaces as query-side adapters over the band) takes
+     the bounded remainder's largest item from named-gap to
+     designed-contract; the adoption verdict itself remains a
+     further decision, not pre-granted there.
 
 6. **The promotion is reversible by its own criteria.** If the
    differential gate cannot be built honestly (the E2 idiom cannot be
