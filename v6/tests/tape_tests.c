@@ -37,6 +37,7 @@ static int n_failed = 0;
 #include "tape_c7.h"      /* 构造律 C7（会话类型完整形） */
 #include "tape_c8.h"      /* 构造律 C8（LOD 强判官+anim2 边界） */
 #include "tape_c9.h"      /* 构造律 C9（Suchman 三臂对照） */
+#include "tape_c10.h"     /* 构造律 C10（帧神圣律渲染面） */
 
 /* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现）---- */
 static unsigned long long rng_state = 20261208ULL;
@@ -849,6 +850,7 @@ int main(void)
     test_construct_session_types();
     test_construct_lod_recovery();
     test_construct_suchman();
+    test_construct_render_sacred_frames();
     test_construct_undo_is_cursor();
     test_construct_fold_locality();
     test_construct_protocol_atomicity();
