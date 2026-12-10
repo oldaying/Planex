@@ -253,7 +253,40 @@ citing ADR — this one).
    a 99000-entry compaction at ~5ms one-shot cost, snapshot-anchor
    p99 ~µs — all far below the 100ms direct-manipulation band; the
    falsification condition (ii) verdict from the frozen C leg,
-   re-measured on the stratum).
+   re-measured on the stratum) — and the stratum's growth
+   continued past the C9 commit: fuzz2 (an eighth stratum commit,
+   the fuzz layer's construct face: 400 random bands with
+   compaction attempts and snapshot checkpoints interleaved into
+   the random op stream, then a final compaction, then five
+   structural invariants on whatever the interleaving produced —
+   renumbering gapless after compaction, cursor legal, fold
+   byte-deterministic on the compacted band, snapshot anchoring
+   monotone under descending probes, undo walks a compacted band
+   to the dawn); C10 (a ninth commit, the render-face sacred-frame
+   law, `tape_render.py`'s R1–R4 in C: the gentle 100ms budget
+   all-FULL all-on-time; the vsync budget honors every frame by
+   degradation with the LOD stream monotone non-increasing; STALE
+   frames reuse the previous frame's pixels byte-for-byte; the
+   re-bucketed truth supply runs all-FULL — with the port's own
+   supply-mismatch find registered: the first R1 arm used 60Hz/121
+   anchors (116ms > the 100ms budget) and the check's own reading
+   pointed at the supply, not the kernel; the mother's V-layer
+   calibration 30Hz/61 anchors/58.6ms is what the law uses); and
+   the gate's first layer completed with the E2 leg's full
+   assertion set inside it (a tenth commit: G6 the push-mirror arm
+   — the old kernel's write-then-immediately-announce shape
+   carried ONTO the band tears 500/500 under a strictly-changing
+   supply, proving the tearing is a property of the announce
+   ANCHOR, not of the band; G7 the paradigm companions on the
+   gate's own band — undo moves only the cursor, the why-chain
+   reaches the head, zero gaps; the honest find registered: raw rng
+   values admit COLLIDED pairs where the half-applied world is
+   indistinguishable from the complete one — torn=498/500 measured
+   before the strictly-changing supply fixed the count to a
+   deterministic 500/500). The battery stands at 108 checks, the
+   gate at 13/13; C6-S4's criterion reached its final form (ratio
+   < 1.3× OR absolute diff < 1µs — the quantization-noise exemption
+   whose acceptance bar was a 70-run green streak).
 4. **The differential gate is v6's acceptance instrument**:
    `v6/tests/test_v6_differential.c`, the E2 corpus idiom replayed on BOTH
    cores in lockstep (xorshift64 seed 0x9E3779B97F4A7C15, the E2
