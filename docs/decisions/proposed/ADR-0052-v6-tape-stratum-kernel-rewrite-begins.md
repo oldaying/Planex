@@ -133,7 +133,21 @@ citing ADR — this one).
 4. **The differential gate is v6's acceptance instrument**:
    `v6/tests/test_v6_differential.c`, the E2 corpus idiom replayed on BOTH
    cores in lockstep (xorshift64 seed 0x9E3779B97F4A7C15, the E2
-   convention). The shipping arm drives its per-write auto-invoke shape
+   convention). The gate has a SECOND LAYER (the v5 differential's
+   three-layer shape): `v6/tests/test_v6_differential2.c` — (S1) a
+   10,000-op seeded stream (60% moves / 20% undo / 20% redo) driven on
+   both kernels with world agreement checked at every move boundary and
+   an alignment spine (v6's pending-future moves == the shipping redo
+   stack's depth) at every op; (S2) the undo/redo lockstep — the
+   shipping snapshot stack vs the v6 cursor, SHIPPING-DRIVEN on redo
+   (the two histories disagree lawfully: the linear band keeps
+   overwritten futures walkable, the stack clears the branch — the
+   alignment honors the shipping return value, the difference is
+   registered not hidden; the v6 mid-pair world, reachable by one
+   single-entry undo, is PROBED and asserted — the per-move stack has
+   no mid-move state at all); (S3) the E2-shaped load at 5,000 moves:
+   world byte-exact at 20 checkpoints, v6 economy 1-fold/1-channel/
+   0-torn per move. Raw data `v6/tests/v6_differential2.csv`. The shipping arm drives its per-write auto-invoke shape
    (the measured 500/500 torn, 1000 diamond shape, frozen in
    `measurements/e2-tearing-leg/`); the v6 arm drives the announcement
    anchor at the logical-move boundary. The compared surfaces: torn-firing
@@ -376,6 +390,14 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (same day, second commit): the layer-2 gate landed
+  (`v6/tests/test_v6_differential2.c`) and holds 10/10 — see Decision 4's
+  second-layer paragraph. The stream layer's honest registration: the
+  lockstep compares WORLDS at move boundaries and the alignment spine at
+  every op, NOT worlds inside the undo/redo divergence zone (the linear
+  band keeps overwritten futures fold-visible; the snapshot stack
+  discards them) — the divergence zone is the paradigms' own difference
+  and is measured (mid-pair probe), not papered over.
 - (none at filing — the battery and differential are filed in the same
   commit as this ADR; failures would have blocked the commit)
 

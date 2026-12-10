@@ -1,0 +1,4 @@
+# v6_differential2 — ADR-0052 Decision 4, layer 2 (stream + undo/redo lockstep + scale)
+# layer,ops,world_mismatches,mid_pair_views
+stream,10000,0,1
+scale,5000,0,5000

@@ -39,7 +39,7 @@ V6_HDR = $(INC_DIR)/v6/tape_kernel.h
 
 .PHONY: all test clean differential battery
 
-all: $(BUILD)/tape_tests $(BUILD)/test_v6_differential
+all: $(BUILD)/tape_tests $(BUILD)/test_v6_differential $(BUILD)/test_v6_differential2
 
 # ---- the law battery ------------------------------------------
 $(BUILD)/tape_tests: $(TST_DIR)/tape_tests.c $(SRC_DIR)/tape_kernel.c $(V6_HDR) | $(BUILD)
@@ -65,7 +65,16 @@ $(BUILD)/test_v6_differential: $(TST_DIR)/test_v6_differential.c \
 differential: $(BUILD)/test_v6_differential
 	./$(BUILD)/test_v6_differential
 
-test: battery differential
+$(BUILD)/test_v6_differential2: $(TST_DIR)/test_v6_differential2.c \
+        $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential2.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_OBJS) $(LDFLAGS)
+
+differential2: $(BUILD)/test_v6_differential2
+	./$(BUILD)/test_v6_differential2
+
+test: battery differential differential2
 
 clean:
 	rm -rf $(BUILD)
