@@ -295,7 +295,7 @@ establish:
 | Claim | Status | Evidence |
 | --- | --- | --- |
 | Shipping backend contracts are already query-side drains | READ at source level | `src/a11y.c:203` (ring push), `src/a11y_bridge_atspi.c` (attach/detach, "query-side" named in its own header), `include/planex/window.h` (present/poll wrapper), `src/fb.c` (pure queries) |
-| An adapter can be expressed as a fold over the band's suffix | a11y: MEASURED (gate layer 4, 11/11); window/font/fb: DESIGN claims | The a11y gate's B1-B5 verdict lines; the remaining backends are decided by their own future gates (Refutation 1) |
+| An adapter can be expressed as a fold over the band's suffix | a11y: MEASURED (gate 4, 11/11); window/fb: MEASURED (gate 5, 8/8); font: DESIGN claim | The two gates' verdict lines (B1-B5, W1-W5); the font face decided by its future gate (Refutation 1) |
 | The announce channel's rate law survives the port (500/500 at move boundaries, 0 torn) | MEASURED on the kernel stratum | Gate layer 1's verdict lines; the port inherits the number, it does not re-measure it here |
 | Window/font/fb port shapes are SMALLER than a11y | STRUCTURAL reading | The wrapper contract survives verbatim (window.h's own design comment); risk-order a11y-first is a reading, not a measurement |
 | The bounded remainder's platform item is CLOSED by this ADR | NO — explicitly not | Decision 5's gate clause + Refutation 3; the port face is designed, not done |
@@ -366,6 +366,32 @@ criteria.
   a11y adapter face is now MEASURED fold-expressible (Refutation
   1 does not fire for a11y); the window/font faces remain
   design-claimed.
+- 2026-12-10 (second backend gate landed, fourteenth stratum
+  commit): the window/fb face — risk-ordered second — now has its
+  gate (`v6/tests/test_v6_differential5.c`, 8/8): W1/W3 the
+  present law (the frame count and the max-frames auto-close law
+  reproduced fold-side — present as a frame-time render fold, the
+  close law through the same PLANEX_HEADLESS_FRAMES limit on both
+  arms); W2 the poll law (the event stream arrives FROM THE BAND —
+  input as entries, exactly the human-actor closure the design
+  predicted; the shipping arm driven through headless's own stdin
+  command grammar, both arms reading the same 2-key sequence); W4
+  the fb rendering law (the pixel plane as a world-fold derivation,
+  byte-equal on the diagonal-color + cleared-floor case); W5 the
+  adapter purity law (render folds write nothing to the band).
+  THE GATE'S HONEST FINDS, all registered: (1) the first W3
+  assumed the window's default max-frames was 10 — it is 60
+  (headless.c:87, env-overridable), so the criteria were
+  misaligned, not the arms; (2) the first W2 key assertions read
+  ev.key — the headless grammar writes key_CHAR (the X11 keycode
+  field stays zero); the criterion was reading the wrong half of
+  the event struct; (3) the port needed two link stubs
+  (px_region_rect, px_afford_forms_scan — fb.c's edges into
+  layout/afford work the gate never drives), registered as the
+  gate's own shape, not a kernel change. With a11y (11/11) and
+  window/fb (8/8) both measured, the two risk-ordered backend
+  faces are fold-expressible; font remains design-claimed (the
+  smallest — a rasterization cache behind the same fold shape).
 - 2026-12-10 (filing): the design's platform-dependent testing face
   (D-Bus sessions, X servers, atk-bridge include paths) CANNOT be
   hermetic in this sandbox — the per-backend gates will drain against
@@ -439,3 +465,18 @@ criteria.
   as folds, channel law unchanged, actor boundary held both
   directions. No implementation accompanies this ADR by design; each
   backend's port lands as its own stratum with its own gate.
+- 2026-12-10 — The first per-backend gate lands (thirteenth stratum
+  commit): the a11y adapter face is measured fold-expressible —
+  gate layer 4, 11/11, with the attach/steady/capacity/rate/purity
+  laws all holding and one honest find (the inverted until/since
+  parameter pair) registered. The CAVEATS row for fold-
+  expressibility moved from DESIGN to MEASURED for a11y.
+- 2026-12-10 — The second per-backend gate lands (fourteenth stratum
+  commit): the window/fb adapter face is measured fold-expressible —
+  gate layer 5, 8/8 (present as a frame-time render fold, the event
+  stream arriving from the band, the pixel plane as a world-fold
+  derivation, the purity law), with three honest finds registered
+  (the 60-default max-frames assumption, the key/key_char event
+  half, and the two link stubs for fb.c's never-driven edges). Both
+  risk-ordered backend faces now measured; font remains the last
+  design-claimed face.
