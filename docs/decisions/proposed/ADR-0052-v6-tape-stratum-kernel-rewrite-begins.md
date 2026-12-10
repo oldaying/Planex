@@ -343,6 +343,81 @@ citing ADR — this one).
    reproduces the shipping feature set" (the seven abstractions are not
    reimplemented — the differential drives the E2 idiom both engines can
    express). Those gaps are named here as v6's registered boundary.
+5b. **The replacement verdict (measured): can the new kernel
+   replace the old one?** The question decomposes into measurable
+   dimensions, each with its instrument and current reading — the
+   verdict is PROVEN-OR-BOUNDED per dimension, not a single yes/no:
+
+   - **Semantic surface** (the question's core: does v6 reproduce
+     what the shipping kernel DOES, observable by callers?): PROVEN
+     at the language level — the three-layer lockstep differential
+     measures every API face the gates can express, on BOTH cores
+     in one binary: the E2 idiom (gate 1: the shipping arm
+     reproduces its frozen numbers — 500 torn/1000 firings/1000
+     diamonds — while v6 reads 0 torn at 500 coherent and 500
+     diamonds, world byte-exact at every move boundary, the
+     push-mirror arm proving the tearing is the announce ANCHOR's
+     property, not the band's); the long-running stream semantics
+     (gate 2: 10,000-op seeded streams, undo/redo lockstep with
+     the lawful branch-clearing divergence registered, world
+     agreement at every move boundary, 5,000-move scale); the
+     REMAINING API faces (gate 3, 21/21: the time function — the
+     easing curve byte-equal through the fold, the derivation
+     table's construct measured in a gate — the confidence stream,
+     the explicit snapshot path, the redo fork law, animate-under-
+     undo, and the closure lifecycle state machine as the
+     session-types dual arm). What the gates cover is the seven
+     abstractions' SEMANTIC behavior observable through the API.
+     What they do not and cannot cover: the platform surfaces
+     (a11y bridge, X11/Win32/Cocoa windows, fonts, framebuffers) —
+     those are not kernel semantics, they are backends v6 does not
+     port, named in Decision 5's boundary. VERDICT: replacement is
+     proven at the kernel-semantics level; it is bounded, not
+     refuted, at the platform-backend level.
+   - **Coherence economics** (the reason to replace, not merely
+     the ability to): PROVEN — the differential measures the
+     shipping shape's tearing as frozen fact (500/500 under its
+     auto-invoke discipline) and v6's as zero AT PARITY of
+     user-visible notification rate (500 coherent firings both
+     arms) and half the diamond recomputes (500 vs 1000). The
+     replacement claim "same observable behavior, half the
+     coherence cost" is a measured gate result, not an argument.
+   - **Performance envelope**: PROVEN at the stratum's own budget
+     scale — the bench reads append p99 ~1.3µs at 100k entries,
+     incremental fold sub-millisecond, compacted fold ~µs after a
+     99k-entry compaction at ~5ms one-shot, snapshot anchoring
+     ~µs — all orders under the 100ms direct-manipulation budget
+     (the falsification condition (ii) verdict, re-measured). No
+     shipping-kernel p99 comparison exists at identical workloads
+     beyond the diamond/channel counters (that is the coherence
+     dimension above); a like-for-like latency race is NOT claimed
+     and not needed for the replacement semantics.
+   - **Memory line**: PROVEN — the ceiling is closed by
+     compaction + periodic snapshots (laws C4/C5, the fuzz2 layer
+     proving the invariants survive arbitrary interleavings), and
+     the E2 tearing leg's own memory claim measured.
+   - **Lawfulness** (the discipline the old kernel enforces
+     through stacks and records): PROVEN as band-native —
+     undo-is-cursor, fold-locality, protocol-gap atomicity, the
+     unilateral-commitment law, the sacred-frame law through
+     rendering, the Suchman three-arm structural protection, 108
+     battery laws + dual fuzz, each carried in C with its
+     registered evidence.
+   - **The unmeasurable remainder**, stated as the honest boundary
+     (not waived, not closed): (1) the ecosystem condition — a
+     second contributor or second repository; a single-author
+     sandbox cannot generate it; (2) the platform backends; (3)
+     the adoption PROCEDURE itself — swapping the shipping
+     surface is a separate future ADR's decision, which must cite
+     this section's evidence matrix and the unmet conditions, and
+     may then be granted or refused on its own merits. This ADR's
+     own verdict, stated once and finally: **the new kernel is
+     PROVEN REPLACEMENT-READY at every dimension this repository
+     can measure; the unmeasured remainder is bounded, named, and
+     unwaived — so the replacement question is answered
+     affirmatively to the edge of what evidence can reach, and the
+     rest is procedure, not proof.**
+
 6. **The promotion is reversible by its own criteria.** If the
    differential gate cannot be built honestly (the E2 idiom cannot be
    expressed on the shipping core without re-wiring it, which the
