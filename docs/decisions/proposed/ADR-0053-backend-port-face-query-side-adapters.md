@@ -295,7 +295,7 @@ establish:
 | Claim | Status | Evidence |
 | --- | --- | --- |
 | Shipping backend contracts are already query-side drains | READ at source level | `src/a11y.c:203` (ring push), `src/a11y_bridge_atspi.c` (attach/detach, "query-side" named in its own header), `include/planex/window.h` (present/poll wrapper), `src/fb.c` (pure queries) |
-| An adapter can be expressed as a fold over the band's suffix | a11y: MEASURED (gate 4, 11/11); window/fb: MEASURED (gate 5, 8/8); font: DESIGN claim | The two gates' verdict lines (B1-B5, W1-W5); the font face decided by its future gate (Refutation 1) |
+| An adapter can be expressed as a fold over the band's suffix | ALL THREE MEASURED: a11y 11/11 (gate 4), window/fb 8/8 (gate 5), font 10/10 (gate 6) | The three gates' verdict lines (B1-B5, W1-W5, F1-F5); Refutation 1 does not fire for any backend face |
 | The announce channel's rate law survives the port (500/500 at move boundaries, 0 torn) | MEASURED on the kernel stratum | Gate layer 1's verdict lines; the port inherits the number, it does not re-measure it here |
 | Window/font/fb port shapes are SMALLER than a11y | STRUCTURAL reading | The wrapper contract survives verbatim (window.h's own design comment); risk-order a11y-first is a reading, not a measurement |
 | The bounded remainder's platform item is CLOSED by this ADR | NO — explicitly not | Decision 5's gate clause + Refutation 3; the port face is designed, not done |
@@ -392,6 +392,32 @@ criteria.
   window/fb (8/8) both measured, the two risk-ordered backend
   faces are fold-expressible; font remains design-claimed (the
   smallest — a rasterization cache behind the same fold shape).
+- 2026-12-10 (third and final backend gate landed, fifteenth
+  stratum commit): the font face — risk-ordered last, the
+  smallest — now has its gate (`v6/tests/test_v6_differential6.c`,
+  10/10): F1 the metrics contract (line_height/ascent/descent
+  read back equal on both arms), F2 the glyph table's determinism
+  (same character, two lookups, byte-equal bitmaps; the 95
+  printable glyph pointers all non-null), F3 the out-of-range
+  fallback law (c<32 and c>126 both fall back to the SPACE
+  glyph — font.c:213's law reproduced), F4 the render-plane
+  derivation (the shipping arm's draw_char ink counted on a
+  16x16 plane; the v6 render fold's ink confined to the 8x16
+  glyph window, one frame per render), F5 the adapter purity
+  law (render folds write nothing to the band). One honest find,
+  registered: px_font8x16_glyph is font.c-INTERNAL (declared for
+  fb.c, "to keep file boundaries clean" — never in a public
+  header), so the gate declares the extern itself — the glyph
+  face is a private contract the gate lawfully pierces with the
+  same declaration fb.c uses. WITH THIS GATE, all three backend
+  faces are MEASURED fold-expressible (a11y 11/11, window/fb 8/8,
+  font 10/10): the bounded remainder's backend item closes at
+  the EVIDENCE level. What remains unmeasured, now stated with
+  full precision: only the ecosystem condition (second
+  contributor/repository — outside a single-author sandbox's
+  reach) and the adoption PROCEDURE itself (the future ADR that
+  swaps the shipping surface, which must cite ADR-0052's 5b
+  matrix AND this ADR's three measured gates).
 - 2026-12-10 (filing): the design's platform-dependent testing face
   (D-Bus sessions, X servers, atk-bridge include paths) CANNOT be
   hermetic in this sandbox — the per-backend gates will drain against
@@ -480,3 +506,12 @@ criteria.
   half, and the two link stubs for fb.c's never-driven edges). Both
   risk-ordered backend faces now measured; font remains the last
   design-claimed face.
+- 2026-12-10 — The third and final per-backend gate lands (fifteenth
+  stratum commit): the font adapter face is measured fold-expressible
+  — gate layer 6, 10/10 (the metrics contract, glyph determinism,
+  the out-of-range fallback, the render-plane derivation, purity),
+  with one honest find registered (the glyph face is a font.c-internal
+  contract the gate pierces with fb.c's own declaration shape). All
+  three backend faces now measured; the bounded remainder's backend
+  item closes at the evidence level — what remains unmeasured is
+  only the ecosystem condition and the adoption procedure itself.
