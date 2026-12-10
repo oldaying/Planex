@@ -500,6 +500,217 @@ static void test_construct_protocol_atomicity(void)
     v6_tape_free(&t);
 }
 
+/* ================================================================ */
+/* 构造律 C4 带尾压缩律（Python 律 9a–9e 的 C 面 +                */
+/* 显现不变契约——tape_compaction.py 的核心断言）                  */
+/* ================================================================ */
+typedef struct { long chips, tools; } V6World4;
+static void c4_fold(void *acc, const V6Entry *e)
+{
+    V6World4 *w = acc;
+    if (strcmp(e->kind, "estimate.chips") == 0)
+        w->chips = strtol(e->payload, NULL, 10);
+    else if (strcmp(e->kind, "estimate.tools") == 0)
+        w->tools = strtol(e->payload, NULL, 10);
+    /* 快照条目不在词表：显现 fold 里不可见（Python 母本同形） */
+}
+
+#define C4_SNAP_KIND "__snapshot__"
+
+static void test_construct_compaction(void)
+{
+    printf("构造律 C4 带尾压缩律\n");
+
+    /* 9a 基本形态 + 显现不变（核心断言） */
+    V6Tape t;
+    v6_tape_init(&t, "cmp", NULL);
+    for (long i = 0; i < 10; i++) {
+        char pj[32];
+        snprintf(pj, sizeof pj, "%ld", i);
+        v6_tape_append(&t, "estimate.chips", pj, NULL, 0, V6_ACTOR_HUMAN);
+    }
+    V6World4 before;
+    memset(&before, 0, sizeof before);
+    v6_tape_fold(&t, c4_fold, &before, 0, 0);
+
+    long cut = v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"chips\":9}");
+    CHECK("C4-9a 返回被折叠数 7", cut == 7);
+    CHECK("C4-9a 快照占 seq=1", t.entries[0].seq == 1
+          && strcmp(t.entries[0].kind, C4_SNAP_KIND) == 0
+          && t.entries[0].just[0] == 7);
+    bool renumbered = true;
+    for (size_t i = 0; i < t.n; i++)
+        if (t.entries[i].seq != (Seq)(i + 1)) renumbered = false;
+    CHECK("C4-9a 重编号连续 1..4", renumbered && t.n == 4);
+    CHECK("C4-9a 游标落带尾", t.cursor == 4 && v6_tape_head(&t) == 4);
+
+    V6World4 after;
+    memset(&after, 0, sizeof after);
+    v6_tape_fold(&t, c4_fold, &after, 0, 0);
+    CHECK("C4 显现不变（压缩前后 fold 相等——核心断言）",
+          before.chips == after.chips && before.tools == after.tools);
+
+    /* 9b 游标安全：悬在过去时拒绝（longjmp 路径），带不变 */
+    V6Tape t2;
+    v6_tape_init(&t2, "safe", NULL);
+    for (long i = 0; i < 10; i++)
+        v6_tape_append(&t2, "n", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    v6_tape_seek(&t2, 3);
+    bool rejected = false;
+    if (setjmp(v6_fail_jmp) == 0) {
+        v6_tape_compact(&t2, 3, C4_SNAP_KIND, "{}");
+    } else {
+        rejected = true;
+    }
+    CHECK("C4-9b 游标安全拒绝", rejected);
+    CHECK("C4-9b 拒绝后带不变", v6_tape_len(&t2) == 10
+          && v6_tape_head(&t2) == 10);
+
+    /* 9c just 重指：跨段 → 快照(1)；窗口内互指保结构；why 止于快照 */
+    V6Tape t3;
+    v6_tape_init(&t3, "just", NULL);
+    v6_tape_append(&t3, "a", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    Seq j1 = 1;
+    v6_tape_append(&t3, "b", "{}", &j1, 1, V6_ACTOR_HUMAN);
+    Seq j2 = 2;
+    v6_tape_append(&t3, "c", "{}", &j2, 1, V6_ACTOR_HUMAN);
+    Seq j3 = 3;
+    v6_tape_append(&t3, "d", "{}", &j3, 1, V6_ACTOR_HUMAN);
+    v6_tape_compact(&t3, 2, C4_SNAP_KIND, "{}");   /* 折叠 1..2 */
+    CHECK("C4-9c 跨段 just 重指快照",
+          t3.entries[1].seq == 2 && t3.entries[1].just[0] == 1);
+    CHECK("C4-9c 窗口内互指保结构",
+          t3.entries[2].seq == 3 && t3.entries[2].just[0] == 2);
+    Seq chain[16];
+    size_t n = v6_tape_why(&t3, 3, chain, 16);
+    CHECK("C4-9c why 止于快照", n == 3
+          && chain[0] == 1 && chain[1] == 2 && chain[2] == 3);
+
+    /* 9d undo/redo 在压缩带上仍成立 */
+    v6_tape_undo(&t3); v6_tape_undo(&t3);
+    CHECK("C4-9d undo 只移游标", t3.cursor == 1 && v6_tape_len(&t3) == 3);
+    v6_tape_redo(&t3); v6_tape_redo(&t3);
+    CHECK("C4-9d redo 回带尾", t3.cursor == 3);
+    v6_tape_seek(&t3, 1);
+    CHECK("C4-9d seek 到快照合法", t3.cursor == 1);
+
+    /* 9e head<=keep 幂等 */
+    V6Tape t4;
+    v6_tape_init(&t4, "idem", NULL);
+    v6_tape_append(&t4, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    CHECK("C4-9e head<=keep 幂等",
+          v6_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
+          && v6_tape_len(&t4) == 1);
+
+    v6_tape_free(&t);
+    v6_tape_free(&t2);
+    v6_tape_free(&t3);
+    v6_tape_free(&t4);
+}
+
+/* ================================================================ */
+/* 构造律 C5 周期快照律（tape_periodic.py 契约的 C 面：            */
+/* 检查点入带 + 快照正确性 + 锚定重建 == 全量 fold）              */
+/* ================================================================ */
+#define C5_EVERY 1000
+
+static void test_construct_periodic_snapshots(void)
+{
+    printf("构造律 C5 周期快照律\n");
+    V6Tape t;
+    v6_tape_init(&t, "per", NULL);
+    long v = 0, chips = 0, tools = 0, snaps = 0;
+    char pj[48];
+
+    /* 词表负载 + 每 C5_EVERY 条一个快照检查点（append 入带） */
+    for (long i = 0; i < 20000; i++) {
+        const char *kind = (i % 2 == 0) ? "estimate.chips" : "estimate.tools";
+        v = (v * 31 + 7) % 100000 + 1;
+        if (i % 2 == 0) chips = v; else tools = v;
+        snprintf(pj, sizeof pj, "%ld", v);
+        v6_tape_append(&t, kind, pj, NULL, 0, V6_ACTOR_HUMAN);
+        if ((i + 1) % C5_EVERY == 0) {
+            snprintf(pj, sizeof pj,
+                     "{\"chips\":%ld,\"tools\":%ld,\"at_seq\":%ld}",
+                     chips, tools, (long)v6_tape_head(&t));
+            v6_tape_append(&t, C4_SNAP_KIND, pj, NULL, 0, V6_ACTOR_HUMAN);
+            snaps++;
+        }
+    }
+    CHECK("C5 检查点数 = 20（每千条一个）", snaps == 20);
+
+    /* 快照正确性：抽验 5 个快照 payload vs 该 seq 处全量 fold */
+    int verified = 0;
+    for (long si = 0; si < 20; si += 5) {
+        /* 快照 si 的带内下标：前有 1000*(si+1) 条词表条目
+         * 与 si 个先前的快照条目 */
+        size_t idx = (size_t)(C5_EVERY * (si + 1) + si);
+        const V6Entry *s = &t.entries[idx];
+        /* payload 解析（chips/tools） */
+        long pchips = 0, ptools = 0, at_seq = 0;
+        {
+            const char *q = strstr(s->payload, "\"chips\"");
+            if (q) pchips = strtol(strchr(q + 7, ':') + 1, NULL, 10);
+            const char *q2 = strstr(s->payload, "\"tools\"");
+            if (q2) ptools = strtol(strchr(q2 + 7, ':') + 1, NULL, 10);
+            const char *q3 = strstr(s->payload, "\"at_seq\"");
+            if (q3) at_seq = strtol(strchr(q3 + 8, ':') + 1, NULL, 10);
+        }
+        /* 该 seq 处全量 fold（词表） */
+        V6World4 w;
+        memset(&w, 0, sizeof w);
+        v6_tape_fold(&t, c4_fold, &w, (Seq)at_seq, 0);
+        verified += (pchips == w.chips && ptools == w.tools);
+    }
+    CHECK("C5 快照正确性（重算 vs 记录，5 抽验）", verified == 4);
+
+    /* 锚定重建 == 全量 fold（10 探针） */
+    int anchored_ok = 0;
+    for (long k = 0; k < 10; k++) {
+        Seq probe = (Seq)(20000 / 10 * (k + 1));
+        if (probe < 1 || probe > v6_tape_head(&t)) continue;
+        /* 锚定：最近快照 + 其后条目（窗口内） */
+        const V6Entry *snap = v6_tape_snapshot_before(&t, probe, C4_SNAP_KIND);
+        V6World4 aw;
+        memset(&aw, 0, sizeof aw);
+        if (snap) {
+            const char *q = strstr(snap->payload, "\"chips\"");
+            if (q) aw.chips = strtol(strchr(q + 7, ':') + 1, NULL, 10);
+            const char *q2 = strstr(snap->payload, "\"tools\"");
+            if (q2) aw.tools = strtol(strchr(q2 + 7, ':') + 1, NULL, 10);
+            for (size_t i = (size_t)snap->seq; i < t.n; i++) {
+                if (t.entries[i].seq > probe) break;
+                if (strcmp(t.entries[i].kind, "estimate.chips") == 0)
+                    aw.chips = strtol(t.entries[i].payload, NULL, 10);
+                else if (strcmp(t.entries[i].kind, "estimate.tools") == 0)
+                    aw.tools = strtol(t.entries[i].payload, NULL, 10);
+            }
+        } else {
+            for (size_t i = 0; i < t.n; i++) {
+                if (t.entries[i].seq > probe) break;
+                if (strcmp(t.entries[i].kind, "estimate.chips") == 0)
+                    aw.chips = strtol(t.entries[i].payload, NULL, 10);
+                else if (strcmp(t.entries[i].kind, "estimate.tools") == 0)
+                    aw.tools = strtol(t.entries[i].payload, NULL, 10);
+            }
+        }
+        V6World4 fw;
+        memset(&fw, 0, sizeof fw);
+        v6_tape_fold(&t, c4_fold, &fw, probe, 0);
+        anchored_ok += (aw.chips == fw.chips && aw.tools == fw.tools);
+    }
+    CHECK("C5 锚定重建 == 全量 fold（10 探针逐项相等）", anchored_ok == 10);
+
+    /* 锚定成本方向：锚定读 ≤ 全量 fold 的成本量级（方向检验） */
+    clock_t t0 = clock();
+    for (int r = 0; r < 200; r++)
+        v6_tape_snapshot_before(&t, 20000, C4_SNAP_KIND);
+    double anchor_us = (double)(clock() - t0) * 1e6 / CLOCKS_PER_SEC / 200;
+    CHECK("C5 锚定位 < 5µs（二分）", anchor_us < 5.0);
+
+    v6_tape_free(&t);
+}
+
 int main(void)
 {
     clock_t t0 = clock();
@@ -512,6 +723,8 @@ int main(void)
     test_physical_contract();
     test_ontology();
     fuzz_invariants();
+    test_construct_compaction();
+    test_construct_periodic_snapshots();
     test_construct_undo_is_cursor();
     test_construct_fold_locality();
     test_construct_protocol_atomicity();

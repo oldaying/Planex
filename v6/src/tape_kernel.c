@@ -237,6 +237,96 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
 /* §4 游标：undo / redo / seek（时间契约）                          */
 /* ---------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------- */
+/* §4b 带尾压缩 + 快照锚定查询（ADR-0051 证伪标准 4 的机制；
+ * Python 母本 Tape.compact / tape_periodic.latest_snapshot_before
+ * 的 C 面。契约见头文件。）                                        */
+/* ---------------------------------------------------------------- */
+
+long v6_tape_compact(V6Tape *t, long keep,
+                     const char *snapshot_kind,
+                     const char *snapshot_payload_json)
+{
+    Seq head = v6_tape_head(t);
+    if ((long)head <= keep)
+        return 0;                      /* 9e 幂等：窗口未满零折叠 */
+    if (t->cursor != head)
+        v6_tape_fail("compact requires cursor == head — "
+                     "compaction may not cut 'now'");
+    long cut = (long)head - keep;
+
+    /* 新本体：快照（seq=1, just=(cut,)）+ 保留窗口重编号 2..N */
+    size_t nkept = t->n - (size_t)cut;
+    V6Entry *ne = malloc((nkept + 1) * sizeof(V6Entry));
+    if (!ne) abort();
+
+    V6Entry snap;
+    memset(&snap, 0, sizeof snap);
+    snap.seq = 1;
+    snap.kind = dup_str(snapshot_kind);
+    snap.payload = dup_str(snapshot_payload_json ? snapshot_payload_json : "{}");
+    snap.njust = 1;
+    snap.just = malloc(sizeof(Seq));
+    if (!snap.just) abort();
+    snap.just[0] = (Seq)cut;           /* 被折叠段末 */
+    snap.actor = V6_ACTOR_HUMAN;
+    snap.wall_ms = 0.0;
+    ne[0] = snap;
+
+    for (size_t i = 0; i < nkept; i++) {
+        const V6Entry *old = &t->entries[(size_t)cut + i];
+        V6Entry e;
+        memset(&e, 0, sizeof e);
+        e.seq = (Seq)(i + 2);
+        e.kind = dup_str(old->kind);
+        e.payload = dup_str(old->payload);
+        e.njust = old->njust;
+        e.just = malloc((e.njust ? e.njust : 1) * sizeof(Seq));
+        if (!e.just) abort();
+        for (int j = 0; j < old->njust; j++) {
+            Seq orig = old->just[j];
+            e.just[j] = (orig <= (Seq)cut) ? 1     /* 跨段 → 快照 */
+                                          : orig - (Seq)cut + 1;
+        }
+        e.actor = old->actor;
+        e.wall_ms = old->wall_ms;
+        ne[i + 1] = e;
+    }
+
+    /* 释放旧本体（快照/重编号条目已自持拷贝） */
+    for (size_t i = 0; i < t->n; i++) {
+        if (strcmp(t->entries[i].kind, V6_GAP_KIND) != 0)
+            free((void *)t->entries[i].kind);
+        free((void *)t->entries[i].payload);
+        free((void *)t->entries[i].just);
+    }
+    free(t->entries);
+
+    /* 原子提交：一次换本体 */
+    t->entries = ne;
+    t->n = nkept + 1;
+    t->cap = nkept + 1;
+    t->cursor = (Seq)(nkept + 1);     /* 游标落带尾（9a） */
+    return cut;
+}
+
+const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
+                                        const char *snapshot_kind)
+{
+    /* 二分：最后一个 seq <= 探针 的下标，再回看最近快照（真
+     * 窗口内回扫——Python 母本第三版教训：快照不在中点上就漏记）*/
+    long lo = 0, hi = (long)t->n - 1, idx = -1;
+    while (lo <= hi) {
+        long mid = (lo + hi) / 2;
+        if (t->entries[mid].seq <= seq) { idx = mid; lo = mid + 1; }
+        else hi = mid - 1;
+    }
+    for (long i = idx; i >= 0; i--)
+        if (strcmp(t->entries[i].kind, snapshot_kind) == 0)
+            return &t->entries[i];
+    return NULL;
+}
+
 void v6_tape_seek(V6Tape *t, Seq seq)
 {
     if (seq > v6_tape_head(t))

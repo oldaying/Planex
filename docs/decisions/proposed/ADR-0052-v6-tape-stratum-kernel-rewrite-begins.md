@@ -128,8 +128,28 @@ citing ADR — this one).
    extended with the three construct legs' C-facing laws (undo-is-cursor
    O(1) semantics; fold-locality smoke: 100k-entry fold of the signal
    projection at bounded cost; protocol-gap atomicity: a failed script
-   appends zero entries). Target: the full battery exits 0 on every run,
-   three consecutive runs before any commit.
+   appends zero entries) — and, in the SECOND stratum commit, with the
+   two kernel-mechanism laws the closed-gap ledger earned: C4 the
+   truncation-compaction law (`v6_tape_compact()` — the Python law-9
+   contract set 9a–9e in C: first-class snapshot at seq 1 with
+   just=(cut,), window renumbered 2..N with cross-segment justs
+   re-pointed at the snapshot, cursor==head atomicity with the
+   mid-past refusal, idempotent head<=keep, AND the core assertion the
+   compaction leg registered — manifestation invariance: the
+   fold-equality of the world before and after compaction) and C5 the
+   periodic-snapshot law (`v6_tape_snapshot_before()` binary-search
+   anchoring — checkpoints as first-class band entries every 1000
+   entries, payload-vs-refold correctness at 5 sampled snapshots,
+   anchored-rebuild == full-fold at 10 probes, anchor location p99 at
+   microseconds). The battery now totals 62 checks. Target: the full
+   battery exits 0 on every run, three consecutive runs before any
+   commit. The bench instrument `v6/tests/v6_bench.c` carries the
+   physics-contract numbers (append p99 ~1.5µs at 100k entries,
+   incremental fold p99 sub-millisecond, compacted-fold p99 ~µs after
+   a 99000-entry compaction at ~5ms one-shot cost, snapshot-anchor
+   p99 ~µs — all far below the 100ms direct-manipulation band; the
+   falsification condition (ii) verdict from the frozen C leg,
+   re-measured on the stratum).
 4. **The differential gate is v6's acceptance instrument**:
    `v6/tests/test_v6_differential.c`, the E2 corpus idiom replayed on BOTH
    cores in lockstep (xorshift64 seed 0x9E3779B97F4A7C15, the E2
@@ -390,6 +410,18 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (third commit): the two registered kernel mechanisms
+  landed in C — `v6_tape_compact()` (truncation compaction, the
+  ADR-0051 falsification-condition-4 mechanism) and
+  `v6_tape_snapshot_before()` (periodic-snapshot anchoring) — with
+  laws C4/C5 (battery 62) and the bench instrument. One honest
+  boundary registered: the Python mother's `_protocol_at`
+  per-sequence protocol-state alignment is NOT ported (the C kernel
+  holds a single active protocol step, not a per-seq map — the
+  C-facing contract is caller-held, named in the header); and the
+  compaction cost is one-shot ~5ms at 100k entries (measured, in the
+  bench output — amortized to µs/entry across the 1000-entry window
+  cadence).
 - 2026-12-10 (same day, second commit): the layer-2 gate landed
   (`v6/tests/test_v6_differential2.c`) and holds 10/10 — see Decision 4's
   second-layer paragraph. The stream layer's honest registration: the

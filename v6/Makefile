@@ -39,7 +39,7 @@ V6_HDR = $(INC_DIR)/v6/tape_kernel.h
 
 .PHONY: all test clean differential battery
 
-all: $(BUILD)/tape_tests $(BUILD)/test_v6_differential $(BUILD)/test_v6_differential2
+all: $(BUILD)/tape_tests $(BUILD)/test_v6_differential $(BUILD)/test_v6_differential2 $(BUILD)/v6_bench
 
 # ---- the law battery ------------------------------------------
 $(BUILD)/tape_tests: $(TST_DIR)/tape_tests.c $(SRC_DIR)/tape_kernel.c $(V6_HDR) | $(BUILD)
@@ -47,6 +47,12 @@ $(BUILD)/tape_tests: $(TST_DIR)/tape_tests.c $(SRC_DIR)/tape_kernel.c $(V6_HDR) 
 
 battery: $(BUILD)/tape_tests
 	./$(BUILD)/tape_tests
+
+$(BUILD)/v6_bench: $(TST_DIR)/v6_bench.c $(SRC_DIR)/tape_kernel.c $(V6_HDR) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(TST_DIR)/v6_bench.c $(SRC_DIR)/tape_kernel.c $(LDFLAGS)
+
+bench: $(BUILD)/v6_bench
+	./$(BUILD)/v6_bench
 
 # ---- THE differential gate (ADR-0052 Decision 4) ---------------
 # One binary, both kernels: the shipping core objects are built from
@@ -74,7 +80,7 @@ $(BUILD)/test_v6_differential2: $(TST_DIR)/test_v6_differential2.c \
 differential2: $(BUILD)/test_v6_differential2
 	./$(BUILD)/test_v6_differential2
 
-test: battery differential differential2
+test: battery differential differential2 bench
 
 clean:
 	rm -rf $(BUILD)

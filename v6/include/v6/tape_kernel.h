@@ -84,6 +84,26 @@ typedef void (*V6FoldFn)(void *acc, const V6Entry *e);
 void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
                   Seq until, Seq since);
 
+/* ---- 带尾压缩（ADR-0051 证伪标准 4 的机制，Python 律 9 的 C 面）----
+ * 契约：只在 cursor == head 时执行（悬过去的游标上压缩=时空撕裂，
+ * v6_tape_fail）；快照条目 seq=1 一等公民（payload 由调用方给出，
+ * 内核不猜 reducer），just=(cut,) 记被折叠段末；保留窗口重编号
+ * seq 2..N、just 重指（指向被折叠段的改指快照=1，窗口内互指保
+ * 相对结构）；head<=keep 幂等返回 0；原子性：任何约束不满足即
+ * fail，带不变。返回被折叠的原始条目数。
+ * 协议对齐：V6Tape 的协议是单活动步（proto->i），不带
+ * per-seq 快照态——Python 母本的 _protocol_at 对齐在 C 面由
+ * 调用方持有（C 内核无该字典），契约登记于此。 */
+long v6_tape_compact(V6Tape *t, long keep,
+                     const char *snapshot_kind,
+                     const char *snapshot_payload_json);
+
+/* ---- 周期快照锚定查询（tape_periodic.py 的 C 面）----
+ * 带上 <= seq 的最近 snapshot_kind 条目（二分定位 + 回看，
+ * 真窗口内回扫）。返回 NULL = 无锚。 */
+const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
+                                        const char *snapshot_kind);
+
 /* ---- LOD 阶梯 + 帧预算 ---- */
 typedef enum { V6_LOD_STALE = 0, V6_LOD_SKELETAL = 1, V6_LOD_REDUCED = 2,
                V6_LOD_FULL = 3 } V6Lod;
