@@ -394,8 +394,15 @@ grow up unmeasured again.
   faster than the Path C inverse-stack at 10k anchors, snapshot
   caches reconcile-and-catch pollution, evaluation cost flat
   1k→100k anchors while the no-fold replay arm is ×4002
-  slower); typed intents as session types remain the one
-  theoretical statement of the report.
+  slower); typed intents as session types are NOW MEASURED as
+  well (the construct leg `conv/tape/tape_typed_intent.py`: the
+  single-message validator's blind spot is the containment's
+  empirical face — 3/3 violation classes missed by per-message
+  checking, all gapped by the session type with readable
+  reasons; offline whole-script checking with atomic banding —
+  a bad script puts zero entries on the band; why() chains
+  1..n under threaded just pointers) — all three construct
+  derivations of the report are now measured.
 - The 0-torn result is a property of the tape's natural form under
   correct policy (anchor at move boundary). The push arm proves
   the hazard is writable on the tape too; this ADR does not promise
@@ -465,6 +472,19 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The construct-derivation leg 3/3 landed
+  (`conv/tape/tape_typed_intent.py`, raw data
+  `tape_typed_intent.csv`, run log
+  `TAPE_TYPED_INTENT_LOG.txt`): typed intents as session
+  types measured as the construct MAPPING (st's own leg tested
+  expressiveness; this one tests containment) — the Path C
+  single-message validator misses 3/3 violation classes (skip,
+  turn-rob, wrong-branch) that the session type gaps with
+  readable reasons; offline whole-script checking is atomic
+  (bad script → zero entries on the band); why() chains run
+  1..n under threaded just pointers. THE DERIVATION TABLE'S
+  THREE CONSTRUCTS ARE ALL NOW MEASURED: constraint solving,
+  time functions, typed intents.
 - The construct-derivation leg 2/3 landed
   (`conv/tape/tape_time_fn.py`, raw data
   `tape_time_fn.csv`, run log `TAPE_TIME_FN_LOG.txt`): time
@@ -657,6 +677,18 @@ anchor, not by luck of the scenario.
   contrast arm, off-interval pollution) caught by the leg's
   own readouts and re-designed. CAVEATS updated: typed intents
   as session types is the one remaining theoretical construct.
+- 2026-12-10 (construct 3/3 measured — the derivation table
+  closes) — The typed-intent construct leg
+  (`conv/tape/tape_typed_intent.py`): single-message type →
+  whole-protocol session type measured as a containment (3/3
+  violation classes in the per-message validator's blind spot,
+  all gapped with readable reasons; atomic offline checking;
+  why() chains 1..n). All three construct derivations of the
+  report's mapping table — constraint solving, time functions,
+  typed intents — are now measured. CAVEATS updated: the
+  strict-containment claim now rests on measured legs for the
+  full mapping table, not on the corpus-idiom replay alone.
+
 
 
 
