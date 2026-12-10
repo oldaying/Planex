@@ -60,6 +60,7 @@ PHYSICS = {
 
 Seq = int          # 序号即时间：seq 严格单调递增，永不复用
 GAP_KIND = "__gap__"           # 机器未获许可的人类动作 → 显式 gap 条目
+SNAPSHOT_KIND = "__snapshot__"  # 紧缩快照条目（compact() 的一等公民）
 TAPE_PARENT_KIND = "__tape_parent__"  # merge 出现点的带内父指针（多带协作预留）
 
 
@@ -330,6 +331,59 @@ class Tape:
     def gaps(self) -> List[Entry]:
         """一切显式缝隙条目（Suchman 层：不可解释的动作本身是数据）。"""
         return [e for e in self._entries if e.kind == GAP_KIND]
+
+    # ---- 紧缩：带尾压缩（ADR-0051 证伪标准 4 的内核级机制）-------------------
+
+    def compact(self, keep: int, snapshot_payload: Dict[str, Any],
+                snapshot_kind: str = SNAPSHOT_KIND) -> int:
+        """带尾压缩：把 seq 1..cut 的原始条目折叠成一个快照条目。
+
+        契约（内核级——应用层腿 tape_compaction.py 的演示之上）：
+        - 只在 head > keep 时操作；返回被折叠的原始条目数。
+        - 快照条目是一等公民（seq=1，kind=snapshot_kind，payload 由
+          调用方给出——内核不猜 reducer），just=(cut,) 记录被折叠
+          段末：why 链对被折叠历史止于快照（压缩的语义代价，
+          登记而非隐藏）。
+        - 游标安全：压缩只在 cursor == head（"现在"即带尾）时执行；
+          否则 raise UsageError——游标悬在保留窗口外时压缩会切断
+          "现在"，那不是紧缩，是时空撕裂。
+        - 协议快照对齐：若 _protocol_at 保有快照状态，其键全部
+          去除（被折叠段的协议状态随之失效；窗口内状态保留原键
+          语义重指）。
+        - 原子性：任何一步约束不满足 → UsageError 且带不变
+          （半压缩态不留）。
+        - 保留条目重编号 seq 2..N，just 重指：指向被折叠段的
+          指针改指快照（seq 1）；窗口内互指保持相对结构。
+        """
+        head = self.head()
+        if head <= keep:
+            return 0
+        if self.cursor != head:
+            raise UsageError(
+                f"compact requires cursor == head (cursor={self.cursor}, "
+                f"head={head}) — compaction may not cut 'now'")
+        cut = head - keep
+        # 保留窗口 [cut+1 .. head]，重编号后 seq 2..keep+1
+        kept = [e for e in self._entries if e.seq > cut]
+        snap = Entry(seq=1, kind=snapshot_kind,
+                     payload=dict(snapshot_payload),
+                     just=(cut,), actor=ActorKind.HUMAN, wall_ms=0.0)
+        new_entries = [snap]
+        for i, e in enumerate(kept):
+            new_entries.append(Entry(
+                seq=i + 2, kind=e.kind, payload=dict(e.payload),
+                just=tuple(1 if j <= cut else j - cut + 1 for j in e.just),
+                actor=e.actor, wall_ms=e.wall_ms))
+        # 原子提交：一次性换本体与索引
+        self._entries = new_entries
+        self._by_seq = {e.seq: e for e in new_entries}
+        # 协议快照对齐：被折叠段的协议状态键去除（重指窗口内键）
+        if self._protocol_at:
+            self._protocol_at = {
+                (k - cut + 1): v for k, v in self._protocol_at.items()
+                if k > cut and k - cut + 1 > 1}
+        self.cursor = len(new_entries)
+        return cut
 
     # ---- 审计：justification 回溯 ---------------------------------------------
 

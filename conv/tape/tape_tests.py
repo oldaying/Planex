@@ -226,6 +226,78 @@ def test_ontology():
 
 
 # ============================================================================
+# 律 9 带尾压缩律（内核级 compact()——ADR-0051 证伪标准 4 的机制）
+# ============================================================================
+
+def test_compaction_law():
+    from tape_kernel import SNAPSHOT_KIND
+    # 9a 基本形态：快照是一等公民，重编号+重指+索引一致
+    t = Tape()
+    for i in range(10):
+        t.append("estimate.chips", {"v": i}, actor=ActorKind.HUMAN)
+    cut = t.compact(keep=3, snapshot_payload={"chips": 9})
+    check("9a 返回被折叠数", cut == 7)
+    check("9a 快照占 seq=1", t._entries[0].kind == SNAPSHOT_KIND
+          and t._entries[0].seq == 1 and t._entries[0].just == (7,))
+    check("9a 重编号连续", [e.seq for e in t._entries] == [1, 2, 3, 4])
+    check("9a 索引一致", set(t._by_seq) == set(range(1, 5)))
+    check("9a 游标落带尾", t.cursor == t.head() == 4)
+
+    # 9b 游标安全：悬在过去时压缩必须拒绝（拒绝即原子性）
+    t2 = Tape()
+    for i in range(10):
+        t2.append("n", {"i": i}, actor=ActorKind.HUMAN)
+    t2.seek(3)
+    try:
+        t2.compact(keep=3, snapshot_payload={})
+        check("9b 游标安全拒绝", False, "compact accepted mid-past cursor")
+    except UsageError:
+        check("9b 游标安全拒绝", True)
+    check("9b 拒绝后带不变", len(t2) == 10 and t2.head() == 10)
+
+    # 9c just 重指：跨折叠段的辩护链改指快照；窗口内互指保结构
+    t3 = Tape()
+    t3.append("a", {}, actor=ActorKind.HUMAN)               # seq1
+    t3.append("b", {}, just=(1,), actor=ActorKind.HUMAN)     # seq2
+    t3.append("c", {}, just=(2,), actor=ActorKind.HUMAN)    # seq3
+    t3.append("d", {}, just=(3,), actor=ActorKind.HUMAN)    # seq4
+    t3.compact(keep=2, snapshot_payload={})                 # 折叠 1..2
+    e3, e4 = t3._entries[1], t3._entries[2]
+    check("9c 跨段 just 重指快照", e3.seq == 2 and e3.just == (1,))
+    check("9c 窗口内互指保结构", e4.seq == 3 and e4.just == (2,))
+    chain = t3.why(3)
+    check("9c why 止于快照", [e.seq for e in chain] == [1, 2, 3])
+
+    # 9d undo/redo 在压缩带上仍成立
+    t3.undo(); t3.undo()
+    check("9d undo 只移游标", t3.cursor == 1 and len(t3) == 3)
+    t3.redo(); t3.redo()
+    check("9d redo 回带尾", t3.cursor == 3)
+    # 倒到快照上仍可读
+    t3.seek(1)
+    check("9d seek 到快照合法", t3.cursor == 1)
+    t3.seek(3)
+
+    # 9e 无操作边界：窗口未满时幂等零折叠
+    t4 = Tape()
+    t4.append("x", {}, actor=ActorKind.HUMAN)
+    check("9e head<=keep 幂等", t4.compact(keep=5,
+          snapshot_payload={}) == 0 and len(t4) == 1)
+
+    # 9f 协议快照对齐：折叠后 _protocol_at 键域重指/清除
+    t5 = Tape(protocol=protocol_drag())
+    # 直接手动塞两个键模拟协议快照（游标历史点 2 与 4）
+    t5._protocol_at[2] = protocol_drag()
+    t5._protocol_at[4] = protocol_drag()
+    for i in range(6):
+        t5.append("gesture.press", {"x": i}, actor=ActorKind.HUMAN)
+    t5.compact(keep=2, snapshot_payload={})   # 折叠 1..4
+    keys = sorted(t5._protocol_at.keys())
+    check("9f 协议快照键重指", all(1 < k <= len(t5) for k in keys),
+          f"keys={keys}")
+
+
+# ============================================================================
 # Fuzz：1000 条随机带的不变量测试
 # ============================================================================
 
@@ -283,6 +355,7 @@ def main():
     test_attention_ledger()
     test_physical_contract()
     test_ontology()
+    test_compaction_law()
     fuzz_invariants()
     dt = (time.perf_counter() - t0) * 1000
     print(f"\n{'=' * 62}")

@@ -460,11 +460,18 @@ anchor, not by luck of the scenario.
   asserted every compaction round against an analytic reference —
   measured **1.21 MB flat at 5×10^5 entries vs the 210.85 MB
   uncompacted baseline (174× reduction), memory bounded by the
-  window rather than session length**. The honest boundary: the
-  mechanism is demonstrated at the application layer (the
-  kernel-grade compact() API — cursor safety under seek, just
-  re-pointing, protocol-snapshot alignment — remains the report's
-  registered future work), and why-chains into the compacted history
+  window rather than session length**. The mechanism is now
+  KERNEL-GRADE (the follow-up landing): `Tape.compact()` in
+  `tape_kernel.py` with cursor safety (compaction refuses while
+  the cursor sits in the past — it may not cut "now"), just
+  re-pointing (cross-segment pointers re-aimed at the snapshot,
+  in-window pointers keep their structure), protocol-snapshot
+  alignment, and atomicity (a rejected compaction leaves the tape
+  unchanged); the law battery's 律 9 group (15 assertions,
+  tape_tests 52/52) pins the contracts, and the compaction leg's
+  own rebuild path retired in favor of the thin reducer wrapper —
+  its measurements now test the kernel mechanism itself. The
+  remaining honest boundary: why-chains into the compacted history
   terminate at the snapshot by design. The fold postures WERE
   re-measured by the companion leg
   (`conv/tape/tape_compaction_fold.py`): the compacted tape's
@@ -533,3 +540,14 @@ anchor, not by luck of the scenario.
   round. Criterion 4's gap is now mechanism-addressed at the
   application layer; the kernel-grade API remains registered future
   work (Known issues updated in the same window).
+- 2026-12-10 (the kernel-grade landing, next morning) —
+  `Tape.compact()` landed in `tape_kernel.py` itself: cursor
+  safety (refuses while the cursor sits in the past), just
+  re-pointing (cross-segment pointers re-aimed at the snapshot,
+  in-window structure preserved), protocol-snapshot alignment,
+  atomicity (a rejected compaction leaves the tape unchanged).
+  The law battery gained the 律 9 group — 15 assertions,
+  tape_tests 52/52 — and the compaction leg's own rebuild path
+  retired to a thin reducer wrapper over the kernel mechanism:
+  its 174×/window-plateau measurements now test the kernel, not
+  the leg's replacement code.

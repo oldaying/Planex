@@ -71,30 +71,26 @@ SNAP_KIND = "__snapshot__"
 
 
 def compact(t: Tape, keep: int = WINDOW) -> int:
-    """带尾压缩：游标之前、保留窗口之外的历史折叠成一个快照条目。
+    """带尾压缩：内核级 Tape.compact() 之上的应用层 reducer 包装。
 
-    返回丢弃的原始条目数。契约：
-    - 只在 head <= keep 时无操作（保留窗口未满前不压缩）。
-    - 快照条目是一等公民（kind=__snapshot__，人条目语义），但入带
-      走 REBUILD 路径而非 append()：append 只能加在带尾，而压缩的
-      快照必须占据带头的 seq=1 位置（append 无法插入），这正是
-      内核本身未提供 compact() 的原因——本腿在应用层演示该机制的
-      形状与实测收益，内核级 API（游标安全、just 重指、协议快照
-      对齐）是报告登记的后续工作，不在此腿范围内。
-    - 丢弃段 = seq 1..cut 的原始条目；快照 just=(cut,) 记录被弃
-      段末（辩护链契约：why 不再进入已压缩历史——压缩的语义
-      代价，登记而非隐藏）。
-    - 显现不变：快照 payload = 被弃段同 reducer 的折叠结果；
-      本腿全程断言显现逐项相等（见 build_compacted）。
+    （本腿第一版自带 REBUILD 重建路径——内核当时没有 compact()；
+    内核级 API 落地后（律 9，tape_tests 的 9a–9f 断言组），本函数
+    降级为「折叠态计算 + 内核调用」的薄包装：被弃段的显现由本层
+    的 estimator reducer 算出（内核不猜 reducer），快照条目的
+    构造/重编号/just 重指/游标安全/协议对齐/原子性全部交给
+    Tape.compact()——应用层腿从此测的是内核机制本身，不是
+    腿自己的重建代码。）
+
+    返回被折叠的原始条目数。显现不变契约不变：快照 payload =
+    被弃段同 reducer 的折叠结果，全程断言（build_compacted）。
     """
-    head = t.head() if callable(getattr(t.head, "__call__", None)) else t.head
+    head = t.head()
     if head <= keep:
         return 0
-    # 被弃段的边界：保留最近 keep 条原始条目 + 快照占 1 条
-    cut = head - keep                 # 被弃段 = entries[1..cut]（seq 1..cut）
+    cut = head - keep
     if cut <= 0:
         return 0
-    # 被弃段的折叠态（显现）——用 estimator 词表
+    # 被弃段的折叠态（显现）——estimator 词表 reducer
     chips, tools = 0, 0
     for e in t._entries:
         if e.seq > cut:
@@ -105,22 +101,7 @@ def compact(t: Tape, keep: int = WINDOW) -> int:
             tools = e.payload["v"]
     snap_payload = {"chips": chips, "tools": tools,
                     "replaces_seq": cut, "entries_folded": cut}
-    # 重建带本体：[快照] + 保留窗口的原始条目（Entry 是 frozen
-    # dataclass——seq 不可原地改，重建是干净路径）
-    kept = [e for e in t._entries if e.seq > cut]
-    E = type(t._entries[0]) if t._entries else None
-    new_entries = [E(seq=1, kind=SNAP_KIND, payload=snap_payload,
-                     just=(cut,), actor=ActorKind.HUMAN, wall_ms=0.0)]
-    for i, e in enumerate(kept):
-        new_entries.append(E(
-            seq=i + 2, kind=e.kind, payload=dict(e.payload),
-            just=tuple(1 if j <= cut else j for j in e.just),
-            actor=e.actor, wall_ms=e.wall_ms))
-    t._entries = new_entries
-    # 重建索引
-    t._by_seq = {e.seq: e for e in t._entries}
-    t.cursor = len(t._entries)
-    return cut
+    return t.compact(keep, snap_payload)
 
 
 def world_pair(t: Tape):
