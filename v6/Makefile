@@ -29,7 +29,9 @@ SHIP_INC = $(ROOT)/include
 SHIP_CORE = $(SHIP_SRC)/relation.c $(SHIP_SRC)/estimate.c \
             $(SHIP_SRC)/closure.c $(SHIP_SRC)/perception.c \
             $(SHIP_SRC)/undo.c $(SHIP_SRC)/feedback.c \
-            $(SHIP_SRC)/a11y.c
+            $(SHIP_SRC)/a11y.c $(SHIP_SRC)/headless.c \
+            $(SHIP_SRC)/fb.c $(SHIP_SRC)/font.c \
+            $(TST_DIR)/ship_stubs.c
 
 CC      ?= cc
 CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
@@ -59,6 +61,9 @@ bench: $(BUILD)/v6_bench
 # One binary, both kernels: the shipping core objects are built from
 # src/ unmodified; the gate drives the E2 idiom on both in lockstep.
 SHIP_OBJS = $(patsubst $(SHIP_SRC)/%.c,$(BUILD)/ship_%.o,$(SHIP_CORE))
+
+$(BUILD)/ship_stubs.o: $(TST_DIR)/ship_stubs.c | $(BUILD)
+	$(CC) $(CFLAGS) -I$(SHIP_INC) -c -o $@ $<
 
 $(BUILD)/ship_%.o: $(SHIP_SRC)/%.c | $(BUILD)
 	$(CC) $(CFLAGS) -I$(SHIP_INC) -c -o $@ $<
@@ -99,7 +104,16 @@ $(BUILD)/test_v6_differential4: $(TST_DIR)/test_v6_differential4.c \
 differential4: $(BUILD)/test_v6_differential4
 	./$(BUILD)/test_v6_differential4
 
-test: battery differential differential2 differential3 differential4 bench
+$(BUILD)/test_v6_differential5: $(TST_DIR)/test_v6_differential5.c \
+        $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential5.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_OBJS) $(LDFLAGS)
+
+differential5: $(BUILD)/test_v6_differential5
+	./$(BUILD)/test_v6_differential5
+
+test: battery differential differential2 differential3 differential4 differential5 bench
 
 clean:
 	rm -rf $(BUILD)
