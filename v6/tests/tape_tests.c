@@ -31,6 +31,7 @@ static int n_failed = 0;
 } while (0)
 
 #include "tape_c6.h"      /* 构造律 C6（单文件注入） */
+#include "tape_c7.h"      /* 构造律 C7（会话类型完整形） */
 
 /* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现）---- */
 static unsigned long long rng_state = 20261208ULL;
@@ -605,11 +606,11 @@ static void test_construct_compaction(void)
           v6_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
           && v6_tape_len(&t4) == 1);
 
-    v6_tape_free(&t);
-    v6_tape_free(&t2);
-    v6_tape_free(&t3);
-    v6_tape_free(&t4);
-}
+        v6_tape_free(&t);
+        v6_tape_free(&t2);
+        v6_tape_free(&t3);
+        v6_tape_free(&t4);
+    }
 
 /* ================================================================ */
 /* 构造律 C5 周期快照律（tape_periodic.py 契约的 C 面：            */
@@ -729,6 +730,7 @@ int main(void)
     test_construct_compaction();
     test_construct_periodic_snapshots();
     test_construct_constraint_fold();
+    test_construct_session_types();
     test_construct_undo_is_cursor();
     test_construct_fold_locality();
     test_construct_protocol_atomicity();

@@ -157,7 +157,29 @@ citing ADR — this one).
    per-round TRUE p99 + 5-round median discipline, after the C
    port's first honest miss — a max() where the mother took a 99th
    percentile read ×11 spurious growth from scheduler jitter —
-   was found and fixed). The battery now totals 76 checks. Target: the full
+   was found and fixed) — and, fifth stratum commit, C7 the
+   session-types completion law (the ST leg `tape_st.py`'s Honda
+   1993 educational-grade full form in C): the protocol algebra
+   ε | !a.P | ?a.P | P⊕P | P&P | μX.P | X as a C AST with
+   constructors and `v6_proto_dual()`; the compiler
+   `v6_proto_compile()` linearizing branches and recursion into
+   SENTINEL steps + jump tables (⟨choice⟩ with per-branch starts,
+   ⟨end⟩/⟨loop L⟩ with back-jump targets — the V6Protocol type
+   itself gains the two extension fields, the linear drag protocol
+   keeps zero-valued extensions); the branch-aware stepper
+   `v6_session_step_ext()` with nested-choice drilling and the
+   64-hop bound; and — the integration law — v6_tape_append's
+   protocol check now routes BOTH actor paths through the
+   branch-aware machine (a linear protocol has no sentinels, so
+   behavior is unchanged there — the routing fix was itself the
+   port's hardest bug: the first version routed the machine path
+   through the LINEAR stepper only, so a compiled protocol's
+   sentinel step failed a mismatch, raised v6_tape_fail, and the
+   longjmp landed on a STALE setjmp buffer left by an earlier
+   test's failure-catch — the machine crashed as a DOUBLE-FREE
+   in an unrelated test; instrumented stage prints caught the
+   execution replay signature, the routing fix is one line of
+   dispatch). The battery now totals 88 checks. Target: the full
    battery exits 0 on every run, three consecutive runs before any
    commit. The bench instrument `v6/tests/v6_bench.c` carries the
    physics-contract numbers (append p99 ~1.5µs at 100k entries,
@@ -426,6 +448,27 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (fifth commit, C7): three honest finds on the way,
+  all fixed and registered: (1) the ST first version kept the
+  machine path on the LINEAR stepper while human entries already
+  used the branch-aware one — a compiled protocol's sentinel step
+  failed through the linear machine and the v6_tape_fail longjmp
+  landed on a stale setjmp buffer from an earlier test, replaying
+  it as a double-free crash in an UNRELATED test (C4); the
+  unified dispatch through v6_session_step_ext is the fix, and
+  the lesson (v6_fail_jmp is a single global — stale-buffer
+  lands are the failure mode of any longjmp discipline) is
+  registered here; (2) the Var sentinel's ⟨loop L⟩ string was
+  built in a stack buffer and stored by pointer (ASAN's
+  stack-use-after-return caught it) — sentinel kinds are now
+  dup'd at creation, with the ownership rule unified
+  (owned_kinds=true for both constructor and compiler, guard='X'
+  steps owned at creation, real kinds owned at compile tail);
+  (3) ST6b initially reused the protocol instance already advanced
+  by the previous script — after ⟨end⟩ the back-jump makes the
+  branch re-selectable, so a "bad opening" test must compile a
+  FRESH instance (the mother does the same; the C test now does
+  too).
 - 2026-12-10 (fourth commit, C6): porting construct 1/3 exposed a
   SILENT BUG in the Python mother leg itself —
   `tape_constraint_fold.py`'s `rel_invariant()` calls

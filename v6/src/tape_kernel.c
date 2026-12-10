@@ -134,6 +134,327 @@ V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind)
     return proto_step(p, human, kind);
 }
 
+/* ================================================================ */
+/* §3b 会话类型完整形：分支（⊕/&）+ 递归（μ）——tape_st.py 的 C 面 */
+/* ================================================================ */
+
+V6Proto *v6_p_nil(void)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_NIL;
+    return p;
+}
+V6Proto *v6_p_send(const char *kind, V6Proto *cont)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_SEND; p->kind = kind; p->cont = cont;
+    return p;
+}
+V6Proto *v6_p_recv(const char *kind, V6Proto *cont)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_RECV; p->kind = kind; p->cont = cont;
+    return p;
+}
+V6Proto *v6_p_choose(V6Proto *l, V6Proto *r)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_CHOOSE; p->left = l; p->right = r;
+    return p;
+}
+V6Proto *v6_p_offer(V6Proto *l, V6Proto *r)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_OFFER; p->left = l; p->right = r;
+    return p;
+}
+V6Proto *v6_p_rec(const char *var, V6Proto *body)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_REC; p->var = var; p->cont = body;
+    return p;
+}
+V6Proto *v6_p_var(const char *name)
+{
+    V6Proto *p = calloc(1, sizeof *p);
+    if (!p) abort();
+    p->tag = V6_P_VAR; p->var = name;
+    return p;
+}
+void v6_proto_free(V6Proto *p)
+{
+    if (!p) return;
+    v6_proto_free(p->cont); v6_proto_free(p->left); v6_proto_free(p->right);
+    free(p);
+}
+
+/* 对偶：!↔?，⊕↔&——应答方视角的同一对话（Honda 1993）*/
+V6Proto *v6_proto_dual(V6Proto *p)
+{
+    if (!p) return NULL;
+    switch (p->tag) {
+    case V6_P_NIL:   return v6_p_nil();
+    case V6_P_SEND:  return v6_p_recv(p->kind, v6_proto_dual(p->cont));
+    case V6_P_RECV:  return v6_p_send(p->kind, v6_proto_dual(p->cont));
+    case V6_P_CHOOSE:
+        /* ⊕ 的对偶是 &：发起方的选择变应答方的供选 */
+        return v6_p_offer(v6_proto_dual(p->left), v6_proto_dual(p->right));
+    case V6_P_OFFER:
+        return v6_p_choose(v6_proto_dual(p->left), v6_proto_dual(p->right));
+    case V6_P_REC:   return v6_p_rec(p->var, v6_proto_dual(p->cont));
+    case V6_P_VAR:   return v6_p_var(p->var);
+    }
+    return NULL;
+}
+
+/* ---- 编译：AST → 线性步 + 哨兵 + 回跳表 ------------------------ */
+
+#define V6_MAX_UNROLL 64
+
+/* 编译上下文：动态数组的 steps/choice_at/loops + env（变量绑定，
+ * 教育级小容量）*/
+typedef struct {
+    V6Step *steps; int nsteps, cap;
+    int    *choice_at_sent, *choice_at_br0, *choice_at_br1; int nchoice, ccap;
+    int    *loop_at, *loop_to; int nloops, lcap;
+} Ctx;
+
+static void ctx_add_step(Ctx *c, char guard, const char *kind)
+{
+    if (c->nsteps == c->cap) {
+        c->cap = c->cap ? c->cap * 2 : 16;
+        c->steps = realloc(c->steps, (size_t)c->cap * sizeof(V6Step));
+        if (!c->steps) abort();
+    }
+    c->steps[c->nsteps].guard = guard;
+    c->steps[c->nsteps].kind = kind;
+    c->nsteps++;
+}
+static void ctx_add_choice(Ctx *c, int sent, int b0, int b1)
+{
+    if (c->nchoice == c->ccap) {
+        c->ccap = c->ccap ? c->ccap * 2 : 8;
+        c->choice_at_sent = realloc(c->choice_at_sent, (size_t)c->ccap * sizeof(int));
+        c->choice_at_br0  = realloc(c->choice_at_br0,  (size_t)c->ccap * sizeof(int));
+        c->choice_at_br1  = realloc(c->choice_at_br1,  (size_t)c->ccap * sizeof(int));
+        if (!c->choice_at_sent) abort();
+    }
+    c->choice_at_sent[c->nchoice] = sent;
+    c->choice_at_br0[c->nchoice] = b0;
+    c->choice_at_br1[c->nchoice] = b1;
+    c->nchoice++;
+}
+static void ctx_add_loop(Ctx *c, int at, int to)
+{
+    if (c->nloops == c->lcap) {
+        c->lcap = c->lcap ? c->lcap * 2 : 8;
+        c->loop_at = realloc(c->loop_at, (size_t)c->lcap * sizeof(int));
+        c->loop_to = realloc(c->loop_to, (size_t)c->lcap * sizeof(int));
+        if (!c->loop_at) abort();
+    }
+    c->loop_at[c->nloops] = at;
+    c->loop_to[c->nloops] = to;
+    c->nloops++;
+}
+
+static void linearize(Ctx *c, const V6Proto *p, int depth, int entry);
+
+static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
+{
+    if (depth > V6_MAX_UNROLL) {
+        ctx_add_step(c, 'X', dup_str("\u00abunroll-exceeded\u00bb"));
+        return;
+    }
+    switch (p ? p->tag : V6_P_NIL) {
+    case V6_P_NIL:
+        if (entry >= 0) {
+            ctx_add_step(c, 'X', dup_str("\u00abend\u00bb"));
+            ctx_add_loop(c, c->nsteps - 1, entry);
+        }
+        return;
+    case V6_P_VAR: {
+        if (p->var[0] == '\0') return;
+        /* Var 尾位：⟨loop L⟩ 回跳哨兵（有 entry 时）。
+         * 哨兵串自持（栈 buf 生成后 dup——首版把栈地址存进
+         * steps，编译返回后读悬垂（ASAN 抓的 stack-use-after-
+         * return），如实登记）。*/
+        if (entry >= 0) {
+            char buf[40];
+            snprintf(buf, sizeof buf, "\u00abloop %s\u00bb", p->var);
+            /* 当场自持：栈 buf 生成后立即 dup（哨兵 guard='X'
+             * 标记已自持——编译尾部的统一 dup 循环跳过 'X' 步）*/
+            ctx_add_step(c, 'X', dup_str(buf));
+            ctx_add_loop(c, c->nsteps - 1, entry);
+        }
+        return;
+    }
+    case V6_P_REC: {
+        /* μX.P：body 起点为回跳锚。教育级限制同母本：X 只出现在
+         * 尾位——Var 线性化时发 ⟨loop X⟩ 哨兵回跳到 entry
+         * （C 面的变量解析由 loops 表承担，环境查找不需要）。*/
+        int body_start = c->nsteps;
+        linearize(c, p->cont, depth + 1, entry < 0 ? body_start : entry);
+        return;
+    }
+    case V6_P_SEND:
+        ctx_add_step(c, 'H', p->kind);
+        linearize(c, p->cont, depth, entry);
+        return;
+    case V6_P_RECV:
+        ctx_add_step(c, 'M', p->kind);
+        linearize(c, p->cont, depth, entry);
+        return;
+    case V6_P_CHOOSE:
+    case V6_P_OFFER: {
+        int i = c->nsteps;
+        ctx_add_step(c, p->tag == V6_P_CHOOSE ? 'H' : 'M',
+                     dup_str("\u00abchoice\u00bb"));
+        int b0 = c->nsteps;
+        linearize(c, p->left, depth, i);
+        int b1 = c->nsteps;
+        linearize(c, p->right, depth, i);
+        ctx_add_choice(c, i, b0, b1);
+        return;
+    }
+    }
+}
+
+V6Protocol *v6_proto_compile(const V6Proto *p)
+{
+    Ctx c = {0};
+    linearize(&c, p, 0, -1);
+    V6Protocol *sp = malloc(sizeof *sp);
+    if (!sp) abort();
+    sp->steps = c.steps; sp->nsteps = c.nsteps; sp->i = 0;
+    /* 扩展态转移（哨兵下标→支起点/回跳目标；线性协议两项为 0）*/
+    sp->nchoice = c.nchoice;
+    sp->nloops = c.nloops;
+    sp->choice_at = NULL; sp->loops = NULL;
+    if (c.nchoice) {
+        sp->choice_at = malloc((size_t)c.nchoice * 3 * sizeof(int));
+        if (!sp->choice_at) abort();
+        for (int k = 0; k < c.nchoice; k++) {
+            sp->choice_at[3*k]   = c.choice_at_sent[k];
+            sp->choice_at[3*k+1] = c.choice_at_br0[k];
+            sp->choice_at[3*k+2] = c.choice_at_br1[k];
+        }
+        free(c.choice_at_sent); free(c.choice_at_br0); free(c.choice_at_br1);
+    }
+    if (c.nloops) {
+        sp->loops = malloc((size_t)c.nloops * 2 * sizeof(int));
+        if (!sp->loops) abort();
+        for (int k = 0; k < c.nloops; k++) {
+            sp->loops[2*k] = c.loop_at[k];
+            sp->loops[2*k+1] = c.loop_to[k];
+        }
+        free(c.loop_at); free(c.loop_to);
+    }
+    /* kind 字符串借用 AST（owned_kinds=false——AST 必须先于
+     * protocol 释放）；哨兵串（«choice» 等）是本函数栈上生成
+     * 的——编译期持有转移到 sp：把哨兵也 dup。为教育级简明：
+     * 全部 kind 在编译产物里 dup（自持生命周期，free 顺序解耦）。*/
+    for (int i = 0; i < sp->nsteps; i++)
+        if (sp->steps[i].guard != 'X')        /* 'X' 步已当场自持 */
+            sp->steps[i].kind = dup_str(sp->steps[i].kind);
+    sp->owned_kinds = true;
+    return sp;
+}
+
+/* 哨兵步判定（kind 以 « 开头）*/
+static int is_sentinel(const char *k) {
+    return (unsigned char)k[0] == 0xC2;   /* « 的 UTF-8 首字节 */
+}
+
+/* 分支感知步进：⟨choice⟩ 选支 + 哨兵回跳 + 嵌套下钻 */
+V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
+                              const char *kind)
+{
+    for (int hop = 0; hop < 64; hop++) {
+        int i = p->i;
+        if (i >= p->nsteps)
+            return (V6Outcome){ false, "protocol exhausted" };
+        const V6Step *st = &p->steps[i];
+        const char *expected = st->kind;
+
+        if (is_sentinel(expected) && strcmp(expected, "\u00abchoice\u00bb") == 0) {
+            bool mover_human = (st->guard == 'H');
+            if (mover_human != human)
+                return (V6Outcome){ false, "turn violation at choice" };
+            /* 哨兵下标 → 两支起点 */
+            for (int k = 0; k < p->nchoice; k++) {
+                if (p->choice_at[3*k] != i) continue;
+                int cand[2] = { p->choice_at[3*k+1], p->choice_at[3*k+2] };
+                for (int b = 0; b < 2; b++) {
+                    int j = cand[b];
+                    int hops = 0;
+                    /* 嵌套 choice 下钻：支首步若又是 ⟨choice⟩，
+                     * 沿表找首个 kind 匹配的真实步 */
+                    while (j < p->nsteps
+                           && is_sentinel(p->steps[j].kind)
+                           && strcmp(p->steps[j].kind, "\u00abchoice\u00bb") == 0
+                           && hops < 64) {
+                        int next = -1;
+                        for (int k2 = 0; k2 < p->nchoice; k2++)
+                            if (p->choice_at[3*k2] == j) {
+                                int c2[2] = { p->choice_at[3*k2+1],
+                                              p->choice_at[3*k2+2] };
+                                for (int b2 = 0; b2 < 2; b2++)
+                                    if (c2[b2] < p->nsteps
+                                        && strcmp(p->steps[c2[b2]].kind,
+                                                  kind) == 0)
+                                        { next = c2[b2]; break; }
+                                if (next >= 0) break;
+                            }
+                        if (next < 0) { j = -1; break; }
+                        j = next;
+                        hops++;
+                    }
+                    if (j >= 0 && j < p->nsteps
+                        && strcmp(p->steps[j].kind, kind) == 0) {
+                        p->i = j + 1;              /* 消费支首步 */
+                        return (V6Outcome){ true, NULL };
+                    }
+                }
+            }
+            return (V6Outcome){ false, "kind not offered at choice" };
+        }
+
+        if (is_sentinel(expected) &&
+            (strcmp(expected, "\u00abend\u00bb") == 0 ||
+             strncmp(expected, "\u00abloop ", 7) == 0)) {
+            /* 回跳：⟨loop⟩→体起点；⟨end⟩→最近 choice 点 */
+            int target = -1;
+            for (int k = 0; k < p->nloops; k++)
+                if (p->loops[2*k] == i) { target = p->loops[2*k+1]; break; }
+            if (target < 0) {                    /* 顶层 Nil：自然终止 */
+                p->i = p->nsteps;
+                return (V6Outcome){ false, "protocol exhausted "
+                                            "(branch completed)" };
+            }
+            p->i = target;
+            continue;
+        }
+
+        if (is_sentinel(expected))               /* ill-formed 哨兵 */
+            return (V6Outcome){ false, "design sentinel (ill-formed)" };
+
+        bool mover_human = (st->guard == 'H');
+        if (mover_human != human)
+            return (V6Outcome){ false, "turn violation" };
+        if (strcmp(expected, kind) != 0)
+            return (V6Outcome){ false, "kind mismatch" };
+        p->i++;
+        return (V6Outcome){ true, NULL };
+    }
+    return (V6Outcome){ false, "sentinel loop exceeded 64 hops" };
+}
+
 /* drag 协议：H press, M ack, H sample, M ack, H commit, M ack */
 V6Protocol *v6_protocol_drag(void)
 {
@@ -151,13 +472,24 @@ V6Protocol *v6_protocol_drag(void)
         p->steps[i].guard = drag[i][0][0];
         p->steps[i].kind = dup_str(drag[i][1]);
     }
+    p->choice_at = NULL; p->nchoice = 0;   /* 线性协议：扩展态零值 */
+    p->loops = NULL; p->nloops = 0;
+    p->owned_kinds = true;                 /* drag 构造器 dup 拥有 */
     return p;
 }
 
 void v6_protocol_free(V6Protocol *p)
 {
     if (!p) return;
-    for (int i = 0; i < p->nsteps; i++) free((void *)p->steps[i].kind);
+    /* 所有权规则（统一后）：guard=='X' 的哨兵步与全部真实步
+     * 都【当场 dup 自持】（linearize 内生成即 dup；编译尾部的
+     * 统一 dup 循环只处理非 'X' 的真实 kind）；owned_kinds
+     * 在 drag 构造器与编译产物都为 true——free 路径单一。*/
+    free(p->choice_at);
+    free(p->loops);
+    if (p->owned_kinds)
+        for (int i = 0; i < p->nsteps; i++)
+            free((void *)p->steps[i].kind);
     free(p->steps);
     free(p);
 }
@@ -197,7 +529,7 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
     const char *gap_reason = NULL;
     if (actor == V6_ACTOR_HUMAN) {
         if (t->proto) {
-            V6Outcome out = proto_step(t->proto, true, kind);
+            V6Outcome out = v6_session_step_ext(t->proto, true, kind);
             if (!out.ok) {
                 gap_reason = out.reason;
                 /* gap 化：条目以 __gap__ 落带，reason 编进 payload
@@ -213,9 +545,11 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
             }
         }
     } else {
-        /* 机器条目：先过协议（机器承诺过守法）*/
+        /* 机器条目：先过协议（机器承诺过守法）。统一走分支
+         * 感知步进机：线性协议无哨兵步，行为与 proto_step 一致；
+         * 编译产物（带 ⟨choice⟩ 哨兵）由它正确选支。*/
         if (t->proto) {
-            V6Outcome out = proto_step(t->proto, false, kind);
+            V6Outcome out = v6_session_step_ext(t->proto, false, kind);
             if (!out.ok)
                 v6_tape_fail(out.reason ? out.reason : "illegal entry");
         }

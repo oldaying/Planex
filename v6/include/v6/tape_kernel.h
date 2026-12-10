@@ -39,13 +39,67 @@ typedef struct {
 /* ---- check() 的两值结果 ---- */
 typedef struct { bool ok; const char *reason; } V6Outcome;
 
-/* ---- 会话类型（单角色线性化子集）---- */
+/* ---- 会话类型（Honda 1993 谱系教育级完整形：分支 + 递归）----
+ * 协议代数  P ::= ε | !a.P | ?a.P | P⊕P | P&P | μX.P | X
+ * 编译为线性步进机 + 两张表：
+ *   ⟨choice⟩ 哨兵步 + choice_at[i]→支起点下标数组（分支点）
+ *   ⟨end⟩/⟨loop L⟩ 哨兵步 + loops[i]→回跳目标（支终重选/尾递归回环）
+ * 内核类型不变（线性 steps 数组），步进机升级为分支感知——
+ * tape 的 gap 化路径零改动（单边承诺律不动）。 */
 typedef struct { char guard; const char *kind; } V6Step;
-typedef struct { V6Step *steps; int nsteps; int i; } V6Protocol;
+typedef struct {
+    V6Step *steps; int nsteps; int i;
+    /* 分支/递归编译的扩展态（线性协议两项为 0/NULL）*/
+    int  *choice_at;        /* [哨兵步下标] → 支起点（嵌套展开）*/
+    int  nchoice;           /* 哨兵 ⟨choice⟩ 步数（扩展态长度）*/
+    int  *loops;            /* [哨兵步下标] → 回跳目标 */
+    int  nloops;
+    bool owned_kinds;        /* drag 构造器 dup 拥有 kind（true）；
+                             * 编译产物借用 AST 的串（false——AST
+                             * 必须先于 protocol 释放，借用合法）*/
+} V6Protocol;
 
-V6Protocol *v6_protocol_drag(void);
+/* 协议代数 AST（C 面：节点 tag + 子域） */
+typedef enum {
+    V6_P_NIL, V6_P_SEND, V6_P_RECV,
+    V6_P_CHOOSE, V6_P_OFFER, V6_P_REC, V6_P_VAR
+} V6ProtoTag;
+typedef struct V6Proto V6Proto;
+struct V6Proto {
+    V6ProtoTag tag;
+    const char *kind;        /* SEND/RECV 的动作 kind */
+    const char *var;         /* REC 绑定名 / VAR 引用名 */
+    V6Proto *cont;           /* SEND/RECV/REC 的续体 */
+    V6Proto *left, *right;   /* CHOOSE/OFFER 两支 */
+};
+
+/* AST 构造器（零依赖工厂；freed by v6_proto_free）*/
+V6Proto *v6_p_nil(void);
+V6Proto *v6_p_send(const char *kind, V6Proto *cont);
+V6Proto *v6_p_recv(const char *kind, V6Proto *cont);
+V6Proto *v6_p_choose(V6Proto *l, V6Proto *r);
+V6Proto *v6_p_offer(V6Proto *l, V6Proto *r);
+V6Proto *v6_p_rec(const char *var, V6Proto *body);
+V6Proto *v6_p_var(const char *name);
+void      v6_proto_free(V6Proto *p);
+
+/* 对偶（duality）：!↔?, ⊕↔&——应答方视角的同一对话 */
+V6Proto *v6_proto_dual(V6Proto *p);
+
+/* 编译：AST → 分支感知线性 V6Protocol（哨兵 + 回跳表）*/
+V6Protocol *v6_proto_compile(const V6Proto *p);
+void v6_protocol_free(V6Protocol *p);          /* 原 API 保留 */
+
+V6Protocol *v6_protocol_drag(void);            /* 线性 drag（旧例保留）*/
 V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind);
 void v6_protocol_free(V6Protocol *p);
+
+/* 分支感知协议的步进（tape_st.step_ext 的 C 面）：⟨choice⟩ 选支
+ * + 哨兵回跳（⟨loop⟩→体起点 / ⟨end⟩→choice 点）+ 嵌套 choice
+ * 下钻；64 跳上限（防病态协议拖死步进机）。 */
+V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
+                              const char *kind);
+
 
 /* ---- Tape 本体 ---- */
 typedef struct {
