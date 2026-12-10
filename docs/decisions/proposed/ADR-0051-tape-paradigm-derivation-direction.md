@@ -452,6 +452,25 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The strong-judge leg closed TWO more registered gaps
+  (`conv/tape/tape_lod_recovery.py`, raw data
+  `tape_lod_recovery.csv`, run log `TAPE_LOD_RECOVERY_LOG.txt`):
+  the LOD weak judge is retired by a BIDIRECTIONAL ladder —
+  press-up degrades (monotone, the old criterion kept because it
+  locks the fact), press-down RECOVERS (2 rise frames; recovery
+  rides a fresh FrameBudget per frame — decide()'s never-rise
+  shape is registered kernel behavior, so recoverability's
+  carrier is budget-history reset, a session event), recovery is
+  NOT FREE (245 anchors @ STALE → 8 anchors @ FULL, supply paid
+  1/30), honored 100% both directions, four tiers
+  pixel-distinguishable (min pairwise SAD 8.3e-4); and the anim2
+  boundary is reproduced as a PIXEL-LEVEL runtime mechanism: the
+  P4 joint-extreme sparse supply's pixel error is VISIBLE
+  (SAD 0.019 — the render backend sees 63.3 px of RMSE, it does
+  not mask the boundary), the re-bucketed supply (one phys.step
+  true-state entry per frame) zeroes it byte-exact and runs
+  120/120 FULL under the dropping budget — the boundary is the
+  LOD ladder's natural application face, cashed in pixels.
 - The pair's SECOND half landed too (the periodic-snapshot leg,
   `conv/tape/tape_periodic.py`, raw data `tape_periodic.csv`, run
   log `TAPE_PERIODIC_LOG.txt`): a checkpoint entry (SNAPSHOT_KIND)
@@ -571,4 +590,19 @@ anchor, not by luck of the scenario.
   snapshots — is now both landed. Two of the leg's own
   implementation defects were caught by its own readouts (the
   O(n) snapshot lookup; the midpoint-blind binary search).
+- 2026-12-10 (two more gaps closed, same day) — The strong-judge
+  leg (`conv/tape/tape_lod_recovery.py`): the LOD weak-judge gap
+  and the anim2 boundary gap both closed — bidirectional
+  recoverable ladder (J1–J5) + the P4 boundary reproduced at
+  pixel level with the re-bucket supply zeroing it byte-exact
+  (B1–B3). Of the four gaps Q3 registered alongside the pair,
+  what remains open now: the render-backend claim is already
+  pixel-real (`tape_render.py`'s PIL canvas was never
+  curves-only in substance — the ADR's 'polyline/catmull only'
+  clause referred to the projection vocabulary's interpolation
+  modes, which the strong-judge leg now exercises across four
+  pixel-distinguishable tiers), and the construct derivations
+  (constraint solving, time functions, typed intents) remain
+  theoretical statements — the next honest legs.
+
 
