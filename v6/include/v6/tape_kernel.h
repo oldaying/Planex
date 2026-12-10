@@ -1,0 +1,130 @@
+/* tape_kernel.h — v6 地层的公共面（ADR-0052 Decision 1）
+ * v6_ 前缀：与隔离区腿（conv/tape/c，tape_ 前缀）可在同一差动
+ * 二进制里共存，符号零冲突。发货核（px_）是差动参照臂，只链接，
+ * 永不修改。
+ */
+#ifndef V6_TAPE_KERNEL_H
+#define V6_TAPE_KERNEL_H
+
+#include <stddef.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef long Seq;                 /* seq 严格单调，永不复用 */
+typedef enum { V6_ACTOR_HUMAN, V6_ACTOR_MACHINE, V6_ACTOR_MERGE } V6Actor;
+
+#define V6_GAP_KIND "__gap__"
+
+/* 物理常数（E1–E3；MHP 1983 / Nielsen 1993 / Zheng & Meister 2025）*/
+typedef struct {
+    int cycle_ms; double direct_ms, flow_ms, attention_ms;
+    int human_bits_per_sec, working_memory_chunks;
+} V6Physics;
+extern const V6Physics V6_PHYSICS;
+
+/* ---- 条目：整个框架的唯一基岩对象 ---- */
+typedef struct {
+    Seq seq;
+    const char *kind;        /* 借用字符串（gap 条目指向静态字面量）*/
+    const char *payload;     /* 紧凑 JSON 文本 */
+    Seq *just;               /* 辩护指针数组（条目自持拷贝）*/
+    int njust;
+    V6Actor actor;
+    double wall_ms;
+} V6Entry;
+
+/* ---- check() 的两值结果 ---- */
+typedef struct { bool ok; const char *reason; } V6Outcome;
+
+/* ---- 会话类型（单角色线性化子集）---- */
+typedef struct { char guard; const char *kind; } V6Step;
+typedef struct { V6Step *steps; int nsteps; int i; } V6Protocol;
+
+V6Protocol *v6_protocol_drag(void);
+V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind);
+void v6_protocol_free(V6Protocol *p);
+
+/* ---- Tape 本体 ---- */
+typedef struct {
+    const char *name;
+    V6Entry *entries;
+    size_t n, cap;
+    Seq cursor;              /* "现在" */
+    double clock_ms;         /* 投影钟 */
+    V6Protocol *proto;       /* 可 NULL */
+} V6Tape;
+
+void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto);
+void v6_tape_free(V6Tape *t);
+Seq v6_tape_head(const V6Tape *t);
+size_t v6_tape_len(const V6Tape *t);
+
+/* 机器违约 = 内部错误：longjmp 出（最贴近 Python 异常的 C 形）*/
+#include <setjmp.h>
+extern jmp_buf v6_fail_jmp;
+extern const char *v6_fail_msg;
+void v6_tape_fail(const char *msg);
+
+/* 入带唯一入口。人条目未获协议许可 → kind=__gap__，
+ * 返回 gap_reason（NULL = 无缝隙）。机器条目非法 → v6_tape_fail。*/
+const char *v6_tape_append(V6Tape *t, const char *kind,
+                            const char *payload_json,
+                            const Seq *just, int njust, V6Actor actor);
+
+void v6_tape_seek(V6Tape *t, Seq seq);
+Seq v6_tape_undo(V6Tape *t);
+Seq v6_tape_redo(V6Tape *t);
+size_t v6_tape_gaps(const V6Tape *t, Seq *out, size_t max_out);
+size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n);
+
+typedef void (*V6FoldFn)(void *acc, const V6Entry *e);
+void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
+                  Seq until, Seq since);
+
+/* ---- LOD 阶梯 + 帧预算 ---- */
+typedef enum { V6_LOD_STALE = 0, V6_LOD_SKELETAL = 1, V6_LOD_REDUCED = 2,
+               V6_LOD_FULL = 3 } V6Lod;
+typedef enum { V6_STRICT, V6_PERMISSIVE } V6Policy;
+typedef struct { double budget_ms; V6Policy policy; } V6FrameBudget;
+typedef struct {
+    Seq seq; double wall_ms, cost_ms; V6Lod lod;
+    double budget_ms; bool on_time;
+} V6Frame;
+
+V6Lod v6_budget_decide(const V6FrameBudget *b, double cost_ms);
+bool v6_frame_honored(const V6Frame *f);
+V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
+                              const V6FrameBudget *b);
+
+/* ---- 注意力账本 ---- */
+typedef struct { Seq seq; const char *label; double cost_chunks; bool legal; }
+    V6AttentionEvent;
+typedef struct { V6AttentionEvent *log; size_t n, cap; double budget_chunks; }
+    V6AttentionLedger;
+
+void v6_ledger_init(V6AttentionLedger *l, double budget_chunks);
+V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
+                                 const char *label, double cost_chunks,
+                                 bool at_boundary);
+size_t v6_ledger_overdrafts(const V6AttentionLedger *l,
+                            const V6AttentionEvent **out, size_t max_out);
+double v6_ledger_outstanding(const V6AttentionLedger *l);
+void v6_ledger_free(V6AttentionLedger *l);
+
+/* ---- 排列（栖居契约）---- */
+typedef struct { char name[32]; double x, y; bool set; } V6PosRow;
+typedef struct { V6PosRow rows[16]; size_t n; } V6PosTable;
+typedef struct { const char *a, *b; } V6PosPair;
+
+void v6_fold_positions(const V6Tape *t, V6PosTable *out);
+bool v6_arrangement_invariant(const V6Tape *t, const V6PosTable *manual,
+                               V6PosPair *overlaps, size_t max_ov,
+                               size_t *n_ov);
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* V6_TAPE_KERNEL_H */

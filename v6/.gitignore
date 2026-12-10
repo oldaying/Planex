@@ -1,0 +1,4 @@
+# ADR-0052 v6 stratum — build artifacts only.
+# The differential CSV (tests/v6_differential.csv) is MEASURED DATA
+# and is committed, not ignored.
+build/

@@ -472,6 +472,16 @@ anchor, not by luck of the scenario.
   (R² = 0.99997)**, so the no-compaction ceiling extrapolates to
   421 MB at 10^6 entries, and the fold postures at 5×10^5 entries
   are full-fold p99 67.4 ms vs window-fold p99 30.5 ms.
+- The shipping ADR the promotion path names has been filed:
+  ADR-0052 (the v6 tape stratum — a self-contained C17 layer
+  promoted from this line's frozen C leg, gated by a lockstep
+  two-kernel differential against the shipping seven-abstraction
+  kernel; the gate re-measures the shipping arm's own frozen
+  numbers as its reference arm and the tape arm's 0-torn/500-
+  channel/500-diamond shape, world byte-exact). The promotion
+  path Decision 3 names is now walked end-to-end; the ecosystem
+  condition (second contributor/repository) remains open and is
+  not waived by ADR-0052.
 - The construct-derivation leg 3/3 landed
   (`conv/tape/tape_typed_intent.py`, raw data
   `tape_typed_intent.csv`, run log

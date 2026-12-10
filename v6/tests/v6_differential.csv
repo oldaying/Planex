@@ -1,0 +1,4 @@
+# v6_differential — ADR-0052 Decision 4: the lockstep two-kernel gate
+# arm,moves,channel_firings,torn_firings,coherent_firings,derived_recomputes,loop_renders
+shipping,500,1000,500,500,1000,0
+v6,500,500,0,500,500,0

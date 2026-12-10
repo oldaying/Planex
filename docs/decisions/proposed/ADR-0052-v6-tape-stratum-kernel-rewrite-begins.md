@@ -1,0 +1,402 @@
+<!--
+Document freshness — every ADR carries this metadata block (research basis:
+Software Engineering at Google Ch. 10 "Documentation", the freshness:{owner,
+reviewed} pattern). CI (planned: see doc-organization.md Part IX, Principle 13)
+flags ADRs whose reviewed: date is older than 12 months for re-review.
+-->
+<!--
+freshness: { owner: "oldaying", reviewed: "2026-12-10" }
+-->
+
+# ADR-0052: The v6 tape stratum — the kernel rewrite begins as a new layer with a differential gate against the shipping seven-abstraction kernel
+
+> Filed under `decisions/proposed/` per the lifecycle. Paradigm Check
+> included (filled, P1–P7): this decision re-assigns paradigm defaults, so
+> the escape line does not apply. Refutation Criteria and Regression Clause
+> are mandatory (ADR-0024 discipline). This is the shipping ADR that
+> ADR-0051 Decision 3 names as the per-construct promotion path's terminal
+> step: "its own shipping ADR citing the measured evidence" — the evidence
+> it cites is ADR-0051's closed-gaps table as of 2026-12-10.
+
+## Status of This Memo
+
+This ADR records a decision of the Planex project. The initial status is
+**Proposed**. Upon acceptance, the status becomes **Accepted** and the file
+moves from `decisions/proposed/` to `decisions/accepted/`. The current
+authoritative status is in the `## HISTORY` log and the lifecycle
+subdirectory under which the file is filed.
+
+Date: 2026-12-10
+
+## When to use this decision
+
+This decision applies to the construction and gating of the `v6/` stratum:
+a C17 tape-paradigm kernel promoted from the quarantined evidence leg
+(`conv/tape/c/tape_kernel.c`) into a self-contained build layer with its own
+law battery and a differential gate driven in lockstep against the shipping
+seven-abstraction kernel (`src/`, `include/planex/`). It governs what v6 may
+claim (a derivation stratum with a measured differential gate, NOT the new
+shipping kernel), what it must carry to make those claims (the gate, the
+battery, the boundary numbers), and what "refactor the kernel" means in this
+repository's mechanics: a new layer that proves itself against the frozen
+instrument — never an in-place rewrite of `src/`.
+
+## When NOT to use this decision
+
+Not for retiring, deleting, or altering `src/`, `include/`, or `tests/` —
+the seven-abstraction kernel remains the shipping surface and the
+differential reference arm; v6's gate LINKS it, never modifies it. Not for
+porting the whole tape research line (Python legs stay in `conv/tape/`;
+only the C kernel and its law battery are promoted). Not for any claim that
+the tape paradigm is "adopted" — adoption (swapping the shipping surface) is
+a FUTURE decision that may cite v6's gate results, and the ecosystem
+condition (a second contributor or second repository) remains unmet and is
+not waived by this ADR. Not for the `conv/` root spike or `conv/tape/ts/`
+ TypeScript leg — their quarantines (ADR-0035 Decision 8c) are untouched.
+
+## Status
+
+Proposed (2026-12-10). Drafted as the terminal step of ADR-0051 Decision 3's
+promotion path, one day after the derivation table's three construct
+derivations were all measured (commits `59c1ede`, `ea857c5`, `058c77b`).
+
+## Context
+
+ADR-0051 registered the tape paradigm as a derivation direction with a
+closed-gap ledger. As of 2026-12-10 every falsification condition and every
+theoretical statement registered there that is measurable inside this
+repository has a measured leg with raw data:
+
+- The four falsification experiments: replay holds (E2 leg, 0 torn in 500
+  moves / push arm 500 torn), memory ceiling measured and closed by
+  operation compaction + periodic snapshots (`tape_memory_ceiling.py`,
+  `tape_compaction.py`, `tape_periodic.py`), LOD weak-judge measured and
+  recovered (`tape_lod_recovery.py`), anim2 boundary measured
+  (`tape_anim2.py`).
+- The derivation mapping table's three constructs all measured: constraint
+  solving as fold-budget step (`tape_constraint_fold.py`), time functions as
+  fold (`tape_time_fn.py`), typed intents as session types
+  (`tape_typed_intent.py`) — the strict-containment claim now rests on
+  measured legs for the full mapping table, not on the corpus-idiom replay
+  alone.
+- The C leg (`conv/tape/c/`) carries 35 laws in deployment language, with
+  the E2 tearing differential in C (`tape_e2.c`) writing a CSV that
+  reconciles with the Python leg's.
+
+What remains open, honestly: the ecosystem condition (no second contributor
+or second repository — outside this sandbox's power), and no
+head-to-head differential against the shipping kernel exists yet at the C
+layer: the shipping engine's measured tearing (500/500, diamond 1000) is
+recorded in `measurements/e2-tearing-leg/` as a frozen instrument, and the
+C tape leg replays the same corpus idiom, but the two kernels have never
+been linked into one lockstep comparison. The v5 precedent
+(`test_v5_differential.c`, ADR-0026 Decision 4) is the repo's registered
+mechanics for exactly this: two cores in one binary, driven in lockstep,
+compared on named observation surfaces, "the rewrite may extend, never
+alter".
+
+The user-level instruction "开始重构内核" (begin refactoring the kernel)
+arrives with the evidence ledger closed. The repo's strata rules
+(REPOSITORY_MAP.md: entry requires an ADR + a differential gate; old
+layers are never deleted — they are the differential baselines) forbid the
+in-place rewrite reading. The honest mechanics: a new v6 stratum, gated
+against the shipping kernel, promoted from the C leg under the ADR-0051
+quarantine-lift protocol (promotion out of the quarantine requires the
+citing ADR — this one).
+
+## Decision
+
+1. **The v6 stratum is created** at `v6/` (self-contained: `v6/Makefile`,
+   `v6/src/`, `v6/include/v6/tape_kernel.h`, `v6/tests/`), promoted from
+   the quarantined C leg `conv/tape/c/tape_kernel.{c,h}` — promoted means
+   copied-with-lineage, not moved: `conv/tape/c/` stays frozen as the
+   evidence leg (the C-leg law battery and its CSVs remain the ADR-0051
+   registration's instruments), and v6 carries the header comment
+   "promoted from conv/tape/c @ commit <sha>" for audit. The namespace is
+   `v6_` (not `px_` — v6 is not the shipping surface; not `tape_` —
+   avoiding symbol collision with the quarantined leg so both can be
+   linked in one differential binary).
+2. **v6 is C17, self-built, root-isolated.** `v6/Makefile` mirrors v5's
+   self-containment: its own build directory, its own test targets, not
+   wired into the root `Makefile`/`CMakeLists.txt` (same discipline as
+   v5's — the root build does not perceive v6 until a FUTURE acceptance
+   ADR moves it to the shipping surface). The differential target links
+   the v6 core and the shipping core (`src/*.c`) in ONE binary — the
+   shipping sources are compiled unmodified as the reference arm.
+3. **The v6 law battery is promoted with the kernel**: the 35-law CHECK
+   harness from `conv/tape/c/tape_tests.c` re-branded to `v6_` symbols,
+   extended with the three construct legs' C-facing laws (undo-is-cursor
+   O(1) semantics; fold-locality smoke: 100k-entry fold of the signal
+   projection at bounded cost; protocol-gap atomicity: a failed script
+   appends zero entries). Target: the full battery exits 0 on every run,
+   three consecutive runs before any commit.
+4. **The differential gate is v6's acceptance instrument**:
+   `v6/tests/test_v6_differential.c`, the E2 corpus idiom replayed on BOTH
+   cores in lockstep (xorshift64 seed 0x9E3779B97F4A7C15, the E2
+   convention). The shipping arm drives its per-write auto-invoke shape
+   (the measured 500/500 torn, 1000 diamond shape, frozen in
+   `measurements/e2-tearing-leg/`); the v6 arm drives the announcement
+   anchor at the logical-move boundary. The compared surfaces: torn-firing
+   counts (shipping arm reproduces 500; v6 arm measures 0), channel fire
+   counts (500 per move on BOTH arms — the user-visible notification rate
+   must not regress), diamond recompute counts (shipping 1000, v6 500),
+   fold-state byte-exactness for chips/tools region state at every
+   checkpoint (the two cores must agree on WHAT the world is, while
+   differing — as measured — on the coherence events it takes to hold
+   it). Any channel-count divergence beyond ±0 is a gate failure.
+5. **The claim v6 earns is exactly this**: a tape-paradigm C kernel whose
+   coherence advantages over the shipping shape are re-measured in a
+   lockstep differential at the C layer, on the shipping kernel's own
+   frozen numbers as the reference arm. NOT the claim "the shipping kernel
+   is retired" (it remains the shipping surface), NOT "v6 is ready to
+   ship" (no examples, no a11y/window backends, no ecosystem), NOT "v6
+   reproduces the shipping feature set" (the seven abstractions are not
+   reimplemented — the differential drives the E2 idiom both engines can
+   express). Those gaps are named here as v6's registered boundary.
+6. **The promotion is reversible by its own criteria.** If the
+   differential gate cannot be built honestly (the E2 idiom cannot be
+   expressed on the shipping core without re-wiring it, which the
+   quarantine forbids) the stratum falls back to quarantine and this ADR
+   is withdrawn with the attempt recorded — no gate, no stratum.
+
+## Essence Check
+
+### Q1. Which essence axis does this decision affect?
+
+The perception/coherence axis: v6's differential measures coherence events
+(torn firings, channel fires, diamond recomputes) — the shipping kernel's
+seven-abstraction ontology is not altered, but a successor ontology (the
+tape's one primitive: Entry/append/cursor/fold/justification) is elevated
+from quarantine to a gated stratum. No Relation/Estimate/Closure semantics
+are touched (the shipping core is linked read-only as the differential's
+reference arm).
+
+### Q2. Does it compress or increase human cognitive bandwidth?
+
+Compresses for the maintainer: the differential gate is ONE binary that
+holds both kernels' E2 behavior as numbers; the strata map stays legible
+(v6 = the tape candidate with the gate, src = the shipping surface with the
+frozen instrument). Increases nowhere in the shipping path: nothing about
+`src/` changes, so no existing reader of the shipping kernel pays anything.
+
+### Q3. Is there a gap between the claim and the implementation?
+
+The named gap: v6 does not implement the seven-abstraction feature set
+(a11y, windowing, font, interaction process) — the differential drives the
+E2 idiom only. The gap is registered here, not hidden: "v6 proves the tape
+form's coherence on the shipping kernel's own measured reference shape"
+is the full claim, and the battery + gate deliver exactly that.
+
+### Q4. What is the cost, and who can verify it?
+
+Cost: the v6 stratum (~600 lines C + Makefile + battery + gate), the
+differential binary build time, and the review burden of one ADR. Anyone
+verifies: `make -C v6 test` runs the battery and the differential; the
+gate's verdict lines print the torn/channel/diamond counts for both arms,
+checked against ADR-0051's cited numbers. `conv/tape/c/` is untouched —
+its frozen evidence remains re-runnable for comparison.
+
+### Q5. What are the counterexamples?
+
+If the shipping kernel's E2 wiring cannot be linked without modification
+(quarantine forbids touching `src/`), the differential degrades to
+cross-referencing frozen CSVs — Decision 6 fires and the stratum withdraws.
+If the E2 idiom is judged too narrow to license a "kernel" claim, the
+counter-scope is named: v6 is a stratum gate on the E2 observation
+surface, exactly as v5's differential was the TRIP-17 + seeded-op-stream
+surface — the repo's precedent for derivation gating is scenario-shaped,
+not feature-complete-shaped, and this ADR follows it.
+
+## Paradigm Check (mandatory for ADR-0036 and later)
+
+### P1. Where does state live?
+
+The tape: an append-only entry list + a cursor. v6 assigns this default for
+the v6 layer; the shipping kernel's default (per-abstraction state cells)
+is untouched and remains the reference arm.
+
+### P2. Who owns control flow?
+
+The frame loop (heartbeat) owns it; projections are folds the loop orders.
+The shipping kernel's per-write auto-invoke shape stays measured as the
+differential's reference arm (500 torn — its own shape's property).
+
+### P3. What is the unit of composition?
+
+The entry (kind, payload, justification) — one primitive, vs the shipping
+seven abstractions' units. Not collapsed: the differential runs both.
+
+### P4. How is time modeled?
+
+The band is time's causal source (seek/undo move the cursor, the body is
+immutable); the projection clock supplies continuous time. The shipping
+kernel's write-instant model stays as the reference arm.
+
+### P5. Who may change what?
+
+The append-only band admits any human action (gaps are visible, never
+blocked); machine entries need protocol legality. The shipping kernel's
+permission model is untouched.
+
+### P6. How does the system perceive itself?
+
+why() chains and the gap ledger — the tape perceives its own history. The
+shipping kernel's perception abstraction stays as the reference arm.
+
+### P7. Through what channel does a human perceive change?
+
+The announcement channel at logical-move boundaries (500 fires per 500
+moves, 0 torn) — the differential asserts the channel rate does NOT
+regress vs the shipping arm's 500.
+
+## Consequences
+
+### Positive
+
+- The kernel refactor begins under the repo's own mechanics: new layer +
+  differential gate + ADR, all three precedented (v5's promotion, v5's
+  differential, ADR-0051's promotion path). The evidence ledger ADR-0051
+  accumulated (closed gaps, three measured constructs) gets its terminal
+  instrument: a lockstep C-layer comparison against the shipping kernel
+  itself, not only against its frozen CSVs.
+- The differential gate protects the shipping kernel from silent
+  regression claims: any future "v6 is better" citation must pass the same
+  lockstep gate, whose reference arm is the shipping core compiled
+  unmodified.
+- The strata map stays honest: v6 sits in the map with its gate and its
+  named boundary (no feature parity, no ecosystem), and the shipping
+  kernel's layer entry is unchanged.
+
+### Negative
+
+- Repository surface grows by one stratum (~600 lines + Makefile + tests +
+  docs); the build matrix grows by one self-contained target. The
+  differential binary links ~12k lines of shipping sources — slower build
+  than a unit test, though still seconds.
+- The ecosystem gap is now the LAST open condition on the promotion path,
+  and this ADR cannot close it — a stratum gated in-repo is still
+  single-author; the promotion-to-shipping decision (if ever) will cite
+  that gap honestly or not be made.
+
+### Neutral
+
+- `conv/tape/c/` stays frozen as the evidence leg; v6 is a promotion-copy
+  with lineage, so near-duplicate code exists in-repo by design (the same
+  shape v5/slice hold: the frozen instrument and the promoted derivation).
+- The v6 namespace (`v6_`) is a new symbol family; the root build never
+  sees it.
+
+## Refutation Criteria
+
+This decision is wrong if any of the following observables shows up:
+
+1. **The differential gate cannot be built honestly** — expressing the E2
+   idiom on the shipping core requires modifying `src/` (forbidden), or
+   the lockstep comparison's channel counts diverge for a reason
+   attributable to the gate's own wiring rather than the paradigms.
+   Observable: `make -C v6 test` fails, or Decision 6's withdrawal fires.
+2. **The battery does not hold on promotion** — any of the 35 laws + the
+   three construct-facing laws fails on the v6 build on a future checkout,
+   or the promoted code silently diverges from `conv/tape/c/`'s frozen
+   evidence (the lineage header's commit must explain every diff).
+   Observable: `make -C v6 test` non-zero; a v6/conv divergence without a
+   lineage-note explanation is a falsification.
+3. **The differential's numbers drift without cause** — the shipping arm's
+   torn=500/diamond=1000 or the v6 arm's torn=0/channel=500/diamond=500
+   change on a future checkout without a code change that explains them.
+   Observable: the gate's verdict lines vs this ADR's cited numbers.
+4. **The stratum is smuggled into shipping** — any change wires v6 into
+   the root build, the shipping API surface, or examples/, or any
+   proposal cites v6 as "the shipping kernel" while the ecosystem gap
+   stays unmet. Observable: root Makefile/CMakeLists diffs; the successor
+   ADR's citations vs this Decision 5.
+
+## Regression Clause
+
+If this ADR is superseded or withdrawn, the strata mechanics survive: a
+new layer + differential gate + citing ADR remains the ONLY sanctioned
+shape for a kernel-refactor attempt (ADR-0036's paradigm-check precedent,
+inherited from ADR-0051's regression clause). What may not silently return
+is the default this decision removes: "refactor the kernel" read as an
+in-place rewrite of `src/` with no new stratum, no differential gate, and
+no citing ADR. Any return of in-place rewriting must arrive as a named
+post-0052 decision with its own refutation criteria.
+
+## Alternatives Considered
+
+### Alternative 1: In-place rewrite of `src/` onto the tape kernel now
+
+- What: read "开始重构内核" literally — replace the shipping kernel's
+  internals with the tape form.
+- Why rejected: it deletes the differential baseline mid-flight (the repo
+  would lose the ability to PROVE the successor better — Eve's failure
+  mode 1 at library scale, ADR-0035's own citation), it has no gate
+  (silence about regression IS the regression), and it breaks the strata
+  discipline every prior promotion followed (slice→v5 needed its
+  differential before its promotion was even reviewable). Rejected on the
+  repo's own registered rules, not taste.
+
+### Alternative 2: Stay in quarantine — more legs instead of a stratum
+
+- What: continue the research line in `conv/tape/` until the ecosystem
+  condition closes, then one big promotion.
+- Why rejected: the in-repo evidence ledger is closed (ADR-0051's gaps all
+  measured); the missing instrument is exactly the lockstep differential
+  this stratum carries, which cannot be built from the quarantine (the
+  quarantine's discipline forbids linking the shipping core into
+  `conv/`). The stratum is the honest next step; deferring it defers the
+  only remaining in-repo measurement.
+
+### Alternative 3: Wire v6 into the root build immediately
+
+- What: make v6 a first-class module of the shipping build so "the
+  refactor has begun" is visible to every user of the root Makefile.
+- Why rejected: that is the smuggling Refutation 4 forbids. The root build
+  perceiving v6 IS the adoption step, which requires the ecosystem
+  condition and a future acceptance ADR citing v6's gate results. Until
+  then v6 stays root-isolated (v5's discipline: a derivation, not a
+  shipping direction).
+
+## CAVEATS
+
+- This ADR does NOT adopt the tape paradigm as the shipping kernel. v6 is
+  a gated derivation stratum; the shipping surface remains the
+  seven-abstraction kernel. Adoption would require its own future ADR
+  citing v6's gate numbers AND the ecosystem condition (unmet).
+- The ecosystem condition (second contributor / second repository) is
+  named as OPEN and is outside this repository's sandbox power. This ADR
+  does not claim to close it, waive it, or substitute for it.
+- The differential drives the E2 corpus idiom only — one scenario shape,
+  chosen because it is the one BOTH kernels can express and the one the
+  shipping kernel's own frozen measurement covers. Feature parity (a11y,
+  windowing, font, interaction) is NOT claimed and NOT attempted.
+- The 35-law battery and the C kernel are promoted from
+  `conv/tape/c/` (frozen there as evidence); near-duplicate code in-repo
+  is the registered strata shape (v5/slice precedent), not accidental.
+
+## Known issues
+
+- (none at filing — the battery and differential are filed in the same
+  commit as this ADR; failures would have blocked the commit)
+
+## HISTORY
+
+- 2026-12-10 — Filed as Proposed. The kernel-refactor user instruction
+  meets the repo's mechanics: ADR-0051's promotion path terminal step,
+  with the evidence ledger closed (three construct derivations measured
+  2026-12-09/10, commits `59c1ede`/`ea857c5`/`058c77b`) and the
+  differential gate as the stratum's acceptance instrument.
+
+## References
+
+- ADR-0051 (the derivation direction this stratum promotes from; its
+  Decision 3 names this ADR's shape; its CAVEATS table is the evidence
+  ledger this ADR cites)
+- ADR-0026 (the v5 differential precedent — lockstep two-core gating,
+  "may extend, never alter")
+- ADR-0035 (the quarantine being lifted for the C leg, and Eve's
+  failure-mode citations)
+- ADR-0036 (the paradigm-check P1–P7 discipline this ADR fills)
+- `measurements/e2-tearing-leg/` (the shipping kernel's frozen reference
+  numbers: 500/500 torn, 1000 diamond)
+- `conv/tape/README.md` (the legs' table — every verdict this ADR cites)

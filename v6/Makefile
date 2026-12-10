@@ -1,0 +1,74 @@
+# Planex v6 Makefile — the tape stratum (ADR-0052)
+#
+# Self-contained, root-isolated (v5's discipline: the root Makefile/
+# CMakeLists never perceive v6 until a FUTURE acceptance ADR moves the
+# stratum to the shipping surface — ADR-0052 Decision 2).
+#
+# Targets:
+#   tape_tests               — the v6 law battery (8 laws + fuzz + the
+#                              three construct-facing laws C1–C3)
+#   test_v6_differential     — THE gate: the E2 corpus idiom replayed
+#                              on BOTH kernels in lockstep (the v6 core
+#                              and the SHIPPING core src/*.c compiled
+#                              unmodified as the reference arm)
+#
+# The differential links the shipping CORE sources (relation, estimate,
+# closure, perception, undo, feedback — the E2 idiom's own surface).
+# They are compiled UNMODIFIED from src/ (ADR-0052 Decision 2: the
+# reference arm is the shipping kernel itself, never patched).
+
+INC_DIR  = include
+SRC_DIR  = src
+TST_DIR  = tests
+BUILD    = build
+
+# The shipping core — the differential's reference arm (read-only)
+ROOT     = ..
+SHIP_SRC = $(ROOT)/src
+SHIP_INC = $(ROOT)/include
+SHIP_CORE = $(SHIP_SRC)/relation.c $(SHIP_SRC)/estimate.c \
+            $(SHIP_SRC)/closure.c $(SHIP_SRC)/perception.c \
+            $(SHIP_SRC)/undo.c $(SHIP_SRC)/feedback.c
+
+CC      ?= cc
+CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
+CFLAGS  += $(CFLAGS_EXTRA)
+LDFLAGS ?= -lm
+
+V6_HDR = $(INC_DIR)/v6/tape_kernel.h
+
+.PHONY: all test clean differential battery
+
+all: $(BUILD)/tape_tests $(BUILD)/test_v6_differential
+
+# ---- the law battery ------------------------------------------
+$(BUILD)/tape_tests: $(TST_DIR)/tape_tests.c $(SRC_DIR)/tape_kernel.c $(V6_HDR) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(SRC_DIR)/tape_kernel.c $(TST_DIR)/tape_tests.c $(LDFLAGS)
+
+battery: $(BUILD)/tape_tests
+	./$(BUILD)/tape_tests
+
+# ---- THE differential gate (ADR-0052 Decision 4) ---------------
+# One binary, both kernels: the shipping core objects are built from
+# src/ unmodified; the gate drives the E2 idiom on both in lockstep.
+SHIP_OBJS = $(patsubst $(SHIP_SRC)/%.c,$(BUILD)/ship_%.o,$(SHIP_CORE))
+
+$(BUILD)/ship_%.o: $(SHIP_SRC)/%.c | $(BUILD)
+	$(CC) $(CFLAGS) -I$(SHIP_INC) -c -o $@ $<
+
+$(BUILD)/test_v6_differential: $(TST_DIR)/test_v6_differential.c \
+        $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_OBJS) $(LDFLAGS)
+
+differential: $(BUILD)/test_v6_differential
+	./$(BUILD)/test_v6_differential
+
+test: battery differential
+
+clean:
+	rm -rf $(BUILD)
+
+$(BUILD):
+	mkdir -p $(BUILD)
