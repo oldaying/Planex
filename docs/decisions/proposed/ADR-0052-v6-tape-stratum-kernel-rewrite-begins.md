@@ -195,7 +195,31 @@ citing ADR — this one).
    extreme's sparse-tier pixel error VISIBLE; the re-bucketed
    supply — 121 phys.step truth entries on a real band — pixel
    error ZERO; the re-bucket arm stays FULL through 120 frames).
-   The battery now totals 98 checks. Target: the full
+   The battery now totals 98 checks — and, seventh stratum
+   commit, C9 the Suchman-trap three-arm comparison
+   (`tape_suchman.py`'s contract set in C, falsification
+   condition (iii)'s dedicated experiment): the same deviating
+   scenario (the protocol expects sample, the user jumps straight
+   to commit — the exact path the mother report's [35] named)
+   run on three arms — the BLOCKING baseline (the validator
+   rejects, the ErrorModal swallows the action, Raskin's
+   deadlock: the layer's only acceptable input is the sample the
+   user did not send, entered stays ≤2 — the deviation never
+   entered anything), the BAND arm (unconditional human entry,
+   the deviation lands as a visible __gap__, the machine's
+   response path stays walkable — 3 acks — and recovery costs
+   exactly 2 steps: one undo over the gap, one legitimate sample),
+   and the POLICY-ERROR boundary (the application reads the
+   kernel's returned gap_reason — kernel-side evidence collected
+   simultaneously — and re-reads it as an ErrorModal, voluntarily
+   reproducing the blocking arm's swallowed=1 and deadlock). The
+   five pre-registered verdicts hold; the local rejection of
+   condition (iii) is now measured on the stratum: the structural
+   protection is real (the kernel returns data at the very site
+   of the error), and its boundary is measured too (the trap can
+   be VOLUNTARILY rebuilt by one explicit application if-branch —
+   a registered path, not a structural hole). The battery now
+   totals 103 checks. Target: the full
    battery exits 0 on every run, three consecutive runs before any
    commit. The bench instrument `v6/tests/v6_bench.c` carries the
    physics-contract numbers (append p99 ~1.5µs at 100k entries,
@@ -464,6 +488,13 @@ post-0052 decision with its own refutation criteria.
 
 ## Known issues
 
+- 2026-12-10 (seventh commit, C9): the mother leg's honest
+  registration carries over verbatim — this is the weakest layer
+  of evidence (behavioral simulation, not human-subject
+  experiment): it proves "the blocking failure is no longer
+  NECESSARY in the band structure", not "the band UI is free of
+  modal traps". The human-subject layer belongs to the prototype
+  level, not the kernel level. The C port keeps the same honesty.
 - 2026-12-10 (sixth commit, C8): two intermittent-measurement
   criteria found by long-run scanning (the acceptance bar was an
   80-run green streak) and fixed as CRITERION DESIGN, not flaky
