@@ -443,7 +443,10 @@ criteria.
   phase transitions — the v0.4-essence closed-loop shape, already
   covered on the v6 arm by battery C9 (the Suchman three-arm:
   the press/ack/sample/commit trajectory, gap-visible, zero
-  swallow — tape-level, no shipping API pulled in); (2) `hit.c`
+  swallow — tape-level, no shipping API pulled in; since gate
+  7 (differential7, the lockstep) ALSO measured against
+  src/interaction.c itself: S1–S6 event-boundary quadruple
+  alignment, falsified before landing); (2) `hit.c`
   is the 6th canonical abstraction (pure geometry queries:
   `px_region_at`/`px_afford_at` are LOOKUPS over the relation
   graph — a query over kernel state, which is the fold side's

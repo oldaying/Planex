@@ -22,6 +22,9 @@ SRC_DIR  = src
 TST_DIR  = tests
 BUILD    = build
 
+# The shipping interaction trajectory (gate 7's reference arm, read-only)
+SHIP_SRC_INTERACTION = $(SHIP_SRC)/interaction.c
+
 # The shipping core — the differential's reference arm (read-only)
 ROOT     = ..
 SHIP_SRC = $(ROOT)/src
@@ -122,7 +125,16 @@ $(BUILD)/test_v6_differential6: $(TST_DIR)/test_v6_differential6.c \
 differential6: $(BUILD)/test_v6_differential6
 	./$(BUILD)/test_v6_differential6
 
-test: battery differential differential2 differential3 differential4 differential5 differential6 bench
+$(BUILD)/test_v6_differential7: $(TST_DIR)/test_v6_differential7.c \
+	    $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_SRC_INTERACTION) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential7.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_SRC_INTERACTION) $(SHIP_OBJS) $(LDFLAGS)
+
+differential7: $(BUILD)/test_v6_differential7
+	./$(BUILD)/test_v6_differential7
+
+test: battery differential differential2 differential3 differential4 differential5 differential6 differential7 bench
 
 clean:
 	rm -rf $(BUILD)
