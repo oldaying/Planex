@@ -426,6 +426,26 @@ criteria.
   reach) and the adoption PROCEDURE itself (the future ADR that
   swaps the shipping surface, which must cite ADR-0052's 5b
   matrix AND this ADR's three measured gates).
+- 2026-12-11 (citation correction, found by the closure sweep
+  of the same arc): the boundary adjudication above cited 'the
+  21/21 API-face gate for the query shape' — an instrument-level
+  citation of a chain-level fact. Gate 3's 21/21 covers the
+  estimate/undo/animate surfaces; NO gate before gate 8 measured
+  px_region_at / px_afford_at / px_afford_focus_first. The
+  correction is not a wording patch but a new instrument:
+  differential8 (gate layer 8) measures the hit query face
+  Q1-Q5 against src/hit.c itself — topmost-wins point queries
+  (10/10), afford-edge resolution with the topmost law (9/9),
+  focus-first (aligned), fold purity (intact), and surface
+  completeness. Falsified before landing by reverting the fold's
+  scan order to first-declared-first: three overlap points fired
+  ('ship=two v6=one') — the exact pre-registered divergence,
+  restored to green. The link shape registered honestly: hit.c's
+  shipping arm needs interaction.c (the v0.8 kind filter edge)
+  and REPLACES ship_stubs.c (hit.c provides the two symbols the
+  stubs were standing in for) — the gate's own SHIP_OBJS_HIT
+  set, the same per-gate arm-shape precedent as gate 5's two
+  link stubs.
 - 2026-12-10 (boundary adjudication, the port face's own last
   unexamined corner — read at source level, DECIDED, no code): the
   interaction-trajectory sources (`src/interaction.c`, 401 lines;
@@ -457,8 +477,17 @@ criteria.
   the kernel-semantics column of the port face's boundary table
   — NOT a fourth backend gate's subject. The v6 stratum's
   differential gates cover its semantics face as they cover every
-  other kernel face (C9 for the trajectory; the 21/21 API-face
-  gate for the query shape); porting it is the adoption Stage-2
+  other kernel face (C9 + gate 7 differential7 for the
+  trajectory — S1-S6 measured against src/interaction.c itself;
+  gate 8 differential8 for the query shape — Q1-Q5 against
+  src/hit.c, after the citation was CORRECTED: the first
+  adjudication cited 'the 21/21 API-face gate for the query
+  shape,' but gate 3's 21/21 covers the estimate/undo/animate
+  face and NO gate then measured px_region_at/px_afford_at —
+  the citation was chain-level prose, not instrument-level
+  fact, the exact drift the citation discipline exists to
+  catch, and the audit that found it is the same session's
+  closure sweep); porting it is the adoption Stage-2
   window's work (identical observable output), NOT this ADR's
   adapter-fold work. No fourth face is opened; the three-face
   port is COMPLETE as measured, and the boundary adjudication is
