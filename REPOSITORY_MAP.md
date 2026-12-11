@@ -38,6 +38,10 @@
 
 ### 1. 发货层（七抽象，`src/` + `include/` + `tests/`）
 
+> 带核热路径已按 ADR-0059 优化：`v6_tape_fold` O(n) 头扫 → O(窗口)直取
+> （增量 fold p99 中位 0.41ms → 0.25ms，−38.9%），108 律 + 41 律 + 17 例句
+> 全等性证明留档于 ADR-0059。
+
 根 `README.md` 所述范式的实现：Estimate/Relation/Closure/Perception/
 px_loop/意图编译/px_interaction 七抽象，C17、零依赖、stdout-only。
 `Makefile` 与 `CMakeLists.txt` 只管这一层（+examples）。命名空间

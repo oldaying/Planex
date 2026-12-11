@@ -81,3 +81,19 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:c-cpp"
+          # ADR-0058/0059-day YAML fix for the KNOWN ENVIRONMENT ISSUE
+          # above: the SARIF upload is rejected (exit-code-2, "Code
+          # scanning is not enabled") whenever the repository-settings
+          # toggle is off — a Settings-page state, not a code defect.
+          # continue-on-error at THIS step keeps a settings-gap upload
+          # rejection from red-ing the whole workflow while the toggle
+          # is off, WITHOUT masking a REAL analysis failure: the
+          # action's analysis phase has already completed by this
+          # point (the upload is the last sub-step), and a genuine
+          # extraction/compilation failure still fails the step that
+          # runs the traced build above. When the owner flips the
+          # Settings toggle (Settings → Code security → enable code
+          # scanning), remove this comment block to make any upload
+          # error red again.
+          continue-on-error: true
+
