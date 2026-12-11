@@ -314,6 +314,14 @@ channel.
 
 ## HISTORY
 
+- 2026-12-11 — The v4/ stratum that carried ADR-0009's D1–D3
+  implementation is itself retired from the tree by ADR-0057 (a
+  tree-hygiene retirement; THIS disposition is untouched — the
+  role mapping stays the recorded re-derivation, and the
+  shipping semantics live in src/actor.c + src/breakdown.c +
+  the conversation kernel, not in v4's files).
+
+
 - 2026-12-07: Accepted. The ADR-0009 disposition: criterion (c) cited, the
   categories re-derived as conversation roles, the enumerated-essence
   reading retired, ADR-0009 advanced to Accepted (implementation standing,

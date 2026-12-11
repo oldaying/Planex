@@ -67,7 +67,7 @@ See [examples/counter_4abs.c](examples/counter_4abs.c) for the canonical hello w
 
 ## Repository Map
 
-First visit? The repo holds multiple **strata** (research layers), not one project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/`+`include/`+`tests/` is the shipping seven-abstraction kernel; `conv/` is the active research front (the tape paradigm, with its own README under `conv/tape/`); `v6/` is the gated tape C stratum (ADR-0052 — a self-contained kernel with a lockstep differential gate against `src/`, root-isolated until a future acceptance ADR); `slice/`+`v5/` are frozen differential baselines the CI gates depend on (do not touch); `v4/` is a retired clean-room stratum awaiting an explicit deprecation ADR.
+First visit? The repo holds multiple **strata** (research layers), not one project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/`+`include/`+`tests/` is the shipping seven-abstraction kernel; `conv/` is the active research front (the tape paradigm, with its own README under `conv/tape/`); `slice/`+`v5/` are frozen differential baselines the CI gates depend on (do not touch); the v6 tape stratum was PROMOTED into `src/` by ADR-0056 (the tape kernel IS the shipping kernel — the stratum directory is dissolved); ~~`v4/`~~ was a retired clean-room stratum deleted from the tree by ADR-0057 (verdicts in the ADR corpus, files in git history at e993588).
 
 ## Documentation
 

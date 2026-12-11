@@ -308,41 +308,14 @@ add_executable(test_v3_prototype tests/test_v3_prototype.c)
 target_link_libraries(test_v3_prototype planex_lib)
 add_test(NAME v3_prototype_tests COMMAND test_v3_prototype)
 
-# v4 orthogonality test suite — pressure-tests the 3 NEW first-class
-# abstractions (Interpretant, Perlocution, Breakdown) introduced by
-# essence-derivation-v4-clean.md against their v0.4 siblings
-# (Perception, Closure, Relation). v4 is a clean-room verification
-# artifact — ABI breaks from shipping Planex are intentional. The v4
-# sources are NOT linked into planex_lib; they are a separate library
-# to verify essence claims without polluting the shipping API.
-# Per abstraction-form.md Prerequisite 2 (orthogonal separability):
-# the v4 proposal seams (Interpretant/Perception, Perlocution/Closure,
-# Breakdown/Relation) had not been pressure-tested prior to this suite.
-add_library(planex_v4_lib STATIC
-    v4/src/actor.c
-    v4/src/intent.c
-    v4/src/estimate.c
-    v4/src/perception.c
-    v4/src/interpretant.c
-    v4/src/closure.c
-    v4/src/perlocution.c
-    v4/src/relation.c
-    v4/src/loop.c
-    v4/src/breakdown.c
-)
-target_include_directories(planex_v4_lib PUBLIC v4/include)
-
-# Link math library — v4/src/estimate.c:157 uses pow() for cubic ease-out.
-# Without this, test_v4_orthogonality fails to link on Linux/GCC with
-# "undefined reference to `pow'" (libm is not auto-linked outside MSVC).
-# Mirrors the planex_lib m-link above (lines 126-128).
-if(NOT WIN32)
-    target_link_libraries(planex_v4_lib PUBLIC m)
-endif()
-
-add_executable(test_v4_orthogonality tests/test_v4_orthogonality.c)
-target_link_libraries(test_v4_orthogonality planex_v4_lib)
-add_test(NAME v4_orthogonality_tests COMMAND test_v4_orthogonality)
+# RETIRED (ADR-0057): the v4/ clean-room stratum and its
+# orthogonality pressure test (test_v4_orthogonality) are deleted
+# from the tree — 19/19 verdicts and the four ADR-0012 findings are
+# preserved in the ADR corpus and in git history (the stratum's last
+# commit: fe79822, 2026-08-31; zero activity since). The
+# Interpretant/Perlocution/Breakdown essence claims it verified
+# ship today through src/actor.c + src/breakdown.c (the v3 Path B
+# forms) and the conversation-role mapping (ADR-0048).
 
 # ============================================================
 # The intent-flow vertical slice (ADR-0025) — Program I's
