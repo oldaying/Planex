@@ -38,7 +38,7 @@ Date: 2026-12-07
 
 This decision applies to `conv/`'s kernel query surface (the 30
 query-shaped public functions of
-[`conv/include/planex/cnv.h`](../../../conv/include/planex/cnv.h)), the
+[`conv/include/planex/cnv.h` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/include/planex/cnv.h)), the
 ADICO articulation surface (`cnv_adico_render` /
 `cnv_adico_render_counts`), the read-only-view battery (the instant
 suite's H battery) and the render-totality battery (the ADICO suite's
@@ -81,7 +81,7 @@ requires an ADR-level reason:
    holding a read-only view could not use the queries at all without
    a cast. The cast existed in exactly one place, and it was
    load-bearing for the observation:
-   [`conv/src/cnv_chunk.c`](../../../conv/src/cnv_chunk.c)'s
+   [`conv/src/cnv_chunk.c` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/src/cnv_chunk.c)'s
    `cnv_chunk_matches` — a function whose own contract is read-only
    (the recurrence question) — carried `(cnv*)c` to call
    `cnv_impasse_of`. The chunk layer's whole design claim is "pure
@@ -406,12 +406,12 @@ output — the same one-page 22 lines — is byte-identical.
   cast was the first observation
 - [ADR-0048](../accepted/ADR-0048-adr-0009-disposition.md) — the
   disposition genre precedent (an ADR may be a ruling)
-- [`conv/include/planex/cnv.h`](../../../conv/include/planex/cnv.h)
+- [`conv/include/planex/cnv.h` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/include/planex/cnv.h)
   — the hardened surface (28 const queries, 2 instrumented, the
   carve-out comments)
-- [`conv/src/cnv_adico.c`](../../../conv/src/cnv_adico.c) — the
+- [`conv/src/cnv_adico.c` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/src/cnv_adico.c) — the
   total renderer
-- [`conv/tests/test_cnv_instant.c`](../../../conv/tests/test_cnv_instant.c)
+- [`conv/tests/test_cnv_instant.c` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tests/test_cnv_instant.c)
   — the H battery (the read-only view)
-- [`conv/tests/test_cnv_adico.c`](../../../conv/tests/test_cnv_adico.c)
+- [`conv/tests/test_cnv_adico.c` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tests/test_cnv_adico.c)
   — the AG4 test (the render totality)

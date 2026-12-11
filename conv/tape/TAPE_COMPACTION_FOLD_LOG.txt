@@ -1,9 +1,0 @@
-entries,compacted_len,full_fold_p99_ms_compacted,full_fold_p99_ms_uncompacted_ref,equiv
-10000,1001,0.10,1.02,True
-50000,1001,0.09,4.89,True
-100000,1001,0.09,9.62,True
-250000,1001,0.26,30.78,True
-500000,1001,0.10,52.13,True
-
-压缩带 fold p99 @5e5 = 0.10 ms（无紧缩同长度 对照 52.13 ms）——显现路径 O(n)→O(W) 的实测
-SELF-JUDGE: PASS

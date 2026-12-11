@@ -254,6 +254,10 @@ arrived through.
   question this ADR deliberately does NOT answer — it is part of
   the active research line's own history and stays until a
   tape-line ADR retires the whole line on its own terms.
+  RESOLVED same day: ADR-0058 retires the whole conv/ line; the
+  leg's verdicts (35 laws, 0-torn) were already harvested into
+  the shipping tape kernel's own record (ADR-0052/0056) and the
+  spike's final green (9/9 + C leg) is recorded there.
 - 2026-12-11 (filing): the UPGRADING.md "v4 (released 2026-08)"
   section and deprecation-registry entries describe the v4 DESIGN
   arc (the planned ABI break's registry); they are kept — they

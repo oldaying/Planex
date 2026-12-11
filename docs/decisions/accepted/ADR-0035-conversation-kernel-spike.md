@@ -8,7 +8,21 @@ freshness: { owner: "oldaying", reviewed: "2026-12-05" }
 
 ## Status of This Memo
 
-This ADR records a decision of the Planex project. The initial status is **Proposed**. Upon acceptance, the status becomes **Accepted** and the file moves from `decisions/proposed/` to `decisions/accepted/`. The current authoritative status is in the `## HISTORY` log and the lifecycle subdirectory under which the file is filed.
+This ADR records a decision of the Planex project. The initial status is **Proposed**. Upon acceptance, the status becomes **Accepted** and the file moves from `decisions/proposed/` to `decisions/accepted/`. The current authoritative status is in the `## HISTORY
+
+- 2026-12-11 — RETIRED from the tree by ADR-0058: the whole
+  `conv/` research line (the kernel spike and the tape line it
+  grew into) leaves the working set. The spike's question was
+  ANSWERED and harvested before deletion: the role mapping and
+  the protocol states were promoted into shipping semantics
+  (ADR-0048's disposition; the tape kernel IS the shipping kernel
+  since ADR-0056, promoted from this line's own `conv/tape/c`
+  leg). This ADR's prose stands as the record; its file links are
+  git-history anchors now (the files live at SHA 2ccdc65 and
+  earlier). The deletion-before-green discipline: this memo's own
+  two suites ran 9/9 + the C evidence leg green on the deletion
+  day, recorded in ADR-0058's Status.
+` log and the lifecycle subdirectory under which the file is filed.
 
 Date: 2026-12-05
 

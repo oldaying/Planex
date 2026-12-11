@@ -47,7 +47,7 @@ derivation principle, not adjudicate by assertion.
 ADR-0042 armed it: "the instrument it reads now exists." The evidence now on
 the table, all measured, all standing:
 
-1. **The role mapping** ([`conv/include/planex/cnv.h`](../../../conv/include/planex/cnv.h),
+1. **The role mapping** ([`conv/include/planex/cnv.h` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/include/planex/cnv.h),
    the mapping table; demonstrated by the `conv/` battery, 133/133): the v4
    categories as roles of ONE conversation — Interpretant → the demonstrated
    uptake (the user's meaning externalized by teach-back); Perlocution → the
@@ -342,9 +342,9 @@ channel.
   (the taxonomy instrument and its classification battery)
 - [ADR-0046](../proposed/ADR-0046-repair-chunk-tw6.md) — the economy
   measurement (criterion (b)'s numbers)
-- [`conv/include/planex/cnv.h`](../../../conv/include/planex/cnv.h) — the
+- [`conv/include/planex/cnv.h` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/include/planex/cnv.h) — the
   mapping table (the v4 categories as conversation roles)
-- [`conv/tests/test_cnv_taxonomy.c`](../../../conv/tests/test_cnv_taxonomy.c) —
+- [`conv/tests/test_cnv_taxonomy.c` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tests/test_cnv_taxonomy.c) —
   the classification battery (Y) and the open sincerity cell
 - [essence-derivation-v3.md](../../concepts/history/essence-derivation-v3.md) —
   the theory-level record of the retired claim

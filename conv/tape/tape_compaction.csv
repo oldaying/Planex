@@ -1,7 +1,0 @@
-# tape_compaction — the truncation-compaction leg: the 421 MB kill line MOVED (window W=1000, every 1000 entries)
-entries,uncompacted_mb,compacted_mb,reduction_x,entries_after_compaction
-10000,4.10,1.21,3.4,1001
-50000,21.61,1.21,17.9,1001
-100000,43.13,1.21,35.7,1001
-250000,105.39,1.21,87.2,1001
-500000,210.85,1.21,174.5,1001

@@ -1,4 +1,0 @@
-# tape_e2_tearing — ADR-0036 paradigm-check leg: the E2 corpus idiom replayed on the tape kernel
-arm,moves,channel_firings,torn_firings,coherent_firings,derived_recomputes
-push,500,1000,500,500,500
-tape,500,500,0,500,500

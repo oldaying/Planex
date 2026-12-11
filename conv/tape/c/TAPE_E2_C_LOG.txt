@@ -1,3 +1,0 @@
-push 臂（逐写通告形状搬上带）: 500 moves, 1000 firings, torn=500, diamond=500
-tape 臂（通告锚在移动边界）  : 500 moves, 500 firings, torn=0, diamond=500
-SELF-JUDGE: PASS

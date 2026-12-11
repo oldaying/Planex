@@ -1,9 +1,0 @@
-# tape_time_fn — construct leg 2/3: time functions as fold (first measurement)
-section,n_or_label,value1,value2
-T1,61,3,1
-T2,7.678,7.786,0
-T3,2.67,591.3,1
-T4,1,1,0
-1k,1.67,104.6,63.0
-10k,2.3,1059.3,461.0
-100k,2.68,10974.1,4087.0

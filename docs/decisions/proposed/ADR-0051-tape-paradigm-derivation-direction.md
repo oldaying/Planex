@@ -580,10 +580,10 @@ anchor, not by luck of the scenario.
 ## References
 
 - The tape line's research record:
-  [`conv/tape/带式范式理论推导与代码实现验证.docx` / `.pdf`](../../../conv/tape/)
+  [`conv/tape/带式范式理论推导与代码实现验证.docx` / `.pdf` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tape/)
   (the axiom-to-contract-to-law derivation, the construct-mapping
   table, the performance tables) and
-  [`conv/tape/README.md`](../../../conv/tape/README.md) (the
+  [`conv/tape/README.md` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tape/README.md) (the
   verification-state tables and the "next step if and only if"
   condition this ADR satisfies).
 - The head-to-head's other side:
