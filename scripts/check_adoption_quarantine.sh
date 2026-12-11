@@ -6,13 +6,21 @@
 # Two independent legs, both must hold for exit 0:
 #
 #   LEG 1 (quarantine — the ADR-0052 refutation-4 clause, now
-#         machine-enforced): while v6 is NOT the shipping surface,
-#         no ROOT-build surface may reference the v6 stratum.
-#         Scanned: root Makefile, root CMakeLists.txt, examples/,
-#         include/planex/, src/ (the shipping API's public face).
-#         v6's own files (v6/**) and docs/** are exempt — the
-#         stratum's internal wiring and its citations are not
-#         smuggling; only the SHIPPING surface's references are.
+#         machine-enforced): while v6 is NOT the default shipping
+#         surface, no DEFAULT-build surface may reference the v6
+#         stratum. Scanned: root Makefile's default path, root
+#         CMakeLists.txt, examples/, include/planex/, src/ (the
+#         shipping API's public face). v6's own files (v6/**) and
+#         docs/** are exempt — the stratum's internal wiring and
+#         its citations are not smuggling; only the SHIPPING
+#         surface's references are.
+#
+#   ADR-0055 AMENDMENT (the window-leg): the Makefile's SURFACE=v6
+#         flag block IS allowed to reference the v6 stratum, but
+#         ONLY while ADR-0055 (the Stage-2 window's ADR) exists.
+#         The default path (no flag) must remain v6-free; delete
+#         ADR-0055 and the flag path itself becomes a violation —
+#         the machine form of ADR-0055's Regression Clause.
 #
 #   LEG 2 (Stage-0 precondition — ADR-0054 Decision 1): the
 #         ecosystem precondition is MET iff the marker file
@@ -70,7 +78,31 @@ scan_file() { # scan_file <path> <description>
     fi
 }
 
-scan_file "Makefile"        "root Makefile (the shipping build)"
+# The window-leg strip: the SURFACE=v6 block (ADR-0055's Stage 2)
+# is legal IFF the ADR exists. Both conditions machine-checked:
+#   - the strip happens only when ADR-0055 is present (a missing ADR
+#     leaves the references in the scan → violation, per the
+#     Regression Clause);
+#   - the block is removed from the scan text, not from the file.
+adr0055="$REPO_ROOT/docs/decisions/proposed/ADR-0055-adoption-execution-stage1-citing-adr-and-stage2-dual-surface-window.md"
+mk_scan="$REPO_ROOT/Makefile"
+if [ -f "$mk_scan" ] && [ -f "$adr0055" ]; then
+    awk '
+        /# ADR-0055 Stage 2 — the dual-surface window/ { skip=1 }
+        skip && /^endif # SURFACE=v6/ { skip=0; next }
+        skip && /^# ADR-0055 Stage 2 — the v6-backed surface/ { skip=1 }
+        skip { next }
+        { print }
+    ' "$mk_scan" > "$REPO_ROOT/.mk_scan_tmp"
+    scan_file ".mk_scan_tmp" "root Makefile (default path; ADR-0055 window stripped)"
+    rm -f "$REPO_ROOT/.mk_scan_tmp"
+else
+    scan_file "Makefile"        "root Makefile (the shipping build)"
+fi
+
+if false; then
+scan_file "Makefile"        "LEGACY-unused"
+fi
 scan_file "CMakeLists.txt"  "root CMakeLists (the shipping build)"
 scan_file "src/planex.h"    "src/planex.h (compat shim, if present)"
 scan_file "include/planex/planex.h" "the public API header"

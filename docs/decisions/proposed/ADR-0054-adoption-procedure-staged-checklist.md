@@ -457,6 +457,16 @@ with its own refutation criteria.
 
 ## HISTORY
 
+- 2026-12-11 — Stage 1 EXECUTED by ADR-0055 (the citing ADR this
+  procedure defines): the three attachments carried at their verdict
+  lines, the repository owner's Stage-0 waiver registered as a
+  decision (authority, cost, scope stated), and Stage 2's
+  dual-surface window OPENED with its identical-output gate green
+  17/17. Stage 4's precondition is now the 30-green-run register
+  (ADR-0055's Consequences), not this ADR's original soak — the
+  substitution is named there, honestly. The procedure's shape is
+  intact: nothing is retired, the shipping surface remains the
+  default, and the checker's window-leg is the machine witness.
 - 2026-12-10 — Filed as Proposed. The replacement question's last
   procedure item gets its design while its inputs are one commit
   old: a five-stage checklist (precondition → citing ADR →
