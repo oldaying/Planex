@@ -25,6 +25,7 @@ BUILD    = build
 # The shipping interaction trajectory (gate 7's reference arm, read-only)
 SHIP_SRC_INTERACTION = $(SHIP_SRC)/interaction.c
 SHIP_SRC_HIT         = $(SHIP_SRC)/hit.c
+SHIP_SRC_LAYOUT      = $(SHIP_SRC)/layout.c
 
 # Gate 8's shipping arm: the core WITHOUT the link stubs (hit.c
 # itself provides px_region_rect + px_afford_forms_scan) plus the
@@ -152,7 +153,16 @@ differential7: $(BUILD)/test_v6_differential7
 differential8: $(BUILD)/test_v6_differential8
 	./$(BUILD)/test_v6_differential8
 
-test: battery differential differential2 differential3 differential4 differential5 differential6 differential7 differential8 bench
+$(BUILD)/test_v6_differential9: $(TST_DIR)/test_v6_differential9.c \
+	    $(SRC_DIR)/tape_kernel.c $(V6_HDR) $(SHIP_SRC_LAYOUT) $(SHIP_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SHIP_INC) -o $@ \
+	    $(TST_DIR)/test_v6_differential9.c $(SRC_DIR)/tape_kernel.c \
+	    $(SHIP_SRC_LAYOUT) $(SHIP_OBJS) $(LDFLAGS)
+
+differential9: $(BUILD)/test_v6_differential9
+	./$(BUILD)/test_v6_differential9
+
+test: battery differential differential2 differential3 differential4 differential5 differential6 differential7 differential8 differential9 bench
 
 clean:
 	rm -rf $(BUILD)

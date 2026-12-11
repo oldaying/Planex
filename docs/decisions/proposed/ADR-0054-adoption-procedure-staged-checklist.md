@@ -185,7 +185,12 @@ report UNMET on every run, by design; that is its job.
 The project's own perception of time (when is "now" — v6's band
 answers it for the kernel; this ADR answers it for the project:
 now is pre-adoption, and the procedure makes that a checkable
-fact rather than an assumption).
+fact rather than an assumption). The staged-gate shape is Hoare's
+communicating-sequences discipline applied to process change
+(Hoare 1978, CSP: a stage's output — its gate verdict — is the
+only event the next stage may synchronize on; skipping a stage
+is an unobservable interleaving, forbidden by construction here
+as it is there).
 
 ### Q2. Does it compress or increase human cognitive bandwidth?
 

@@ -177,9 +177,13 @@ The backend port face, as law:
 ### Q1. Which essence axis does this decision affect?
 
 Feedback and perception's CHANNEL (v0.4's closed-loop coupling): the
-backends are where the loop touches the human's devices. The decision
-keeps the loop's shape — coherence at move boundaries — and moves
-only the plumbing.
+backends are where the loop touches the human's devices — the
+situated-action channel in Suchman's sense (Suchman 1987, "Plans and
+Situated Actions": the plan is a resource, the device-coupled
+trajectory is the situated part; the adapter fold keeps exactly that
+split — the band the resource, the drain the situated response). The
+decision keeps the loop's shape — coherence at move boundaries — and
+moves only the plumbing.
 
 ### Q2. Does it compress or increase human cognitive bandwidth?
 
@@ -305,6 +309,7 @@ establish:
 | An adapter can be expressed as a fold over the band's suffix | ALL THREE MEASURED: a11y 11/11 (gate 4), window/fb 8/8 (gate 5), font 10/10 (gate 6) | The three gates' verdict lines (B1-B5, W1-W5, F1-F5); Refutation 1 does not fire for any backend face |
 | The announce channel's rate law survives the port (500/500 at move boundaries, 0 torn) | MEASURED on the kernel stratum | Gate layer 1's verdict lines; the port inherits the number, it does not re-measure it here |
 | Window/font/fb port shapes are SMALLER than a11y | STRUCTURAL reading | The wrapper contract survives verbatim (window.h's own design comment); risk-order a11y-first is a reading, not a measurement |
+| The layout face (relation→geometry derivation) is covered by the pre-gate-9 chain | NO — it WAS the last uncovered canonical face; gate 9 (differential9 L1–L4) closed it, including the newest-first order semantics (px_declare prepends; the first draft's declaration-order fold diverged — order is contract) | 
 | The interaction/hit pair (trajectory + geometry queries) is a backend face needing a fourth gate | NO — adjudicated kernel semantics | interaction.c's own header (inert hot path, relations only at phase transitions — the v0.4 essence shape, covered by battery C9); hit.c's own header (the 6th abstraction, pure lookups over the relation graph); neither file holds a platform syscall or a backend entry-point contract |
 | The bounded remainder's platform item is CLOSED by this ADR | NO — explicitly not | Decision 5's gate clause + Refutation 3; the port face is designed, not done |
 

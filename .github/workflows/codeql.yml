@@ -23,6 +23,20 @@ name: CodeQL
 # configuration ci.yml's linux-cmake job compiles, so the traced
 # translation units are exactly the ones the green CI builds. Init
 # before build (tracing), analyze after.
+#
+# KNOWN ENVIRONMENT ISSUE (registered 2026-12-11, diagnosed from
+# run 48709996930's log): every run since the workflow landed ends
+# with exit-code-2 "Code scanning is not enabled for this
+# repository. Please enable code scanning in the repository
+# settings" at the SARIF UPLOAD step — a repository-settings
+# toggle, not a code defect (analysis itself completes; the SARIF
+# upload is rejected). The fix is a Settings-page action (enable
+# code scanning / default setup once), which CI-side YAML cannot
+# perform. Until then, treat this workflow's conclusion=failure as
+# the registered environment gap, not a regression signal: the
+# blocking tiers (ci.yml, static-analysis.yml) are green and carry
+# the gate load; this tier's posture is reporting-only by its own
+# header's design.
 
 on:
   push:
