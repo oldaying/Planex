@@ -21,8 +21,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <stdbool.h>
+#ifdef _WIN32
+#include <windows.h>   /* QueryPerformanceCounter (now_ms's MSVC arm) */
+#else
+#include <time.h>
+#endif
 
 #include "planex/tape_kernel.h"
 
@@ -88,12 +92,29 @@ size_t v6_tape_len(const V6Tape *t)
     return t->n;
 }
 
+/* Cross-platform monotonic clock — the same shape src/estimate.c and
+ * src/planex_surface.c use (QueryPerformanceCounter on MSVC,
+ * CLOCK_MONOTONIC elsewhere). ADR-0056's migration made this file
+ * a shipping source, so it inherits the shipping portability rule. */
+#ifdef _WIN32
+static double now_ms(void)
+{
+    static LARGE_INTEGER freq = {0};
+    if (freq.QuadPart == 0) {
+        QueryPerformanceFrequency(&freq);
+    }
+    LARGE_INTEGER count;
+    QueryPerformanceCounter(&count);
+    return (double)count.QuadPart / (double)freq.QuadPart * 1000.0;
+}
+#else
 static double now_ms(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
+#endif
 
 static char *dup_str(const char *s)
 {

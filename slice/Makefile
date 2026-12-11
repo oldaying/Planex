@@ -24,10 +24,12 @@ LDFLAGS ?= -lm
 IFL_SRCS = $(SRC_DIR)/ifl_core.c $(SRC_DIR)/ifl_merge.c $(SRC_DIR)/ifl_budget.c
 IFL_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(IFL_SRCS))
 
-# The frozen shipping body's core subset the control arm links.
-# No backend (x11/win32/cocoa/headless): the arms are headless.
-CLASSIC_SRCS = ../src/relation.c ../src/estimate.c ../src/closure.c \
-               ../src/undo.c ../src/perception.c ../src/feedback.c
+# The shipping body's core the control arm links — ADR-0056's
+# retirement: the classic arm links the CURRENT shipping kernel
+# (the tape-kernel surface, the same px_* API the classic_arm.c
+# source has always called; the nine old kernel files it linked
+# at 32d520f are retired). No backend: the arms are headless.
+CLASSIC_SRCS = ../src/planex_surface.c ../src/tape_kernel.c
 CLASSIC_OBJS = $(patsubst ../src/%.c,$(BUILD)/classic_%.o,$(CLASSIC_SRCS))
 
 APPS = slice_app classic_arm e2_engineering_leg

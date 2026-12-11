@@ -132,7 +132,7 @@ px_graph* px_graph_new(void) {
         g->serial = ++g_graph_serial;
         /* THE BAND RECORD: a graph entering the world is a move. */
         char payload[32];
-        int n = snprintf(payload, sizeof payload, "{\"graph\":%ld}",
+        snprintf(payload, sizeof payload, "{\"graph\":%ld}",
                          g->serial);
         v6_tape_append(band(), "graph.new", payload, NULL,
                        0, V6_ACTOR_HUMAN);
@@ -175,7 +175,7 @@ px_relation* px_declare_for(px_graph* g, void* a, px_rel_kind kind,
      * is a JSON string (tape_kernel.c dup_str/payload_json), never a
      * raw struct memcpy. */
     char payload[96];
-    int n = snprintf(payload, sizeof payload,
+    snprintf(payload, sizeof payload,
                      "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"actor\":%ld,\"g\":%ld}",
                      (int)kind, (long)(intptr_t)a, (long)(intptr_t)b,
                      (long)(intptr_t)actor, g->serial);
@@ -210,7 +210,7 @@ bool px_undeclare(px_graph* g, void* a, px_rel_kind kind, void* b) {
 
             /* THE BAND RECORD of the retirement — a move, appended. */
             char payload[96];
-            int n = snprintf(payload, sizeof payload,
+            snprintf(payload, sizeof payload,
                               "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"g\":%ld}",
                               (int)kind, (long)(intptr_t)a,
                               (long)(intptr_t)b, g->serial);
@@ -377,7 +377,7 @@ px_estimate* px_estimate_new(double value, double confidence) {
 
     /* THE BAND RECORD: an estimate entering the world is a move. */
     char payload[64];
-    int n = snprintf(payload, sizeof payload, "{\"new\":%g,\"conf\":%g}",
+    snprintf(payload, sizeof payload, "{\"new\":%g,\"conf\":%g}",
                      value, confidence);
     v6_tape_append(band(), "estimate.new",
                     payload, NULL, 0, V6_ACTOR_HUMAN);
@@ -447,7 +447,7 @@ void px_estimate_advance(px_estimate* e, double t_ms) {
          * (the gate-1 easing-curve contract: finalize fires the
          * observers; the band records the landing). */
         char payload[64];
-        int n = snprintf(payload, sizeof payload, "{\"landed\":%g}",
+        snprintf(payload, sizeof payload, "{\"landed\":%g}",
                          e->to_value);
         v6_tape_append(band(), "estimate.finalize", payload, NULL,
                        0, V6_ACTOR_HUMAN);
@@ -476,7 +476,7 @@ void px_estimate_set(px_estimate* e, double value, double confidence) {
      * did this estimate hold at seq S" is a fold away. */
     {
         char payload[80];
-        int n = snprintf(payload, sizeof payload,
+        snprintf(payload, sizeof payload,
                          "{\"v\":%.17g,\"conf\":%.17g}", value, confidence);
         v6_tape_append(band(), "estimate.set", payload, NULL,
                        0, V6_ACTOR_HUMAN);
@@ -599,7 +599,7 @@ void px_estimate_animate(px_estimate* e, double target, double duration_ms) {
 
     /* THE BAND RECORD: the trajectory's declaration is a move. */
     char payload[96];
-    int n = snprintf(payload, sizeof payload,
+    snprintf(payload, sizeof payload,
                      "{\"from\":%.17g,\"to\":%.17g,\"dur\":%.17g}",
                      e->from_value, target, duration_ms);
     v6_tape_append(band(), "estimate.animate", payload, NULL,
@@ -945,7 +945,7 @@ void px_closure_trigger(px_closure* c, void* payload, size_t size) {
      * whole band shape exists for. Every closure firing is an entry. */
     {
         char payload_out[96];
-        int n = snprintf(payload_out, sizeof payload_out,
+        snprintf(payload_out, sizeof payload_out,
                          "{\"goal\":\"%.32s\",\"kind\":%d,\"sz\":%zu}",
                          c->goal ? c->goal : "", (int)c->intent_kind, size);
         v6_tape_append(band(), "closure.trigger", payload_out, NULL,
@@ -1520,7 +1520,7 @@ int px_undo_record(px_graph* g, px_closure* c) {
      * anchor on the band — undo walks back to THIS entry). */
     {
         char payload[48];
-        int m = snprintf(payload, sizeof payload, "{\"snapshotted\":%d}", n);
+        snprintf(payload, sizeof payload, "{\"snapshotted\":%d}", n);
         v6_tape_append(band(), "undo.record", payload, NULL,
                        0, V6_ACTOR_HUMAN);
     }
@@ -2033,7 +2033,7 @@ static void transition(px_interaction* it, px_int_phase to) {
      * outcome boundary (the announcement the E2 idiom anchors at). */
     {
         char payload[48];
-        int n = snprintf(payload, sizeof payload, "{\"phase\":%d}", (int)to);
+        snprintf(payload, sizeof payload, "{\"phase\":%d}", (int)to);
         v6_tape_append(band(), "interaction.phase", payload, NULL,
                        0, V6_ACTOR_MACHINE);
     }
@@ -2075,7 +2075,7 @@ void px_interaction_sample(px_interaction* it, const px_int_sample* s) {
      * the band's own idiom — the process record). */
     {
         char payload[96];
-        int n = snprintf(payload, sizeof payload,
+        snprintf(payload, sizeof payload,
                          "{\"x\":%.17g,\"y\":%.17g,\"v\":%.17g,\"b\":%d}",
                          s->x, s->y, s->value, s->button);
         v6_tape_append(band(), "interaction.sample", payload, NULL,
