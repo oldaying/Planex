@@ -250,8 +250,9 @@ static void ctx_add_step(Ctx *c, char guard, const char *kind)
 {
     if (c->nsteps == c->cap) {
         c->cap = c->cap ? c->cap * 2 : 16;
-        c->steps = realloc(c->steps, (size_t)c->cap * sizeof(V6Step));
-        if (!c->steps) abort();
+        V6Step *grown = realloc(c->steps, (size_t)c->cap * sizeof(V6Step));
+        if (!grown) abort();
+        c->steps = grown;
     }
     c->steps[c->nsteps].guard = guard;
     c->steps[c->nsteps].kind = kind;
@@ -261,10 +262,13 @@ static void ctx_add_choice(Ctx *c, int sent, int b0, int b1)
 {
     if (c->nchoice == c->ccap) {
         c->ccap = c->ccap ? c->ccap * 2 : 8;
-        c->choice_at_sent = realloc(c->choice_at_sent, (size_t)c->ccap * sizeof(int));
-        c->choice_at_br0  = realloc(c->choice_at_br0,  (size_t)c->ccap * sizeof(int));
-        c->choice_at_br1  = realloc(c->choice_at_br1,  (size_t)c->ccap * sizeof(int));
-        if (!c->choice_at_sent) abort();
+        int *sent = realloc(c->choice_at_sent, (size_t)c->ccap * sizeof(int));
+        int *br0  = realloc(c->choice_at_br0,  (size_t)c->ccap * sizeof(int));
+        int *br1  = realloc(c->choice_at_br1,  (size_t)c->ccap * sizeof(int));
+        if (!sent || !br0 || !br1) abort();
+        c->choice_at_sent = sent;
+        c->choice_at_br0  = br0;
+        c->choice_at_br1  = br1;
     }
     c->choice_at_sent[c->nchoice] = sent;
     c->choice_at_br0[c->nchoice] = b0;
@@ -275,9 +279,11 @@ static void ctx_add_loop(Ctx *c, int at, int to)
 {
     if (c->nloops == c->lcap) {
         c->lcap = c->lcap ? c->lcap * 2 : 8;
-        c->loop_at = realloc(c->loop_at, (size_t)c->lcap * sizeof(int));
-        c->loop_to = realloc(c->loop_to, (size_t)c->lcap * sizeof(int));
-        if (!c->loop_at) abort();
+        int *at = realloc(c->loop_at, (size_t)c->lcap * sizeof(int));
+        int *to = realloc(c->loop_to, (size_t)c->lcap * sizeof(int));
+        if (!at || !to) abort();
+        c->loop_at = at;
+        c->loop_to = to;
     }
     c->loop_at[c->nloops] = at;
     c->loop_to[c->nloops] = to;
@@ -341,6 +347,13 @@ static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
         int b1 = c->nsteps;
         linearize(c, p->right, depth, i);
         ctx_add_choice(c, i, b0, b1);
+        return;
+    default:
+        /* The tag domain is closed (V6ProtoTag's enum) and the NIL
+         * arm covers p == NULL; the default arm makes the coverage
+         * explicit for -warnings-as-errors (a corrupt tag fails the
+         * kernel rather than falling through silently). */
+        v6_tape_fail("unknown protocol tag in linearize");
         return;
     }
     }
@@ -562,6 +575,10 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
                         out.reason ? out.reason : "?");
                 free((void *)e.payload);
                 e.payload = gp;
+                /* The dup'd kind never entered the band under the gap
+                 * label — free it (the leak clang-analyzer found when
+                 * this file became a shipping source). */
+                free((void *)e.kind);
                 e.kind = V6_GAP_KIND;
             }
         }
@@ -571,8 +588,16 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
          * 编译产物（带 ⟨choice⟩ 哨兵）由它正确选支。*/
         if (t->proto) {
             V6Outcome out = v6_session_step_ext(t->proto, false, kind);
-            if (!out.ok)
+            if (!out.ok) {
+                /* The entry never enters the band — its dup'd kind and
+                 * payload are not the band's to own (the leak the
+                 * clang-analyzer found when this file became a shipping
+                 * source under Static's -warnings-as-errors). */
+                free((void *)e.kind);
+                free((void *)e.payload);
+                free(e.just);
                 v6_tape_fail(out.reason ? out.reason : "illegal entry");
+            }
         }
     }
 
@@ -580,8 +605,9 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
      * 条目 e.kind 是堆拷贝。gap 条目照常入带，kind 静态、payload 堆。*/
     if (t->n == t->cap) {
         t->cap = t->cap ? t->cap * 2 : 64;
-        t->entries = realloc(t->entries, t->cap * sizeof(V6Entry));
-        if (!t->entries) abort();
+        V6Entry *grown = realloc(t->entries, (size_t)t->cap * sizeof(V6Entry));
+        if (!grown) abort();
+        t->entries = grown;
     }
     t->entries[t->n++] = e;
     t->cursor = e.seq;       /* 入带即"现在"推进 */
@@ -813,8 +839,10 @@ V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
 {
     if (l->n == l->cap) {
         l->cap *= 2;
-        l->log = realloc(l->log, l->cap * sizeof(V6AttentionEvent));
-        if (!l->log) abort();
+        V6AttentionEvent *grown =
+            realloc(l->log, (size_t)l->cap * sizeof(V6AttentionEvent));
+        if (!grown) abort();
+        l->log = grown;
     }
     V6AttentionEvent *ev = &l->log[l->n++];
     ev->seq = seq;

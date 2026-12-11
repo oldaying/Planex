@@ -2584,7 +2584,7 @@ typedef struct {
 
 static unsigned forms_hash(const void* p) {
     uintptr_t v = (uintptr_t)p;
-    return (unsigned)((v * 2654435761u) >> 12);
+    return (unsigned)(((size_t)v * 2654435761u) >> 12u);
 }
 
 static void forms_add(px_forms_table* t, const void* node,
@@ -2624,8 +2624,8 @@ int px_afford_forms_scan(px_graph* g, px_afford_report_fn report,
     if (!g || !report || g_region_count <= 0) return 0;
 
     int bound = g_region_count + px_graph_count(g);
-    int cap = 16;
-    while (cap < bound * 2) cap <<= 1;
+    unsigned cap = 16u;
+    while ((int)cap < bound * 2) cap *= 2u;
 
     px_forms_table t;
     t.slots = (px_forms_slot*)calloc((size_t)cap, sizeof(px_forms_slot));
