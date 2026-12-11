@@ -457,6 +457,21 @@ with its own refutation criteria.
 
 ## HISTORY
 
+- 2026-12-11 (later) — Stage 4 EXECUTED by ADR-0056 under the
+  owner's explicit instruction (the same authority ADR-0055
+  registered for the Stage-0 waiver): the tape kernel migrated
+  INTO src/ (the nine old files retired, the v6/ stratum
+  dissolved, the battery and bench promoted to tests/), the
+  dual-surface window closed, and the 16th CI gate retired with
+  it. The 30-run register was forfeited at one accrued green run
+  (the owner's instruction overrides, registered in ADR-0056's
+  Context); the frozen contract examples stand as the permanent
+  equivalence instrument. The procedure is COMPLETE: Stages 1,
+  2, and 4 all executed through citing ADRs with their
+  attachments; Stage 3's soak was substituted (0055) then
+  forfeited-with-replacement (0056); Stage 0's waiver is the
+  procedure's own first registered decision.
+
 - 2026-12-11 — Stage 1 EXECUTED by ADR-0055 (the citing ADR this
   procedure defines): the three attachments carried at their verdict
   lines, the repository owner's Stage-0 waiver registered as a

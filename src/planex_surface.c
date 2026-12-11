@@ -47,7 +47,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "planex/planex.h"
-#include "v6/tape_kernel.h"
+#include "planex/tape_kernel.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1638,6 +1638,7 @@ px_loop* px_loop_new(px_closure* c, px_perception* p) {
 
     loop->closure = c;
     loop->perception = p;
+    loop->budget_ms = PX_LOOP_DEFAULT_BUDGET_MS;  /* v0.6: 16ms default */
     loop->audit = (px_loop_audit_entry*)calloc(PX_LOOP_AUDIT_CAPACITY,
                                                 sizeof(px_loop_audit_entry));
     if (!loop->audit) {
@@ -1781,6 +1782,8 @@ int px_loop_budget_overruns(const px_loop* loop) {
 
 void px_loop_set_budget(px_loop* loop, double budget_ms) {
     if (!loop) return;
+    /* Negative budgets clamp to 0 (the opt-out), never a deadline. */
+    if (budget_ms < 0) budget_ms = 0;
     loop->budget_ms = budget_ms;
 }
 
@@ -1858,11 +1861,36 @@ int px_loop_replay(px_loop* loop, int n) {
 
     int replayed = 0;
     for (int i = 0; i < n; i++) {
+        /* v0.6: clear the bound perception's cache at the start of
+         * each replay iteration (scoped, matching step semantics). */
+        px__perception_clear_cache(loop->perception);
+
         if (entries[i].closure_triggered) {
+            /* Re-trigger with the closure's last payload — the
+             * realistic replay case ("trigger with same last
+             * payload", captured via px_closure_last_intent). */
             /* THE BAND RECORD: a replayed step is a move (replay is
              * history walked again — the band's own idiom). */
             v6_tape_append(band(), "loop.replay_step", NULL, NULL, 0,
                            V6_ACTOR_MACHINE);
+            px_intent last = px_closure_last_intent(loop->closure);
+            if (last.payload && last.payload_size > 0) {
+                px_closure_trigger(loop->closure, last.payload,
+                                   last.payload_size);
+            } else {
+                px_closure_trigger(loop->closure, NULL, 0);
+            }
+            /* closure_trigger → action → estimate_set → auto-invoke
+             * fires dependent perceptions. We do NOT call invoke_all
+             * for closure_triggered entries to avoid double-firing
+             * the perception in the same turn. */
+        } else {
+            /* View-only iteration — no closure trigger, no auto-
+             * invoke; fire ONLY the bound perception (the v0.6
+             * scope retirement's replay leg). */
+            if (loop->perception) {
+                px_perception_invoke_single(loop->perception);
+            }
         }
         replayed++;
     }
@@ -2484,6 +2512,20 @@ px_interaction* px_afford_compile_process(px_graph* g, double x, double y,
     strncpy(out->region, px_region_label(top), PX_REGION_LABEL_MAX - 1);
     out->region[PX_REGION_LABEL_MAX - 1] = 0;
     return result;
+}
+
+bool px_region_affords_estimate(px_graph* g, const px_region* r) {
+    if (!g || !r) return false;
+    px_node_list list = px_query(g, (void*)r, PX_REL_AFFORDS);
+    bool affords = false;
+    for (int i = 0; i < list.count; i++) {
+        if (list.items[i] && px_is_estimate(list.items[i])) {
+            affords = true;
+            break;
+        }
+    }
+    px_node_list_free(&list);
+    return affords;
 }
 
 px_estimate* px_afford_compile_wheel(px_graph* g, double x, double y,

@@ -3,8 +3,8 @@
  * 二进制里共存，符号零冲突。发货核（px_）是差动参照臂，只链接，
  * 永不修改。
  */
-#ifndef V6_TAPE_KERNEL_H
-#define V6_TAPE_KERNEL_H
+#ifndef PLANEX_TAPE_KERNEL_H
+#define PLANEX_TAPE_KERNEL_H
 
 #include <stddef.h>
 #include <stdbool.h>

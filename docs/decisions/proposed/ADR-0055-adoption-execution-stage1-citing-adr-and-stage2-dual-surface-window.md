@@ -404,6 +404,16 @@ Stage-0 skip must re-derive its authority the way this ADR did
 
 ## HISTORY
 
+- 2026-12-11 (later) — Stage 4 executed by ADR-0056: the window
+  CLOSED. The flag path, the window-leg, and the 16th CI gate
+  retired with the migration (the tape kernel now ships from
+  src/ — the "window" shape served exactly its designed purpose:
+  one green identical-output CI run, and the port's two real
+  bugs caught while both arms lived). The 30-run register was
+  forfeited at one accrued run by the owner's instruction;
+  ADR-0056 registers the forfeit and names the standing
+  replacement (the frozen contract examples).
+
 - 2026-12-11 — Filed as Proposed. Stage 1 executes: the citing
   ADR with its three attachments at verdict lines, carrying the
   repository owner's explicit Stage-0 waiver (开始重构,

@@ -40,8 +40,8 @@ read-only queries declared in
 [`include/planex/fb.h`](../../../include/planex/fb.h), and
 [`include/planex/window.h`](../../../include/planex/window.h); the
 graph-walk query family in
-[`src/relation.c`](../../../src/relation.c) /
-[`src/hit.c`](../../../src/hit.c) (the instrumented carve-out); and the
+[`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) /
+[`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (the instrumented carve-out); and the
 borrowed-handle getters (`px_window_fb`, `px_breakdown_get`,
 `px_afford_at`, the focus walkers). Anyone adding a public query to the
 shipping engine, embedding Planex behind a read-only view, judging
@@ -382,5 +382,5 @@ output; only the object they read from is now promised unmutated.
 
 - The mirror: [ADR-0049](ADR-0049-const-query-surface-review-disposition.md) — the conv/ landing whose D2 carve-out, D4 battery pattern, and D5 genre rule this ADR inherits and extends.
 - The v0.5 purity wave: the estimate-query const block in [`include/planex/planex.h`](../../../include/planex/planex.h) ("v0.5: queries are now pure") — the wave this landing completes for the sampler.
-- The instrumentation: `px_relation_edges_walked()` and the `g_px_edges_walked` accounting in [`src/relation.c`](../../../src/relation.c) (v0.7 Line 2, the propagation accounting; see the leak-budgets era's ADR-0013/0019 measurement posture).
+- The instrumentation: `px_relation_edges_walked()` and the `g_px_edges_walked` accounting in [`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) (v0.7 Line 2, the propagation accounting; see the leak-budgets era's ADR-0013/0019 measurement posture).
 - The genre precedent for source-level, no-flag-retreat fixes: commits f702d0a / 0bdea25 (cited by ADR-0049 D5).

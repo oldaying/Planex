@@ -151,7 +151,7 @@ Rejected as dishonest for this release: the corpus re-score rides the promotions
 
 ## References
 
-- Code: [`src/interaction.c`](../../../src/interaction.c), [`include/planex/planex.h`](../../../include/planex/planex.h) (px_interaction API, PX_INT_* phases, px_int_sample)
+- Code: [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c), [`include/planex/planex.h`](../../../include/planex/planex.h) (px_interaction API, PX_INT_* phases, px_int_sample)
 - Evidence: [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c), [`examples/palette_afford.c`](../../../examples/palette_afford.c) §5, [`tests/test_v06_interaction.c`](../../../tests/test_v06_interaction.c) (A–F), [`tests/test_v07.c`](../../../tests/test_v07.c) A
 - ADRs: [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) (admission bar), [ADR-0016](../proposed/ADR-0016-interaction-prototype-option-b.md) (prototype decision, protocol completed here), [ADR-0017](ADR-0017-intent-compilation-promotion.md) (companion promotion — the noun world), [ADR-0006](ADR-0006-continuous-interaction-deferred.md) (the deferral this closes), [ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md) (the 5th-abstraction precedent)
 - Corpus: [ui-pattern-corpus.md](../../reference/ui-pattern-corpus.md) (amended Category D; closing rule followed)

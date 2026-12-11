@@ -128,23 +128,23 @@ jobs:
         run: |
           make -C v5/client test
           make -C v5/client golden-check
-      - name: Run v6 tape-stratum suite — the full chain (ADR-0052)
-        # Eight instruments, as registered in ADR-0052/0053: the
-        # battery (108 laws) + six differential gates (E2 idiom
-        # 13/13, tear/channels 10/10, API face 21/21, a11y
-        # 11/11, window/fb 8/8, font 10/10, interaction lockstep
-        # S1-S6) + the bench. CI had been running none of these —
-        # the stratum was local-only green since its first commit;
-        # this step closes that gap the same day gate 7 lands
-        # (the gate that made the gap visible in the audit).
-        run: make -C v6 test
+      - name: Tape-kernel law battery + bench (ADR-0056 retirement)
+        # The stratum's live instruments, promoted from the dissolved
+        # v6/ into the shipping tree: the law battery (108 laws) and
+        # the bench (the p99 verdicts). The differential gates retired
+        # WITH the shipping reference arm (ADR-0056's Context — the
+        # reference the differentials diffed against no longer exists;
+        # the identical-output gate's green record and git history
+        # carry the equivalence evidence).
+        run: |
+          make BACKEND=headless tape-battery
+          make BACKEND=headless tape-bench
 
-      - name: Run v6 tape-stratum suite — the full chain (ADR-0052)
-        # Same eight instruments as the linux-make job, under this
-        # job's stricter warning flags: the stratum compiles clean
-        # under -Werror too (the quarantine keeps it self-contained,
-        # so its warnings budget is its own).
-        run: make -C v6 test
+      - name: Tape-kernel law battery under -Werror (ADR-0056)
+        # The battery compiles clean under this job's stricter flags
+        # too — the kernel's warnings budget is now the shipping
+        # tree's own.
+        run: make BACKEND=headless CFLAGS_EXTRA=-Werror tape-battery
 
       - name: E-series account gate (ADR-0028 F12)
         run: bash scripts/check_e_series_runbook.sh

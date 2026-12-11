@@ -1,6 +1,0 @@
-# ADR-0052 v6 stratum — build artifacts only.
-# The differential CSVs (tests/v6_differential*.csv) are MEASURED
-# DATA and are committed, not ignored. Core dumps are never committed.
-build/
-core
-core.*

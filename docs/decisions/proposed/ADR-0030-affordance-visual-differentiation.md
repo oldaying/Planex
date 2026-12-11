@@ -105,7 +105,7 @@ Successors inheriting this decision must keep: (a) hints derived from AFFORDS ed
 
 ## References
 
-- Code: [`src/fb.c`](../../../src/fb.c) (`px_afford_draw_hints`), [`include/planex/fb.h`](../../../include/planex/fb.h) (style struct), [`src/hit.c`](../../../src/hit.c) (queries + enumeration), [`tests/test_afford_hints.c`](../../../tests/test_afford_hints.c), [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c)
+- Code: [`src/fb.c`](../../../src/fb.c) (`px_afford_draw_hints`), [`include/planex/fb.h`](../../../include/planex/fb.h) (style struct), [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (queries + enumeration), [`tests/test_afford_hints.c`](../../../tests/test_afford_hints.c), [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c)
 - ADRs: [ADR-0017](../accepted/ADR-0017-intent-compilation-promotion.md) (the afford graph), [ADR-0020](../accepted/ADR-0020-v08-keyboard-channel.md) (the derived focus ring — the precedent), [ADR-0021](../accepted/ADR-0021-v08-drag-begin-afford.md) (the dual-form rule hints must match), [ADR-0022](../accepted/ADR-0022-v08-dual-path-adjudication.md) (the raw surface's declared status)
 - Concepts: [ui-essence-layers.md](../../concepts/background/ui-essence-layers.md) Layer 4 (the status line this decision advances)
 - External prior art: Gibson (1979), *The Ecological Approach to Visual Perception*; Smith, Irby, Kimball, Verplank & Harslem (1982), "Designing the Star User Interface", BYTE (everything visible); Nielsen (1994), "Enhancing the Explanatory Power of Usability Heuristics", CHI '94 (visibility heuristic); Norman (1988), *The Design of Everyday Things* (visibility/feedback)

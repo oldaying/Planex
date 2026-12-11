@@ -110,7 +110,7 @@ Successors inheriting this decision must keep: (a) the target-kind principle (no
 
 ## References
 
-- Code: [`src/hit.c`](../../../src/hit.c) (the wheel compile + the pure query), [`src/app.c`](../../../src/app.c) (the routing case), [`src/headless.c`](../../../src/headless.c) (the 'w'/'m' script entries), [`include/planex/planex.h`](../../../include/planex/planex.h) (the wheel section), [`include/planex/app.h`](../../../include/planex/app.h) (the hook)
+- Code: [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (the wheel compile + the pure query), [`src/app.c`](../../../src/app.c) (the routing case), [`src/headless.c`](../../../src/headless.c) (the 'w'/'m' script entries), [`include/planex/planex.h`](../../../include/planex/planex.h) (the wheel section), [`include/planex/app.h`](../../../include/planex/app.h) (the hook)
 - Tests: [`tests/test_wheel.c`](../../../tests/test_wheel.c) (w1-w11), [`examples/scroll_list.c`](../../../examples/scroll_list.c) (+ `.expected`)
 - Corpus: P34, P38 (re-scored ⚠️→✅); `docs/reference/ui-pattern-corpus.md` closing rule
 - ADRs: [ADR-0017](../accepted/ADR-0017-intent-compilation-promotion.md) (the compile step this extends), [ADR-0020](../accepted/ADR-0020-v08-keyboard-channel.md) (the second channel; the same discipline), [ADR-0021](../accepted/ADR-0021-v08-drag-begin-afford.md) (the target-kind principle this inherits), [ADR-0022](../accepted/ADR-0022-v08-dual-path-adjudication.md) (the census + retirement conditions this discharges)

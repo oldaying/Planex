@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # scripts/check_adoption_quarantine.sh — CI Gate 15: the adoption
-# quarantine + Stage-0 precondition checker (ADR-0054's machine
-# surface).
+# POST-RETIREMENT state checker (ADR-0056's machine surface; the
+# ADR-0054/0055 forms are its history).
 #
 # Two independent legs, both must hold for exit 0:
 #
-#   LEG 1 (quarantine — the ADR-0052 refutation-4 clause, now
-#         machine-enforced): while v6 is NOT the default shipping
-#         surface, no DEFAULT-build surface may reference the v6
-#         stratum. Scanned: root Makefile's default path, root
-#         CMakeLists.txt, examples/, include/planex/, src/ (the
-#         shipping API's public face). v6's own files (v6/**) and
-#         docs/** are exempt — the stratum's internal wiring and
-#         its citations are not smuggling; only the SHIPPING
-#         surface's references are.
+#   LEG 1 (retirement state — ADR-0056 Stage 4's clauses, machine-
+#         enforced): the retirement is IRREVERSIBLE in tree shape —
+#         the v6/ stratum directory must NOT exist (its files
+#         either migrated into the shipping tree or are gone),
+#         the tape kernel MUST live in src/ (tape_kernel.c) with
+#         its public header at include/planex/tape_kernel.h, and
+#         the retired nine kernel files must NOT be re-added.
+#         A reappearing v6/ directory, a missing kernel file, or
+#         a resurrected retired file each fail the build — the
+#         machine form of ADR-0056's Regression Clause.
 #
 #   ADR-0055 AMENDMENT (the window-leg): the Makefile's SURFACE=v6
 #         flag block IS allowed to reference the v6 stratum, but
@@ -62,63 +63,60 @@ case "${1:---check}" in
 esac
 
 # ------------------------------------------------------------------
-# LEG 1 — the quarantine scan
+# LEG 1 — the retirement-state assertions (ADR-0056 Stage 4)
 # ------------------------------------------------------------------
 quarantine_violations=0
 
+# 1a) The v6/ stratum directory must NOT exist.
+if [ -d "$REPO_ROOT/v6" ]; then
+    echo "RETIREMENT VIOLATION: the v6/ stratum directory still exists —"
+    echo "    ADR-0056 dissolved it (files migrated to src/, include/planex/,"
+    echo "    tests/). A reappearing v6/ is the smuggled-stratum shape."
+    quarantine_violations=$((quarantine_violations+1))
+fi
+
+# 1b) The tape kernel MUST live in the shipping tree.
+for f in src/tape_kernel.c include/planex/tape_kernel.h src/planex_surface.c; do
+    if [ ! -f "$REPO_ROOT/$f" ]; then
+        echo "RETIREMENT VIOLATION: $f is missing — the tape kernel is the"
+        echo "    shipping kernel (ADR-0056); it cannot be absent."
+        quarantine_violations=$((quarantine_violations+1))
+    fi
+done
+
+# 1c) The retired nine kernel files must NOT be re-added.
+for f in relation.c estimate.c closure.c perception.c undo.c \
+         feedback.c interaction.c hit.c layout.c; do
+    if [ -f "$REPO_ROOT/src/$f" ]; then
+        echo "RETIREMENT VIOLATION: src/$f re-appeared — the retired kernel"
+        echo "    file was resurrected (its semantics ship through"
+        echo "    planex_surface.c; ADR-0056's Regression Clause)."
+        quarantine_violations=$((quarantine_violations+1))
+    fi
+done
+
+# 1d) No root-build or public-header surface may reference the
+#     dissolved stratum's old paths (v6/src, v6/include, -Iv6).
 scan_file() { # scan_file <path> <description>
     local f="$1" desc="$2"
     [ -f "$REPO_ROOT/$f" ] || return 0
-    if grep -nE '(v6/tape_kernel|v6/tests|tape_kernel\.c|-I.*v6|\bV6_|v6_tape_|V6Tape)' \
+    if grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6)' \
         "$REPO_ROOT/$f" >/dev/null 2>&1; then
-        echo "QUARANTINE VIOLATION: $desc references the v6 stratum:"
-        grep -nE '(v6/tape_kernel|v6/tests|tape_kernel\.c|-I.*v6|\bV6_|v6_tape_|V6Tape)' \
+        echo "RETIREMENT VIOLATION: $desc references the dissolved v6 stratum:"
+        grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6)' \
             "$REPO_ROOT/$f" | head -5 | sed 's/^/    /'
         quarantine_violations=$((quarantine_violations+1))
     fi
 }
 
-# The window-leg strip: the SURFACE=v6 block (ADR-0055's Stage 2)
-# is legal IFF the ADR exists. Both conditions machine-checked:
-#   - the strip happens only when ADR-0055 is present (a missing ADR
-#     leaves the references in the scan → violation, per the
-#     Regression Clause);
-#   - the block is removed from the scan text, not from the file.
-adr0055="$REPO_ROOT/docs/decisions/proposed/ADR-0055-adoption-execution-stage1-citing-adr-and-stage2-dual-surface-window.md"
-mk_scan="$REPO_ROOT/Makefile"
-if [ -f "$mk_scan" ] && [ -f "$adr0055" ]; then
-    awk '
-        /# ADR-0055 Stage 2 — the dual-surface window/ { skip=1 }
-        skip && /^endif # SURFACE=v6/ { skip=0; next }
-        skip && /^# ADR-0055 Stage 2 — the v6-backed surface/ { skip=1 }
-        skip { next }
-        { print }
-    ' "$mk_scan" > "$REPO_ROOT/.mk_scan_tmp"
-    scan_file ".mk_scan_tmp" "root Makefile (default path; ADR-0055 window stripped)"
-    rm -f "$REPO_ROOT/.mk_scan_tmp"
-else
-    scan_file "Makefile"        "root Makefile (the shipping build)"
-fi
-
-if false; then
-scan_file "Makefile"        "LEGACY-unused"
-fi
+scan_file "Makefile"        "root Makefile (the shipping build)"
 scan_file "CMakeLists.txt"  "root CMakeLists (the shipping build)"
-scan_file "src/planex.h"    "src/planex.h (compat shim, if present)"
 scan_file "include/planex/planex.h" "the public API header"
-scan_file "include/planex/window.h" "the window API header"
-scan_file "include/planex/a11y.h"   "the a11y API header"
-scan_file "include/planex/fb.h"     "the fb API header"
 
 # examples/ — each file individually (the shipping examples)
 while IFS= read -r -d '' ex; do
     scan_file "${ex#"$REPO_ROOT"/}" "example ${ex#"$REPO_ROOT"/}"
 done < <(find "$REPO_ROOT/examples" -name '*.c' -print0 2>/dev/null)
-
-# src/*.c — the shipping sources themselves
-while IFS= read -r -d '' sc; do
-    scan_file "${sc#"$REPO_ROOT"/}" "shipping source ${sc#"$REPO_ROOT"/}"
-done < <(find "$REPO_ROOT/src" -name '*.c' -print0 2>/dev/null)
 
 # ------------------------------------------------------------------
 # LEG 2 — the Stage-0 precondition

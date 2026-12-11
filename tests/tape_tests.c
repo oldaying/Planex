@@ -15,7 +15,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "v6/tape_kernel.h"
+#include "planex/tape_kernel.h"
 
 static int PASS = 0, FAIL = 0;
 static char failed_lines[64][160];

@@ -12,7 +12,7 @@
 #include <time.h>
 #include <stdbool.h>
 
-#include "v6/tape_kernel.h"
+#include "planex/tape_kernel.h"
 
 #define N_APPEND 100000
 #define N_FOLD_SAMPLES 500

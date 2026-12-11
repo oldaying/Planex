@@ -34,21 +34,19 @@ endif()
 # Core sources — zero external dependencies
 # ============================================================
 
+# ADR-0056 Stage 4 (the retirement): the shipping kernel IS the tape
+# kernel now (mirrors the Makefile's CORE_SRCS swap — the build-sync
+# gate's two-files rule). The nine retired files live on in git
+# history; their semantics ship as planex_surface.c (the surface
+# port) on tape_kernel.c (the band kernel). Platform faces unchanged.
 set(CORE_SOURCES
-    src/relation.c
-    src/estimate.c
-    src/closure.c
-    src/perception.c
-    src/undo.c
-    src/feedback.c
+    src/planex_surface.c   # the px_* public surface, band-native (ADR-0056)
+    src/tape_kernel.c      # the tape kernel — the shipping kernel now
     src/fb.c
     src/font.c
     src/a11y.c
-    src/layout.c
     src/actor.c        # v3 prototype (essence derivation v3 / Path B)
     src/breakdown.c    # v3 prototype (essence derivation v3 / Path B)
-    src/interaction.c  # 7th canonical abstraction (ADR-0018; landed v0.6 as prototype per ADR-0016)
-    src/hit.c          # 6th canonical abstraction (ADR-0017; landed v0.6 as prototype per ADR-0016)
     src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
 )
 

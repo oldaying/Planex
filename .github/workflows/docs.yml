@@ -241,25 +241,6 @@ jobs:
       - name: Run examples-as-regression-tests (diff against .expected)
         run: make BACKEND=headless check-examples
 
-  dual-surface-window:
-    # The 16th gate (ADR-0055 Stage 2's identical-output clause, the
-    # machine form): every contract example must produce IDENTICAL
-    # normalized output on the v6-backed surface (make SURFACE=v6)
-    # as on the default shipping surface. Both surfaces build in
-    # this job; the per-example normalized diff (t= and 0xADDR
-    # normalized) fails the build on any divergence. The window's
-    # legality is Gate 15's window-leg (the flag path may reference
-    # v6 only while ADR-0055 exists).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential libfreetype6-dev libfontconfig1-dev
-      - name: Build + run contract examples on the DEFAULT (shipping) surface
-        run: make BACKEND=headless check-examples
-      - name: Build + run contract examples on the V6-BACKED surface (identical-output gate)
-        run: make SURFACE=v6 BACKEND=headless check-examples
-
   adoption-quarantine:
     # The 15th gate (arrival-numbered per the stable-reference rule):
     # ADR-0054's machine surface. LEG 1 enforces the ADR-0052

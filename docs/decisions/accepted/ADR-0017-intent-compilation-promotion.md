@@ -151,7 +151,7 @@ Rejected as dishonest: the corpus legend defines ✅ clean as expressible with t
 
 ## References
 
-- Code: [`src/hit.c`](../../../src/hit.c) (region registry + affordance queries), [`src/app.c`](../../../src/app.c) (intent routing path), [`include/planex/planex.h`](../../../include/planex/planex.h) (`px_pointer_intent`, `px_afford_compile`, `PX_REGION_LABEL_MAX`), [`include/planex/app.h`](../../../include/planex/app.h) (`intent_graph`)
+- Code: [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (region registry + affordance queries), [`src/app.c`](../../../src/app.c) (intent routing path), [`include/planex/planex.h`](../../../include/planex/planex.h) (`px_pointer_intent`, `px_afford_compile`, `PX_REGION_LABEL_MAX`), [`include/planex/app.h`](../../../include/planex/app.h) (`intent_graph`)
 - Evidence: [`examples/palette_afford.c`](../../../examples/palette_afford.c) (real app, zero raw-coordinate callbacks), [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) (hover as region query), [`tests/test_v07.c`](../../../tests/test_v07.c) section A
 - ADRs: [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) (admission bar), [ADR-0016](../proposed/ADR-0016-interaction-prototype-option-b.md) (prototype decision), [ADR-0018](ADR-0018-interaction-process-promotion.md) (companion promotion — the verb world)
 - Corpus: [ui-pattern-corpus.md](../../reference/ui-pattern-corpus.md) (amended Category D; closing rule followed)

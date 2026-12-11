@@ -101,7 +101,7 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 **Severity:** ~~Low for users, High for the abstraction claim~~ **Mostly closed.** `px_undo()` landed in v0.5; `px_redo()` landed in v0.9 ([ADR-0029](../../decisions/proposed/ADR-0029-redo-reverse-stack.md)) as the same snapshot mechanism read backward — undo/redo toggle indefinitely, history is linear (a new action invalidates the redo branch). Corpus P20 re-scored ⚠️→✅ (40/22/6). `px_replay()` (loop-level replay of an intent stream) remains open.
 
-**Status:** **MOSTLY RESOLVED** (undo half v0.5; redo half v0.9). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c`](../../../src/undo.c):
+**Status:** **MOSTLY RESOLVED** (undo half v0.5; redo half v0.9). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c):
 
 | API | Purpose | CI verification |
 |---|---|---|
@@ -269,7 +269,7 @@ What remains for these: touch input (NG-6), multi-process arbitration, and a ges
 
 This validates `continuous-intent-speculation.md`: intent is modeled as discrete events, but real interaction is continuous.
 
-**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c`](../../../src/interaction.c) with 27 CI assertions ([`tests/test_v06_interaction.c`](../../../tests/test_v06_interaction.c)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
+**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c) with 27 CI assertions ([`tests/test_v06_interaction.c`](../../../tests/test_v06_interaction.c)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
 
 **Decision:** See [ADR-0006](../../decisions/accepted/ADR-0006-continuous-interaction-deferred.md) for the v0.x deferral and [ADR-0016](../../decisions/proposed/ADR-0016-interaction-prototype-option-b.md) for the v0.6 prototype.
 
