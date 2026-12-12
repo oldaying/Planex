@@ -45,7 +45,7 @@
 /* White-box: the working-set delta is asserted against the exact
  * sizeof difference of the two world structs, so the differential
  * needs their definitions (the publics are opaque). */
-#include "../../slice/src/ifl_internal.h"
+#include "../../baseline/src/ifl_internal.h"
 #include "../src/if5_internal.h"
 
 #include <stdio.h>

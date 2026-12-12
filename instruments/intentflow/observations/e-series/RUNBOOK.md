@@ -20,10 +20,10 @@
 
 | Instrument | Location | State |
 |---|---|---|
-| The frozen instrument (two arms) | `instruments/slice/` (ADR-0025; merged, CI-green) | frozen — do not touch |
+| The frozen instrument (two arms) | `instruments/intentflow/baseline/` (ADR-0025; merged, CI-green) | frozen — do not touch |
 | The registered E2 engineering leg | `measurements/e2-engineering-leg/` | RUN (2.102×, R² = 1.000000, 48 B/change) |
 | The E2 recompute script | `scripts/analyze_e2_residency.sh` | the convention a leg's analyzer follows: it lands WITH the data |
-| The v5 presentation surface | `instruments/v5/client/` (ADR-0028; golden-tested) | ready — a participant-facing binary CAN be built on it when a leg is registered for v5; no such leg is registered today |
+| The v5 presentation surface | `instruments/intentflow/derivation/client/` (ADR-0028; golden-tested) | ready — a participant-facing binary CAN be built on it when a leg is registered for v5; no such leg is registered today |
 | The demotion clauses | ADR-0026 §5 (quoting vol. 6 ch. 3) | pre-committed; revisions may only tighten (vol. 6 §9.1) |
 | This runbook | `measurements/e-series/RUNBOOK.md` | ready-not-run |
 
@@ -207,7 +207,7 @@ here is invented, and nothing here has been measured.
 - **A participant-facing interactive layer on the slice.** The
   slice is the frozen instrument (ADR-0026 Decision 2); a leg
   needing interactive drive requires an instrument ADR of its
-  own. The v5 client (`instruments/v5/client/`) is the surface a FUTURE,
+  own. The v5 client (`instruments/intentflow/derivation/client/`) is the surface a FUTURE,
   separately-registered v5-based leg could use — readiness, not
   an instrument.
 - **Pre-written analyzers.** Their shape depends on data the legs

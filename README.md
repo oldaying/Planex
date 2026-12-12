@@ -67,7 +67,7 @@ See [examples/counter_4abs.c](examples/counter_4abs.c) for the canonical hello w
 
 ## Repository Map
 
-First visit? The repo holds multiple **strata** (research layers), not one project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/`+`include/`+`tests/` is the shipping seven-abstraction kernel; the tape paradigm's research line was fully harvested and retired (ADR-0058 — the tape kernel ships from `src/` since ADR-0056; the line's files live in git history at 2ccdc65); `slice/`+`v5/` are frozen differential baselines the CI gates depend on (do not touch); the v6 tape stratum was PROMOTED into `src/` by ADR-0056 (the tape kernel IS the shipping kernel — the stratum directory is dissolved); ~~`v4/`~~ was a retired clean-room stratum deleted from the tree by ADR-0057 (verdicts in the ADR corpus, files in git history at e993588).
+First visit? The repo holds multiple **strata** (research layers), not one project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/`+`include/`+`tests/` is the shipping seven-abstraction kernel; the tape paradigm's research line was fully harvested and retired (ADR-0058 — the tape kernel ships from `src/` since ADR-0056; the line's files live in git history at 2ccdc65); `instruments/intentflow/baseline/`+`instruments/intentflow/derivation/` are the frozen and derived arms of the intent-flow differential the CI gates depend on (do not touch; ADR-0063's map); the v6 tape stratum was PROMOTED into `src/` by ADR-0056 (the tape kernel IS the shipping kernel — the stratum directory is dissolved); ~~`v4/`~~ was a retired clean-room stratum deleted from the tree by ADR-0057 (verdicts in the ADR corpus, files in git history at e993588).
 
 ## Documentation
 

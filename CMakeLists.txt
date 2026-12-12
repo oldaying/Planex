@@ -333,29 +333,29 @@ add_test(NAME v3_prototype_tests COMMAND test_v3_prototype)
 # ============================================================
 
 add_library(planex_slice_lib STATIC
-    instruments/slice/src/ifl_core.c
-    instruments/slice/src/ifl_merge.c
-    instruments/slice/src/ifl_budget.c
+    instruments/intentflow/baseline/src/ifl_core.c
+    instruments/intentflow/baseline/src/ifl_merge.c
+    instruments/intentflow/baseline/src/ifl_budget.c
 )
-target_include_directories(planex_slice_lib PUBLIC instruments/slice/include)
+target_include_directories(planex_slice_lib PUBLIC instruments/intentflow/baseline/include)
 
-add_executable(slice_app instruments/slice/app/slice_app.c)
+add_executable(slice_app instruments/intentflow/baseline/app/slice_app.c)
 target_link_libraries(slice_app planex_slice_lib)
-target_include_directories(slice_app PRIVATE instruments/slice/app)
+target_include_directories(slice_app PRIVATE instruments/intentflow/baseline/app)
 
-add_executable(classic_arm instruments/slice/app/classic_arm.c)
+add_executable(classic_arm instruments/intentflow/baseline/app/classic_arm.c)
 target_link_libraries(classic_arm planex_lib)
-target_include_directories(classic_arm PRIVATE instruments/slice/app instruments/slice/include)
+target_include_directories(classic_arm PRIVATE instruments/intentflow/baseline/app instruments/intentflow/baseline/include)
 
-add_executable(e2_engineering_leg instruments/slice/app/e2_engineering_leg.c)
+add_executable(e2_engineering_leg instruments/intentflow/baseline/app/e2_engineering_leg.c)
 target_link_libraries(e2_engineering_leg planex_slice_lib)
-target_include_directories(e2_engineering_leg PRIVATE instruments/slice/app)
+target_include_directories(e2_engineering_leg PRIVATE instruments/intentflow/baseline/app)
 
-add_executable(test_slice_calibration instruments/slice/tests/test_slice_calibration.c)
+add_executable(test_slice_calibration instruments/intentflow/baseline/tests/test_slice_calibration.c)
 target_link_libraries(test_slice_calibration planex_slice_lib)
 add_test(NAME slice_calibration COMMAND test_slice_calibration)
 
-add_executable(test_slice_property instruments/slice/tests/test_slice_property.c)
+add_executable(test_slice_property instruments/intentflow/baseline/tests/test_slice_property.c)
 target_link_libraries(test_slice_property planex_slice_lib)
 add_test(NAME slice_property COMMAND test_slice_property)
 
@@ -385,60 +385,60 @@ add_test(NAME e2_engineering_leg COMMAND e2_engineering_leg)
 # ============================================================
 
 add_library(planex_v5_lib STATIC
-    instruments/v5/src/if5_core.c
-    instruments/v5/src/if5_merge.c
-    instruments/v5/src/if5_budget.c
-    instruments/v5/src/if5_cut.c
-    instruments/v5/src/if5_tree.c
-    instruments/v5/src/if5_schedule.c
-    instruments/v5/src/if5_estimate.c
-    instruments/v5/src/if5_cause.c
-    instruments/v5/src/if5_judge.c
-    instruments/v5/src/if5_projection.c
-    instruments/v5/src/if5_process.c
-    instruments/v5/src/if5_route.c
-    instruments/v5/src/if5_snapshot.c
+    instruments/intentflow/derivation/src/if5_core.c
+    instruments/intentflow/derivation/src/if5_merge.c
+    instruments/intentflow/derivation/src/if5_budget.c
+    instruments/intentflow/derivation/src/if5_cut.c
+    instruments/intentflow/derivation/src/if5_tree.c
+    instruments/intentflow/derivation/src/if5_schedule.c
+    instruments/intentflow/derivation/src/if5_estimate.c
+    instruments/intentflow/derivation/src/if5_cause.c
+    instruments/intentflow/derivation/src/if5_judge.c
+    instruments/intentflow/derivation/src/if5_projection.c
+    instruments/intentflow/derivation/src/if5_process.c
+    instruments/intentflow/derivation/src/if5_route.c
+    instruments/intentflow/derivation/src/if5_snapshot.c
 )
-target_include_directories(planex_v5_lib PUBLIC instruments/v5/include)
+target_include_directories(planex_v5_lib PUBLIC instruments/intentflow/derivation/include)
 
-add_executable(test_v5_calibration instruments/v5/tests/test_v5_calibration.c)
+add_executable(test_v5_calibration instruments/intentflow/derivation/tests/test_v5_calibration.c)
 target_link_libraries(test_v5_calibration planex_v5_lib)
 add_test(NAME v5_calibration COMMAND test_v5_calibration)
 
-add_executable(test_v5_property instruments/v5/tests/test_v5_property.c)
+add_executable(test_v5_property instruments/intentflow/derivation/tests/test_v5_property.c)
 target_link_libraries(test_v5_property planex_v5_lib)
 add_test(NAME v5_property COMMAND test_v5_property)
 
-add_executable(test_v5_cut instruments/v5/tests/test_v5_cut.c)
+add_executable(test_v5_cut instruments/intentflow/derivation/tests/test_v5_cut.c)
 target_link_libraries(test_v5_cut planex_v5_lib)
 add_test(NAME v5_cut COMMAND test_v5_cut)
 
-add_executable(test_v5_seats instruments/v5/tests/test_v5_seats.c)
+add_executable(test_v5_seats instruments/intentflow/derivation/tests/test_v5_seats.c)
 target_link_libraries(test_v5_seats planex_v5_lib)
 add_test(NAME v5_seats COMMAND test_v5_seats)
 
 # The master gate: BOTH cores in one binary. The frozen slice is
 # the reference arm; scenario.h (TRIP-17) drives them in lockstep.
-add_executable(test_v5_differential instruments/v5/tests/test_v5_differential.c)
+add_executable(test_v5_differential instruments/intentflow/derivation/tests/test_v5_differential.c)
 target_link_libraries(test_v5_differential planex_v5_lib planex_slice_lib)
 target_include_directories(test_v5_differential PRIVATE
-    instruments/v5/src instruments/slice/src instruments/slice/app)
+    instruments/intentflow/derivation/src instruments/intentflow/baseline/src instruments/intentflow/baseline/app)
 add_test(NAME v5_differential COMMAND test_v5_differential)
 
 # The R2 mechanism suites (ADR-0027): M1-M7 (the seven mappings)
 # and M8-M9 (the two Known-issue discharges).
-add_executable(test_v5_mech instruments/v5/tests/test_v5_mech.c)
+add_executable(test_v5_mech instruments/intentflow/derivation/tests/test_v5_mech.c)
 target_link_libraries(test_v5_mech planex_v5_lib)
 add_test(NAME v5_mech COMMAND test_v5_mech)
 
-add_executable(test_v5_structure instruments/v5/tests/test_v5_structure.c)
+add_executable(test_v5_structure instruments/intentflow/derivation/tests/test_v5_structure.c)
 target_link_libraries(test_v5_structure planex_v5_lib)
 add_test(NAME v5_structure COMMAND test_v5_structure)
 
 # The R3 snapshot suite (ADR-0028): F6-F9 — the named-address
 # round trip, the fidelity of a save/load, the format's
 # canonicity, and the exactness of the one-pass rebuild.
-add_executable(test_v5_snapshot instruments/v5/tests/test_v5_snapshot.c)
+add_executable(test_v5_snapshot instruments/intentflow/derivation/tests/test_v5_snapshot.c)
 target_link_libraries(test_v5_snapshot planex_v5_lib)
 add_test(NAME v5_snapshot COMMAND test_v5_snapshot)
 
@@ -449,36 +449,36 @@ add_test(NAME v5_snapshot COMMAND test_v5_snapshot)
 # (scripts/check_slice_rebound.sh) is the static half of that
 # sentence while this is the build half.
 add_library(planex_v5c_lib STATIC
-    instruments/v5/client/src/if5c_fb.c
-    instruments/v5/client/src/if5c_font.c
-    instruments/v5/client/src/if5c_layout.c
-    instruments/v5/client/src/if5c_hit.c
-    instruments/v5/client/src/if5c_ease.c
-    instruments/v5/client/src/if5c_annotate.c
+    instruments/intentflow/derivation/client/src/if5c_fb.c
+    instruments/intentflow/derivation/client/src/if5c_font.c
+    instruments/intentflow/derivation/client/src/if5c_layout.c
+    instruments/intentflow/derivation/client/src/if5c_hit.c
+    instruments/intentflow/derivation/client/src/if5c_ease.c
+    instruments/intentflow/derivation/client/src/if5c_annotate.c
 )
-target_include_directories(planex_v5c_lib PUBLIC instruments/v5/client/include)
+target_include_directories(planex_v5c_lib PUBLIC instruments/intentflow/derivation/client/include)
 target_link_libraries(planex_v5c_lib planex_v5_lib)
 
-add_executable(test_v5c_render instruments/v5/client/tests/test_v5c_render.c)
+add_executable(test_v5c_render instruments/intentflow/derivation/client/tests/test_v5c_render.c)
 target_link_libraries(test_v5c_render planex_v5c_lib)
 add_test(NAME v5c_render COMMAND test_v5c_render)
 
-add_executable(test_v5c_hit instruments/v5/client/tests/test_v5c_hit.c)
+add_executable(test_v5c_hit instruments/intentflow/derivation/client/tests/test_v5c_hit.c)
 target_link_libraries(test_v5c_hit planex_v5c_lib)
 add_test(NAME v5c_hit COMMAND test_v5c_hit)
 
-add_executable(test_v5c_persist instruments/v5/client/tests/test_v5c_persist.c)
+add_executable(test_v5c_persist instruments/intentflow/derivation/client/tests/test_v5c_persist.c)
 target_link_libraries(test_v5c_persist planex_v5c_lib)
 add_test(NAME v5c_persist COMMAND test_v5c_persist)
 
 # The calculator demo (an APPLICATION: it may submit; the client
 # modules it links may not). The golden check runs it against the
 # committed goldens (F2's public form).
-add_executable(if5c_calc instruments/v5/client/apps/if5c_calc.c)
+add_executable(if5c_calc instruments/intentflow/derivation/client/apps/if5c_calc.c)
 target_link_libraries(if5c_calc planex_v5c_lib)
 add_test(NAME if5c_calc_golden COMMAND if5c_calc
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME if5c_calc_golden_cmp COMMAND
     ${CMAKE_COMMAND} -E compare_files
     ${CMAKE_CURRENT_BINARY_DIR}/if5c_calc_session.bmp
-    ${CMAKE_CURRENT_SOURCE_DIR}/instruments/v5/client/tests/golden/if5c_calc.golden)
+    ${CMAKE_CURRENT_SOURCE_DIR}/instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden)

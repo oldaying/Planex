@@ -28,7 +28,7 @@
 # drifted. Either way the gate fails loudly rather than passing
 # on a changed world.
 #
-# Usage: scripts/analyze_e2_tearing.sh instruments/measurements/e2-tearing-leg/e2_tearing.csv
+# Usage: scripts/analyze_e2_tearing.sh instruments/intentflow/observations/e2-tearing-leg/e2_tearing.csv
 set -eu
 
 if [ $# -ne 1 ]; then

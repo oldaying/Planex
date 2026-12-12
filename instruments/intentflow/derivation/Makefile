@@ -34,9 +34,9 @@ IF5_SRCS = $(SRC_DIR)/if5_core.c $(SRC_DIR)/if5_merge.c \
 IF5_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(IF5_SRCS))
 
 # The frozen slice core — the differential's reference arm
-IFL_SRCS = ../slice/src/ifl_core.c ../slice/src/ifl_merge.c \
-           ../slice/src/ifl_budget.c
-IFL_OBJS = $(patsubst ../slice/src/%.c,$(BUILD)/ifl_%.o,$(IFL_SRCS))
+IFL_SRCS = ../baseline/src/ifl_core.c ../baseline/src/ifl_merge.c \
+           ../baseline/src/ifl_budget.c
+IFL_OBJS = $(patsubst ../baseline/src/%.c,$(BUILD)/ifl_%.o,$(IFL_SRCS))
 
 TESTS = test_v5_calibration test_v5_property test_v5_cut \
         test_v5_seats test_v5_differential \
@@ -58,8 +58,8 @@ HDRS = $(SRC_DIR)/if5_internal.h $(INC_DIR)/planex/if5.h
 $(BUILD)/%.o: $(SRC_DIR)/%.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -c $< -o $@
 
-$(BUILD)/ifl_%.o: ../slice/src/%.c | $(BUILD)
-	$(CC) $(CFLAGS) -I../slice/include -c $< -o $@
+$(BUILD)/ifl_%.o: ../baseline/src/%.c | $(BUILD)
+	$(CC) $(CFLAGS) -I../baseline/include -c $< -o $@
 
 # --- tests ------------------------------------------------------
 
@@ -77,7 +77,7 @@ $(BUILD)/test_v5_seats: $(TST_DIR)/test_v5_seats.c $(IF5_OBJS) | $(BUILD)
 
 # The differential: BOTH cores, one binary (ADR-0026 Decision 4)
 $(BUILD)/test_v5_differential: $(TST_DIR)/test_v5_differential.c $(IF5_OBJS) $(IFL_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I../slice/include -I../slice/app $< $(IF5_OBJS) $(IFL_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I../baseline/include -I../baseline/app $< $(IF5_OBJS) $(IFL_OBJS) -o $@ $(LDFLAGS)
 
 # The R2 mechanism suites (ADR-0027: M1-M7 mappings, M8-M9 the
 # two Known-issue discharges)
@@ -105,7 +105,7 @@ test: $(addprefix $(BUILD)/,$(TESTS))
 # --- the rebound gate (extended: the same script covers v5/) ----
 
 rebound-check:
-	@../../scripts/check_slice_rebound.sh
+	@../../../scripts/check_slice_rebound.sh
 
 clean:
 	rm -rf $(BUILD)

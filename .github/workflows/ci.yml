@@ -62,8 +62,8 @@ jobs:
           ./build/test_v5c_hit
           ./build/test_v5c_persist
           cd build && ./if5c_calc && ./if5c_calc --undo && cd ..
-          cmp build/if5c_calc_session.bmp instruments/v5/client/tests/golden/if5c_calc.golden
-          cmp build/if5c_calc_undo.bmp instruments/v5/client/tests/golden/if5c_calc_undo.golden
+          cmp build/if5c_calc_session.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden
+          cmp build/if5c_calc_undo.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc_undo.golden
       - name: Build-system sync gate (Gate 13, rehomed from the retired linux-make job per ADR-0061b)
         # Every examples/*.c in BOTH build lists, every src/*.c
         # referenced by both build systems. Guards the LOCAL make
@@ -118,7 +118,7 @@ jobs:
   # unique contributions were rehomed — `make check-build-sync` is a
   # step in linux-cmake below (guarding the LOCAL make track against
   # the CI cmake track), the -Werror posture lives in
-  # static-analysis.yml's Gates 3/5, and the instruments/v5/client suites
+  # static-analysis.yml's Gates 3/5, and the instruments/intentflow/derivation/client suites
   # are verified by the cmake and windows jobs. The make track stays
   # first-class locally (tests, tape-battery, the coverage engine).
 
@@ -155,7 +155,7 @@ jobs:
           # The root-suite list comes from tests/MANIFEST (the ONE
           # list — ADR-0061a; the v0.x prototype stratum is archived
           # at tag archaeology-suites-2026-12-12 and absent here).
-          # The instruments/v5/v5c suites stay explicit: they build under
+          # The instruments/intentflow/derivation/v5c suites stay explicit: they build under
           # their own CMake targets, not the root manifest's.
           $manifest = Get-Content tests/MANIFEST | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
           $extra   = @('test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
@@ -235,24 +235,24 @@ jobs:
         run: make test_lens
       - name: Run slice suites + rebound gate under -Werror (ADR-0025)
         run: |
-          make -C instruments/slice test
-          make -C instruments/slice rebound-check
+          make -C instruments/intentflow/baseline test
+          make -C instruments/intentflow/baseline rebound-check
       - name: Run v5 + client under -Werror (ADR-0026/0028)
         # The derivation tree and its client build with the strict
         # family too; the new R3 sources additionally pass the
         # -Wconversion -Wsign-conversion -Wshadow battery the R1/R2
         # sources were held to.
         run: |
-          make -C instruments/v5 test CFLAGS_EXTRA="-Werror"
-          make -C instruments/v5/client test CFLAGS_EXTRA="-Werror"
+          make -C instruments/intentflow/derivation test CFLAGS_EXTRA="-Werror"
+          make -C instruments/intentflow/derivation/client test CFLAGS_EXTRA="-Werror"
           cc -std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow \
-             -Iinstruments/v5/include -Iinstruments/v5/src -c instruments/v5/src/if5_snapshot.c -o /tmp/conv1.o
+             -Iinstruments/intentflow/derivation/include -Iinstruments/intentflow/derivation/src -c instruments/intentflow/derivation/src/if5_snapshot.c -o /tmp/conv1.o
           cc -std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow \
-             -Iinstruments/v5/client/include -Iinstruments/v5/client/src -Iinstruments/v5/include -c instruments/v5/client/src/if5c_fb.c -o /tmp/conv2.o
+             -Iinstruments/intentflow/derivation/client/include -Iinstruments/intentflow/derivation/client/src -Iinstruments/intentflow/derivation/include -c instruments/intentflow/derivation/client/src/if5c_fb.c -o /tmp/conv2.o
           cc -std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow \
-             -Iinstruments/v5/client/include -Iinstruments/v5/client/src -Iinstruments/v5/include -c instruments/v5/client/src/if5c_layout.c -o /tmp/conv3.o
+             -Iinstruments/intentflow/derivation/client/include -Iinstruments/intentflow/derivation/client/src -Iinstruments/intentflow/derivation/include -c instruments/intentflow/derivation/client/src/if5c_layout.c -o /tmp/conv3.o
           cc -std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow \
-             -Iinstruments/v5/client/include -Iinstruments/v5/client/src -Iinstruments/v5/include -c instruments/v5/client/src/if5c_ease.c -o /tmp/conv4.o
+             -Iinstruments/intentflow/derivation/client/include -Iinstruments/intentflow/derivation/client/src -Iinstruments/intentflow/derivation/include -c instruments/intentflow/derivation/client/src/if5c_ease.c -o /tmp/conv4.o
 
   a11y-atspi-bridge:
     # v0.7 Line 4: compile-probe the AT-SPI2 adapter against real atk

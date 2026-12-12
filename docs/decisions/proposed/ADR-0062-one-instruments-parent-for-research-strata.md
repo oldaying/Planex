@@ -363,6 +363,9 @@ were never touched, so the regression is path-only.
 
 - ADR-0061a (the refusal that left this debt registered; its
   Context 2 is this ADR's opening)
+- ADR-0063 (the functional-naming successor: this ADR's geography
+  stands, its children get lineage+role names —
+  instruments/intentflow/{baseline,derivation,observations}/)
 - ADR-0060 (strata kept, payloads named — the same convergence,
   stopped at tracking rather than layout)
 - ADR-0025 / ADR-0026 / ADR-0028 (the three strata's own governing

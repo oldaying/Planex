@@ -12,7 +12,7 @@
 #        per-checkpoint incremental bytes-per-change within +/-15%
 #        of the session mean
 #
-# Usage: scripts/analyze_e2_residency.sh instruments/measurements/e2-engineering-leg/e2_residency.csv
+# Usage: scripts/analyze_e2_residency.sh instruments/intentflow/observations/e2-engineering-leg/e2_residency.csv
 set -eu
 
 if [ $# -ne 1 ]; then

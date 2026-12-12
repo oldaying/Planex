@@ -12,10 +12,10 @@
 | 七抽象内核（当前发货范式，v0.7–v0.8） | `src/` `include/` `tests/` |
 | 当前沿示与教程 | `examples/` |
 | 理论文档、ADR、概念 | `docs/` |
-| 研究测量数据（只进不改） | `instruments/measurements/` |
+| 研究测量数据（只进不改） | `instruments/intentflow/observations/` |
 | 质量脚本（审计/检查器） | `scripts/` |
 | ~~带式范式研究线（已整体退役，ADR-0058）~~ | ~~`conv/`~~（git 历史 2ccdc65） |
-| 历代范式地层（差动基线，CI 负重） | `instruments/slice/` `instruments/v5/` |
+| 历代范式地层（差动基线，CI 负重） | `instruments/intentflow/baseline/` `instruments/intentflow/derivation/` |
 | 一次性净室重推（已冻结） | `v4/` |
 
 ## 地层总表
@@ -25,13 +25,13 @@
 | `src/` `include/` `tests/` | 七抽象 px_*（发货） | 2026-11 → 今 | 21+5+16 文件 | ✓ 主套件 | 活跃 |
 | `examples/` | — | 2026-12-04 止 | 47 文件 | ✓ | 活跃 |
 | `docs/` | — | 58 次提交 | 107 文件 | ✓ docs.yml | 活跃 |
-| `instruments/measurements/` | — | 3 次提交 | 6 文件 | — | 只进不改 |
+| `instruments/intentflow/observations/` | — | 3 次提交 | 6 文件 | — | 只进不改 |
 | `scripts/` | — | 15 次提交 | 20 文件 | ✓ 调用方+CI Gate15（check_adoption_quarantine——ADR-0054 隔离+阶段0门） | 活跃 |
 | ~~`conv/`~~ | **已整体退役（ADR-0058）：产出已收成——tape 核即发货核（ADR-0056），角色映射入 ADR-0048；删前 9/9+35 律绿，文件在 git 历史 2ccdc65** | 2026-12-08 → 2026-12-11 | 0 文件 | 已收成 | 已退役出树 |
 | ~~`v6/`~~ | **已消解（ADR-0056）：带核迁入 src/（tape_kernel.c + planex_surface.c + include/planex/tape_kernel.h），律电池与 bench 升 tests/，目录不复存在** | ADR-0052→0056 | 0 文件 | ✓ 电池108+差动门九层（13/13+10/10+21/21+11/11+8/8+10/10+交互S1–S6+命中Q1–Q5+布局L1–L4）+bench——已入CI（ci.yml两job）——发货核正典语义面全闭合 | **候选地层（门内）** |
-| `instruments/slice/` | 意图流（ifl_） | ADR-0025 冻结 | 12 文件 | ✓ **差动门+golden** | 冻结基线 |
-| `instruments/v5/` | 第五次推导（if5_） | ADR-0026..28 | 39 文件 | ✓ 8 套件+差动 | 冻结基线 |
-| `v4/` | 四抽象净室重推 | 1 次提交 | 21 文件 | ✗ | 已冻结退役 |
+| `instruments/intentflow/baseline/` | 意图流（ifl_） | ADR-0025 冻结 | 12 文件 | ✓ **差动门+golden** | 冻结基线 |
+| `instruments/intentflow/derivation/` | 第五次推导（if5_） | ADR-0026..28 | 39 文件 | ✓ 8 套件+差动 | 冻结基线 |
+| ~~`v4/`~~ | 四抽象净室重推（**ADR-0057 已删出树**，git 历史 e993588） | 1 次提交 | 0 文件 | ✗ | 已退役出树 |
 | `build/` | — | — | — | — | 产物，gitignore |
 
 ## 逐层职责
@@ -106,30 +106,31 @@ ADR-0035 起的研究线，仓库当前的活跃前沿。`conv/` 内部再分两
   晋级为发货面需未来 acceptance ADR + 生态条件（ADR-0052
   CAVEATS，未弃权）。
 
-### 3. 差动基线层（`instruments/slice/` + `instruments/v5/`，勿动勿删）
+### 3. 差动基线层（`instruments/intentflow/baseline/` + `instruments/intentflow/derivation/`，勿动勿删）
 
 这是“仓库乱”观感的**主要来源**，但它们不是垃圾，是 CI 负重墙：
 
-- `instruments/slice/`（`ifl_`，意图流垂直切片，ADR-0025）：**冻结差动基线**。
+- `instruments/intentflow/baseline/`（`ifl_`，意图流垂直切片，ADR-0025）：**冻结差动基线**。
   CI 明文规则——rewrite may extend, never alter（V1/V9）。
-- `instruments/v5/`（`if5_`，第五次推导，ADR-0026..0028）：被提升的核，8 个
+- `instruments/intentflow/derivation/`（`if5_`，第五次推导，ADR-0026..0028）：被提升的核，8 个
   测试套件 + **差动门**（对冻结 slice 逐案比对）+ golden 字节比对
-  （计算器 demo 帧必须逐字节等于 `instruments/v5/client/tests/golden/`）。
+  （计算器 demo 帧必须逐字节等于 `instruments/intentflow/derivation/client/tests/golden/`）。
 
 删它们 = 拆掉差动门 = v5 的"没退化"失去证明物。它们的存在方式
 就是“冻结在原地”。
 
-### 4. 已退役层（`v4/`）
+### 4. 已退役层（~~`v4/`~~，ADR-0057 删出树，git 历史 e993588）
 
 四抽象的一次性净室重推（upgrading 期间的一次性对照），1 次提交，
-2026-08-31 后零活动，CI 不碰、构建不碰、无 README。**唯一一个真
-正意义上的死层**。删它技术上无损，但按本仓惯例应走 ADR 退役。
+2026-08-31 后零活动，CI 不碰、构建不碰、无 README。三问皆否的死层
+判定成立，已按本仓惯例走 ADR-0057 退役出树（判定与 ADR 在案，
+文件在 git 历史）。
 
 ### 5. 脚手架层
 
 `docs/`（107 文件：concepts 五态、decisions 七态 50 ADR、how-to、
 reference、tutorials——ADR-0009“五段五类演进史”是全仓的方法论核心）；
-`scripts/`（check_* 质量闸门，被 CI 调用）；`instruments/measurements/`（研究
+`scripts/`（check_* 质量闸门，被 CI 调用）；`instruments/intentflow/observations/`（研究
 测量原始数据，只进不改）。
 
 ## 为什么仓库长这样（入场/退场规则）
