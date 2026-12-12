@@ -34,3 +34,10 @@ __pycache__/
 *.gcov
 *.c.gcov
 build-cov/
+
+# Run-time residue at repo root (audit 2026-12-12: the previous purge
+# entry in the CHANGELOG was claimed but git ls-files still tracked both;
+# this block closes the class for good — core dumps and gprof samples
+# are local artifacts of the profiling workflow, never repo content)
+core
+gmon.out
