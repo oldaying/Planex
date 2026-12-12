@@ -413,5 +413,63 @@ check-docs:
 	./scripts/check_doc_freshness.sh --check
 	./scripts/check_doc_freshness.sh --synthetic
 
+# ============================================================
+# Coverage (ADR-0061 Phase 1) — measure-first, NO threshold.
+# Compiles the root battery with --coverage (gcc/gcov route —
+# the make track; no cmake dependency), runs every root suite,
+# prints per-file LINE coverage of the shipping core (src/).
+# The registered stance (docs/reference/testing.md): coverage
+# is a necessary signal, not a sufficiency quota (the
+# Inozemtseva & Holmes ICSE 2014 stance registered in ADR-0061)
+# — the gate-relevant use is trend, not a quota.
+# Run: make BACKEND=headless coverage
+# ============================================================
+
+COV_DIR  = build-cov
+# Reuse the MAIN build's own source/object lists (CORE_SRCS already
+# carries font_ttf.c only when FreeType is present, and BACKEND_OBJS
+# carries headless/x11+app — test_core's const-view battery links
+# backend objects, ADR-0050). Coverage route = the make track exactly.
+COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR) $(BACKEND_DEFS)
+COV_LIBS = $(LDFLAGS) $(BACKEND_LIBS)
+COV_SRCS = $(CORE_SRCS) $(BACKEND_SRCS)
+COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(COV_SRCS))
+COV_SUITES = test_core test_orthogonality test_feedback test_v05_retire \
+             test_v06_interaction test_v07 test_v08 test_redo \
+             test_afford_hints test_wheel test_forms_scan test_lens \
+             test_completeness tape_tests
+
+.PHONY: coverage coverage-clean
+
+coverage-clean:
+	rm -rf $(COV_DIR)
+
+$(COV_DIR):
+	mkdir -p $(COV_DIR)
+
+$(COV_DIR)/%.o: $(SRC_DIR)/%.c | $(COV_DIR)
+	$(COV_CC) -c $< -o $@
+
+coverage: $(COV_DIR)/coverage-run
+	@echo "=== line coverage of the shipping core (src/), root suites ==="
+	@./scripts/coverage_report.sh $(COV_DIR)
+	@rm -f $(COV_DIR)/*.gcov $(COV_DIR)/*.c.gcov 2>/dev/null || true
+	@echo "(src/ = shipping core; measure-first, no quota — see docs/reference/testing.md)"
+
+# The runner builds core+backend .o (coverage-instrumented) + each
+# suite, runs each suite from the REPO ROOT (suites write relative
+# artifacts like build/cv_constview.bmp; gcda lands beside the gcno,
+# which is gcc's default behavior), and stamps for make.
+$(COV_DIR)/coverage-run: $(COV_OBJS) | $(COV_DIR)
+	@rm -f $(COV_DIR)/*.gcda
+	@mkdir -p $(BUILD)
+	@for s in $(COV_SUITES); do \
+	    src=$(TST_DIR)/$$s.c; \
+	    echo "coverage: build+run $$s"; \
+	    $(COV_CC) -o $(COV_DIR)/$$s $$src $(COV_OBJS) $(COV_LIBS) || exit 1; \
+	    ./$(COV_DIR)/$$s >/dev/null || { echo "coverage: $$s FAILED"; exit 1; }; \
+	done
+	@touch $(COV_DIR)/coverage-run
+
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(COV_DIR)

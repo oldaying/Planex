@@ -52,6 +52,7 @@
 #undef NDEBUG
 #endif
 #include "planex/planex.h"
+#include "planex/px_test_seed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,7 +70,8 @@ static int g_tests_pass = 0;
 } while (0)
 
 /* xorshift64 — deterministic on every platform (the V-series
- * experiment style; no platform rand()). */
+ * experiment style; no platform rand()). Seed via PX_TEST_SEED
+ * (ADR-0061 P1; default keeps the historical bit-stream). */
 static unsigned long long g_rng = 0x9E3779B97F4A7C15ULL;
 static unsigned long long rng_next(void) {
     unsigned long long x = g_rng;
@@ -485,6 +487,9 @@ static void test_s9_single_pass_edge_accounting(void) {
  * ============================================================ */
 
 int main(void) {
+    /* PX_TEST_SEED protocol (ADR-0061 P1): override for exploratory
+     * runs; unset -> the historical default, bit-identical stream. */
+    g_rng = px_test_seed("test_forms_scan", g_rng);
     printf("test_forms_scan — the batch afford-forms scan (ADR-0032)\n");
     printf("=========================================================\n");
     printf("Validates: equivalence with the per-region path, report\n");
@@ -504,5 +509,9 @@ int main(void) {
 
     printf("\n--------------------------------\n");
     printf("%d/%d passed\n", g_tests_pass, g_tests_run);
-    return g_tests_pass == g_tests_run ? 0 : 1;
+    if (g_tests_pass != g_tests_run) {
+        px_test_seed_print("test_forms_scan", g_rng);
+        return 1;
+    }
+    return 0;
 }

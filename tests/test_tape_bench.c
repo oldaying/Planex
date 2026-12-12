@@ -13,6 +13,7 @@
 #include <stdbool.h>
 
 #include "planex/tape_kernel.h"
+#include "planex/px_test_seed.h"  /* PX_TEST_SEED 协议（ADR-0061 P1） */
 
 #define N_APPEND 100000
 #define N_FOLD_SAMPLES 500
@@ -42,9 +43,23 @@ static void bench_fold(void *acc, const V6Entry *e) { (void)acc; (void)e; }
 
 #define SNAP_KIND "__snapshot__"
 
+/* 锚定位探针的种子（E2 惯例；PX_TEST_SEED 协议接入——ADR-0061 P1） */
+static unsigned long long anchor_rng_state = 0x9E3779B97F4A7C15ULL;
+static unsigned long long e2_probe(void)
+{
+    unsigned long long x = anchor_rng_state;
+    x ^= x << 13; x ^= x >> 7; x ^= x << 17;
+    anchor_rng_state = x;
+    return x;
+}
+
 int main(void)
 {
     int fail = 0;
+
+    /* PX_TEST_SEED 协议（ADR-0061 P1）：覆盖锚探针种子做探索性
+     * 运行；未设置时保持历史比特流（E2 惯例种子）不变。 */
+    anchor_rng_state = px_test_seed("test_tape_bench", anchor_rng_state);
 
     /* ---- 1. append p99（10 万条目，约一整天重度交互量）---- */
     V6Tape t;
@@ -129,7 +144,10 @@ int main(void)
     v6_tape_free(&t);
     v6_tape_free(&p);
 
-    if (fail) return 1;
+    if (fail) {
+        px_test_seed_print("test_tape_bench", anchor_rng_state);
+        return 1;
+    }
     printf("证伪条件 (ii) 不成立（v6 地层）：append p99=%.4fµs、"
            "增量 fold p99=%.4fms、折后 fold p99=%.4fms、"
            "锚定位 p99=%.6fms 均远低于 100ms 直接操纵档。\n",
@@ -138,12 +156,3 @@ int main(void)
     return 0;
 }
 
-/* 锚定位探针的种子（E2 惯例） */
-static unsigned long long anchor_rng_state = 0x9E3779B97F4A7C15ULL;
-static unsigned long long e2_probe(void)
-{
-    unsigned long long x = anchor_rng_state;
-    x ^= x << 13; x ^= x >> 7; x ^= x << 17;
-    anchor_rng_state = x;
-    return x;
-}

@@ -16,6 +16,7 @@
 #include <time.h>
 
 #include "planex/tape_kernel.h"
+#include "planex/px_test_seed.h"  /* PX_TEST_SEED 协议（ADR-0061 P1） */
 
 static int PASS = 0, FAIL = 0;
 static char failed_lines[64][160];
@@ -39,7 +40,8 @@ static int n_failed = 0;
 #include "tape_c9.h"      /* 构造律 C9（Suchman 三臂对照） */
 #include "tape_c10.h"     /* 构造律 C10（帧神圣律渲染面） */
 
-/* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现）---- */
+/* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现；PX_TEST_SEED
+ *      可覆盖——ADR-0061 P1，未设时保持历史比特流不变）---- */
 static unsigned long long rng_state = 20261208ULL;
 static double rng_next(void)
 {
@@ -833,6 +835,9 @@ static void test_construct_periodic_snapshots(void)
 
 int main(void)
 {
+    /* PX_TEST_SEED 协议（ADR-0061 P1）：探索性运行可覆盖种子；
+     * 未设置时为历史默认值，比特流不变。失败时打印实际种子。 */
+    rng_state = px_test_seed("tape_tests", rng_state);
     clock_t t0 = clock();
     test_unilateral_commitment();
     test_frame_honored();
@@ -865,6 +870,7 @@ int main(void)
     printf("总耗时 %.1fms\n", dt_ms);
     if (FAIL) {
         for (int i = 0; i < n_failed; i++) printf("%s\n", failed_lines[i]);
+        px_test_seed_print("tape_tests", rng_state);
         return 1;
     }
     printf("ALL LAWS VERIFIED — v6 地层定律不变量全部成立\n");
