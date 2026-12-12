@@ -48,6 +48,7 @@ set(CORE_SOURCES
     src/actor.c        # v3 prototype (essence derivation v3 / Path B)
     src/breakdown.c    # v3 prototype (essence derivation v3 / Path B)
     src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
+    src/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
 )
 
 # ============================================================
@@ -332,6 +333,15 @@ if(harfbuzz_FOUND AND FriBidi_FOUND)
     add_executable(test_text_shaping tests/test_text_shaping.c)
     target_link_libraries(test_text_shaping planex_lib)
     add_test(NAME text_shaping_tests COMMAND test_text_shaping)
+
+# The line-breaking surface suite (v0.10, ADR-0072). Needs a real
+# font via fontconfig (the CI runners have Noto Sans SC).
+find_package(Fontconfig QUIET)
+if(Fontconfig_FOUND)
+    add_executable(test_text_wrap tests/test_text_wrap.c)
+    target_link_libraries(test_text_wrap planex_lib)
+    add_test(NAME text_wrap_tests COMMAND test_text_wrap)
+endif()
 endif()
 
 # v3 prototype test suite — validates that the 4 new essence

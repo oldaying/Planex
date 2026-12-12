@@ -158,6 +158,46 @@ int      px_font_line_height(const px_font* font);
 int      px_font_ascent(const px_font* font);
 int      px_font_descent(const px_font* font);
 
+/* ============================================================
+ * Text measurement + line breaking (v0.10, ADR-0072 — UAX #14-lite).
+ *
+ * px_text_measure: width in pixels of one line of UTF-8 text (no
+ * wrap; \n/\r contribute no width). The measurement rides the same
+ * glyph-advance path the draw uses, so MEASURE and DRAW can never
+ * disagree (the single-source rule).
+ *
+ * px_text_wrap: wrap text to wrap_max_width pixels. UAX #14-lite:
+ * soft break after spaces / hyphen / ANY Han·Kana·Hangul glyph (the
+ * ID class); soft break before closers ) ] } 」』〕。、，！？; openers
+ * (「『（ and combining marks GLUE to their neighbor; '\n' is a hard
+ * break; '\r' stripped; trailing spaces excluded from line spans.
+ * Overlong unbreakable words split hard at width (one char minimum
+ * per line — progress always guaranteed).
+ *
+ *   full mode   : line_offsets/line_byte_lens (optional line_widths)
+ *                — the n records (n = return value).
+ *   count mode  : NULL arrays — returns just the line count (the
+ *                allocation-planning walk without writes).
+ * Returns the line count (>=1 for any non-NULL string; 0 on NULL
+ * args / bad width).
+ * ============================================================ */
+int      px_text_measure(const char* utf8_str, px_font* font);
+
+int      px_text_wrap(const char* utf8_str, px_font* font,
+                      int wrap_max_width,
+                      int* line_offsets, int* line_byte_lens,
+                      int* line_widths, int max_lines);
+
+/* The composite: wrap + draw each line (line height spacing).
+ * Returns the number of lines drawn. The shaped variant
+ * (px_fb_draw_text_shaped per line) composes naturally; this
+ * convenience uses the codepoint path (the shaped caller composes
+ * the two APIs themselves — the header contract keeps them
+ * orthogonal). */
+int      px_text_wrap_draw(px_fb* fb, int x, int y, const char* utf8_str,
+                           px_font* font, uint32_t fg_rgba,
+                           int wrap_max_width);
+
 /* Draw a UTF-8 string at (x, y). Returns advance width in pixels.
  * Handles multi-byte sequences (CJK, emoji). Falls back to the
  * default font's '?' glyph for chars not in any font of the chain. */

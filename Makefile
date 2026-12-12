@@ -44,7 +44,8 @@ LDFLAGS += $(shell pkg-config --libs fribidi 2>/dev/null)
 CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
 	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c \
 	    $(SRC_DIR)/a11y_bridge_atspi.c \
-	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c
+	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \
+	    $(SRC_DIR)/text_wrap.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # ============================================================
@@ -184,8 +185,10 @@ TEST_TOUCH     = $(BUILD)/test_touch
 TEST_TOUCH_SRC = $(TST_DIR)/test_touch.c
 TEST_SHAPE     = $(BUILD)/test_text_shaping
 TEST_SHAPE_SRC = $(TST_DIR)/test_text_shaping.c
+TEST_WRAP      = $(BUILD)/test_text_wrap
+TEST_WRAP_SRC  = $(TST_DIR)/test_text_wrap.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -398,6 +401,20 @@ test_text_shaping: $(TEST_SHAPE)
 
 $(TEST_SHAPE): $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Line-breaking surface suite (v0.10, ADR-0072): measure==draw
+# single-source, bounded widths, span re-width identity (the leg
+# that caught the rewalk bug), hard breaks, CJK ID packing,
+# trailing-space strip, overlong progress, count-mode parity,
+# composite draw, guards.
+# Run: make test_text_wrap
+# ============================================================
+test_text_wrap: $(TEST_WRAP)
+	./$(TEST_WRAP)
+
+$(TEST_WRAP): $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test
