@@ -449,6 +449,37 @@ px_rect px_layout_center(px_rect container, int w, int h);
 
 Center a rect of size `w × h` inside `container`.
 
+### px_layout_solve (v0.10, ADR-0067)
+
+```c
+typedef struct {
+    px_rect box;    /* IN: initial geometry; OUT: solved */
+    int     parent; /* index of parent box, -1 = none */
+} px_layout_box;
+
+int px_layout_solve(px_layout_box* boxes, int n, int budget_steps);
+```
+
+Budgeted relaxation solver — the C6 battery leg promoted to the public
+surface (audit gap B4: the solver and the layout semantics finally
+meet on the public API). Two-tier model, the Cassowary-shaped hard/soft
+discipline (Badros/Borning/Stuckey, TOCHI 2001) in the repo's budget
+idiom — not a simplex port:
+
+- **HARD tier (checked, never relaxed)**: non-adjacent boxes must not
+  overlap (1px separation); children stay inside parents. Violations
+  after solve → return 0.
+- **SOFT tier (relaxed under budget)**: overlap resolution moves the
+  left box of each overlapping pair one separation step per pass;
+  `budget_steps` is the fidelity dial — a 1-step budget honestly
+  returns 0 with the best-so-far arrangement (degrade-don't-delay,
+  never deferred).
+
+Deterministic fold: same input + same budget = same output. Guards:
+NULL/`n<=0` → 0; `budget_steps < 1` clamps to 1. `make
+test_layout_solver` runs the 13-check suite (S1-S5 contract on the
+public surface).
+
 ---
 
 ## Framebuffer

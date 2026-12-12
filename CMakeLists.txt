@@ -307,6 +307,12 @@ add_executable(test_clipboard tests/test_clipboard.c)
 target_link_libraries(test_clipboard planex_lib)
 add_test(NAME clipboard_tests COMMAND test_clipboard)
 
+# The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
+# S1-S5 contract on the public px_layout_solve).
+add_executable(test_layout_solver tests/test_layout_solver.c)
+target_link_libraries(test_layout_solver planex_lib)
+add_test(NAME layout_solver_tests COMMAND test_layout_solver)
+
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)
 # are expressible in Planex's C17 zero-dependency API surface, and

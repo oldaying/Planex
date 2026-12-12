@@ -2734,6 +2734,77 @@ px_rect px_layout_center(px_rect container, int w, int h) {
 }
 
 /* ============================================================
+ * Budgeted relaxation solver (v0.10, ADR-0067) — the C6 leg
+ * promoted to the public surface. Two-tier model: HARD relation
+ * invariants (adjacent separation, children-in-parents) are CHECKED
+ * never relaxed; overlap resolution is the SOFT tier relaxed under
+ * a step budget. Same discipline as tests/tape_c6.h's c6_solve (the
+ * battery's S1-S5 assertions are the contract), generalized to the
+ * public px_rect float geometry: the int box there maps 1:1 to this
+ * float form.
+ * ============================================================ */
+
+static int pxl_overlap(const px_rect* a, const px_rect* b) {
+    return !(a->x + a->w + 1.0f <= b->x || b->x + b->w + 1.0f <= a->x ||
+             a->y + a->h + 1.0f <= b->y || b->y + b->h + 1.0f <= a->y);
+}
+
+static int pxl_inside(const px_rect* child, const px_rect* parent) {
+    return child->x >= parent->x - 1.0f && child->y >= parent->y - 1.0f &&
+           child->x + child->w <= parent->x + parent->w + 1.0f &&
+           child->y + child->h <= parent->y + parent->h + 1.0f;
+}
+
+/* Hard tier: the relation invariant check (S1 — assertion, not
+ * solving; O(n²) structural check). */
+static int pxl_rel_invariant(const px_layout_box* b, int n) {
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            if (b[i].parent == j) {
+                if (!pxl_inside(&b[i].box, &b[j].box)) return 0;
+            } else if (b[j].parent == i) {
+                if (!pxl_inside(&b[j].box, &b[i].box)) return 0;
+            } else if (pxl_overlap(&b[i].box, &b[j].box)) {
+                return 0;
+            }
+        }
+    return 1;
+}
+
+int px_layout_solve(px_layout_box* b, int n, int budget_steps) {
+    if (!b || n <= 0) return 0;
+    if (budget_steps < 1) budget_steps = 1;
+
+    /* Deterministic fixed-order passes (the S3 fold contract):
+     * same input + same budget = same output. */
+    for (int s = 0; s < budget_steps; s++) {
+        int viol = 0;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++) {
+                if (b[i].parent == j || b[j].parent == i) continue;
+                if (pxl_overlap(&b[i].box, &b[j].box)) viol++;
+            }
+        if (viol == 0) break;              /* converged (S2) */
+
+        /* Soft tier: one separation step per overlapping pair —
+         * the cheaper relaxation, applied in index order. The
+         * left box of each pair moves left by one separation
+         * width; the C6 lineage's fixed-step discipline. */
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++) {
+                if (b[i].parent == j || b[j].parent == i) continue;
+                if (pxl_overlap(&b[i].box, &b[j].box)) {
+                    b[i].box.x -= 1.0f;   /* one separation step */
+                }
+            }
+    }
+
+    /* S5: degrade-don't-delay — return the best-so-far arrangement;
+     * the hard tier is the truth check on what we return. */
+    return pxl_rel_invariant(b, n);
+}
+
+/* ============================================================
  * §10 px_now_ms — the time function (gate 1's byte-equal easing
  * reads it; identical implementation, both surfaces).
  * ============================================================ */

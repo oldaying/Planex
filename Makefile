@@ -150,8 +150,10 @@ TEST_COMP      = $(BUILD)/test_completeness
 TEST_COMP_SRC = $(TST_DIR)/test_completeness.c
 TEST_CLIP      = $(BUILD)/test_clipboard
 TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
+TEST_LYSLV     = $(BUILD)/test_layout_solver
+TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -311,6 +313,19 @@ test_clipboard: $(TEST_CLIP)
 
 $(TEST_CLIP): $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's
+# S1-S5 contract asserted against the PUBLIC px_layout_solve:
+# converge-within-budget, hard-tier violation reporting, budget-dial
+# degradation (S5), determinism (S3), nest arm, guards.
+# Run: make test_layout_solver
+# ============================================================
+test_layout_solver: $(TEST_LYSLV)
+	./$(TEST_LYSLV)
+
+$(TEST_LYSLV): $(TEST_LYSLV_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LYSLV_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

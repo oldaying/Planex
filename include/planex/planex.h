@@ -920,6 +920,43 @@ px_rect px_layout_below(px_rect prev, int height, int gap);
 px_rect px_layout_center(px_rect container, int w, int h);
 
 /* ============================================================
+ * Budgeted relaxation solver (v0.10, ADR-0067 — the C6 leg
+ * promoted to the public surface; audit gap B4 closed: the
+ * solver and the layout semantics finally meet on the public API).
+ *
+ * Model (the Cassowary-shaped two-tier discipline — Badros/Borning/
+ * Stuckey, TOCHI 2001's hard/soft separation — in the repo's own
+ * budget idiom; NOT a simplex port; the C6 battery's S1-S5
+ * pre-registered assertions are the contract):
+ *   - HARD tier (checked, never relaxed): the relation
+ *     invariants — non-adjacent boxes must not overlap (1px
+ *     separation), children stay inside parents. A layout that
+ *     still violates them after solve returns 0 (not converged)
+ *     with the best-so-far arrangement delivered anyway
+ *     (degrade-don't-delay, S5).
+ *   - SOFT tier (relaxed under budget): overlap resolution moves
+ *     boxes apart one separation step per pass; budget_steps is
+ *     the fidelity dial — tighter budget = cheaper, lower-fidelity
+ *     solution, returned immediately (never deferred).
+ *
+ * Semantics contract (C6's S3): the arrangement in the caller's
+ * array is the single truth — the solver folds it into place in
+ * one deterministic call (same input + same budget = same output).
+ * ============================================================ */
+
+typedef struct {
+    px_rect  box;      /* IN: initial geometry; OUT: solved */
+    int      parent;  /* index of parent box, -1 = none (nest tier) */
+} px_layout_box;
+
+/* Solve (in place) the box arrangement under the two-tier model.
+ * Returns 1 = converged within budget (hard tier holds + zero
+ * residual overlaps); 0 = budget exhausted or structurally
+ * infeasible (relaxed degradation — OUT is best-so-far).
+ * budget_steps <= 0 is clamped to 1 (the cheapest honest pass). */
+int px_layout_solve(px_layout_box* boxes, int n, int budget_steps);
+
+/* ============================================================
  * Render — Stage 1 helper (not a new abstraction!)
  *
  * Render is conceptually a *Closure* that consumes Relation graph +
