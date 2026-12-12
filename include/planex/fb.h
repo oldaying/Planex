@@ -198,6 +198,22 @@ int      px_text_wrap(const char* utf8_str, px_font* font,
  * Combines with wrap: hit the WRAPPED span, not the paragraph. */
 int      px_text_hit(const char* utf8_str, px_font* font, int x);
 
+/* v0.10 (ADR-0075): the SHAPED hit-test — visual x → LOGICAL byte
+ * offset through the shaping pipeline (FriBidi reorder + HarfBuzz
+ * cluster back-map). The RTL companion the codepoint hit's LTR
+ * residual registered: an RTL run drawn via px_fb_draw_text_shaped
+ * reads right-to-left, so the codepoint hit's logical-order walk
+ * does not match what the user SEES. This hit walks the VISUAL
+ * glyph stream (the draw path's own pipeline: same shape, same
+ * advances), finds the glyph whose advance contains x, and maps
+ * its cluster back: visual index → logical index (FriBidi map) →
+ * byte offset into the original UTF-8 (the decoder's pre-image).
+ * Degradation ladder (the family contract): no HB/FT → the
+ * codepoint hit verbatim; no FriBidi → LTR assumption (clusters
+ * ≈ logical). Byte-safety by construction (offsets are pre-image
+ * table entries — always sequence starts). */
+int      px_text_hit_shaped(const char* utf8_str, px_font* font, int x);
+
 /* ============================================================
  * Edit-surface visual primitives (v0.10, ADR-0074).
  *

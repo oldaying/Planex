@@ -284,3 +284,155 @@ void px_shaped_cache_clear_all(void) {   /* defined even without FT: no-op */
     }
     g_shaped_tables_used = 0;
 }
+
+/* ============================================================
+ * px_text_hit_shaped (v0.10, ADR-0075) — shaped hit-test: visual
+ * x → LOGICAL byte offset. The edit surface's RTL companion.
+ *
+ * The codepoint hit (ADR-0073) walks LOGICAL order left-to-right —
+ * on an RTL run its offsets do not match the VISUAL order the user
+ * sees. The shaped path knows the visual layout (FriBidi reorder +
+ * HarfBuzz glyph advances); the back-map is this function's job:
+ *
+ *   1. shape the line (same pipeline as px_fb_draw_text_shaped);
+ *   2. walk the VISUAL glyph stream accumulating advances;
+ *   3. the glyph whose [cx, cx+adv) contains x reports its cluster
+ *      (a VISUAL-string codepoint index — HB cluster values after
+ *      MONOTONE_GRAPHEMES carry the visual index);
+ *   4. visual index → LOGICAL index via the FriBidi map (built
+ *      here with fribidi_log2vis's map output — the same call,
+ *      the map this time KEPT instead of discarded);
+ *   5. logical codepoint index → byte offset into the ORIGINAL
+ *      utf8 (the pre-image of the decoder walk — offsets computed
+ *      during the logical decode, indexed by logical position).
+ *
+ * Degradation ladder (the family contract): no HB/FT → the
+ * codepoint px_text_hit verbatim (the LTR assumption, honestly
+ * documented); no FriBidi → HB clusters map visual≈logical for
+ * LTR-only text (identical indices), documented.
+ * ============================================================ */
+
+int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
+    if (!utf8_str || !font || x < 0) return 0;
+    if (x == 0) return 0;
+
+    {
+        extern bool px_font_is_default(const px_font* font);
+        extern int  px_text_hit(const char*, px_font*, int);
+        if (px_font_is_default(font)) {
+            return px_text_hit(utf8_str, font, x);   /* ASCII: same walk */
+        }
+    }
+
+#if defined(PLANEX_HAVE_HB) && defined(PLANEX_HAVE_FREETYPE)
+    FT_Face face = shaped_face_of(font);
+    if (!face) {
+        extern int px_text_hit(const char*, px_font*, int);
+        return px_text_hit(utf8_str, font, x);
+    }
+    hb_font_t* hb_font = hb_ft_font_create(face, NULL);
+    if (!hb_font) {
+        extern int px_text_hit(const char*, px_font*, int);
+        return px_text_hit(utf8_str, font, x);
+    }
+
+    size_t len = strlen(utf8_str);
+
+#ifdef PLANEX_HAVE_FRIBIDI
+    /* ---- the logical decode, KEEPING the byte-offset table ---- */
+    FriBidiChar*  logical = (FriBidiChar*)malloc(sizeof(FriBidiChar) * (len + 1));
+    FriBidiChar*  visual  = (FriBidiChar*)malloc(sizeof(FriBidiChar) * (len + 1));
+    FriBidiLevel* levels  = (FriBidiLevel*)malloc(len + 1);
+    /* map_v2l: for VISUAL index v → LOGICAL index (FriBidi's map is
+     * log2vis's 'map' output: for each visual slot, which logical
+     * position landed there). */
+    FriBidiStrIndex* map_v2l = (FriBidiStrIndex*)malloc(sizeof(FriBidiStrIndex) * (len + 1));
+    int* byte_off = (int*)malloc(sizeof(int) * (len + 1));   /* logical idx → byte off */
+    if (!logical || !visual || !levels || !map_v2l || !byte_off) {
+        free(logical); free(visual); free(levels); free(map_v2l); free(byte_off);
+        hb_font_destroy(hb_font);
+        extern int px_text_hit(const char*, px_font*, int);
+        return px_text_hit(utf8_str, font, x);
+    }
+
+    const unsigned char* p = (const unsigned char*)utf8_str;
+    int n_chars = 0;
+    while (*p && n_chars < (int)len) {
+        uint32_t cp = 0xFFFFFFFF;
+        byte_off[n_chars] = (int)((const char*)p - utf8_str);   /* pre-image */
+        if      ((*p & 0x80) == 0)    { cp = *p; p += 1; }
+        else if ((*p & 0xE0) == 0xC0 && (p[1] & 0xC0) == 0x80) { cp = ((*p & 0x1F) << 6) | (p[1] & 0x3F); p += 2; }
+        else if ((*p & 0xF0) == 0xE0 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) { cp = ((*p & 0x0F) << 12) | ((p[1] & 0x3F) << 6) | (p[2] & 0x3F); p += 3; }
+        else if ((*p & 0xF8) == 0xF0 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) { cp = ((*p & 0x07) << 18) | ((p[1] & 0x3F) << 12) | ((p[2] & 0x3F) << 6) | (p[3] & 0x3F); p += 4; }
+        else { p += 1; }
+        if (cp != 0xFFFFFFFF) logical[n_chars++] = (FriBidiChar)cp;
+    }
+    byte_off[n_chars] = (int)strlen(utf8_str);   /* past-the-end */
+
+    FriBidiParType base_dir = FRIBIDI_PAR_ON;
+    fribidi_log2vis(logical, n_chars, &base_dir, visual, NULL, map_v2l, levels);
+
+    /* ---- shape the visual string (the draw path's own pipeline) ---- */
+    hb_buffer_t* buf = hb_buffer_create();
+    hb_buffer_add_utf32(buf, (uint32_t*)visual, (unsigned)n_chars, 0, (unsigned)n_chars);
+    hb_buffer_guess_segment_properties(buf);
+    hb_buffer_set_cluster_level(buf, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+    hb_shape(hb_font, buf, NULL, 0);
+
+    unsigned count = hb_buffer_get_length(buf);
+    const hb_glyph_info_t*     info = hb_buffer_get_glyph_infos(buf, NULL);
+    const hb_glyph_position_t* pos  = hb_buffer_get_glyph_positions(buf, NULL);
+
+    /* ---- the back-map walk: visual x → containing glyph → cluster
+     * (visual index) → map_v2l → logical index → byte offset. ---- */
+    int ret = -1;
+    int cx = 0;
+    for (unsigned i = 0; i < count && ret < 0; i++) {
+        int adv = (pos[i].x_advance + 32) >> 6;
+        if (cx + adv > x) {
+            /* x inside this glyph's advance — the caret anchors at
+             * the glyph's cluster start (the grapheme boundary). */
+            unsigned cluster_v = info[i].cluster;
+            if (cluster_v < (unsigned)n_chars) {
+                int logical_idx = (int)map_v2l[cluster_v];
+                if (logical_idx >= 0 && logical_idx <= n_chars) {
+                    ret = byte_off[logical_idx];
+                }
+            }
+        }
+        cx += adv;
+    }
+    if (ret < 0) ret = (int)strlen(utf8_str);   /* past-the-end */
+
+    hb_buffer_destroy(buf);
+    hb_font_destroy(hb_font);
+    free(logical); free(visual); free(levels); free(map_v2l); free(byte_off);
+    return ret;
+
+#else /* HB but no FriBidi: LTR assumption — clusters ≈ logical */
+    hb_buffer_t* buf = hb_buffer_create();
+    hb_buffer_add_utf8(buf, utf8_str, (int)len, 0, (int)len);
+    hb_buffer_guess_segment_properties(buf);
+    hb_buffer_set_cluster_level(buf, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+    hb_shape(hb_font, buf, NULL, 0);
+    unsigned count = hb_buffer_get_length(buf);
+    const hb_glyph_info_t*     info = hb_buffer_get_glyph_infos(buf, NULL);
+    const hb_glyph_position_t* pos  = hb_buffer_get_glyph_positions(buf, NULL);
+    int cx = 0, ret = -1;
+    for (unsigned i = 0; i < count && ret < 0; i++) {
+        int adv = (pos[i].x_advance + 32) >> 6;
+        if (cx + adv > x) ret = (int)info[i].cluster;   /* byte off in utf8 */
+        cx += adv;
+    }
+    if (ret < 0) ret = (int)len;
+    hb_buffer_destroy(buf);
+    hb_font_destroy(hb_font);
+    return ret;
+#endif
+#else
+    /* Degraded: no HarfBuzz/FreeType — the codepoint hit, the LTR
+     * assumption (the family's honest degrade, documented). */
+    extern int px_text_hit(const char*, px_font*, int);
+    return px_text_hit(utf8_str, font, x);
+#endif
+}

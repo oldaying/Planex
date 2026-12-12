@@ -32,6 +32,7 @@ test_text_shaping
 test_text_wrap
 test_text_hit
 test_edit_visual
+test_text_hit_shaped
 # tape_tests (the 108-law battery) is a MAKE-track target only (make
 # tape-battery) — not a CMake executable, so it is not in this list;
 # CI verifies it in static-analysis.yml's ASan Gate 5 and nightly's
