@@ -18,3 +18,13 @@ build-cmake/
 if5_*.bin
 if5c_*.snap.tmp
 __pycache__/
+
+# Coverage artifacts (ADR-0061 P1's make coverage route; ADR-0062
+# purged the one gcov report that got committed at the root and
+# closes the class: reports, data/notes files, and the coverage
+# build tree are never tracked)
+*.gcda
+*.gcno
+*.gcov
+*.c.gcov
+build-cov/
