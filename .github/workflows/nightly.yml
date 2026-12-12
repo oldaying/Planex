@@ -1,0 +1,43 @@
+name: Nightly
+
+# The slow-gate home (ADR-0061b, the convergence half of ADR-0061's
+# Phase 3): the push gate stays seconds-fast; the gates whose value
+# is a TREND rather than a per-commit verdict run here, daily.
+#
+# Current tenants (the two slow gates that exist as of 2026-12-12):
+#   1. The five-mutation baseline (scripts/mutation_baseline.sh,
+#      ADR-0061 P2c) — each mutant injects, rebuilds, and runs the
+#      108-law battery; minutes total, and its value is "still
+#      5/5 killed" as a daily re-measurement, not a per-push block.
+#   2. The coverage snapshot (make coverage, ADR-0061 P1b) — the
+#      measure-first line-coverage table printed into the run log
+#      for trend visibility; no threshold exists by registered
+#      design (the Inozemtseva-Holmes stance, ADR-0061's N8).
+#
+# New slow gates (fuzzing campaigns, extended sanitizer matrices,
+# full-matrix builds) land HERE, not in the push gate.
+
+on:
+  schedule:
+    - cron: "30 3 * * *"   # daily 03:30 UTC
+  workflow_dispatch: {}
+
+jobs:
+  nightly-slow-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev make
+      - name: Five-mutation baseline (ADR-0061 P2c — must stay 5/5 killed)
+        # A survivor is a RED nightly: the battery's assertions
+        # regressed against the five registered mutants. The script
+        # restores the pristine source after every mutant (cmp-
+        # verified), so a red here is a real finding, never a
+        # dirty tree.
+        run: bash scripts/mutation_baseline.sh
+      - name: Coverage snapshot (ADR-0061 P1b — trend visibility, no threshold)
+        run: |
+          make BACKEND=headless coverage 2>&1 | tee /tmp/coverage.log
+          grep -E "src/" /tmp/coverage.log || true
+          echo "(measure-first: the table above is the nightly snapshot; a drop owes an explanation in the commit that caused it)"

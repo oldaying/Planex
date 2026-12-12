@@ -15,25 +15,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev cmake build-essential
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
-      - name: Run tests
+      - name: Run tests (the single manifest, ADR-0061a)
+        # The suite list lives in tests/MANIFEST — the ONE list both
+        # jobs read. The v0.x prototype stratum left the CI gate at
+        # tag archaeology-suites-2026-12-12 (ADR-0061a).
         run: |
-          ./build/test_core
-          ./build/test_orthogonality
-          ./build/test_feedback
-          ./build/test_v05_retire
-          ./build/test_v06_interaction
-          ./build/test_v07
-          ./build/test_v08
-          ./build/test_redo
-          ./build/test_afford_hints
-          ./build/test_wheel
-          ./build/test_forms_scan
-          ./build/perception_smoke
-          ./build/perception_phase2
-          ./build/undo_via_graph
-          ./build/antipattern_estimate
-          ./build/antipattern_closure
-          ./build/antipattern_perception
+          set -e
+          for t in $(grep -vE '^#|^$' tests/MANIFEST); do
+            echo "run: $t"
+            ./build/$t >/dev/null
+          done
       - name: Run slice suites + E2 engineering leg (ADR-0025)
         # The calibration + property suites, both arms, and the
         # self-judging E2 harness — C8's registered boundaries
@@ -68,6 +59,14 @@ jobs:
           cd build && ./if5c_calc && ./if5c_calc --undo && cd ..
           cmp build/if5c_calc_session.bmp v5/client/tests/golden/if5c_calc.golden
           cmp build/if5c_calc_undo.bmp v5/client/tests/golden/if5c_calc_undo.golden
+      - name: Build-system sync gate (Gate 13, rehomed from the retired linux-make job per ADR-0061b)
+        # Every examples/*.c in BOTH build lists, every src/*.c
+        # referenced by both build systems. Guards the LOCAL make
+        # track against the CI cmake track now that one CI job
+        # builds.
+        run: |
+          sudo apt-get install -y make
+          make check-build-sync
       - name: E-series account gate (ADR-0028 F12)
         # The commissioning kit's ready-not-run account must match
         # the repository state: nine legs, five fields, zero data.
@@ -104,81 +103,14 @@ jobs:
           kill $XVFB_PID 2>/dev/null
           echo "render smoke: 4/4 windowed demos render under Xvfb"
 
-  linux-make:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev make
-      - name: Build-system sync gate (Gate 13)
-        # Fails fast, before the toolchain work: every examples/*.c in BOTH
-        # build lists, every src/*.c referenced by both build systems. The
-        # 2026-10 external audit found drift in both directions at once
-        # (hover_drag_interaction Makefile-only; eight demos CMake-only;
-        # actor.c/breakdown.c never in CORE_SRCS) — none visible to the
-        # jobs below until link time, if ever.
-        run: make check-build-sync
-      - name: Build (make, headless)
-        run: make BACKEND=headless
-      - name: Run tests
-        run: make test
-      - name: Run orthogonality tests
-        run: make test_ortho
-      - name: Run feedback tests (v0.4)
-        run: make test_feedback
-      - name: Run v0.5 leak-budget retire tests (ADR-0013)
-        run: make test_v05
-      - name: Run v0.6 interaction prototype tests (ADR-0016)
-        run: make test_v06
-      - name: Run v0.7 line verification tests
-        run: make test_v07
-      - name: Run v0.8 line verification tests
-        run: make test_v08
-      - name: Run v0.9 redo reverse-stack tests (ADR-0029)
-        run: make test_redo
-      - name: Run v0.9 affordance hint tests (ADR-0030)
-        run: make test_afford_hints
-      - name: Run v0.9 wheel compile-form tests (ADR-0031 + ADR-0033)
-        run: make test_wheel
-      - name: Run v0.9 afford-forms scan tests (ADR-0032)
-        run: make test_forms_scan
-      - name: Run lens-laws property tests (ADR-0045, T-W4)
-        run: make test_lens
-      - name: Run slice suites + rebound gate (ADR-0025)
-        run: |
-          make -C slice test
-          make -C slice rebound-check
-      - name: Run v5 suites + rebound gate (ADR-0026)
-        # The derivation tree's suites; the rebound gate now
-        # covers v5/ too (same four bans + the S15 visual-field
-        # ban, with its own synthetic bite).
-        run: |
-          make -C v5 test
-          make -C v5 rebound-check
-      - name: Run v5 client suites + golden (ADR-0028 R3)
-        run: |
-          make -C v5/client test
-          make -C v5/client golden-check
-      - name: Tape-kernel law battery + bench (ADR-0056 retirement)
-        # The stratum's live instruments, promoted from the dissolved
-        # v6/ into the shipping tree: the law battery (108 laws) and
-        # the bench (the p99 verdicts). The differential gates retired
-        # WITH the shipping reference arm (ADR-0056's Context — the
-        # reference the differentials diffed against no longer exists;
-        # the identical-output gate's green record and git history
-        # carry the equivalence evidence).
-        run: |
-          make BACKEND=headless tape-battery
-          make BACKEND=headless tape-bench
-
-      - name: Tape-kernel law battery under -Werror (ADR-0056)
-        # The battery compiles clean under this job's stricter flags
-        # too — the kernel's warnings budget is now the shipping
-        # tree's own.
-        run: make BACKEND=headless CFLAGS_EXTRA=-Werror tape-battery
-
-      - name: E-series account gate (ADR-0028 F12)
-        run: bash scripts/check_e_series_runbook.sh
+  # The linux-make job retired (ADR-0061b, 2026-12-12): its suite
+  # steps were a subset of the cmake job's post-0061a, and its three
+  # unique contributions were rehomed — `make check-build-sync` is a
+  # step in linux-cmake below (guarding the LOCAL make track against
+  # the CI cmake track), the -Werror posture lives in
+  # static-analysis.yml's Gates 3/5, and the slice/v5/client suites
+  # are verified by the cmake and windows jobs. The make track stays
+  # first-class locally (tests, tape-battery, the coverage engine).
 
   windows:
     runs-on: windows-latest
@@ -210,7 +142,14 @@ jobs:
         # the exact false-PASS shape the local pwsh loop hit during
         # the f702d0a diagnosis.
         run: |
-          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','test_redo','test_afford_hints','test_wheel','test_forms_scan','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          # The root-suite list comes from tests/MANIFEST (the ONE
+          # list — ADR-0061a; the v0.x prototype stratum is archived
+          # at tag archaeology-suites-2026-12-12 and absent here).
+          # The slice/v5/v5c suites stay explicit: they build under
+          # their own CMake targets, not the root manifest's.
+          $manifest = Get-Content tests/MANIFEST | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
+          $extra   = @('test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $tests   = @($manifest) + $extra
           $missing = $tests | Where-Object { -not (Test-Path ".\build\Release\${_}.exe") }
           if ($missing) {
             Write-Host "FAILED: missing test executable(s): $($missing -join ', ')"
@@ -225,7 +164,9 @@ jobs:
         # Assertions are live in Release per f702d0a's #undef NDEBUG
         # guards (Gate 4 of static-analysis.yml keeps them that way).
         run: |
-          $tests = @('test_core','test_orthogonality','test_feedback','test_v05_retire','test_v06_interaction','test_v07','test_v08','test_redo','test_afford_hints','test_wheel','test_forms_scan','perception_smoke','perception_phase2','undo_via_graph','test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $manifest = Get-Content tests/MANIFEST | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
+          $extra   = @('test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $tests   = @($manifest) + $extra
           $failed = @()
           foreach ($t in $tests) {
             Write-Host "=== $t ==="
@@ -272,14 +213,6 @@ jobs:
         run: make test_ortho
       - name: Run feedback tests (v0.4)
         run: make test_feedback
-      - name: Run v0.5 leak-budget retire tests (ADR-0013)
-        run: make test_v05
-      - name: Run v0.6 interaction prototype tests (ADR-0016)
-        run: make test_v06
-      - name: Run v0.7 line verification tests
-        run: make test_v07
-      - name: Run v0.8 line verification tests
-        run: make test_v08
       - name: Run v0.9 redo reverse-stack tests (ADR-0029)
         run: make test_redo
       - name: Run v0.9 affordance hint tests (ADR-0030)

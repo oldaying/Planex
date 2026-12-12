@@ -1,0 +1,34 @@
+# tests/MANIFEST — the SINGLE ordered list of test executables the CI
+# gate runs (ADR-0061a). Both CI jobs (linux-cmake run step, windows
+# PowerShell array) are GENERATED from this file; no hand-synced list
+# may coexist (the drift class that produced the 8-CMake-only-demos
+# incident dies here).
+#
+# THE ONE RULE: a suite enters CI by entering this file; a suite
+# leaves CI by leaving it — in the same commit as the change that
+# makes it stale. Removals of version-archaeology strata require the
+# archiving ADR + git tag (the ADR-0061a discipline).
+#
+# Not here BY DESIGN (archived to tag archaeology-suites-2026-12-12):
+#   test_v05_retire, test_v06_interaction, test_v07, test_v08,
+#   test_v3_prototype — the v0.x prototype stratum. Local make
+#   targets remain (make test_v05 etc.); their last CI-green state
+#   is frozen at the tag.
+#
+# The root battery (contemporary surface):
+test_core
+test_orthogonality
+test_feedback
+test_redo
+test_afford_hints
+test_wheel
+test_forms_scan
+test_lens
+tape_tests
+# The v0.9+ demos that function as tests in the cmake job:
+perception_smoke
+perception_phase2
+undo_via_graph
+antipattern_estimate
+antipattern_closure
+antipattern_perception

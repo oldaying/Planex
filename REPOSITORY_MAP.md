@@ -50,11 +50,14 @@ px_loop/意图编译/px_interaction 七抽象，C17、零依赖、stdout-only。
 ### 2. 研究前线（`conv/`，带式范式）
 
 > 0058 已退役 conv/（git 历史 2ccdc65）；0060 清空仓内 Python。
-> 0061 登记验证体系重构计划：规范表 N1-N12（EWD249 1969 → IEEE
-> 1012-2024，来源分级）、实测基线（test:src 2.9:1、全门 3.7s）、
-> 诊断与三阶段路线（testing.md 布局约法、覆盖率门、种子协议、ASan/
-> 渲染冒烟、双轨收敛与数据出树）；差动门与文档门全程零改动。结构
-> 落地见后续 ADR-0061a/0061b。
+> 0061 已执行完毕（P1-P3 全落地）：testing.md 布局约法 +
+> tests/MANIFEST 单一清单 + coverage 路 + PX_TEST_SEED 协议 +
+> ASan Gate 5（首跑抓两个真缺陷已修）+ Xvfb 渲染冒烟 + 五突变
+> 基线 5/5 + 考古五套件归档 tag archaeology-suites-2026-12-12 +
+> linux-make job 退役（CI 收敛 cmake 单轨）+ nightly.yml 慢门
+> 落成。落地 ADR：0061a（含两处对原案的诚实修正：考古是五件非
+> 八件；measurements 出树被拒绝——64KB 无膨胀问题且 0051 活链）、
+> 0061b。差动门与文档门全程零改动。
 
 ADR-0035 起的研究线，仓库当前的活跃前沿。`conv/` 内部再分两个
 地层，别混淆：
