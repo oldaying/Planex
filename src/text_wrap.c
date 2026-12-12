@@ -317,3 +317,46 @@ int px_text_wrap_draw(px_fb* fb, int x, int y, const char* utf8_str,
     free(offs); free(lens);
     return drawn;
 }
+
+/* ============================================================
+ * px_text_hit (v0.10, ADR-0073) — the edit surface's companion:
+ * pixel x → byte offset into the line's UTF-8.
+ *
+ * The walk: accumulate advances left-to-right; the FIRST char whose
+ * cumulative end >= x is the hit (the caret goes before it — offset
+ * of its first byte). The half-way tie: when x falls exactly on a
+ * char boundary the NEXT char wins (>=). x right of everything →
+ * strlen (past-the-end). LTR contract (bidi runs need the shaping
+ * layer's cluster map — the registered residual).
+ * ============================================================ */
+
+int px_text_hit(const char* utf8_str, px_font* font, int x) {
+    if (!utf8_str || !font || x < 0) return 0;
+    if (x == 0) return 0;
+
+    px_fb* dummy = px_fb_new(1, 1);
+    if (!dummy) return 0;
+    tw_measure_ctx ctx = { dummy, font };
+
+    int w = 0;
+    const char* p = utf8_str;
+    while (*p) {
+        const char* char_start = p;
+        uint32_t cp = tw_utf8_next(&p);
+        if (cp == 0xFFFFFFFF) continue;
+        if (cp == '\n' || cp == '\r') continue;   /* controls: no width */
+        int adv = tw_advance(&ctx, cp);
+        w += adv;
+        if (w > x) {
+            /* strictly-greater: a boundary x (== cumulative width of
+             * chars 0..i) belongs to the NEXT char — the caret goes
+             * before it (the boundary-to-next rule; >= would return
+             * the PREVIOUS char on exact boundaries — the off-by-one
+             * the H6 leg caught). */
+            px_fb_free(dummy);
+            return (int)(char_start - utf8_str);
+        }
+    }
+    px_fb_free(dummy);
+    return (int)strlen(utf8_str);   /* past-the-end caret */
+}

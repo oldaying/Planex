@@ -187,8 +187,10 @@ TEST_SHAPE     = $(BUILD)/test_text_shaping
 TEST_SHAPE_SRC = $(TST_DIR)/test_text_shaping.c
 TEST_WRAP      = $(BUILD)/test_text_wrap
 TEST_WRAP_SRC  = $(TST_DIR)/test_text_wrap.c
+TEST_HIT       = $(BUILD)/test_text_hit
+TEST_HIT_SRC   = $(TST_DIR)/test_text_hit.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -415,6 +417,19 @@ test_text_wrap: $(TEST_WRAP)
 
 $(TEST_WRAP): $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Hit-test surface suite (v0.10, ADR-0073): boundary-to-next rule,
+# monotonicity, past-the-end, CJK sequence-start safety, wrap+hit
+# round-trip, guards. The off-by-one the H6 leg caught is the
+# suite's own falsifier record.
+# Run: make test_text_hit
+# ============================================================
+test_text_hit: $(TEST_HIT)
+	./$(TEST_HIT)
+
+$(TEST_HIT): $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

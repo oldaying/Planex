@@ -188,6 +188,16 @@ int      px_text_wrap(const char* utf8_str, px_font* font,
                       int* line_offsets, int* line_byte_lens,
                       int* line_widths, int max_lines);
 
+/* v0.10 (ADR-0073): hit-test ONE line of text — which byte offset
+ * does pixel x fall on? The edit surface's companion: a click at x
+ * maps to the insertion point (the byte offset INTO utf8_str where
+ * the caret belongs). Returns the byte offset of the character whose
+ * advance contains x (0 <= ret <= strlen; strlen = past-the-end —
+ * the click right of all text). LTR only (the shaping layer's bidi
+ * runs need cluster back-maps — registered as this API's residual).
+ * Combines with wrap: hit the WRAPPED span, not the paragraph. */
+int      px_text_hit(const char* utf8_str, px_font* font, int x);
+
 /* The composite: wrap + draw each line (line height spacing).
  * Returns the number of lines drawn. The shaped variant
  * (px_fb_draw_text_shaped per line) composes naturally; this
