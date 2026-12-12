@@ -381,6 +381,9 @@ struct px_window {
     bool         visible;
     px_resize_callback on_resize_cb;
     void*              on_resize_user;
+    /* v0.10 (ADR-0068): runtime title storage (UTF-8) — the query
+     * side; the platform side is [NSWindow setTitle:]. */
+    char*        title;
 };
 
 @interface PlanexWindowDelegate : NSObject <NSWindowDelegate>
@@ -430,6 +433,14 @@ px_window* px_window_new(int width, int height, const char* title) {
 
     px_window* w = (px_window*)calloc(1, sizeof(px_window));
     if (!w) return NULL;
+    /* v0.10 (ADR-0068): title storage starts at the creation title. */
+    {
+        const char* t0 = title ? title : "";
+        size_t n = strlen(t0) + 1;
+        w->title = (char*)malloc(n);
+        if (!w->title) { free(w); return NULL; }
+        memcpy(w->title, t0, n);
+    }
     w->width  = width;
     w->height = height;
     w->should_close = false;
@@ -483,6 +494,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    free(w->title);   /* v0.10: runtime-title storage */
     if (w->window) [w->window release];
     if (w->view) [w->view release];
     if (w->fb) px_fb_free(w->fb);
@@ -560,6 +572,31 @@ void px_window_close(px_window* w) {
 
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Runtime title (v0.10, ADR-0068 — the gap ADR-0066 registered).
+ * Cocoa: [NSWindow setTitle:] — the AppKit call updates the title
+ * bar immediately; the storage keeps the UTF-8 query side honest.
+ * ============================================================ */
+
+int px_window_set_title(px_window* w, const char* title) {
+    if (!w || !w->window || !title || !title[0]) return -1;
+
+    char* dup = (char*)malloc(strlen(title) + 1);
+    if (!dup) return -1;
+    strcpy(dup, title);
+    free(w->title);
+    w->title = dup;
+
+    NSString* ns = [NSString stringWithUTF8String:title];
+    if (!ns) return -1;   /* invalid UTF-8 */
+    [w->window setTitle:ns];
+    return 0;
+}
+
+const char* px_window_title(const px_window* w) {
+    return w ? w->title : NULL;
 }
 
 /* ============================================================

@@ -152,8 +152,10 @@ TEST_CLIP      = $(BUILD)/test_clipboard
 TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
+TEST_TITLE     = $(BUILD)/test_window_title
+TEST_TITLE_SRC = $(TST_DIR)/test_window_title.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -326,6 +328,19 @@ test_layout_solver: $(TEST_LYSLV)
 
 $(TEST_LYSLV): $(TEST_LYSLV_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LYSLV_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+
+# ============================================================
+# Runtime-title surface suite (v0.10, ADR-0068 — the gap ADR-0066
+# registered, closed): round-trip, UTF-8, zero-copy read contract,
+# guards, long-title allocation. Runs on ANY backend (headless in CI;
+# x11 under Xvfb exercises the dual-card platform path).
+# Run: make test_window_title
+# ============================================================
+test_window_title: $(TEST_TITLE)
+	./$(TEST_TITLE)
+
+$(TEST_TITLE): $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

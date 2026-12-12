@@ -630,6 +630,27 @@ double px_window_scale(px_window* w);
 
 DPI scale factor (1.0 = normal, 2.0 = Retina).
 
+### px_window_set_title / px_window_title (v0.10, ADR-0068)
+
+```c
+int         px_window_set_title(px_window* w, const char* title);
+const char* px_window_title(const px_window* w);
+```
+
+Runtime window title. `set_title` applies immediately (NULL/empty →
+-1; every platform requires some title); `title` returns an internal
+zero-copy pointer (stable between sets, changes per set; copy it to
+keep it). The initial value is the `px_window_new` title ("" when
+none was given).
+
+X11 updates BOTH cards (legacy `WM_NAME` via XStoreName AND
+`_NET_WM_NAME` UTF-8 — ADR-0066's dual-card discipline; non-EWMH and
+EWMH WMs stay in agreement); Win32 `SetWindowTextW`; Cocoa
+`[NSWindow setTitle:]`; headless stores the string. `make
+test_window_title` runs the 16-check suite on any backend; the X11
+dual-card leg is verified by the Xvfb probe (ADR-0068's executable
+spec).
+
 ### px_window_clipboard_set_text / get_text / is_owner (v0.10, ADR-0064)
 
 ```c

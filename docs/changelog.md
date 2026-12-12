@@ -8,6 +8,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0068: the runtime title surface lands — px_window_set_title + px_window_title on all four backends (the pre-existing gap ADR-0066 registered, closed the same autonomous cycle), the X11 dual-card discipline carried to the runtime path; 16-check suite + the Xvfb dual-card probe both green
+
+- **The surface** ([`ADR-0068`](decisions/proposed/ADR-0068-runtime-title-surface.md)): set_title (UTF-8, immediate, NULL/empty → -1) + title (zero-copy internal-pointer read: stable between sets, changes per set, initial value = the creation title). Closing gaps the repo itself already registered (ADR-0066's honest note) was this cycle's first-batch choice: highest-confidence work there is.
+- **X11's runtime path keeps the dual-card discipline**: XStoreName (legacy WM_NAME for non-EWMH WMs) AND XChangeProperty on _NET_WM_NAME UTF8_STRING (EWMH WMs) in one call — no WM ever sees a stale or disagreeing title after a rename; the creation path (ADR-0066) and the runtime path now agree by construction. Win32 SetWindowTextW (the W variant — the A variant loses non-ACP glyphs); Cocoa [NSWindow setTitle:] (honest -1 on invalid UTF-8); headless storage (the query semantics CI-testable).
+- **The falsifiers**: tests/test_window_title.c 16/16 (round-trip, UTF-8, zero-copy pointer identity, guards, 599-char allocation path, creation-title default) wired into Makefile + CMakeLists + MANIFEST; the Xvfb probe — an independent Xlib client reading BOTH cards after set_title — PASS WM_NAME + PASS _NET_WM_NAME with a CJK title ("改名" proving the UTF-8 card carries what the legacy STRING card cannot). The probe is the dual-card leg's executable spec (the ADR-0066 pattern).
+- **Honest corners documented**: one copy per set (read path stays zero-copy); Cocoa's read comes from OUR storage not the live NSWindow (external AppKit renames unseen — the zero-copy contract's limitation, in the ADR).
+- Gates post-change: make test 41/41, tape-battery ALL LAWS VERIFIED, clipboard 19/19, layout_solver 13/13, title 16/16, check-docs PASS.
+
+
 ### Added — ADR-0067: the C6 solver promotes to the public layout surface — px_layout_solve (budgeted two-tier relaxation; the Cassowary-shaped hard/soft discipline in the repo's budget idiom), the S1-S5 battery contract now guarding the PUBLIC face; 13-check suite green
 
 - **The promotion** ([`ADR-0067`](decisions/proposed/ADR-0067-public-layout-solver.md)): planex.h's "no full constraint solver yet" era ends — `px_layout_box` {box, parent} + `px_layout_solve(boxes, n, budget_steps)` land as the public generalization of the battery-proven c6_solve (tests/tape_c6.h's discipline, on px_rect float geometry). HARD tier (checked, never relaxed): adjacent 1px separation + children-inside-parents; SOFT tier: one separation step per pass, `budget_steps` the fidelity dial. rc=1 converged / rc=0 budget-exhausted-or-infeasible with best-so-far delivered (S5 degrade-don't-delay — the kernel's own honesty rule, now in the layout layer too). Deterministic fold (S3: same input + budget = same output — layout is replayable).

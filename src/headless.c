@@ -59,6 +59,8 @@ struct px_window {
      * the center is the default). */
     int          last_pointer_x;
     int          last_pointer_y;
+    /* v0.10 (ADR-0068): runtime title storage (UTF-8). */
+    char*        title;
 };
 
 const char* px_window_backend_name(void) {
@@ -67,7 +69,6 @@ const char* px_window_backend_name(void) {
 
 px_window* px_window_new(int width, int height, const char* title) {
     if (width <= 0 || height <= 0) return NULL;
-    (void)title;
 
     px_window* w = (px_window*)calloc(1, sizeof(px_window));
     if (!w) return NULL;
@@ -76,6 +77,15 @@ px_window* px_window_new(int width, int height, const char* title) {
     w->fb     = px_fb_new(width, height);
     w->should_close = false;
     w->visible = false;
+
+    /* v0.10 (ADR-0068): title storage starts at the creation title. */
+    {
+        const char* t0 = title ? title : "";
+        size_t n = strlen(t0) + 1;
+        w->title = (char*)malloc(n);
+        if (!w->title) { free(w); return NULL; }
+        memcpy(w->title, t0, n);
+    }
     w->frames_rendered = 0;
     /* v0.9: the wheel script's default cursor — the center, so
      * a bare 'w <dy>' line scrolls what the middle of the
@@ -91,6 +101,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    free(w->title);   /* v0.10 (ADR-0068): runtime-title storage */
     px_fb_free(w->fb);
     free(w);
 }
@@ -274,6 +285,27 @@ void px_window_close(px_window* w) {
 
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Runtime title (v0.10, ADR-0068 — the gap ADR-0066 registered).
+ * Headless: storage only — the "title bar" is a BMP script's
+ * fiction; set/title keeps the query semantics testable in CI.
+ * ============================================================ */
+
+int px_window_set_title(px_window* w, const char* title) {
+    if (!w || !title || !title[0]) return -1;
+
+    char* dup = (char*)malloc(strlen(title) + 1);
+    if (!dup) return -1;
+    strcpy(dup, title);
+    free(w->title);
+    w->title = dup;
+    return 0;
+}
+
+const char* px_window_title(const px_window* w) {
+    return w ? w->title : NULL;
 }
 
 /* ============================================================

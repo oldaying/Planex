@@ -45,6 +45,9 @@ struct px_window {
     px_resize_callback on_resize_cb;
     void*              on_resize_user;
     BITMAPINFO   bmi;
+    /* v0.10 (ADR-0068): runtime title storage — the current title
+     * (UTF-8); set_title converts to UTF-16 for SetWindowTextW. */
+    char*        title;
 };
 
 /* Stage 14: Convert UTF-16 (wide) to UTF-8.
@@ -309,6 +312,14 @@ px_window* px_window_new(int width, int height, const char* title) {
 
     px_window* w = (px_window*)calloc(1, sizeof(px_window));
     if (!w) return NULL;
+    /* v0.10 (ADR-0068): title storage starts at the creation title. */
+    {
+        const char* t0 = title ? title : "";
+        size_t n = strlen(t0) + 1;
+        w->title = (char*)malloc(n);
+        if (w->title) memcpy(w->title, t0, n);
+        else { free(w); return NULL; }
+    }
     w->width  = width;
     w->height = height;
     w->should_close = false;
@@ -395,6 +406,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    free(w->title);   /* v0.10: runtime-title storage */
     if (w->himc) ImmReleaseContext(w->hwnd, w->himc);
     if (w->hwnd) {
         SetWindowLongPtr(w->hwnd, GWLP_USERDATA, 0);
@@ -493,6 +505,35 @@ void px_window_close(px_window* w) {
 
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Runtime title (v0.10, ADR-0068 — the gap ADR-0066 registered).
+ * Win32: SetWindowTextW with the UTF-16 conversion of the UTF-8
+ * title (the Win32 ANSI variant would lose the non-ACP glyphs).
+ * ============================================================ */
+
+int px_window_set_title(px_window* w, const char* title) {
+    if (!w || !w->hwnd || !title || !title[0]) return -1;
+
+    char* dup = (char*)malloc(strlen(title) + 1);
+    if (!dup) return -1;
+    strcpy(dup, title);
+    free(w->title);
+    w->title = dup;
+
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, title, -1, NULL, 0);
+    if (wlen <= 0) return -1;
+    wchar_t* ws = (wchar_t*)malloc((size_t)wlen * sizeof(wchar_t));
+    if (!ws) return -1;
+    MultiByteToWideChar(CP_UTF8, 0, title, -1, ws, wlen);
+    BOOL ok = SetWindowTextW(w->hwnd, ws);
+    free(ws);
+    return ok ? 0 : -1;
+}
+
+const char* px_window_title(const px_window* w) {
+    return w ? w->title : NULL;
 }
 
 /* ============================================================

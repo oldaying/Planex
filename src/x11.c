@@ -68,6 +68,10 @@ struct px_window {
     XIC          xic;
     bool         ime_active;
 
+    /* v0.10 (ADR-0068): runtime title storage — the current title,
+     * NUL-terminated UTF-8; set_title updates it AND both X cards. */
+    char*        title;
+
     /* Clipboard ownership (v0.10, ADR-0064 — ICCCM selection) */
     char*        clip_text;        /* our offered content, NUL-terminated UTF-8 */
     Atom         clip_atom;        /* CLIPBOARD (or PRIMARY when dual-owning) */
@@ -325,6 +329,10 @@ px_window* px_window_new(int width, int height, const char* title) {
     w->clip_utf8      = XInternAtom(w->display, "UTF8_STRING", False);
     w->clip_text_atom = XInternAtom(w->display, "TEXT", False);
 
+    /* v0.10 (ADR-0068): title storage starts at the creation title;
+     * empty string when none given (the title() read contract). */
+    w->title = px_strdup_x11(title ? title : "");
+
     /* Set locale (required for XIM to work with CJK) */
     if (!setlocale(LC_CTYPE, "")) {
         /* try common CJK locales */
@@ -400,6 +408,8 @@ void px_window_free(px_window* w) {
             free(w->image_data);
         }
     }
+    free(w->title);   /* v0.10: the runtime-title storage */
+
     /* v0.10: drop clipboard ownership (if any) before teardown — an
      * owner window that vanishes without disowning leaves the X server
      * with a dead selection owner (ICCCM's broken-owner case); the
@@ -853,6 +863,42 @@ void px_window_close(px_window* w) {
 
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Runtime title (v0.10, ADR-0068 — the gap ADR-0066 registered)
+ *
+ * The X11 discipline: update BOTH cards — legacy WM_NAME via
+ * XStoreName (non-EWMH WMs) AND _NET_WM_NAME as UTF8_STRING (EWMH
+ * WMs, per ADR-0066's creation-time discipline). One call, both
+ * audiences agree; no WM sees a stale or blank title.
+ * ============================================================ */
+
+int px_window_set_title(px_window* w, const char* title) {
+    if (!w || !w->display || !w->window || !title || !title[0]) return -1;
+
+    char* dup = px_strdup_x11(title);
+    if (!dup) return -1;
+    free(w->title);
+    w->title = dup;
+
+    /* Legacy card first (XStoreName takes plain char*). */
+    XStoreName(w->display, w->window, title);
+
+    /* EWMH card (UTF8_STRING, ADR-0066's property). */
+    Atom utf8_type   = XInternAtom(w->display, "UTF8_STRING", False);
+    Atom net_wm_name = XInternAtom(w->display, "_NET_WM_NAME", False);
+    if (net_wm_name != None) {
+        XChangeProperty(w->display, w->window, net_wm_name, utf8_type,
+                        8, PropModeReplace, (const unsigned char*)title,
+                        (int)strlen(title));
+    }
+    XFlush(w->display);
+    return 0;
+}
+
+const char* px_window_title(const px_window* w) {
+    return w ? w->title : NULL;
 }
 
 /* ============================================================

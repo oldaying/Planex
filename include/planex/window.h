@@ -107,6 +107,26 @@ typedef struct {
 px_window* px_window_new(int width, int height, const char* title);
 void       px_window_free(px_window* w);
 
+/* Change the window title at runtime (v0.10, ADR-0068 — the pre-
+ * existing runtime-title gap ADR-0066 registered, now closed).
+ * UTF-8, NUL-terminated, applied immediately. A NULL or empty title
+ * is an error (-1): every platform requires SOME title. X11 updates
+ * BOTH cards the ADR-0066 discipline set (legacy WM_NAME via
+ * XStoreName AND _NET_WM_NAME UTF-8 — non-EWMH and EWMH window
+ * managers stay in agreement); Win32 SetWindowTextW; Cocoa
+ * [NSWindow setTitle:]; headless stores the string for query.
+ * Returns 0 on success, -1 on failure (bad window / bad title /
+ * platform refusal). Callable before show(); applies on the
+ * platform's own schedule. */
+int        px_window_set_title(px_window* w, const char* title);
+
+/* Read back the current title. Returns an internal pointer owned by
+ * the window (valid until the next set_title or free) — NOT a fresh
+ * allocation (the read path is zero-copy by design; copy it if you
+ * need to keep it). NULL only when w is NULL. The initial value is
+ * the title passed to px_window_new ("" when none was given). */
+const char* px_window_title(const px_window* w);
+
 /* Get the framebuffer associated with this window.
  * Render closures draw to this fb, then px_window_present() shows it.
  * NOTE: width/height may change at any time (ConfigureNotify), so

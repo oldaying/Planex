@@ -313,6 +313,11 @@ add_executable(test_layout_solver tests/test_layout_solver.c)
 target_link_libraries(test_layout_solver planex_lib)
 add_test(NAME layout_solver_tests COMMAND test_layout_solver)
 
+# The runtime-title surface suite (v0.10, ADR-0068).
+add_executable(test_window_title tests/test_window_title.c)
+target_link_libraries(test_window_title planex_lib)
+add_test(NAME window_title_tests COMMAND test_window_title)
+
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)
 # are expressible in Planex's C17 zero-dependency API surface, and
