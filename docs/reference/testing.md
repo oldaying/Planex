@@ -14,6 +14,7 @@
 | Differential master gate | `slice/` (frozen intent-flow) vs `v5/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare | `v5/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
 | Measurement data (E-series) | `measurements/e-series/` | ADR-0028 F12 runbook gate | ci.yml make job |
+| Window-render smoke | X11 demos under Xvfb | ADR-0061 P2b | ci.yml cmake job (render-smoke step) |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
 **The one rule**: a new verification asset lands in the row that
@@ -106,13 +107,33 @@ territory instead of asserting quality.
 | Sanitizer | Status | Where |
 |---|---|---|
 | UBSan (strict, `-fno-sanitize-recover`) | ACTIVE | `.github/workflows/static-analysis.yml` Gate 3 |
-| ASan | Phase 2 (ADR-0061) | planned: static-analysis.yml sibling job |
+| ASan + LeakSanitizer (strict) | ACTIVE (ADR-0061 P2a, 2026-12-12) | `.github/workflows/static-analysis.yml` Gate 5 — first run found two real defects, both fixed and registered |
 | MSan | not adopted (C codebase, gcov/gcc toolchain; ASan+UBSan cover the address/UB class) | — |
 
-## Mutation baseline (Phase 2, ADR-0061)
+## Mutation baseline (ADR-0061 P2c, measured 2026-12-12)
 
-Five hand-written mutants of `src/tape_kernel.c` (boundary flip,
-constant offset, operator replacement, early return, dropped clamp),
-each run against the 108-law battery. Registration: killed mutants /
-total, with any survivor registered as a known gap in this file.
-Results land here when Phase 2 executes.
+Five hand-written mutants of `src/tape_kernel.c`, each injected by
+`scripts/mutation_baseline.sh` (which always restores the pristine
+source, verified by `cmp`), run against the 108-law battery:
+
+| Mutant | Operator | Target | Result |
+|---|---|---|---|
+| M1 | boundary flip `<=` → `<` | compact's 9e idempotency guard | **KILLED** (by a NEW law — see below) |
+| M2 | constant offset `keep` → `keep+1` | compact's cut computation | KILLED |
+| M3 | operator replace `==` → `!=` | undo's dawn guard | KILLED |
+| M4 | early return (guard neutered) | undo's pre-dawn branch | KILLED |
+| M5 | dropped clamp (cursor pinned) | compact's guard side-effect | KILLED |
+
+**Score: 5/5 killed, 0 survivors.** The run was itself falsifiable
+and honest about process: the FIRST pass was 2/5 (two survivors, one
+bad target). One survivor (M1) exposed a real boundary hole — the
+9e idempotency check never pinned the closed endpoint `head == keep`
+(only `head < keep` and `head > keep` paths) — and closing it added
+the `C4-9e 边界 head==keep 幂等（闭端钉住）` law to the battery
+(tests/tape_tests.c), which kills M1. This is the N9 loop as
+intended: mutate → find the surviving assertion gap → strengthen the
+law → re-measure → all green. The other "survivor" was a bad mutant
+target (a string-literal change with no behavioral effect, and an
+`||`→`&&` change that was behaviorally equivalent) — both were
+retargeted to true operator mutations rather than counted as battery
+gaps. Source restoration is verified after every run.

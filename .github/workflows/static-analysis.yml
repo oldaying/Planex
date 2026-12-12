@@ -17,6 +17,11 @@ name: Static Analysis
 #   Gate 4  assertion-liveness probe       — the NDEBUG guards'
 #           mutation test: a -DNDEBUG-compiled probe MUST abort.
 #           Guards regressing = every assert suite vacuous again.
+#   Gate 5  ASan strict (ADR-0061 P2a)     — address-class UB +
+#           LeakSanitizer over the full suite + examples. First
+#           run found two real defects (tape_c7.h's never-freed
+#           `spt`; tape_kernel.c's re-dup'd «choice» sentinels) —
+#           both fixed and registered 2026-12-12.
 #
 # Scope note (applies to Gates 1-2): the portable surface is
 # analyzed — src/*.c minus win32/cocoa/x11 (platform headers do not
@@ -176,3 +181,44 @@ jobs:
             exit 1
           fi
           echo "assert-liveness probe: assert is live under -DNDEBUG (guards work)"
+
+      # ----------------------------------------------------------------
+      # Gate 5 (ADR-0061 Phase 2a): ASan over the full root-suite
+      # battery, leak detection on. The first local run (2026-12-12)
+      # found two REAL defects and both were fixed and registered:
+      # tests/tape_c7.h ST8's compiled protocol `spt` was never
+      # freed (717B/36 objects), and src/tape_kernel.c's compile-tail
+      # dup loop re-dup'd the already-owned «choice» sentinels (11B
+      # each, guard 'H'/'M' not 'X' — now skipped via is_sentinel).
+      # Same drive modes as Gate 3: suites print to /dev/null, EOF
+      # auto-quit examples read /dev/null, windowed demos get stdin
+      # 'q', everything under `timeout 30`. Any ASan/LSan report
+      # aborts the job.
+      # ----------------------------------------------------------------
+      - name: ASan (test suite + examples, strict)
+        run: |
+          set -e
+          ASAN="-fsanitize=address -fno-sanitize-recover=address"
+          export ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
+          make BACKEND=headless CFLAGS_EXTRA="$ASAN" >/dev/null
+          for t in test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 \
+                   test_redo test_afford_hints test_wheel test_forms_scan test_lens \
+                   test_completeness tape-battery; do
+            echo "ASan: make $t"
+            timeout 120 make BACKEND=headless CFLAGS_EXTRA="$ASAN" $t >/dev/null
+          done
+          make BACKEND=headless CFLAGS_EXTRA="$ASAN" examples >/dev/null
+          make BACKEND=headless CFLAGS_EXTRA="$ASAN" \
+            build/counter_perception_window build/counter_interactive \
+            build/hover_drag_4abs build/a11y_orca_demo >/dev/null
+          for d in counter_4abs multi_perception undo_via_graph antipattern_estimate palette_afford designer_tools; do
+            echo "ASan: run $d (EOF auto-quit)"
+            timeout 30 ./build/$d </dev/null >/dev/null 2>/tmp/asan_run.err || { echo "$d FAILED"; cat /tmp/asan_run.err; exit 1; }
+            grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
+          done
+          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
+            echo "ASan: run $d (stdin 'q')"
+            timeout 30 sh -c "printf 'q\n' | ./build/$d" >/dev/null 2>/tmp/asan_run.err || { echo "$d FAILED"; cat /tmp/asan_run.err; exit 1; }
+            grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
+          done
+          echo "ASan strict (incl. LeakSanitizer): all clean"

@@ -696,11 +696,23 @@ static void test_construct_compaction(void)
     CHECK("C4-9e head<=keep 幂等",
           v6_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
           && v6_tape_len(&t4) == 1);
+    /* 9e-边界（突变基线 M1 之杀：ADR-0061 P2c，2026-12-12）——
+     * head==keep 恰在 <= 闭端。若守卫突变 head<keep，此例会掉进
+     * 压缩路径折叠带——长度断言失守，M1 即死。原 9e 只用
+     * head<keep 与 head>keep 两例，闭端从未被钉住。 */
+    V6Tape t4b;
+    v6_tape_init(&t4b, "idemb", NULL);
+    v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    CHECK("C4-9e 边界 head==keep 幂等（闭端钉住）",
+          v6_tape_compact(&t4b, 2, C4_SNAP_KIND, "{}") == 0
+          && v6_tape_len(&t4b) == 2);
 
         v6_tape_free(&t);
         v6_tape_free(&t2);
         v6_tape_free(&t3);
         v6_tape_free(&t4);
+        v6_tape_free(&t4b);
     }
 
 /* ================================================================ */

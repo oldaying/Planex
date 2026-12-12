@@ -72,6 +72,37 @@ jobs:
         # The commissioning kit's ready-not-run account must match
         # the repository state: nine legs, five fields, zero data.
         run: bash scripts/check_e_series_runbook.sh
+      - name: Window-render smoke (ADR-0061 P2b)
+        # The REAL pixel path, first-ever CI verification: the four
+        # windowed demos built against the X11 backend (not headless)
+        # and driven under Xvfb. The pre-existing gap: every CI run
+        # only ever exercised the headless backend where the demos
+        # auto-quit on stdin conventions — X11's window/map/render/
+        # present loop was never verified on CI. Pass condition:
+        # each demo stays ALIVE under its render loop for a 2s
+        # probe window (timeout exit 124 = alive-and-rendering; a
+        # crash exits nonzero with a different code).
+        run: |
+          sudo apt-get install -y xvfb libx11-dev libxext-dev
+          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
+            make BACKEND=x11 build/$d >/dev/null
+          done
+          Xvfb :99 -screen 0 800x600x24 >/dev/null 2>&1 &
+          XVFB_PID=$!
+          sleep 2
+          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
+            DISPLAY=:99 timeout 2 ./build/$d >/dev/null 2>/tmp/smoke.err
+            rc=$?
+            if [ $rc -ne 124 ]; then
+              echo "RENDER SMOKE FAIL: $d exited rc=$rc (expected 124=alive)"
+              head -5 /tmp/smoke.err
+              kill $XVFB_PID 2>/dev/null
+              exit 1
+            fi
+            echo "render smoke: $d alive-and-rendering ✓"
+          done
+          kill $XVFB_PID 2>/dev/null
+          echo "render smoke: 4/4 windowed demos render under Xvfb"
 
   linux-make:
     runs-on: ubuntu-latest

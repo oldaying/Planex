@@ -291,6 +291,7 @@ static void ctx_add_loop(Ctx *c, int at, int to)
 }
 
 static void linearize(Ctx *c, const V6Proto *p, int depth, int entry);
+static int is_sentinel(const char *k);   /* 前置：compile 尾部判哨兵 */
 
 static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
 {
@@ -392,9 +393,16 @@ V6Protocol *v6_proto_compile(const V6Proto *p)
     /* kind 字符串借用 AST（owned_kinds=false——AST 必须先于
      * protocol 释放）；哨兵串（«choice» 等）是本函数栈上生成
      * 的——编译期持有转移到 sp：把哨兵也 dup。为教育级简明：
-     * 全部 kind 在编译产物里 dup（自持生命周期，free 顺序解耦）。*/
+     * 全部 kind 在编译产物里 dup（自持生命周期，free 顺序解耦）。
+     *
+     * 例外（ASan 首跑发现——ADR-0061 P2a，2026-12-12）：«choice»
+     * 哨兵在 linearize 内【已当场 dup 自持】，但其 guard 是
+     * 'H'/'M'（非 'X'，与 «end»/«loop X» 不同），本循环若再
+     * dup 并覆盖指针，原 11B 串悬垂——每含 choice 的协议泄一
+     * 个。修：哨兵步一律跳过（is_sentinel），与 'X' 步同待遇，
+     * 由 v6_protocol_free 统一释放。*/
     for (int i = 0; i < sp->nsteps; i++)
-        if (sp->steps[i].guard != 'X')        /* 'X' 步已当场自持 */
+        if (sp->steps[i].guard != 'X' && !is_sentinel(sp->steps[i].kind))
             sp->steps[i].kind = dup_str(sp->steps[i].kind);
     sp->owned_kinds = true;
     return sp;

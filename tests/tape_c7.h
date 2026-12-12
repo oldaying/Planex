@@ -209,6 +209,9 @@ static void test_construct_session_types(void)
     CHECK("ST8b 越轨 menu.export gap 化（未弹窗未吞——单边承诺律）",
           gr != NULL);
     v6_tape_free(&t);
+    v6_protocol_free(spt);   /* ASan 首跑发现（ADR-0061 P2a）：
+                              * ST8 编译产物 spt 从未释放——
+                              * 717B/36 对泄漏的唯一来源。 */
 
     v6_protocol_free(sp);
     v6_proto_free(pdual);
