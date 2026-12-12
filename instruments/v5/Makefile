@@ -105,7 +105,7 @@ test: $(addprefix $(BUILD)/,$(TESTS))
 # --- the rebound gate (extended: the same script covers v5/) ----
 
 rebound-check:
-	@../scripts/check_slice_rebound.sh
+	@../../scripts/check_slice_rebound.sh
 
 clean:
 	rm -rf $(BUILD)

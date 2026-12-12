@@ -12,9 +12,9 @@
 | Core + integration suites | `tests/*.c` (16 executables, each with its own `main`) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it; a suite enters CI by entering that file |
 | v0.x prototype archaeology (5 suites) | `tests/test_v0*.c`, `tests/test_v3_prototype.c` | **archived at tag `archaeology-suites-2026-12-12`** (ADR-0061a) — out of the CI gate, NOT out of existence | local `make test_v05` etc. remain; `test_core`'s assertions + doc gates are the live guards |
 | Band-law battery (108 laws) | `tests/tape_tests.c` → `make tape-battery` | ADR-0056 retirement discipline | ci.yml cmake job + nightly (mutation/coverage) |
-| Differential master gate | `slice/` (frozen intent-flow) vs `v5/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
-| Golden byte-compare | `v5/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
-| Measurement data (E-series) | `measurements/e-series/` | ADR-0028 F12 runbook gate | ci.yml make job |
+| Differential master gate | `instruments/instruments/slice/` (frozen intent-flow) vs `instruments/instruments/v5/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
+| Golden byte-compare | `instruments/v5/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
+| Measurement data (E-series) | `instruments/measurements/e-series/` | ADR-0028 F12 runbook gate | ci.yml make job |
 | Window-render smoke | X11 demos under Xvfb | ADR-0061 P2b | ci.yml cmake job (render-smoke step) |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
@@ -46,13 +46,13 @@ a hardcoded seed. The sites (measured 2026-12-12):
 | `tests/test_forms_scan.c` | `0x9E3779B97F4A7C15` | S6 randomized equivalence (200 graphs) |
 | `tests/test_tape_bench.c` | `0x9E3779B97F4A7C15` | anchor probes |
 | `tests/tape_tests.c` | `20261208` | law-battery fuzz cases |
-| `slice/app/e2_engineering_leg.c` | `0x9E3779B97F4A7C15` | E2 leg — **frozen**: published numbers are recomputable on this seed (ADR-0025) |
-| `slice/tests/test_slice_property.c` | `0x243F6A8885A308D3` | **frozen** with the slice differential contract |
-| `v5/tests/test_v5_structure.c` | local `prng()` | **frozen** with the v5 promotion contract |
+| `instruments/slice/app/e2_engineering_leg.c` | `0x9E3779B97F4A7C15` | E2 leg — **frozen**: published numbers are recomputable on this seed (ADR-0025) |
+| `instruments/slice/tests/test_slice_property.c` | `0x243F6A8885A308D3` | **frozen** with the slice differential contract |
+| `instruments/v5/tests/test_v5_structure.c` | local `prng()` | **frozen** with the v5 promotion contract |
 
 **Protocol** (ADR-0061 Phase 1):
 
-1. **Frozen sites stay frozen.** The slice/v5/e2 seeds are part of
+1. **Frozen sites stay frozen.** The instruments/slice/instruments/v5/e2 seeds are part of
    published, recomputable measurement contracts (the differential
    master gate). They are exempt from override — changing them is a
    measurement-protocol change requiring its own ADR.

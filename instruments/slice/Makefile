@@ -29,8 +29,8 @@ IFL_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(IFL_SRCS))
 # (the tape-kernel surface, the same px_* API the classic_arm.c
 # source has always called; the nine old kernel files it linked
 # at 32d520f are retired). No backend: the arms are headless.
-CLASSIC_SRCS = ../src/planex_surface.c ../src/tape_kernel.c
-CLASSIC_OBJS = $(patsubst ../src/%.c,$(BUILD)/classic_%.o,$(CLASSIC_SRCS))
+CLASSIC_SRCS = ../../src/planex_surface.c ../../src/tape_kernel.c
+CLASSIC_OBJS = $(patsubst ../../src/%.c,$(BUILD)/classic_%.o,$(CLASSIC_SRCS))
 
 APPS = slice_app classic_arm e2_engineering_leg
 TESTS = test_slice_calibration test_slice_property
@@ -45,8 +45,8 @@ $(BUILD):
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -c $< -o $@
 
-$(BUILD)/classic_%.o: ../src/%.c | $(BUILD)
-	$(CC) $(CFLAGS) -I../include -c $< -o $@
+$(BUILD)/classic_%.o: ../../src/%.c | $(BUILD)
+	$(CC) $(CFLAGS) -I../../include -c $< -o $@
 
 # --- apps ------------------------------------------------------
 
@@ -54,7 +54,7 @@ $(BUILD)/slice_app: $(APP_DIR)/slice_app.c $(IFL_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(APP_DIR) $< $(IFL_OBJS) -o $@ $(LDFLAGS)
 
 $(BUILD)/classic_arm: $(APP_DIR)/classic_arm.c $(CLASSIC_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(APP_DIR) -I../include $< $(CLASSIC_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(APP_DIR) -I../../include $< $(CLASSIC_OBJS) -o $@ $(LDFLAGS)
 
 $(BUILD)/e2_engineering_leg: $(APP_DIR)/e2_engineering_leg.c $(IFL_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(APP_DIR) $< $(IFL_OBJS) -o $@ $(LDFLAGS)
@@ -90,7 +90,7 @@ test: $(addprefix $(BUILD)/,$(TESTS)) apps
 # --- the rebound gate -------------------------------------------
 
 rebound-check:
-	@../scripts/check_slice_rebound.sh
+	@../../scripts/check_slice_rebound.sh
 
 clean:
 	rm -rf $(BUILD)

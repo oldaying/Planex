@@ -11,15 +11,15 @@
 #      (question, instrument, primary metric, demotion clause,
 #      data schema).
 #   3. The account is TRUE: no data directory exists, and no data
-#      file is claimed anywhere under measurements/e-series/.
+#      file is claimed anywhere under instruments/measurements/e-series/.
 #
 # Exit codes: 0 = the account holds; 1 = drift (CI fail).
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-RUNBOOK="$REPO_ROOT/measurements/e-series/RUNBOOK.md"
-DATA_DIR="$REPO_ROOT/measurements/e-series/data"
+RUNBOOK="$REPO_ROOT/instruments/measurements/e-series/RUNBOOK.md"
+DATA_DIR="$REPO_ROOT/instruments/measurements/e-series/data"
 
 fail=0
 
@@ -68,8 +68,8 @@ if [ -e "$DATA_DIR" ]; then
     echo "  the account line, the status, and this check's expectation."
     fail=1
 fi
-if find "$REPO_ROOT/measurements/e-series" -name '*.csv' | grep -q .; then
-    echo "e-series runbook: CSV files exist under measurements/e-series/"
+if find "$REPO_ROOT/instruments/measurements/e-series" -name '*.csv' | grep -q .; then
+    echo "e-series runbook: CSV files exist under instruments/measurements/e-series/"
     fail=1
 fi
 

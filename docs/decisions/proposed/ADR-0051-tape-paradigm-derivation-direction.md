@@ -587,7 +587,7 @@ anchor, not by luck of the scenario.
   verification-state tables and the "next step if and only if"
   condition this ADR satisfies).
 - The head-to-head's other side:
-  [`measurements/e2-tearing-leg/RESULT.md`](../../../measurements/e2-tearing-leg/RESULT.md)
+  [`measurements/e2-tearing-leg/RESULT.md`](../../../instruments/measurements/e2-tearing-leg/RESULT.md)
   (the shipping engine's measured 500/500 torn, 1000 diamond
   recomputes — the numbers this ADR's leg replays against).
 - The governance chain: [ADR-0036](../validated/ADR-0036-paradigm-check-template.md)

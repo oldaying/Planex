@@ -282,6 +282,7 @@ and may be re-cited by a successor plan.
 
 - The two phase-three follow-up ADRs as filed: [`ADR-0061a`](ADR-0061a-archaeology-suites-leave-ci-gate.md) (the layout-convergence half — archived at tag `archaeology-suites-2026-12-12`, the manifest unification, and the REFUSED measurements move with its measured reason)
 - [`ADR-0061b`](ADR-0061b-ci-converges-cmake-single-track.md) (the convergence half — the linux-make job retired from CI with its three unique contributions rehomed; nightly.yml landed as the slow-gate home)
+- [`ADR-0062`](ADR-0062-one-instruments-parent-for-research-strata.md) (the physical homing this plan's Phase 3 left open: the three research strata under ONE instruments/ parent, git-mv with bytes untouched; the gcov pollution at the root purged)
 
 - The proposal document `Planex验证体系重构方案.docx` (chapters 3,
   7, 8, 12: the N-table, R/G/O lists, phase route with acceptance

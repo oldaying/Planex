@@ -333,29 +333,29 @@ add_test(NAME v3_prototype_tests COMMAND test_v3_prototype)
 # ============================================================
 
 add_library(planex_slice_lib STATIC
-    slice/src/ifl_core.c
-    slice/src/ifl_merge.c
-    slice/src/ifl_budget.c
+    instruments/instruments/instruments/slice/src/ifl_core.c
+    instruments/instruments/instruments/slice/src/ifl_merge.c
+    instruments/instruments/instruments/slice/src/ifl_budget.c
 )
-target_include_directories(planex_slice_lib PUBLIC slice/include)
+target_include_directories(planex_slice_lib PUBLIC instruments/slice/include)
 
-add_executable(slice_app slice/app/slice_app.c)
+add_executable(slice_app instruments/instruments/instruments/slice/app/slice_app.c)
 target_link_libraries(slice_app planex_slice_lib)
-target_include_directories(slice_app PRIVATE slice/app)
+target_include_directories(slice_app PRIVATE instruments/slice/app)
 
-add_executable(classic_arm slice/app/classic_arm.c)
+add_executable(classic_arm instruments/instruments/instruments/slice/app/classic_arm.c)
 target_link_libraries(classic_arm planex_lib)
-target_include_directories(classic_arm PRIVATE slice/app slice/include)
+target_include_directories(classic_arm PRIVATE instruments/slice/app instruments/slice/include)
 
-add_executable(e2_engineering_leg slice/app/e2_engineering_leg.c)
+add_executable(e2_engineering_leg instruments/instruments/instruments/slice/app/e2_engineering_leg.c)
 target_link_libraries(e2_engineering_leg planex_slice_lib)
-target_include_directories(e2_engineering_leg PRIVATE slice/app)
+target_include_directories(e2_engineering_leg PRIVATE instruments/slice/app)
 
-add_executable(test_slice_calibration slice/tests/test_slice_calibration.c)
+add_executable(test_slice_calibration instruments/instruments/instruments/slice/tests/test_slice_calibration.c)
 target_link_libraries(test_slice_calibration planex_slice_lib)
 add_test(NAME slice_calibration COMMAND test_slice_calibration)
 
-add_executable(test_slice_property slice/tests/test_slice_property.c)
+add_executable(test_slice_property instruments/instruments/instruments/slice/tests/test_slice_property.c)
 target_link_libraries(test_slice_property planex_slice_lib)
 add_test(NAME slice_property COMMAND test_slice_property)
 
@@ -385,60 +385,60 @@ add_test(NAME e2_engineering_leg COMMAND e2_engineering_leg)
 # ============================================================
 
 add_library(planex_v5_lib STATIC
-    v5/src/if5_core.c
-    v5/src/if5_merge.c
-    v5/src/if5_budget.c
-    v5/src/if5_cut.c
-    v5/src/if5_tree.c
-    v5/src/if5_schedule.c
-    v5/src/if5_estimate.c
-    v5/src/if5_cause.c
-    v5/src/if5_judge.c
-    v5/src/if5_projection.c
-    v5/src/if5_process.c
-    v5/src/if5_route.c
-    v5/src/if5_snapshot.c
+    instruments/instruments/instruments/v5/src/if5_core.c
+    instruments/instruments/instruments/v5/src/if5_merge.c
+    instruments/instruments/instruments/v5/src/if5_budget.c
+    instruments/instruments/instruments/v5/src/if5_cut.c
+    instruments/instruments/instruments/v5/src/if5_tree.c
+    instruments/instruments/instruments/v5/src/if5_schedule.c
+    instruments/instruments/instruments/v5/src/if5_estimate.c
+    instruments/instruments/instruments/v5/src/if5_cause.c
+    instruments/instruments/instruments/v5/src/if5_judge.c
+    instruments/instruments/instruments/v5/src/if5_projection.c
+    instruments/instruments/instruments/v5/src/if5_process.c
+    instruments/instruments/instruments/v5/src/if5_route.c
+    instruments/instruments/instruments/v5/src/if5_snapshot.c
 )
-target_include_directories(planex_v5_lib PUBLIC v5/include)
+target_include_directories(planex_v5_lib PUBLIC instruments/v5/include)
 
-add_executable(test_v5_calibration v5/tests/test_v5_calibration.c)
+add_executable(test_v5_calibration instruments/instruments/instruments/v5/tests/test_v5_calibration.c)
 target_link_libraries(test_v5_calibration planex_v5_lib)
 add_test(NAME v5_calibration COMMAND test_v5_calibration)
 
-add_executable(test_v5_property v5/tests/test_v5_property.c)
+add_executable(test_v5_property instruments/instruments/instruments/v5/tests/test_v5_property.c)
 target_link_libraries(test_v5_property planex_v5_lib)
 add_test(NAME v5_property COMMAND test_v5_property)
 
-add_executable(test_v5_cut v5/tests/test_v5_cut.c)
+add_executable(test_v5_cut instruments/instruments/instruments/v5/tests/test_v5_cut.c)
 target_link_libraries(test_v5_cut planex_v5_lib)
 add_test(NAME v5_cut COMMAND test_v5_cut)
 
-add_executable(test_v5_seats v5/tests/test_v5_seats.c)
+add_executable(test_v5_seats instruments/instruments/instruments/v5/tests/test_v5_seats.c)
 target_link_libraries(test_v5_seats planex_v5_lib)
 add_test(NAME v5_seats COMMAND test_v5_seats)
 
 # The master gate: BOTH cores in one binary. The frozen slice is
 # the reference arm; scenario.h (TRIP-17) drives them in lockstep.
-add_executable(test_v5_differential v5/tests/test_v5_differential.c)
+add_executable(test_v5_differential instruments/instruments/instruments/v5/tests/test_v5_differential.c)
 target_link_libraries(test_v5_differential planex_v5_lib planex_slice_lib)
 target_include_directories(test_v5_differential PRIVATE
-    v5/src slice/src slice/app)
+    instruments/v5/src instruments/slice/src instruments/slice/app)
 add_test(NAME v5_differential COMMAND test_v5_differential)
 
 # The R2 mechanism suites (ADR-0027): M1-M7 (the seven mappings)
 # and M8-M9 (the two Known-issue discharges).
-add_executable(test_v5_mech v5/tests/test_v5_mech.c)
+add_executable(test_v5_mech instruments/instruments/instruments/v5/tests/test_v5_mech.c)
 target_link_libraries(test_v5_mech planex_v5_lib)
 add_test(NAME v5_mech COMMAND test_v5_mech)
 
-add_executable(test_v5_structure v5/tests/test_v5_structure.c)
+add_executable(test_v5_structure instruments/instruments/instruments/v5/tests/test_v5_structure.c)
 target_link_libraries(test_v5_structure planex_v5_lib)
 add_test(NAME v5_structure COMMAND test_v5_structure)
 
 # The R3 snapshot suite (ADR-0028): F6-F9 — the named-address
 # round trip, the fidelity of a save/load, the format's
 # canonicity, and the exactness of the one-pass rebuild.
-add_executable(test_v5_snapshot v5/tests/test_v5_snapshot.c)
+add_executable(test_v5_snapshot instruments/instruments/instruments/v5/tests/test_v5_snapshot.c)
 target_link_libraries(test_v5_snapshot planex_v5_lib)
 add_test(NAME v5_snapshot COMMAND test_v5_snapshot)
 
@@ -449,36 +449,36 @@ add_test(NAME v5_snapshot COMMAND test_v5_snapshot)
 # (scripts/check_slice_rebound.sh) is the static half of that
 # sentence while this is the build half.
 add_library(planex_v5c_lib STATIC
-    v5/client/src/if5c_fb.c
-    v5/client/src/if5c_font.c
-    v5/client/src/if5c_layout.c
-    v5/client/src/if5c_hit.c
-    v5/client/src/if5c_ease.c
-    v5/client/src/if5c_annotate.c
+    instruments/instruments/instruments/v5/client/src/if5c_fb.c
+    instruments/instruments/instruments/v5/client/src/if5c_font.c
+    instruments/instruments/instruments/v5/client/src/if5c_layout.c
+    instruments/instruments/instruments/v5/client/src/if5c_hit.c
+    instruments/instruments/instruments/v5/client/src/if5c_ease.c
+    instruments/instruments/instruments/v5/client/src/if5c_annotate.c
 )
-target_include_directories(planex_v5c_lib PUBLIC v5/client/include)
+target_include_directories(planex_v5c_lib PUBLIC instruments/instruments/instruments/v5/client/include)
 target_link_libraries(planex_v5c_lib planex_v5_lib)
 
-add_executable(test_v5c_render v5/client/tests/test_v5c_render.c)
+add_executable(test_v5c_render instruments/instruments/instruments/v5/client/tests/test_v5c_render.c)
 target_link_libraries(test_v5c_render planex_v5c_lib)
 add_test(NAME v5c_render COMMAND test_v5c_render)
 
-add_executable(test_v5c_hit v5/client/tests/test_v5c_hit.c)
+add_executable(test_v5c_hit instruments/instruments/instruments/v5/client/tests/test_v5c_hit.c)
 target_link_libraries(test_v5c_hit planex_v5c_lib)
 add_test(NAME v5c_hit COMMAND test_v5c_hit)
 
-add_executable(test_v5c_persist v5/client/tests/test_v5c_persist.c)
+add_executable(test_v5c_persist instruments/instruments/instruments/v5/client/tests/test_v5c_persist.c)
 target_link_libraries(test_v5c_persist planex_v5c_lib)
 add_test(NAME v5c_persist COMMAND test_v5c_persist)
 
 # The calculator demo (an APPLICATION: it may submit; the client
 # modules it links may not). The golden check runs it against the
 # committed goldens (F2's public form).
-add_executable(if5c_calc v5/client/apps/if5c_calc.c)
+add_executable(if5c_calc instruments/instruments/instruments/v5/client/apps/if5c_calc.c)
 target_link_libraries(if5c_calc planex_v5c_lib)
 add_test(NAME if5c_calc_golden COMMAND if5c_calc
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME if5c_calc_golden_cmp COMMAND
     ${CMAKE_COMMAND} -E compare_files
     ${CMAKE_CURRENT_BINARY_DIR}/if5c_calc_session.bmp
-    ${CMAKE_CURRENT_SOURCE_DIR}/v5/client/tests/golden/if5c_calc.golden)
+    ${CMAKE_CURRENT_SOURCE_DIR}/instruments/instruments/instruments/v5/client/tests/golden/if5c_calc.golden)

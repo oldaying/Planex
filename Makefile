@@ -316,7 +316,7 @@ run-counter_perception_window: $(BUILD)/counter_perception_window ; ./$(BUILD)/c
 # surfaces, no backend.
 # ============================================================
 
-MEAS_DIR = measurements/e2-tearing-leg
+MEAS_DIR = instruments/instruments/instruments/measurements/e2-tearing-leg
 
 measure-e2-tearing: $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) -o $(BUILD)/e2_tearing_leg $(LDFLAGS)

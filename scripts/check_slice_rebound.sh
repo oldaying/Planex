@@ -40,8 +40,8 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-SLICE="$REPO_ROOT/slice"
-V5="$REPO_ROOT/v5"
+SLICE="$REPO_ROOT/instruments/slice"
+V5="$REPO_ROOT/instruments/v5"
 
 fail=0
 
