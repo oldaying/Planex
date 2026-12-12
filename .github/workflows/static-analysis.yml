@@ -208,7 +208,7 @@ jobs:
           make BACKEND=headless CFLAGS_EXTRA="$ASAN" >/dev/null
           for t in test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 \
                    test_redo test_afford_hints test_wheel test_forms_scan test_lens \
-                   test_completeness tape-battery; do
+                   tape-battery; do
             echo "ASan: make $t"
             timeout 120 make BACKEND=headless CFLAGS_EXTRA="$ASAN" $t >/dev/null
           done

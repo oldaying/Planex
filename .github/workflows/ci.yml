@@ -77,6 +77,11 @@ jobs:
         # the repository state: nine legs, five fields, zero data.
         run: bash scripts/check_e_series_runbook.sh
       - name: Window-render smoke (ADR-0061 P2b)
+        shell: bash --noprofile --norc -eo pipefail {0}
+        # NOTE: run step explicitly WITHOUT -e's fail-on-124: the
+        # pass condition is timeout's exit 124 (alive). This shell
+        # line preserves error propagation for real failures while
+        # the rc==124 branch below handles the expected case.
         # The REAL pixel path, first-ever CI verification: the four
         # windowed demos built against the X11 backend (not headless)
         # and driven under Xvfb. The pre-existing gap: every CI run
@@ -95,8 +100,8 @@ jobs:
           XVFB_PID=$!
           sleep 2
           for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
-            DISPLAY=:99 timeout 2 ./build/$d >/dev/null 2>/tmp/smoke.err
-            rc=$?
+            rc=0
+            DISPLAY=:99 timeout 2 ./build/$d >/dev/null 2>/tmp/smoke.err || rc=$?
             if [ $rc -ne 124 ]; then
               echo "RENDER SMOKE FAIL: $d exited rc=$rc (expected 124=alive)"
               head -5 /tmp/smoke.err
