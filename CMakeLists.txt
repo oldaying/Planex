@@ -49,6 +49,7 @@ set(CORE_SOURCES
     src/breakdown.c    # v3 prototype (essence derivation v3 / Path B)
     src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
     src/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
+    src/edit_visual.c       # v0.10 (ADR-0074): caret + selection visuals
 )
 
 # ============================================================
@@ -344,6 +345,9 @@ if(Fontconfig_FOUND)
     add_executable(test_text_hit tests/test_text_hit.c)
     target_link_libraries(test_text_hit planex_lib)
     add_test(NAME text_hit_tests COMMAND test_text_hit)
+    add_executable(test_edit_visual tests/test_edit_visual.c)
+    target_link_libraries(test_edit_visual planex_lib)
+    add_test(NAME edit_visual_tests COMMAND test_edit_visual)
 endif()
 endif()
 

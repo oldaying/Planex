@@ -45,7 +45,8 @@ CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
 	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c \
 	    $(SRC_DIR)/a11y_bridge_atspi.c \
 	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \
-	    $(SRC_DIR)/text_wrap.c
+	    $(SRC_DIR)/text_wrap.c \
+	    $(SRC_DIR)/edit_visual.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # ============================================================
@@ -189,8 +190,10 @@ TEST_WRAP      = $(BUILD)/test_text_wrap
 TEST_WRAP_SRC  = $(TST_DIR)/test_text_wrap.c
 TEST_HIT       = $(BUILD)/test_text_hit
 TEST_HIT_SRC   = $(TST_DIR)/test_text_hit.c
+TEST_EDIT      = $(BUILD)/test_edit_visual
+TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -430,6 +433,19 @@ test_text_hit: $(TEST_HIT)
 
 $(TEST_HIT): $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Edit-visual surface suite (v0.10, ADR-0074): prefix-width
+# monotonicity + single-source, caret x placement, visible pixels,
+# selection run geometry, alpha blend (not opaque fill), swap
+# normalization, hit→caret closed loop, guards.
+# Run: make test_edit_visual
+# ============================================================
+test_edit_visual: $(TEST_EDIT)
+	./$(TEST_EDIT)
+
+$(TEST_EDIT): $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

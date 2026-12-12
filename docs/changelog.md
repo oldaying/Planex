@@ -8,6 +8,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0074: the edit-visual surface lands — px_draw_caret + px_draw_selection (+ px_text_prefix_width), the visible affordances the geometry stack was missing; 19-check suite green
+
+- **The surface** ([`ADR-0074`](decisions/proposed/ADR-0074-edit-visual-surface.md)): the edit surface's visible half — the caret bar (1px vline at prefix-width(offset), ascent..descent tall, the SAME baseline y the draw path takes) and the selection highlight (the run [prefix(from), prefix(to)] per-pixel SOURCE-OVER blended — the overlay keeps glyphs readable; the fb layer's fill_rect is opaque, so the blend lives in this module). px_text_prefix_width joins the shared advance walk — the single-source rule's FOURTH consumer (measure, wrap, hit, prefix): any advance change that would skew any of them trips the corresponding leg. from>to normalizes; empty run → 0; all take ONE LINE (the wrapped span — the paragraph loop is the app's, the layer's orthogonality discipline).
+- **The closed loop is now verifiable end-to-end**: click → hit(x) → offset → caret(offset) lands at the clicked x within one containing advance (E7 pins it); drag → run → translucent overlay that keeps the glyphs readable (E5 pins two-sidedness: the pixel must differ from BOTH the bg and the pure overlay color — an opaque erase would fail the leg).
+- **The suite** (tests/test_edit_visual.c, 19 checks): E1 prefix monotonic + single-source, E2 caret placement (0/mid/end + monotonic in offset), E3 visible pixels, E4 run width == prefix(b)−prefix(a), E5 blend two-sidedness, E6 swap normalization, E7 hit→caret closed loop, E8 empty run, E9 guards. Wired into Makefile + CMakeLists (fontconfig gate) + tests/MANIFEST.
+- **Honest corners**: integer 8-bit blend (banding at very low alpha — registered residual; the a11y contrast gates own minimum-alpha policy); LTR contract inherited from hit (RTL: the shaping cluster-map residual); the caret is a stateless bar (no blink — the app owns timers, by design).
+- Gates post-change: make test 41/41, the full battery unchanged green (tape/clipboard/touch/title/shaping/wrap 21/hit 11/layout/completeness/docs).
+
+
 ### Added — ADR-0073: the hit-test surface lands — px_text_hit (pixel x → byte offset), the edit surface's companion; the boundary off-by-one the H6 leg caught pre-ship; 11-check suite green
 
 - **The surface** ([`ADR-0073`](decisions/proposed/ADR-0073-hit-test-surface.md)): the pixel→offset mapping every edit affordance needs (click-to-caret, drag selection anchors). The SAME advance walk as measure (single-source, the walk's third consumer); boundary-to-next rule (x exactly at a boundary belongs to the NEXT char — the caret position the user perceives); past-the-end → strlen; x<=0 → 0; byte-safety by construction (whole-codepoint walk — carets never land mid-sequence, H5 asserts it); LTR logical-offset contract (bidi needs the shaping layer's cluster map — the registered residual, not pretended).

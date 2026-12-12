@@ -198,6 +198,40 @@ int      px_text_wrap(const char* utf8_str, px_font* font,
  * Combines with wrap: hit the WRAPPED span, not the paragraph. */
 int      px_text_hit(const char* utf8_str, px_font* font, int x);
 
+/* ============================================================
+ * Edit-surface visual primitives (v0.10, ADR-0074).
+ *
+ * The geometry stack (measure/wrap/hit) is the edit surface's math;
+ * these are what the user SEES. All take ONE LINE's text (the
+ * wrapped span, not the paragraph) and the SAME y baseline the
+ * draw path takes.
+ *
+ * px_text_prefix_width: width in pixels of the first byte_len bytes
+ * of a line (the advance walk — single-source, the walk's fourth
+ * consumer; caret and selection both ride it).
+ *
+ * px_draw_caret: the I-beam anchor — a 1px vertical bar at the byte
+ * offset's x, ascent..descent tall. Returns the bar's x. Composes
+ * with hit: hit(x) → offset → caret(offset) — the closed loop.
+ *
+ * px_draw_selection: the translucent run highlight between two byte
+ * offsets — per-pixel source-over alpha compositing (the run overlay
+ * must KEEP the glyphs under it readable; the fb layer's fill_rect
+ * is opaque, so the blend lives here). Returns the highlighted run's
+ * width in px (0 for an empty run). LTR spans (RTL: the shaping
+ * cluster-map residual, same as hit).
+ * ============================================================ */
+int      px_text_prefix_width(const char* utf8_str, px_font* font,
+                              int byte_len);
+
+int      px_draw_caret(px_fb* fb, int x, int y, const char* line_utf8,
+                       px_font* font, int caret_byte_offset,
+                       uint32_t rgba);
+
+int      px_draw_selection(px_fb* fb, int x, int y, const char* line_utf8,
+                           px_font* font, int from_byte, int to_byte,
+                           uint32_t rgba);
+
 /* The composite: wrap + draw each line (line height spacing).
  * Returns the number of lines drawn. The shaped variant
  * (px_fb_draw_text_shaped per line) composes naturally; this
