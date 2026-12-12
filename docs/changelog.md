@@ -8,6 +8,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0066: EWMH window metadata on X11 (audit gap B1's first tranche) — _NET_WM_NAME (UTF-8 title, the property EWMH WMs prefer over legacy WM_NAME) + _NET_WM_WINDOW_TYPE=NORMAL; verified by an independent Xlib probe under Xvfb reading both properties back off the live window
+
+- **The change** ([`ADR-0066`](decisions/proposed/ADR-0066-ewmh-window-metadata.md)): two XChangeProperty calls in px_window_new's X11 path (after the legacy XStoreName): _NET_WM_NAME as UTF8_STRING with the caller's title, _NET_WM_WINDOW_TYPE = _NET_WM_WINDOW_TYPE_NORMAL as ATOM. No new public API — the title the app already passes IS the payload; invisible plumbing, not surface. Spec basis: the freedesktop Extended Window Manager Hints 1.5 (the audit's normative source for B1).
+- **Why it matters**: EWMH-compliant WMs (Mutter/KWin/xfwm4) read _NET_WM_NAME PREFERENTIALLY — a client setting only legacy WM_NAME shows a WM-honoring-EWMH blank title; and the UTF-8 title with CJK ("ewmh-probe-标题") demonstrates the legacy STRING card could not have carried it at all.
+- **The falsifier**: an independent Xlib probe program (enumerates root children, XGetWindowProperty on both atoms) run under Xvfb against the changed backend — PASS on both properties. The probe is the executable spec; any future FAIL refutes the implementation.
+- **Honest scope**: metadata tranche only. _NET_WM_STATE (max/min/fullscreen requests), resize requests, session management, multi-monitor remain the audit's open B-level items — each needs the _NET_WM_SUPPORTED handshake and its own ADR. Runtime set-title API remains a pre-existing gap (needs both X11 name atoms + four-backend surface; future work).
+- Gates post-change: make test 41/41, examples zero-warning, probe PASS (property names cited in-code with the EWMH provenance comment).
+
+
 ### Added — ADR-0065: the packaging surface lands (audit gap A5 closed) — make lib/install/uninstall + the planex.pc (prefix-relative) + cmake install rules; the consumer test as falsifier caught two real defects pre-ship; version bumped 0.8.0 → 0.10.0
 
 - **The surface** ([`ADR-0065`](decisions/proposed/ADR-0065-packaging-surface.md)): `make lib` (libplanex.a: core + backend objects) → `make install PREFIX=...` places headers at `$PREFIX/include/planex/`, the archive at `$PREFIX/lib/`, the generated `planex.pc` at `$PREFIX/lib/pkgconfig/` — the freedesktop convention, prefix `${pcfiledir}`-relative (relocatable installs). CMakeLists gains the matching install rules; `make uninstall` removes exactly those.

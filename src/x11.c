@@ -167,6 +167,31 @@ px_window* px_window_new(int width, int height, const char* title) {
 
     if (title) XStoreName(w->display, w->window, title);
 
+    /* v0.10 (ADR-0066): EWMH window metadata — the freedesktop
+     * Extended Window Manager Hints spec's minimum set a well-behaved
+     * client sets: _NET_WM_NAME (UTF-8 title; the spec's replacement
+     * for the legacy WM_NAME above, which EWMH-compliant WMs prefer)
+     * and _NET_WM_WINDOW_TYPE (NORMAL — the spec's type that WMs route
+     * for decoration/focus policy). Both are change-props on the
+     * root's client-list bookkeeping; a WM that ignores EWMH simply
+     * keeps the legacy WM_NAME. */
+    {
+        Atom utf8_type = XInternAtom(w->display, "UTF8_STRING", False);
+        Atom net_wm_name = XInternAtom(w->display, "_NET_WM_NAME", False);
+        if (net_wm_name != None && title) {
+            XChangeProperty(w->display, w->window, net_wm_name, utf8_type,
+                            8, PropModeReplace, (const unsigned char*)title,
+                            (int)strlen(title));
+        }
+        Atom net_wm_type = XInternAtom(w->display, "_NET_WM_WINDOW_TYPE", False);
+        Atom type_normal = XInternAtom(w->display, "_NET_WM_WINDOW_TYPE_NORMAL", False);
+        if (net_wm_type != None && type_normal != None) {
+            XChangeProperty(w->display, w->window, net_wm_type, XA_ATOM,
+                            32, PropModeReplace,
+                            (const unsigned char*)&type_normal, 1);
+        }
+    }
+
     XSelectInput(w->display, w->window,
         ExposureMask | KeyPressMask | KeyReleaseMask |
         ButtonPressMask | ButtonReleaseMask | PointerMotionMask |
