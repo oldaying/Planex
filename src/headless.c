@@ -13,6 +13,9 @@
  *   - 'q' → close event
  *   - 'c <x> <y>' → mouse click at (x,y)
  *   - 'k <char>' → key press
+ *   - 'B <id> <x> <y>' → touch begin (finger id counts from 1)
+ *   - 'N <id> <x> <y>' → touch move ('M' is mouse-move)
+ *   - 'E <id> [<x> <y>]' → touch end (coords optional)
  *   - 'w <dy>' → scroll wheel (v0.9: the wheel-channel test
  *     entry, the 't'/'T'/'e' precedent — a wheel script line for
  *     the compile-form tests and demos; the cursor position is
@@ -200,6 +203,46 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
             out->kind = PX_EV_MOUSE_MOVE;
             out->x = x;
             out->y = y;
+            return true;
+        }
+    }
+
+    /* v0.10 (ADR-0069): touch-channel script entries — the same
+     * test-entry pattern as 'w'/'t'/'T'/'e': the touch classes
+     * become testable/demonstrable without a touchscreen (CI is
+     * the audience). Three verbs, one per event class:
+     *   'B <id> <x> <y>'  → PX_EV_TOUCH_BEGIN
+     *   'M <id> <x> <y>'  → PX_EV_TOUCH_MOVE
+     *   'E <id> <x> <y>'  → PX_EV_TOUCH_END (x/y optional)
+     * id counts from 1 (0 is the invalid-id sentinel, the header
+     * contract); a 0 id line is skipped (the guard's negative case
+     * is testable by omission). */
+    if (cmd == 'B') {
+        int id = 0, x = 0, y = 0;
+        if (sscanf(line + 1, " %d %d %d", &id, &x, &y) == 3 && id > 0) {
+            out->kind = PX_EV_TOUCH_BEGIN;
+            out->touch_id = id;
+            out->x = x; out->y = y;
+            return true;
+        }
+    }
+    if (cmd == 'N') {   /* 'N' = touch move ('M' is taken by mouse-move) */
+        int id = 0, x = 0, y = 0;
+        if (sscanf(line + 1, " %d %d %d", &id, &x, &y) == 3 && id > 0) {
+            out->kind = PX_EV_TOUCH_MOVE;
+            out->touch_id = id;
+            out->x = x; out->y = y;
+            return true;
+        }
+    }
+    if (cmd == 'E') {
+        int id = 0, x = 0, y = 0;
+        int nread = sscanf(line + 1, " %d %d %d", &id, &x, &y);
+        if (nread >= 1 && id > 0) {
+            out->kind = PX_EV_TOUCH_END;
+            out->touch_id = id;
+            if (nread >= 3) { out->x = x; out->y = y; }
+            else { out->x = w->last_pointer_x; out->y = w->last_pointer_y; }
             return true;
         }
     }

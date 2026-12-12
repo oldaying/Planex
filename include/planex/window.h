@@ -52,6 +52,9 @@ typedef enum {
     PX_EV_IME_COMPOSE,   /* IME preedit intermediate text (Stage 9) */
     PX_EV_IME_COMMIT,   /* IME final committed text (Stage 9) */
     PX_EV_WHEEL,        /* Scroll wheel / trackpad scroll (v0.6) */
+    PX_EV_TOUCH_BEGIN,  /* Finger down (v0.10, ADR-0069) */
+    PX_EV_TOUCH_MOVE,   /* Finger move while down */
+    PX_EV_TOUCH_END,    /* Finger up (or cancelled) */
 } px_event_kind;
 
 typedef struct {
@@ -71,6 +74,13 @@ typedef struct {
      * Positive = scroll down/away from user; negative = up/toward.
      * x/y carry the cursor position at scroll time. */
     int           wheel_dy;
+
+    /* v0.10 (ADR-0069): the touch finger's identity — the X11 XInput2
+     * touch ID (or the headless script's finger number), stable from
+     * BEGIN through END of one finger contact. 0 is never a valid id
+     * (both sources count from 1). Used when kind is PX_EV_TOUCH_*.
+     * x/y carry the finger position in window coordinates. */
+    int           touch_id;
 
     /* IME composition (Stage 9) — used when kind == PX_EV_IME_COMMIT
      * or PX_EV_IME_COMPOSE. UTF-8 encoded, may be multibyte. */

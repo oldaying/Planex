@@ -154,8 +154,10 @@ TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
 TEST_TITLE_SRC = $(TST_DIR)/test_window_title.c
+TEST_TOUCH     = $(BUILD)/test_touch
+TEST_TOUCH_SRC = $(TST_DIR)/test_touch.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -341,6 +343,19 @@ test_window_title: $(TEST_TITLE)
 
 $(TEST_TITLE): $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Touch surface suite (v0.10, ADR-0069): the three event classes
+# via the headless script verbs (B/N/E), id-0 rejection, the
+# default-center END fallback, CLOSE tail. X11's XI2 leg is the
+# dlopen-degradation probe (no XI2 → clean windows, no crash).
+# Run: make test_touch
+# ============================================================
+test_touch: $(TEST_TOUCH)
+	./$(TEST_TOUCH)
+
+$(TEST_TOUCH): $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

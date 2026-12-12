@@ -156,6 +156,45 @@ static LRESULT CALLBACK planex_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
                 w->has_queued = true;
             }
             return 0;
+        case WM_TOUCH: {
+            /* v0.10 (ADR-0069): legacy Windows touch (WM_TOUCH, the
+             * always-available route; WM_POINTER's per-pointer API is
+             * the Vista+ dual route — WM_TOUCH keeps one code path).
+             * Each message carries N contacts; each contact has an id
+             * + x/y in 1/100-inch coords scaled to screen pixels via
+             * TOUCH_COORD_TO_PIXEL. */
+            if (!w) return DefWindowProc(hwnd, msg, wp, lp);
+            UINT n = LOWORD(wp);
+            TOUCHINPUT ti[8];
+            if (n > 8) n = 8;
+            if (GetTouchInputInfo((HTOUCHINPUT)lp, n, ti, sizeof(TOUCHINPUT))) {
+                for (UINT i = 0; i < n; i++) {
+                    px_event* q = &w->queued_event;
+                    q->touch_id = (int)ti[i].dwID;
+                    q->x = TOUCH_COORD_TO_PIXEL(ti[i].x);
+                    q->y = TOUCH_COORD_TO_PIXEL(ti[i].y);
+                    /* Screen coords → client coords. */
+                    POINT pt = { q->x, q->y };
+                    ScreenToClient(hwnd, &pt);
+                    q->x = pt.x; q->y = pt.y;
+                    if (ti[i].dwFlags & TOUCHF_DOWN) {
+                        q->kind = PX_EV_TOUCH_BEGIN;
+                    } else if (ti[i].dwFlags & TOUCHF_UP) {
+                        q->kind = PX_EV_TOUCH_END;
+                    } else {
+                        q->kind = PX_EV_TOUCH_MOVE;
+                    }
+                    w->has_queued = true;
+                    /* NOTE: N contacts in one message collapse to the
+                     * LAST queued here (the queue is one slot — the
+                     * pre-existing single-queue design; touch pairs
+                     * interleaved with other events still hold order
+                     * per contact). Documented ADR-0069 honest corner. */
+                }
+                CloseTouchInputHandle((HTOUCHINPUT)lp);
+            }
+            return 0;
+        }
         case WM_MOUSEWHEEL:
             /* v0.6: scroll wheel. WHEEL_DELTA per detent; positive wParam
              * = wheel rotated forward (toward user) = scroll up. */
@@ -354,6 +393,10 @@ px_window* px_window_new(int width, int height, const char* title) {
         CW_USEDEFAULT, CW_USEDEFAULT,
         rc.right - rc.left, rc.bottom - rc.top,
         NULL, NULL, GetModuleHandle(NULL), NULL);
+
+    /* v0.10 (ADR-0069): register for legacy WM_TOUCH (the always-
+     * available Windows touch route). */
+    RegisterTouchWindow(w->hwnd, 0);
     if (!w->hwnd) {
         fprintf(stderr, "Planex Win32: CreateWindow failed\n");
         free(w);

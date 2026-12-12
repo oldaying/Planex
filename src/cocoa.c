@@ -175,6 +175,54 @@ static int cocoa_named_key(unsigned short keyCode) {
 
 /* v0.6: scroll wheel / trackpad scrolling. deltaY > 0 = content moved
  * up = user scrolled up (toward) = wheel_dy negative. */
+- (void)touchesBeganWithEvent:(NSEvent*)event {
+    /* v0.10 (ADR-0069): touch events — the NSTouch/OS X 10.6
+     * interface (the newer NSTouchBar-era API is per-phase
+     * selectors; this is the stable one). Finger identity: the
+     * identity property's address, hashed to a stable int (the
+     * platform gives an object, px gives an int — the hash is
+     * stable within one contact). */
+    for (NSTouch* t in [event touchesMatchingPhase:NSTouchPhaseTouching
+                                            inView:self]) {
+        px_event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.kind = PX_EV_TOUCH_BEGIN;
+        ev.touch_id = (int)(intptr_t)[t identity];
+        NSPoint pos = [t locationInView:self];
+        ev.x = (int)pos.x;
+        ev.y = (int)pos.y;
+        [self queueEvent:ev];
+    }
+}
+
+- (void)touchesMovedWithEvent:(NSEvent*)event {
+    for (NSTouch* t in [event touchesMatchingPhase:NSTouchPhaseTouching
+                                            inView:self]) {
+        px_event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.kind = PX_EV_TOUCH_MOVE;
+        ev.touch_id = (int)(intptr_t)[t identity];
+        NSPoint pos = [t locationInView:self];
+        ev.x = (int)pos.x;
+        ev.y = (int)pos.y;
+        [self queueEvent:ev];
+    }
+}
+
+- (void)touchesEndedWithEvent:(NSEvent*)event {
+    for (NSTouch* t in [event touchesMatchingPhase:NSTouchPhaseEnded
+                                            inView:self]) {
+        px_event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.kind = PX_EV_TOUCH_END;
+        ev.touch_id = (int)(intptr_t)[t identity];
+        NSPoint pos = [t locationInView:self];
+        ev.x = (int)pos.x;
+        ev.y = (int)pos.y;
+        [self queueEvent:ev];
+    }
+}
+
 - (void)scrollWheel:(NSEvent*)event {
     NSPoint p = [event locationInWindow];
     px_event ev = {0};

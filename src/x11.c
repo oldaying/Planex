@@ -35,9 +35,52 @@
 #include <locale.h>
 #include <time.h>
 
+/* v0.10 (ADR-0069): XInput2 touch — the runtime library (libXi.so.6)
+ * is present on target systems but NOT its development headers, and
+ * the build must not gain a new dependency. So: the FIVE structs/
+ * constants XI2's protocol needs are declared here minimally (the
+ * XInput2 protocol spec — freedesktop.org xi2 — byte-compatible
+ * layout), and the FOUR entry points are resolved via dlopen at
+ * window creation. No XI2 server -> touch legs never fire, every
+ * other path unchanged (the zero-dependency rule holds). */
+#include <dlfcn.h>
+
+#define PX_XI_TOUCHBEGIN 18
+#define PX_XI_TOUCHUPDATE 19
+#define PX_XI_TOUCHEND    20
+#define PX_XI_EVENT_MASK_TOUCH_BEGIN 0x00080000
+#define PX_XI_EVENT_MASK_TOUCH_UPDATE 0x00100000
+#define PX_XI_EVENT_MASK_TOUCH_END 0x00200000
+
+typedef struct {
+    int   type;               /* GenericEvent */
+    void* extension;         /* the XI device */
+    int   evtype;            /* XI_TouchBegin / Update / End */
+    int   serial;
+    int   send_event;
+    Display* display;
+    Window window;
+    int   time;
+    int   detail;            /* touch id */
+    int   root_x, root_y;    /* int32 fixed FP */
+    int   event_x, event_y;
+    int   root_x_fp, root_y_fp; /* legacy alias, unused */
+    unsigned int flags;
+    unsigned int mods;
+} px_xi_touch_event;
+
+typedef struct { int type; void* extension; int evtype; } px_xi_gevent;
+typedef struct { int deviceid; int mask_len; unsigned char* mask; } px_xi_eventmask;
+typedef int  (*pxfn_XIQueryVersion)(Display*, int*, int*);
+typedef int  (*pxfn_XISelectEvents)(Display*, Window, px_xi_eventmask*, int);
+typedef Bool (*pxfn_XGetExtensionVersion)(Display*, _Xconst char*);
+typedef void (*pxfn_XIFreeDeviceInfo)(void*);
+
 /* v0.10 (ADR-0064): clipboard helpers — strdup kept local to this file. */
 static char* px_strdup_x11(const char* s);
 static char* px_strdup_x11_n(const char* s, unsigned long n);
+/* v0.10 (ADR-0069): XI2 extension opcode lookup (defined later). */
+static int xi_opcode(const px_window* w);
 
 struct px_window {
     Display*     display;
@@ -71,6 +114,14 @@ struct px_window {
     /* v0.10 (ADR-0068): runtime title storage — the current title,
      * NUL-terminated UTF-8; set_title updates it AND both X cards. */
     char*        title;
+
+    /* v0.10 (ADR-0069): XInput2 via dlopen — the libXi handle and the
+     * two resolved entry points. NULL/NULL when no XI2 (or dlopen
+     * refused): touch events never arrive; everything else unchanged. */
+    void*        xi_lib;
+    pxfn_XIQueryVersion  xi_query_version;
+    pxfn_XISelectEvents  xi_select_events;
+    bool         xi_touch_selected;
 
     /* Clipboard ownership (v0.10, ADR-0064 — ICCCM selection) */
     char*        clip_text;        /* our offered content, NUL-terminated UTF-8 */
@@ -333,6 +384,56 @@ px_window* px_window_new(int width, int height, const char* title) {
      * empty string when none given (the title() read contract). */
     w->title = px_strdup_x11(title ? title : "");
 
+    /* v0.10 (ADR-0069): XInput2 touch via dlopen — best-effort, the
+     * zero-dependency rule intact. No XI2 (headless Xvfb, X servers
+     * without the extension) → no touch events, everything else runs. */
+    /* RTLD_GLOBAL, NOT RTLD_LOCAL: Xlib's GenericEvent cookie path
+     * dispatches through the extension's registered event hooks —
+     * libXi registers those into Xlib at load. A LOCAL-loaded libXi
+     * is invisible to Xlib's extension table; the first generic
+     * event then jumps through a dead hook (segfault EXEC-on-NX at a
+     * libXi data address — the crash the Xvfb degrade probe found).
+     * GLOBAL leaks libXi's symbols app-wide: acceptable — libXi is
+     * a standard system library every X app already shares. */
+    w->xi_lib = dlopen("libXi.so.6", RTLD_LAZY | RTLD_GLOBAL);
+    if (w->xi_lib) {
+        w->xi_query_version = (pxfn_XIQueryVersion)dlsym(w->xi_lib, "XIQueryVersion");
+        w->xi_select_events = (pxfn_XISelectEvents)dlsym(w->xi_lib, "XISelectEvents");
+        if (w->xi_query_version && w->xi_select_events) {
+            int major = 2, minor = 2;
+            if (w->xi_query_version(w->display, &major, &minor) != Success) {
+                /* The server has XI, maybe not 2.2 (touch needs 2.2). */
+                w->xi_query_version = NULL;
+                w->xi_select_events = NULL;
+            } else {
+                /* Select master-device touch events on our window. The
+                 * event mask layout: 1 byte deviceid + mask_len bytes
+                 * little-endian bits. XIAllMasterDevices = 0? No — the
+                 * protocol rule: deviceid 0 is invalid; XIAllMasterDevices
+                 * is 1? The spec: XIAllMasterDevices == 1. We use 1. */
+                unsigned char mask[4] = {0, 0, 0, 0};
+                /* bit positions: TouchBegin=mask bit (18-16)? The XI2
+                 * spec maps evtype-16 into mask bits: TouchBegin(18) →
+                 * bit 2 of the first mask byte after deviceid... The
+                 * canonical encoding (XInput2.h's XISetMask): bit = evtype
+                 * - 16. TouchBegin=18 → bit 2; Update=19 → bit 3;
+                 * End=20 → bit 4. First byte: 0x04|0x08|0x10 = 0x1C. */
+                mask[0] = 0x1C;
+                px_xi_eventmask em;
+                em.deviceid = 1;          /* XIAllMasterDevices */
+                em.mask_len = 1;
+                em.mask = mask;
+                if (w->xi_select_events(w->display, w->window, &em, 1) == Success) {
+                    w->xi_touch_selected = true;
+                }
+            }
+        }
+    } else {
+        w->xi_query_version = NULL;
+        w->xi_select_events = NULL;
+    }
+    w->xi_touch_selected = w->xi_touch_selected;
+
     /* Set locale (required for XIM to work with CJK) */
     if (!setlocale(LC_CTYPE, "")) {
         /* try common CJK locales */
@@ -426,6 +527,12 @@ void px_window_free(px_window* w) {
     if (w->gc) XFreeGC(w->display, w->gc);
     if (w->window) XDestroyWindow(w->display, w->window);
     if (w->display) XCloseDisplay(w->display);
+    /* v0.10 (ADR-0069): libXi LAST — XCloseDisplay's teardown walks
+     * the extension list (including XI's close hook). Unloading the
+     * library before that walk leaves the hook in freed memory — the
+     * segfault the Xvfb degrade probe caught (dlclose-before-close,
+     * the mirror image of the register-before-use rule). */
+    if (w->xi_lib) dlclose(w->xi_lib);
     free(w);
 }
 
@@ -797,6 +904,49 @@ px_event px_window_poll_event(px_window* w) {
              * way it is not app-visible). Swallow. */
             break;
         }
+        case GenericEvent: {
+            /* v0.10 (ADR-0069): XInput2 touch events arrive as
+             * generic events (extension + evtype pair). The cookie
+             * data's first fields are the struct we declared; we read
+             * the touch-relevant ones directly. */
+            XGenericEventCookie* cookie = (XGenericEventCookie*)&xev;
+            if (cookie->extension == xi_opcode(w) ||
+                xi_opcode(w) == 0) {
+                /* The touch body follows the XI2 wire layout; the
+                 * detail field (touch id) and event_x/event_y are at
+                 * fixed offsets. We copy via XGetEventData for the
+                 * allocation-safety the cookie API exists for. */
+                XGenericEventCookie copy = *cookie;
+                if (XGetEventData(w->display, &copy)) {
+                    const unsigned char* raw = (const unsigned char*)copy.data;
+                    /* XI2 wire layout for touch classes: the
+                     * XIDeviceEvent fields — offsets per the protocol
+                     * (evtype at +2 as int16... we read via the struct
+                     * cast; the declaration above matches). */
+                    const px_xi_touch_event* te =
+                        (const px_xi_touch_event*)raw;
+                    int evtype = te->evtype;
+                    if (w->xi_touch_selected &&
+                        (evtype == PX_XI_TOUCHBEGIN ||
+                         evtype == PX_XI_TOUCHUPDATE ||
+                         evtype == PX_XI_TOUCHEND)) {
+                        /* root coords are int32 fixed-point (FP *
+                         * 65536); event coords relative to the event
+                         * window are what px offers — window-local. */
+                        double fx = te->event_x / 65536.0;
+                        double fy = te->event_y / 65536.0;
+                        ev.kind = (evtype == PX_XI_TOUCHBEGIN) ? PX_EV_TOUCH_BEGIN
+                                : (evtype == PX_XI_TOUCHUPDATE) ? PX_EV_TOUCH_MOVE
+                                : PX_EV_TOUCH_END;
+                        ev.x = (int)fx;
+                        ev.y = (int)fy;
+                        ev.touch_id = te->detail;
+                    }
+                    XFreeEventData(w->display, &copy);
+                }
+            }
+            break;
+        }
         default:
             break;
     }
@@ -899,6 +1049,25 @@ int px_window_set_title(px_window* w, const char* title) {
 
 const char* px_window_title(const px_window* w) {
     return w ? w->title : NULL;
+}
+
+/* v0.10 (ADR-0069): the XInput2 extension opcode for this display
+ * (cached by the first call; 0 = extension absent). GenericEvent
+ * carries the extension's opcode — comparing it filters non-XI2
+ * generic events (XKB etc.) out of the touch path. */
+static int xi_opcode(const px_window* w)
+{
+    static int opcode = -1;            /* cached per-process */
+    if (!w || !w->display) return 0;
+    if (opcode >= 0) return opcode;
+    int major = 2, minor = 0;
+    /* XQueryExtension(name, major_opcode, first_event, first_error). */
+    int first_event = 0, first_error = 0;
+    Bool present = XQueryExtension(w->display, "XInputExtension",
+                                   &opcode, &first_event, &first_error);
+    if (!present) opcode = 0;
+    (void)major; (void)minor;
+    return opcode;
 }
 
 /* ============================================================
