@@ -158,6 +158,53 @@ bool       px_window_should_close(const px_window* w);
 
 const char* px_window_backend_name(void);
 
+/* ============================================================
+ * Clipboard (v0.10, ADR-0064 — desktop interoperability, audit gap A1)
+ *
+ * Spec basis (one line each, the normative sources):
+ *   - X11:    ICCCM selection protocol (X Consortium Standard, 1988;
+ *             PRIMARY vs CLIPBOARD selections, XSetSelectionOwner +
+ *             SelectionRequest/SelectionNotify event pair)
+ *   - Win32:  WM_CLIPBOARDUPDATE / OpenClipboard-EmptyClipboard-SetClipboardData
+ *             with CF_UNICODETEXT (Microsoft Win32 API, winuser.h)
+ *   - Cocoa:  NSPasteboard (Apple, AppKit) with
+ *             setString:forType: / stringForType:
+ *   - headless: in-process string box (test-only semantics, no OS)
+ *
+ * Ownership model: a copy takes ownership of the platform clipboard
+ * immediately; X11 additionally answers SelectionRequest events during
+ * px_window_poll_event() — a X11-specific liveness requirement the app
+ * pays for while it owns the selection (the ICCCM contract; the moment
+ * ownership is lost, PX_EV_NONE is returned — clipboard watching is
+ * deliberately NOT in this surface).
+ *
+ * Text only, UTF-8, no formats/mime negotiation beyond
+ * UTF8_STRING/COMPOUND_TEXT (X11) — the audit gap closed is "copy/paste
+ * text works at all"; rich formats belong to a later ADR if ever.
+ * ============================================================ */
+
+/* Place UTF-8 text on the clipboard. `text` must be NUL-terminated;
+ * internally copied, caller keeps ownership of its buffer.
+ * Returns 0 on success, -1 on failure (NULL/empty text or platform
+ * refusal). On X11 this makes the window the selection owner and
+ * poll_event() starts serving requests to any pasting client.
+ * An empty string ("") is a legal clear-clipboard request. */
+int  px_window_clipboard_set_text(px_window* w, const char* text);
+
+/* Read UTF-8 text from the clipboard. Returns a freshly malloc'd
+ * NUL-terminated string (caller frees), or NULL when the clipboard is
+ * empty / not text / unreachable. X11: a synchronous convert+fetch via
+ * a temporary selection request (the standard ICCCM pattern — the
+ * requestor here is the window itself, so no extra helper window is
+ * needed). Win32/Cocoa: direct API call. headless: the box's content. */
+char* px_window_clipboard_get_text(px_window* w);
+
+/* Query whether this window still owns the clipboard (i.e. the text
+ * placed by the last set_text is still the current content on
+ * platforms that track ownership; X11 reports SelectionClear-derived
+ * ownership, Win32/Cocoa report "last set came from this window"). */
+bool px_window_clipboard_is_owner(const px_window* w);
+
 #ifdef __cplusplus
 }
 #endif

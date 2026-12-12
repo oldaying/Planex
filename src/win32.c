@@ -495,4 +495,70 @@ bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
 }
 
+/* ============================================================
+ * Clipboard (v0.10, ADR-0064 — Win32 clipboard API)
+ *
+ * Spec: Microsoft Win32 API, winuser.h — OpenClipboard/EmptyClipboard/
+ * SetClipboardData with CF_UNICODETEXT for copy; GetClipboardData for
+ * paste. WM_CLIPBOARDUPDATE watching is deliberately NOT wired into
+ * poll_event (clipboard-watching is outside this surface — see the
+ * header's ownership note).
+ * ============================================================ */
+
+int px_window_clipboard_set_text(px_window* w, const char* text) {
+    if (!w || !w->hwnd || !text) return -1;
+
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, text, -1, NULL, 0);
+    if (wlen <= 0) return -1;
+
+    /* GlobalAlloc'd HGLOBAL with room for the full UTF-16 string; the
+     * system owns the memory after SetClipboardData succeeds (the
+     * documented transfer-of-ownership contract). */
+    HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE, (SIZE_T)wlen * sizeof(wchar_t));
+    if (!h) return -1;
+    wchar_t* ws = (wchar_t*)GlobalLock(h);
+    if (!ws) { GlobalFree(h); return -1; }
+    MultiByteToWideChar(CP_UTF8, 0, text, -1, ws, wlen);
+    GlobalUnlock(h);
+
+    if (!OpenClipboard(w->hwnd) ||
+        !EmptyClipboard() ||
+        !SetClipboardData(CF_UNICODETEXT, h)) {
+        GlobalFree(h);   /* transfer failed — we keep ownership */
+        CloseClipboard();
+        return -1;
+    }
+    CloseClipboard();
+    return 0;
+}
+
+char* px_window_clipboard_get_text(px_window* w) {
+    if (!w || !w->hwnd) return NULL;
+
+    if (!OpenClipboard(w->hwnd)) return NULL;
+    HANDLE h = GetClipboardData(CF_UNICODETEXT);
+    if (!h) { CloseClipboard(); return NULL; }
+
+    const wchar_t* ws = (const wchar_t*)GlobalLock(h);
+    if (!ws) { CloseClipboard(); return NULL; }
+
+    size_t wlen = 0;
+    while (ws[wlen]) wlen++;
+
+    int n = WideCharToMultiByte(CP_UTF8, 0, ws, (int)wlen, NULL, 0, NULL, NULL);
+    char* out = (n > 0) ? (char*)malloc((size_t)n + 1) : NULL;
+    if (out) {
+        WideCharToMultiByte(CP_UTF8, 0, ws, (int)wlen, out, n, NULL, NULL);
+        out[n] = 0;
+    }
+    GlobalUnlock(h);
+    CloseClipboard();
+    return out;   /* caller frees */
+}
+
+bool px_window_clipboard_is_owner(const px_window* w) {
+    if (!w || !w->hwnd) return false;
+    return GetClipboardOwner() == w->hwnd;
+}
+
 #endif /* _WIN32 */

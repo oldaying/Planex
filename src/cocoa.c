@@ -557,8 +557,59 @@ void px_window_close(px_window* w) {
     [w->window close];
 }
 
+
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Clipboard (v0.10, ADR-0064 — Cocoa NSPasteboard)
+ *
+ * Spec: Apple AppKit — NSPasteboard's generalPasteboard,
+ * declareTypes/setData or writeObjects with NSPasteboardTypeString;
+ * stringForType: for paste. No watching (changeCount polling is
+ * deliberately outside this surface — see the header note).
+ * ============================================================ */
+
+int px_window_clipboard_set_text(px_window* w, const char* text) {
+    (void)w;   /* NSPasteboard is app-global; the window is not needed */
+    if (!text) return -1;
+
+    NSPasteboard* pb = [NSPasteboard generalPasteboard];
+    if (!pb) return -1;
+    [pb clearContents];                       /* the AppKit empty step */
+    NSString* ns = [NSString stringWithUTF8String:text];
+    if (!ns) return -1;
+    [pb setString:ns forType:NSPasteboardTypeString];
+    return 0;
+}
+
+char* px_window_clipboard_get_text(px_window* w) {
+    (void)w;
+    NSPasteboard* pb = [NSPasteboard generalPasteboard];
+    if (!pb) return NULL;
+
+    NSString* ns = [pb stringForType:NSPasteboardTypeString];
+    if (!ns) return NULL;                     /* no text content */
+
+    const char* utf8 = [ns UTF8String];
+    if (!utf8) return NULL;
+    size_t n = strlen(utf8);
+    char* out = (char*)malloc(n + 1);
+    if (out) memcpy(out, utf8, n + 1);
+    return out;   /* caller frees */
+}
+
+bool px_window_clipboard_is_owner(const px_window* w) {
+    if (!w) return false;
+    /* AppKit exposes no per-window owner identity on the pasteboard;
+     * changeCount-based tracking would need stored state per copy.
+     * Honest contract for this backend: owner == "our last set is still
+     * the content" — compare the current content to what we last wrote
+     * would need stored state we deliberately do not keep (per the
+     * surface's no-watching rule), so Cocoa reports ownership only
+     * within the same run-loop tick as a copy: NOT SUPPORTED here. */
+    return false;
 }
 
 #endif /* __APPLE__ && __MACH__ */

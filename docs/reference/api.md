@@ -599,6 +599,37 @@ double px_window_scale(px_window* w);
 
 DPI scale factor (1.0 = normal, 2.0 = Retina).
 
+### px_window_clipboard_set_text / get_text / is_owner (v0.10, ADR-0064)
+
+```c
+int   px_window_clipboard_set_text(px_window* w, const char* text);
+char* px_window_clipboard_get_text(px_window* w);
+bool  px_window_clipboard_is_owner(const px_window* w);
+```
+
+Clipboard interop — the desktop-integration surface the 2026-12-12
+audit registered as gap A1 (every top GUI project ships it; the
+ICCCM/Win32/NSPasteboard norms all document it).
+
+- `set_text` — place UTF-8 text on the clipboard (internal copy; `""`
+  is a legal clear, `NULL` is an error). Returns 0 / -1.
+- `get_text` — read UTF-8 text; freshly malloc'd, caller frees; NULL
+  when empty / not text.
+- `is_owner` — does this window still hold the clipboard content it
+  placed (X11: selection-owner state; Win32: `GetClipboardOwner()`;
+  Cocoa: not supported — AppKit exposes no per-window owner identity;
+  headless: the in-process box's last-set window).
+
+Platform basis: X11 ICCCM selection protocol (XSetSelectionOwner +
+SelectionRequest serving inside `poll_event` — an app owning the
+selection must keep polling; `get_text` is synchronous with a 200 ms
+bounded wait); Win32 `CF_UNICODETEXT` via
+OpenClipboard/SetClipboardData; Cocoa `NSPasteboard` general
+pasteboard. X11 serve + SelectionClear handling is invisible to the
+app (internal event legs of `poll_event`).
+
+`make test_clipboard` runs the suite on any backend (headless in CI).
+
 ---
 
 ## App Loop

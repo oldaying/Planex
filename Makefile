@@ -147,9 +147,11 @@ TEST_FORMS_SRC = $(TST_DIR)/test_forms_scan.c
 TEST_LENS      = $(BUILD)/test_lens
 TEST_LENS_SRC  = $(TST_DIR)/test_lens.c
 TEST_COMP      = $(BUILD)/test_completeness
-TEST_COMP_SRC  = $(TST_DIR)/test_completeness.c
+TEST_COMP_SRC = $(TST_DIR)/test_completeness.c
+TEST_CLIP      = $(BUILD)/test_clipboard
+TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info
 
 all: examples test
 
@@ -266,6 +268,19 @@ test_lens: $(TEST_LENS)
 
 $(TEST_LENS): $(TEST_LENS_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LENS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+
+# ============================================================
+# Clipboard surface suite (v0.10, ADR-0064) — set/get round-trip,
+# empty-clear, ownership handover, UTF-8, NULL guards. Runs on ANY
+# backend (headless in CI: the in-process box; x11 under Xvfb and the
+# real win32/cocoa binaries exercise the platform paths).
+# Run: make test_clipboard
+# ============================================================
+test_clipboard: $(TEST_CLIP)
+	./$(TEST_CLIP)
+
+$(TEST_CLIP): $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test

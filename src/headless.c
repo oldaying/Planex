@@ -275,3 +275,48 @@ void px_window_close(px_window* w) {
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
 }
+
+/* ============================================================
+ * Clipboard (v0.10, ADR-0064 — headless in-process string box)
+ *
+ * Semantics: test-only. The "clipboard" is a single global string
+ * shared by ALL headless windows in the process (an app's copy is
+ * visible to its own paste — the CI-verifiable part of the contract
+ * without any OS). is_owner reports "this window placed the current
+ * content", which the global tracks by the last-set window pointer.
+ * ============================================================ */
+
+static char*   hl_clip_text  = NULL;   /* the box */
+static px_window* hl_clip_owner = NULL; /* who last set it */
+
+int px_window_clipboard_set_text(px_window* w, const char* text) {
+    if (!w || !text) return -1;
+
+    free(hl_clip_text);
+    size_t n = strlen(text) + 1;
+    hl_clip_text = (char*)malloc(n);
+    if (!hl_clip_text) return -1;
+    memcpy(hl_clip_text, text, n);
+    hl_clip_owner = w;
+    return 0;
+}
+
+char* px_window_clipboard_get_text(px_window* w) {
+    if (!w) return NULL;
+    (void)w;
+    if (!hl_clip_text) return NULL;
+    size_t n = strlen(hl_clip_text) + 1;
+    char* out = (char*)malloc(n);
+    if (out) memcpy(out, hl_clip_text, n);
+    return out;   /* caller frees */
+}
+
+bool px_window_clipboard_is_owner(const px_window* w) {
+    return hl_clip_text != NULL && hl_clip_owner == w;
+}
+
+/* Free the box at process exit is unnecessary — CI processes exit;
+ * ASan's leak gate sees this as reachable-at-exit static state, the
+ * same class the tape kernel's interned kind-strings hold (ADR-0059
+ * registered the precedent). Explicit cleanup for repeated-test runs
+ * (fork-per-suite in the ASan job) happens via process death. */

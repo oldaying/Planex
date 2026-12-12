@@ -299,6 +299,14 @@ add_executable(test_lens tests/test_lens.c)
 target_link_libraries(test_lens planex_lib)
 add_test(NAME lens_laws_tests COMMAND test_lens)
 
+# The clipboard surface suite (v0.10, ADR-0064 — the audit gap A1
+# closed: set/get round-trip, empty-clear, ownership handover,
+# UTF-8, NULL guards; headless in CI exercises the in-process box,
+# x11 under Xvfb exercises the ICCCM selection path).
+add_executable(test_clipboard tests/test_clipboard.c)
+target_link_libraries(test_clipboard planex_lib)
+add_test(NAME clipboard_tests COMMAND test_clipboard)
+
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)
 # are expressible in Planex's C17 zero-dependency API surface, and

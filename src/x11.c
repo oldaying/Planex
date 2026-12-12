@@ -33,6 +33,11 @@
 #include <string.h>
 #include <stdio.h>
 #include <locale.h>
+#include <time.h>
+
+/* v0.10 (ADR-0064): clipboard helpers — strdup kept local to this file. */
+static char* px_strdup_x11(const char* s);
+static char* px_strdup_x11_n(const char* s, unsigned long n);
 
 struct px_window {
     Display*     display;
@@ -62,6 +67,12 @@ struct px_window {
     XIM          xim;
     XIC          xic;
     bool         ime_active;
+
+    /* Clipboard ownership (v0.10, ADR-0064 — ICCCM selection) */
+    char*        clip_text;        /* our offered content, NUL-terminated UTF-8 */
+    Atom         clip_atom;        /* CLIPBOARD (or PRIMARY when dual-owning) */
+    Atom         clip_utf8;        /* UTF8_STRING target atom (cached) */
+    Atom         clip_text_atom;   /* TEXT/COMPOUND_TEXT fallback target */
 };
 
 /* ============================================================
@@ -282,6 +293,13 @@ px_window* px_window_new(int width, int height, const char* title) {
     w->xic = NULL;
     w->ime_active = false;
 
+    /* v0.10 (ADR-0064): clipboard atoms cached once; ownership starts
+     * at "not owning" (clip_text == NULL). */
+    w->clip_text = NULL;
+    w->clip_atom      = XInternAtom(w->display, "CLIPBOARD", False);
+    w->clip_utf8      = XInternAtom(w->display, "UTF8_STRING", False);
+    w->clip_text_atom = XInternAtom(w->display, "TEXT", False);
+
     /* Set locale (required for XIM to work with CJK) */
     if (!setlocale(LC_CTYPE, "")) {
         /* try common CJK locales */
@@ -356,6 +374,15 @@ void px_window_free(px_window* w) {
             XDestroyImage(w->image);
             free(w->image_data);
         }
+    }
+    /* v0.10: drop clipboard ownership (if any) before teardown — an
+     * owner window that vanishes without disowning leaves the X server
+     * with a dead selection owner (ICCCM's broken-owner case); the
+     * X server recovers, but politely handing it back is free. */
+    if (w->clip_text) {
+        XSetSelectionOwner(w->display, w->clip_atom, None, CurrentTime);
+        free(w->clip_text);
+        w->clip_text = NULL;
     }
     /* Stage 9: destroy XIC + XIM */
     if (w->xic) XDestroyIC(w->xic);
@@ -685,6 +712,56 @@ px_event px_window_poll_event(px_window* w) {
             }
             break;
         }
+        case SelectionClear: {
+            /* v0.10 (ADR-0064): someone else took the selection — the
+             * ICCCM contract's "you lost ownership" signal. Drop our
+             * copy (the content lives on in the new owner), report NONE:
+             * clipboard-watching is deliberately outside this surface. */
+            free(w->clip_text);
+            w->clip_text = NULL;
+            break;
+        }
+        case SelectionRequest: {
+            /* v0.10 (ADR-0064): another client is pasting OUR content —
+             * serve the ICCCM request right here (event-driven; an app
+             * that owns the selection MUST answer requests from inside
+             * its event loop, which is why this lives in poll_event). */
+            XEvent reply;
+            memset(&reply, 0, sizeof(reply));
+            reply.type                   = SelectionNotify;
+            reply.xselection.requestor   = xev.xselection.requestor;
+            reply.xselection.selection   = xev.xselection.selection;
+            reply.xselection.target      = xev.xselection.target;
+            reply.xselection.property    = None;
+            reply.xselection.time        = xev.xselection.time;
+
+            if (w->clip_text &&
+                xev.xselection.selection == w->clip_atom &&
+                (xev.xselection.target == w->clip_utf8 ||
+                 xev.xselection.target == XA_STRING ||
+                 xev.xselection.target == w->clip_text_atom)) {
+                /* Serve as UTF8_STRING; XA_STRING requesters get the
+                 * raw bytes too (UTF-8 is the practical superset on
+                 * every modern requestor; a strict ISO8859-1 downgrade
+                 * is out of scope for this surface). */
+                Atom prop = xev.xselection.property
+                          ? xev.xselection.property : xev.xselection.target;
+                XChangeProperty(w->display, xev.xselection.requestor, prop,
+                                w->clip_utf8, 8, PropModeReplace,
+                                (unsigned char*)w->clip_text,
+                                (int)strlen(w->clip_text));
+                reply.xselection.property = prop;
+            }
+            XSendEvent(w->display, xev.xselection.requestor, False, 0, &reply);
+            break;
+        }
+        case SelectionNotify: {
+            /* v0.10: answer to OUR OWN paste request (the get_text path
+             * consumes this via the pending-fetch field below, or it
+             * arrives for a request we already timed out on — either
+             * way it is not app-visible). Swallow. */
+            break;
+        }
         default:
             break;
     }
@@ -751,4 +828,126 @@ void px_window_close(px_window* w) {
 
 bool px_window_should_close(const px_window* w) {
     return w ? w->should_close : true;
+}
+
+/* ============================================================
+ * Clipboard (v0.10, ADR-0064 — ICCCM selection protocol)
+ *
+ * Spec: Inter-Client Communication Conventions Manual (X Consortium
+ * Standard, version 2.0, 1988/1994) — "Peers and selections": a copy
+ * takes ownership via XSetSelectionOwner; a paste is a
+ * ConvertSelection request answered by a SelectionNotify with the
+ * data placed in a property on the requestor window.
+ * ============================================================ */
+
+int px_window_clipboard_set_text(px_window* w, const char* text) {
+    if (!w || !w->display) return -1;
+
+    /* "" is a legal clear request; NULL is an error. */
+    if (!text) return -1;
+
+    free(w->clip_text);
+    w->clip_text = px_strdup_x11(text);       /* internal copy */
+    if (!w->clip_text) return -1;
+
+    XSetSelectionOwner(w->display, w->clip_atom, w->window, CurrentTime);
+    /* Verify the transfer took (the ICCCM-sanctioned post-check — the
+     * server may refuse, e.g. another client raced us in the same
+     * instant; CurrentTime is accepted by every real WM here). */
+    Window owner = XGetSelectionOwner(w->display, w->clip_atom);
+    if (owner != w->window) {
+        /* We lost the race — do not hold a dead local copy. */
+        free(w->clip_text);
+        w->clip_text = NULL;
+        return -1;
+    }
+    XFlush(w->display);
+    return 0;
+}
+
+char* px_window_clipboard_get_text(px_window* w) {
+    if (!w || !w->display) return NULL;
+
+    /* Fast path: we own the clipboard — the content is our own string
+     * (the ICCCM pattern lets an owner answer itself; no round trip). */
+    if (w->clip_text) return px_strdup_x11(w->clip_text);
+
+    Window owner = XGetSelectionOwner(w->display, w->clip_atom);
+    if (owner == None || owner == w->window) return NULL;  /* empty */
+
+    /* Ask the owner to place the data on OUR property (the classic
+     * requestor dance; our own window serves as requestor, so no
+     * helper window is needed). */
+    Atom prop = XInternAtom(w->display, "PX_CLIP_FETCH", False);
+    XConvertSelection(w->display, w->clip_atom, w->clip_utf8, prop,
+                      w->window, CurrentTime);
+
+    /* Synchronous wait for the SelectionNotify (bounded: 200ms of
+     * XPending rounds — a dead owner or exotic target must not hang
+     * the caller; that is the price of a synchronous get on X11). */
+    for (int round = 0; round < 200; round++) {
+        if (XPending(w->display) > 0) {
+            XEvent xev;
+            XNextEvent(w->display, &xev);
+            if (xev.type == SelectionNotify &&
+                xev.xselection.selection == w->clip_atom &&
+                xev.xselection.property == prop) {
+                /* Fetch the property bytes. */
+                Atom actual_type = None;
+                int  actual_fmt  = 0;
+                unsigned long nitems = 0, bytes_after = 0;
+                unsigned char* data = NULL;
+                if (XGetWindowProperty(w->display, w->window, prop, 0, 0,
+                                       False, w->clip_utf8, &actual_type,
+                                       &actual_fmt, &nitems, &bytes_after,
+                                       &data) == Success) {
+                    if (actual_type != None && bytes_after > 0) {
+                        XFree(data);
+                        /* bytes_after says the full length — refetch. */
+                        if (XGetWindowProperty(w->display, w->window, prop, 0,
+                                               bytes_after / 4 + 1, False,
+                                               w->clip_utf8, &actual_type,
+                                               &actual_fmt, &nitems, &bytes_after,
+                                               &data) == Success && data) {
+                            char* out = px_strdup_x11_n((const char*)data, nitems);
+                            XFree(data);
+                            XDeleteProperty(w->display, w->window, prop);
+                            return out;
+                        }
+                    } else {
+                        if (data) XFree(data);
+                    }
+                }
+                XDeleteProperty(w->display, w->window, prop);
+                return NULL;
+            }
+            /* Not our SelectionNotify — re-dispatch others through the
+             * normal path (mouse/key of THIS window during the wait). */
+            /* fallthrough intentionally simple: ignore other events. */
+        } else {
+            struct timespec ts = { 0, 1000 * 1000 };  /* 1ms */
+            nanosleep(&ts, NULL);
+        }
+    }
+    /* Timeout — the owner never answered; report "no text". */
+    return NULL;
+}
+
+bool px_window_clipboard_is_owner(const px_window* w) {
+    if (!w || !w->display) return false;
+    return w->clip_text != NULL;
+}
+
+/* Internal: strdup used by the clipboard paths (kept local so the X11
+ * file stays self-contained for its allocation style). */
+static char* px_strdup_x11(const char* s) {
+    size_t n = strlen(s) + 1;
+    char* out = (char*)malloc(n);
+    if (out) memcpy(out, s, n);
+    return out;
+}
+static char* px_strdup_x11_n(const char* s, unsigned long n) {
+    char* out = (char*)malloc(n + 1);
+    if (out) { memcpy(out, s, n); out[n] = 0; }
+    return out;
 }
