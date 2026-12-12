@@ -80,6 +80,17 @@ struct px_font {
     int              n_fallbacks;
 };
 
+/* v0.10 (ADR-0070): accessors for font_shaping.c — px_font is
+ * opaque there (this file owns the struct). is_default: the bitmap
+ * path has no shaping semantics; primary_face: the face HarfBuzz
+ * shapes against. */
+bool px_font_is_default(const px_font* font) {
+    return font ? font->is_default : true;
+}
+FT_Face px_font_primary_face(px_font* font) {
+    return font ? font->ft_face : NULL;
+}
+
 /* ============================================================
  * Default font (8x16 bitmap, ASCII only)
  *
@@ -227,6 +238,13 @@ int px_font_add_fallback(px_font* font, const char* ttf_path) {
 
 void px_font_free(px_font* font) {
     if (!font || font->is_default) return;
+    /* v0.10 (ADR-0070): release the shaped-glyph caches too (the
+     * glyph-id raster cache lives file-static in font_shaping.c —
+     * bounded by this hook, one clear per font teardown). */
+    {
+        extern void px_shaped_cache_clear_all(void);
+        px_shaped_cache_clear_all();
+    }
     /* Free primary cache */
     for (int i = 0; i < PX_GLYPH_CACHE_SIZE; i++) {
         free(font->cache[i].bitmap);

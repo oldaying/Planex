@@ -169,6 +169,35 @@ int      px_fb_draw_glyph_utf8(px_fb* fb, int x, int y, uint32_t codepoint,
                                  px_font* font, uint32_t fg_rgba);
 
 /* ============================================================
+ * Shaped text (v0.10, ADR-0070 — the P2 audit gap closed:
+ * shaping + bidi on the text surface).
+ *
+ * The difference from px_fb_draw_text_utf8: that path walks the
+ * string codepoint-by-codepoint in logical order with each glyph's
+ * nominal advance — fine for LTR simple scripts; wrong for anything
+ * HarfBuzz exists for (combining marks, ligatures, Arabic joining,
+ * Indic reordering) and wrong for mixed-direction runs (Hebrew/
+ * Arabic inside LTR text). This path:
+ *   1. FriBidi resolves the paragraph's base direction + reorders
+ *      the visual sequence (UAX #9).
+ *   2. HarfBuzz shapes each directional run: codepoints → glyph
+ *      ids + positions + CLUSTER MAP (the cluster back-map is how
+ *      a caret tracks text offsets through shaping).
+ *   3. Each output glyph is rasterized (FT_Load_Glyph by ID — the
+ *      font's own glyph, not FT_Load_Char's cmap lookup) and placed
+ *      at the shaped advance.
+ * When compiled WITHOUT HarfBuzz/FriBidi (PLANEX_HAVE_HB /
+ * PLANEX_HAVE_FRIBIDI absent), this function degrades to the
+ * codepoint path — the FreeType-optional precedent (ADR-0070's
+ * degrade contract: rendering is never deferred, only simplified).
+ *
+ * Returns the total advance width in pixels (0 on error).
+ * ============================================================ */
+int      px_fb_draw_text_shaped(px_fb* fb, int x, int y,
+                                 const char* utf8_str, px_font* font,
+                                 uint32_t fg_rgba);
+
+/* ============================================================
  * Color helpers
  * ============================================================ */
 

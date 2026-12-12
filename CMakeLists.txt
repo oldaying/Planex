@@ -323,6 +323,17 @@ add_executable(test_touch tests/test_touch.c)
 target_link_libraries(test_touch planex_lib)
 add_test(NAME touch_tests COMMAND test_touch)
 
+# The text-shaping surface suite (v0.10, ADR-0070). Requires the
+# optional HarfBuzz/FriBidi the planex_lib build found (present on
+# the CI runners); a bare environment degrades the legs accordingly.
+find_package(harfbuzz QUIET)
+find_package(FriBidi QUIET)
+if(harfbuzz_FOUND AND FriBidi_FOUND)
+    add_executable(test_text_shaping tests/test_text_shaping.c)
+    target_link_libraries(test_text_shaping planex_lib)
+    add_test(NAME text_shaping_tests COMMAND test_text_shaping)
+endif()
+
 # v3 prototype test suite — validates that the 4 new essence
 # categories (Interpretant, Perlocution, Breakdown, 3-place Relation)
 # are expressible in Planex's C17 zero-dependency API surface, and

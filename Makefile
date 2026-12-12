@@ -30,6 +30,10 @@ CFLAGS  += $(CFLAGS_EXTRA)
 CFLAGS  += $(FREETYPE_CFLAGS) $(FONTCONFIG_CFLAGS)
 LDFLAGS ?= -lm
 LDFLAGS += $(FREETYPE_LIBS) $(FONTCONFIG_LIBS)
+# v0.10 (ADR-0070): shaped-text optional libs — same LDFLAGS route as
+# FreeType (the only link line the build consumes for optional deps).
+LDFLAGS += $(shell pkg-config --libs harfbuzz 2>/dev/null)
+LDFLAGS += $(shell pkg-config --libs fribidi 2>/dev/null)
 
 # Core sources (no backend dependency)
 # ADR-0056 Stage 4 (the retirement): the shipping kernel IS the tape
@@ -52,6 +56,28 @@ ifneq ($(FREETYPE_LIBS),)
   CORE_SRCS += $(SRC_DIR)/font_ttf.c
   CFLAGS += $(FREETYPE_FLAGS) -DPLANEX_HAVE_FREETYPE=1
   LIBS += $(FREETYPE_LIBS)
+endif
+# ============================================================
+# Optional: HarfBuzz + FriBidi (v0.10, ADR-0070 — shaped text:
+# complex-script shaping + bidi reorder). The FreeType precedent:
+# absent → px_fb_draw_text_shaped degrades to the codepoint path
+# (rendering is never deferred, only simplified).
+# ============================================================
+HARFBUZZ_CFLAGS := $(shell pkg-config --cflags harfbuzz 2>/dev/null)
+HARFBUZZ_LIBS   := $(shell pkg-config --libs   harfbuzz 2>/dev/null)
+FRIBIDI_CFLAGS  := $(shell pkg-config --cflags fribidi 2>/dev/null)
+FRIBIDI_LIBS    := $(shell pkg-config --libs   fribidi 2>/dev/null)
+ifneq ($(HARFBUZZ_LIBS)$(FRIBIDI_LIBS),)
+  CORE_SRCS += $(SRC_DIR)/font_shaping.c
+  CFLAGS += $(HARFBUZZ_CFLAGS) $(FRIBIDI_CFLAGS)
+  ifneq ($(HARFBUZZ_LIBS),)
+    CFLAGS += -DPLANEX_HAVE_HB=1
+    LIBS += $(HARFBUZZ_LIBS)
+  endif
+  ifneq ($(FRIBIDI_LIBS),)
+    CFLAGS += -DPLANEX_HAVE_FRIBIDI=1
+    LIBS += $(FRIBIDI_LIBS)
+  endif
 endif
 
 # ============================================================
@@ -156,8 +182,10 @@ TEST_TITLE     = $(BUILD)/test_window_title
 TEST_TITLE_SRC = $(TST_DIR)/test_window_title.c
 TEST_TOUCH     = $(BUILD)/test_touch
 TEST_TOUCH_SRC = $(TST_DIR)/test_touch.c
+TEST_SHAPE     = $(BUILD)/test_text_shaping
+TEST_SHAPE_SRC = $(TST_DIR)/test_text_shaping.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -356,6 +384,20 @@ test_touch: $(TEST_TOUCH)
 
 $(TEST_TOUCH): $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Text-shaping surface suite (v0.10, ADR-0070): shaped vs
+# codepoint path width contracts (latin/cjk equality, arabic + bidi
+# completion, default-font verbatim routing, guards). Runs on the
+# dependency set the build found (full here; degraded elsewhere —
+# the degrade contract is itself a leg).
+# Run: make test_text_shaping
+# ============================================================
+test_text_shaping: $(TEST_SHAPE)
+	./$(TEST_SHAPE)
+
+$(TEST_SHAPE): $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test
