@@ -54,6 +54,16 @@
 #ifndef PLANEX_H
 #define PLANEX_H
 
+/* v0.10 (ADR-0065): the install-consumer contract — this header must
+ * compile under plain -std=c17 with NO feature macros from the caller.
+ * nanosleep (px_sleep_ms below) needs _POSIX_C_SOURCE >= 199309L; we
+ * request it ourselves instead of requiring every consumer to define
+ * it. (glibc: only define if not already stricter.) */
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define PLANEX_REQUESTED_POSIX_C_SOURCE 1
+#define _POSIX_C_SOURCE 199309L
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -95,9 +105,9 @@ static inline void px_sleep_ms(int ms) {
  * ============================================================ */
 
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 8
+#define PLANEX_VERSION_MINOR 10
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.8.0"
+#define PLANEX_VERSION "0.10.0"
 
 /* ============================================================
  * Relation — basic existence

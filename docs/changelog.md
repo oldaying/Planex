@@ -8,6 +8,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0065: the packaging surface lands (audit gap A5 closed) — make lib/install/uninstall + the planex.pc (prefix-relative) + cmake install rules; the consumer test as falsifier caught two real defects pre-ship; version bumped 0.8.0 → 0.10.0
+
+- **The surface** ([`ADR-0065`](decisions/proposed/ADR-0065-packaging-surface.md)): `make lib` (libplanex.a: core + backend objects) → `make install PREFIX=...` places headers at `$PREFIX/include/planex/`, the archive at `$PREFIX/lib/`, the generated `planex.pc` at `$PREFIX/lib/pkgconfig/` — the freedesktop convention, prefix `${pcfiledir}`-relative (relocatable installs). CMakeLists gains the matching install rules; `make uninstall` removes exactly those.
+- **The falsifier worked twice before shipping** (a consumer .c built with ONLY pkg-config flags + the installed archive): (1) planex.h's inline nanosleep was invisible to plain `-std=c17` consumers (no _POSIX_C_SOURCE — the repo's own richer build flags had been masking it; the header now requests 199309L itself, marked for retirement); (2) the first install layout pointed Cflags at include/planex — wrong: headers cross-include as "planex/fb.h", so the correct layout is headers under include/planex/ with consumers at -I$PREFIX/include. Consumer program then compiled, linked, ran PASS under Xvfb — clipboard round-trip included (the archive demonstrably carries the new surface).
+- **Honest corners**: the pc's Libs line hardcodes the x11 flavor's link set (win32/cocoa installs would rewrite it — documented in the template); static-only archive, NO .so/SONAME/ABI contract yet (pre-1.0 reality; shared-lib flavor is future ADR work); FreeType/fontconfig stay per-consumer optional, not in the pc.
+- **Version 0.8.0 → 0.10.0** (planex.h MAJOR/MINOR/PATCH + string; glossary.md "Applies to" bumped in the SAME commit — the doc-freshness gate's glossary==planex.h invariant is the enforcement; gate re-verified green at 0.10.0).
+- Gates post-change: make test 41/41, tape-battery ALL LAWS VERIFIED, clipboard suite 19/19, check-docs PASS (glossary==planex.h 0.10.0, 130 identifiers on the machine surface), check-build-sync green.
+
+
 ### Added — ADR-0064: the clipboard surface lands (audit gap A1 closed) — px_window_clipboard_set_text/get_text/is_owner on all four backends, the ICCCM/Win32/NSPasteboard norms as the spec basis, 19-check suite wired into both build systems + MANIFEST
 
 - **The surface** ([`ADR-0064`](decisions/proposed/ADR-0064-clipboard-surface.md)): three functions on the window face — set (UTF-8 in, `""` is a legal clear, NULL an error, internal copy), get (freshly malloc'd, caller frees, NULL when empty/not-text), is_owner (platform-honest). Text-only by decision; watching/DnD/rich-formats each get their own future ADR if ever.

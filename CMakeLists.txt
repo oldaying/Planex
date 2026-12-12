@@ -490,3 +490,16 @@ add_test(NAME if5c_calc_golden_cmp COMMAND
     ${CMAKE_COMMAND} -E compare_files
     ${CMAKE_CURRENT_BINARY_DIR}/if5c_calc_session.bmp
     ${CMAKE_CURRENT_SOURCE_DIR}/instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden)
+    ${CMAKE_CURRENT_SOURCE_DIR}/instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden)
+
+# ============================================================
+# Install (v0.10, ADR-0065 — the packaging surface, audit gap A5)
+# cmake --install build --prefix <prefix> installs headers, the
+# static lib, and the generated planex.pc. Layout matches the make
+# track exactly: include/planex/*.h, lib/libplanex.a,
+# lib/pkgconfig/planex.pc.
+# ============================================================
+install(TARGETS planex_lib ARCHIVE DESTINATION lib)
+install(DIRECTORY include/planex/ DESTINATION include/planex)
+configure_file(misc/planex.pc.in planex.pc @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/planex.pc DESTINATION lib/pkgconfig)

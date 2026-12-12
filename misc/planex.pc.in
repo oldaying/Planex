@@ -1,0 +1,17 @@
+# planex.pc.in — pkg-config file template (freedesktop.org pkg-config
+# convention, v0.10 ADR-0065). @VERSION@ is substituted at install
+# time (make sed / cmake configure_file @ONLY). The prefix is
+# ${pcfiledir}-relative — the installed pc file relocates with the
+# tree. The backend libs are hardcoded per the x11 flavor (the
+# documented limitation: a win32/cocoa build replaces them the same
+# way the Makefile's BACKEND_LIBS does).
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: planex
+Description: Planex — essence-first GUI library (tape kernel + seven abstractions)
+Version: @VERSION@
+Libs: -L${libdir} -lplanex -lX11 -lXext -lm
+Cflags: -I${includedir}

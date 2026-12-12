@@ -151,9 +151,39 @@ TEST_COMP_SRC = $(TST_DIR)/test_completeness.c
 TEST_CLIP      = $(BUILD)/test_clipboard
 TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
+
+# ============================================================
+# Library + install (v0.10, ADR-0065 — the packaging surface,
+# audit gap A5): make lib builds libplanex.a; make install puts
+# headers + the static lib + planex.pc under PREFIX (default
+# /usr/local). Freedesktop/pkg-config convention.
+# ============================================================
+PLANEX_VERSION_PKG = $(shell sed -n 's/^#define PLANEX_VERSION "\(.*\)"$$/\1/p' $(INC_DIR)/planex/planex.h)
+PREFIX  ?= /usr/local
+LIB_DIR  = $(PREFIX)/lib
+INC_INSTALL_DIR = $(PREFIX)/include
+PC_DIR    = $(PREFIX)/lib/pkgconfig
+
+lib: $(BUILD)/libplanex.a
+
+$(BUILD)/libplanex.a: $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(AR) rcs $@ $(CORE_OBJS) $(BACKEND_OBJS)
+
+install: $(BUILD)/libplanex.a
+	install -d $(INC_INSTALL_DIR)/planex $(LIB_DIR) $(PC_DIR)
+	install -m 644 $(INC_DIR)/planex/*.h $(INC_INSTALL_DIR)/planex/
+	install -m 644 $(BUILD)/libplanex.a $(LIB_DIR)/libplanex.a
+	@sed -e 's|@VERSION@|$(PLANEX_VERSION_PKG)|g' \
+	     misc/planex.pc.in > $(PC_DIR)/planex.pc
+	@echo "installed: headers -> $(INC_INSTALL_DIR)/planex/, lib -> $(LIB_DIR)/libplanex.a, pkg-config -> $(PC_DIR)/planex.pc"
+	@echo "verify:    pkg-config --cflags --libs planex"
+
+uninstall:
+	rm -f $(LIB_DIR)/libplanex.a $(PC_DIR)/planex.pc
+	rm -rf $(INC_INSTALL_DIR)/planex
 
 $(BUILD):
 	mkdir -p $(BUILD)
