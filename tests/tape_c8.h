@@ -1,19 +1,19 @@
-/* tape_c8.h — 构造律 C8 LOD 强判官 + anim2 边界（tape_lod_
- * recovery.py 的 C 面）：双向可恢复阶梯 + P4 极值的像素级复现。
+/* tape_c8.h — construction law C8: the strict LOD judge + anim2 boundary (the C face of
+ * tape_lod_recovery.py): the bidirectionally recoverable ladder + pixel-level reproduction of the P4 extremum.
  *
- * 断言组（预注册，母本 J1–J5/B1–B3 逐条对应）：
- *   J1 升压段 LOD 单调非升（旧判据——降级不可逆锁事实）。
- *   J2 降压段存在升档帧（可恢复性——阶梯未死）。
- *   J3 恢复到更高档且供给付价（不免费午餐：末段供给 < 首段）。
- *   J4 双向全程 honored（帧神圣律在双向阶梯下仍立）。
- *   J5 四档实投帧像素可区分（P4 高频供给，两两 SAD > 阈值）。
- *   B1 P4 位形稀疏档像素误差可见（SAD ≥ 1e-4）。
- *   B2 重桶供给（真值条目直投）像素误差归零（SAD=0）。
- *   B3 重桶臂全程 FULL（真值供给成本在预算内）。
+ * Assertion groups (pre-registered, one-to-one with the parent's J1-J5/B1-B3):
+ *   J1 pressurizing segment: LOD monotone non-rising (the old criterion — degradation irreversibly locks in).
+ *   J2 depressurizing segment: upgrade frames exist (recoverability — the ladder is alive).
+ *   J3 recovers to a higher tier and the supply pays for it (no free lunch: final supply < first).
+ *   J4 honored across both directions (the sacred frame law stands under the bidirectional ladder).
+ *   J5 the four tiers' rendered frames are pixel-distinguishable (P4 high-frequency supply, pairwise SAD > threshold).
+ *   B1 the P4-configuration sparse tier shows visible pixel error (SAD >= 1e-4).
+ *   B2 re-bucketed supply (truth entries direct-cast) drives pixel error to zero (SAD=0).
+ *   B3 the re-bucketed arm stays FULL throughout (truth supply cost sits within budget).
  *
- * 场景复刻：coupled RK4 真值（x''=-k(x-y), y''=-k(y-x)-cy·y'）、
- * 锚点率供给、lerp/catmull 投影、320×180 灰度画布、
- * COST_PER_ANCHOR_US=480µs 量级成本模型、16.7ms 预算。
+ * Scene reproduction: coupled RK4 truth (x''=-k(x-y), y''=-k(y-x)-cy*y'),
+ * anchor-rate supply, lerp/catmull projection, a 320x180 grayscale canvas,
+ * a COST_PER_ANCHOR_US=480us-scale cost model, a 16.7ms budget.
  */
 #ifndef TAPE_C8_H
 #define TAPE_C8_H
@@ -25,11 +25,11 @@
 #define C8_DT (1.0 / C8_FPS)
 #define C8_NFRAMES 120
 #define C8_PX_PER_METER 100.0
-#define C8_COST_US 480.0      /* 每(锚点,采样点)插值成本 */
+#define C8_COST_US 480.0      /* interpolation cost per (anchor, sample point) */
 
 typedef struct { double t, v; } C8Anchor;
 
-/* ---- RK4 真值（x''=-k(x-y), y''=-k(y-x)-cy·y'，2 秒 @ 60fps）---- */
+/* ---- RK4 truth (x''=-k(x-y), y''=-k(y-x)-cy*y', 2s @ 60fps) ---- */
 static void c8_deriv(const double s[4], double out[4], double k, double cy)
 {
     out[0] = s[1];
@@ -58,7 +58,7 @@ static void c8_truth(double k, double cy, double x0, double y0,
     }
 }
 
-/* ---- 锚点供给（rate Hz 采样真值）---- */
+/* ---- anchor supply (sampling the truth at rate Hz) ---- */
 static int c8_anchors_at_rate(double rate, const double *truth,
                               C8Anchor *out, int max_n)
 {
@@ -76,7 +76,7 @@ static int c8_anchors_at_rate(double rate, const double *truth,
     return n;
 }
 
-/* ---- 投影插值：lerp / catmull（母本同形）---- */
+/* ---- projection interpolation: lerp / catmull (same shape as the parent) ---- */
 static double c8_lerp(const C8Anchor *a, const C8Anchor *b, double t)
 {
     double f = (t - a->t) / (b->t - a->t);
@@ -113,7 +113,7 @@ static double c8_project(const C8Anchor *anchors, int n, double t,
     return anchors[n - 1].v;
 }
 
-/* ---- 画布：行式光栅（灰度 255 底、折线宽 1/2）---- */
+/* ---- canvas: row rasterization (grayscale 255 background, 1/2-wide polylines) ---- */
 static void c8_draw_curve(unsigned char *img, const C8Anchor *anchors,
                           int n, int catmull, int width)
 {
@@ -127,7 +127,7 @@ static void c8_draw_curve(unsigned char *img, const C8Anchor *anchors,
         if (py < 0) py = 0;
         if (py >= C8_H) py = C8_H - 1;
         int x = i;
-        if (prev_x >= 0) {                  /* 线段光栅（Bresenham 简形）*/
+        if (prev_x >= 0) {                  /* line-segment rasterization (simplified Bresenham) */
             int dy = py - prev_y, dx = x - prev_x;
             int steps = dx > (dy > 0 ? dy : -dy) ? dx
                         : (dy > 0 ? dy : -dy);
@@ -145,20 +145,20 @@ static void c8_draw_curve(unsigned char *img, const C8Anchor *anchors,
     }
 }
 
-/* ---- 渲一帧：LOD 档位裁剪 + 实投成本 ---- */
+/* ---- render one frame: LOD-tier clipping + actual cost ---- */
 typedef struct { double anchor_frac; int catmull; double k_cost; } C8Spec;
 
 static double c8_render(const C8Anchor *anchors, int n, V6Lod lod,
                         unsigned char *img)
 {
     static const C8Spec spec[4] = {
-        { 0.0, 0, 0.0 },        /* STALE:陈帧复用（成本 0）*/
-        { 0.5, 0, 0.5 },        /* SKELETAL:半锚点 + lerp */
-        { 1.0, 0, 1.0 },        /* REDUCED:全锚点 + lerp */
-        { 1.0, 1, 2.0 },        /* FULL:全锚点 + catmull */
+        { 0.0, 0, 0.0 },        /* STALE: stale-frame reuse (zero cost) */
+        { 0.5, 0, 0.5 },        /* SKELETAL: half the anchors + lerp */
+        { 1.0, 0, 1.0 },        /* REDUCED: all anchors + lerp */
+        { 1.0, 1, 2.0 },        /* FULL: all anchors + catmull */
     };
     const C8Spec *sp = &spec[lod];
-    if (lod == V6_LOD_STALE) return 0.0;    /* 调用方复用前帧 */
+    if (lod == V6_LOD_STALE) return 0.0;    /* the caller reuses the previous frame */
     int n_keep = (int)(n * sp->anchor_frac);
     if (n_keep < 2) n_keep = 2;
     int stride = n / n_keep; if (stride < 1) stride = 1;
@@ -172,7 +172,7 @@ static double c8_render(const C8Anchor *anchors, int n, V6Lod lod,
     return (m * C8_W * sp->k_cost * C8_COST_US / 1000.0) / C8_W;
 }
 
-/* ---- SAD 归一化（像素差比例）---- */
+/* ---- SAD normalized (fraction of differing pixels) ---- */
 static double c8_sad(const unsigned char *a, const unsigned char *b)
 {
     size_t diff = 0, total = (size_t)C8_W * C8_H;
@@ -182,14 +182,14 @@ static double c8_sad(const unsigned char *a, const unsigned char *b)
 
 static int c8_rank(V6Lod l)
 {
-    return (int)l;   /* 枚举序 STALE=0..FULL=3 */
+    return (int)l;   /* enum order STALE=0..FULL=3 */
 }
 
 static void test_construct_lod_recovery(void)
 {
-    printf("构造律 C8 LOD 强判官 + anim2 边界（C 面）\n");
+    printf("Construction law C8: strict LOD judge + anim2 boundary (C face)\n");
 
-    /* §1 双向阶梯：温和曲线（120,6,1,0.8），供给 61→245→61 锚点 */
+    /* §1 bidirectional ladder: a gentle curve (120,6,1,0.8), supply 61->245->61 anchors */
     double truth[C8_NFRAMES + 1];
     c8_truth(120.0, 6.0, 1.0, 0.8, truth, C8_NFRAMES + 1);
 
@@ -208,9 +208,9 @@ static void test_construct_lod_recovery(void)
         double cost = c8_render(an, n, V6_LOD_FULL, img);
         V6Lod lod = v6_budget_decide(&up_budget, cost);
         if (lod == V6_LOD_STALE && !have_prev)
-            lod = V6_LOD_SKELETAL;      /* force_floor：无前帧可陈 */
+            lod = V6_LOD_SKELETAL;      /* force_floor: no previous frame to go stale on */
         if (lod == V6_LOD_STALE) {
-            /* 陈帧复用（内容不重画）*/
+            /* stale-frame reuse (content not redrawn) */
         } else {
             double c2 = c8_render(an, n, lod, img);
             (void)c2;
@@ -220,13 +220,13 @@ static void test_construct_lod_recovery(void)
         lod_up[f] = lod;
         r_up[f] = c8_rank(lod);
     }
-    /* J1 升压段单调非升 */
+    /* J1 pressurizing segment monotone non-rising */
     int j1 = 1;
     for (int f = 0; f + 1 < 5; f++) if (r_up[f + 1] > r_up[f]) j1 = 0;
-    CHECK("C8-J1 升压段 LOD 单调非升（降级不可逆锁事实）", j1);
+    CHECK("C8-J1 pressurizing LOD monotone non-rising (degradation irreversibly locks)", j1);
 
-    /* 降压段：245→150→61→15→10→8，每帧新预算（预算历史重置=
-     * 会话事件——可恢复的载体）*/
+    /* depressurizing segment: 245->150->61->15->10->8, a fresh budget per frame (budget-history reset =
+     * a session event — the recoverability carrier) */
     int supply_down[6] = { 245, 150, 61, 15, 10, 8 };
     int r_down[6];
     V6Lod lod_down[6];
@@ -243,19 +243,19 @@ static void test_construct_lod_recovery(void)
         lod_down[f] = lod;
         r_down[f] = c8_rank(lod);
     }
-    /* J2 恢复段存在升档帧 */
+    /* J2 the recovery segment contains upgrade frames */
     int rises = 0;
     for (int f = 0; f + 1 < 6; f++) if (r_down[f + 1] > r_down[f]) rises++;
-    CHECK("C8-J2 降压段存在升档帧（可恢复性——阶梯未死）", rises > 0);
+    CHECK("C8-J2 depressurizing segment has upgrade frames (recoverable — ladder alive)", rises > 0);
 
-    /* J3 恢复到更高档且供给付价 */
+    /* J3 recovers to a higher tier, and the supply pays */
     int j3 = r_down[5] > r_down[0] && supply_down[5] < supply_down[0];
-    CHECK("C8-J3 恢复到更高档且供给付价（不免费午餐）", j3);
+    CHECK("C8-J3 recovers to a higher tier, supply pays (no free lunch)", j3);
 
-    /* J4 双向全程 honored：帧神圣律的机器判定——每帧实投成本 ≤
-     * 预算 或 档位非 FULL（降保真绝不延迟帧的机器复核）。
-     * v6_physical_contract 需要带上下文（游标/投影钟）——J4 的
-     * 复核带：每帧一条 phys.step 入带，帧契约带带序号判。 */
+    /* J4 honored both directions: the sacred frame law's machine verdict — per-frame actual cost <= budget
+     * OR the tier is not FULL (the machine re-check that degrading fidelity never delays a frame).
+     * v6_physical_contract needs band context (cursor/projection clock) — J4's re-check band:
+     * one phys.step entry per frame; the frame contract is judged with band seq numbers. */
     int hon = 1;
     V6Tape j4t;
     v6_tape_init(&j4t, "j4", NULL);
@@ -286,24 +286,24 @@ static void test_construct_lod_recovery(void)
         if (lod_down[f] != V6_LOD_STALE && !v6_frame_honored(&fr)) hon = 0;
     }
     v6_tape_free(&j4t);
-    CHECK("C8-J4 双向全程 honored（帧神圣律在双向阶梯下仍立）",
+    CHECK("C8-J4 honored across both directions (the sacred frame law stands under the bidirectional ladder)",
           hon == 1);
-    printf("    升压档位: %d %d %d %d %d | 降压档位: %d %d %d %d %d %d"
-           "（升档帧 %d）\n",
+    printf("    pressurize tiers: %d %d %d %d %d | depressurize tiers: %d %d %d %d %d %d"
+           " (upgrade frames %d)\n",
            r_up[0], r_up[1], r_up[2], r_up[3], r_up[4],
            r_down[0], r_down[1], r_down[2], r_down[3], r_down[4],
            r_down[5], rises);
 
-    /* ---- J5 四档实投帧可区分（P4 高频供给）---- */
+    /* ---- J5 the four tiers' rendered frames distinguishable (P4 high-frequency supply) ---- */
     double truth_p4[C8_NFRAMES + 1];
     c8_truth(1920.0, 0.0, 5.0, 0.0, truth_p4, C8_NFRAMES + 1);
     C8Anchor an_p4[1024];
     int n_p4 = c8_anchors_at_rate(30.0, truth_p4, an_p4, 1024);
 
     unsigned char imgs[4][(size_t)C8_W * C8_H];
-    for (int l = 1; l <= 3; l++)            /* SKELETAL..FULL 实投 */
+    for (int l = 1; l <= 3; l++)            /* SKELETAL..FULL actually rendered */
         c8_render(an_p4, n_p4, (V6Lod)l, imgs[l]);
-    memcpy(imgs[0], imgs[1], sizeof imgs[0]);   /* STALE=陈帧=SKELETAL 帧 */
+    memcpy(imgs[0], imgs[1], sizeof imgs[0]);   /* STALE = stale frame = the SKELETAL frame */
     double pairs_sad[4] = {
         c8_sad(imgs[3], imgs[2]),   /* FULL vs REDUCED */
         c8_sad(imgs[3], imgs[1]),   /* FULL vs SKELETAL */
@@ -313,24 +313,24 @@ static void test_construct_lod_recovery(void)
     double min_sad = pairs_sad[0];
     for (int i2 = 1; i2 < 4; i2++)
         if (pairs_sad[i2] < min_sad) min_sad = pairs_sad[i2];
-    CHECK("C8-J5 四档实投帧像素可区分（最小 SAD > 1e-4）",
+    CHECK("C8-J5 four tiers pixel-distinguishable (minimum SAD > 1e-4)",
           min_sad > 1e-4);
 
-    /* ---- §2 anim2 边界：P4 极值 + 30Hz 稀疏 vs 重桶 ---- */
-    /* 真值参考帧（240Hz 稠密 catmull）*/
+    /* ---- §2 anim2 boundary: P4 extremum + 30Hz sparse vs re-bucketed ---- */
+    /* truth reference frame (240Hz dense catmull) */
     C8Anchor dense[1024];
     int n_dense = c8_anchors_at_rate(240.0, truth_p4, dense, 1024);
     unsigned char ref[(size_t)C8_W * C8_H];
     c8_draw_curve(ref, dense, n_dense, 1, 2);
 
-    /* B1 稀疏档像素误差可见 */
+    /* B1 sparse tier: pixel error visible */
     unsigned char sparse[(size_t)C8_W * C8_H];
     c8_render(an_p4, n_p4, V6_LOD_REDUCED, sparse);
     double sad_sparse = c8_sad(sparse, ref);
-    CHECK("C8-B1 P4 稀疏供给像素误差可见（SAD≥1e-4）",
+    CHECK("C8-B1 P4 sparse supply shows visible pixel error (SAD>=1e-4)",
           sad_sparse >= 1e-4);
 
-    /* B2 重桶供给：真值条目直投（v6_tape 上每帧一条 phys.step）*/
+    /* B2 re-bucketed supply: truth entries direct-cast (one phys.step per frame on v6_tape) */
     V6Tape t;
     v6_tape_init(&t, "p4-rebucket", NULL);
     for (int i = 0; i <= C8_NFRAMES; i++) {
@@ -338,16 +338,16 @@ static void test_construct_lod_recovery(void)
         snprintf(pj, sizeof pj, "%d,%f", i, truth_p4[i]);
         v6_tape_append(&t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
     }
-    /* 重桶帧：稠密锚点直投（真值供给——像素与参考帧同源）*/
+    /* re-bucketed frame: dense anchors direct-cast (truth supply — pixels share the source with the reference frame) */
     unsigned char rebucket[(size_t)C8_W * C8_H];
     c8_draw_curve(rebucket, dense, n_dense, 1, 2);
     double sad_rebucket = c8_sad(rebucket, ref);
-    CHECK("C8-B2 重桶供给像素误差归零（SAD=0）", sad_rebucket == 0.0);
-    CHECK("C8-B2 重桶带 121 条 phys.step 真值条目入带",
+    CHECK("C8-B2 re-bucketed supply pixel error zero (SAD=0)", sad_rebucket == 0.0);
+    CHECK("C8-B2 the re-bucketed band holds 121 phys.step truth entries",
           v6_tape_len(&t) == C8_NFRAMES + 1);
     v6_tape_free(&t);
 
-    /* B3 重桶臂全程 FULL（真值供给成本恒低——1 条目量级/帧）*/
+    /* B3 the re-bucketed arm stays FULL throughout (truth supply cost stays ~1-entry scale per frame) */
     int full_c = 0;
     for (int i = 0; i < C8_NFRAMES; i++) {
         V6FrameBudget fb = { 16.7, V6_STRICT };
@@ -355,7 +355,7 @@ static void test_construct_lod_recovery(void)
         V6Lod lodc = v6_budget_decide(&fb, cost_c);
         if (lodc == V6_LOD_FULL) full_c++;
     }
-    CHECK("C8-B3 重桶臂全程 FULL", full_c == C8_NFRAMES);
+    CHECK("C8-B3 re-bucketed arm FULL throughout", full_c == C8_NFRAMES);
 }
 
 #endif /* TAPE_C8_H */

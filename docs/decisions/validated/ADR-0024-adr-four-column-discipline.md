@@ -114,7 +114,7 @@ written, not after.
    inherits if this ADR is superseded — what must not silently return).
    `TEMPLATE-GUIDE.md` carries the how-to-fill guidance for both.
 2. `scripts/check_doc_sections.sh` gains an opt-in `--four-column`
-   mode. In that mode, ADRs numbered ≥ 0024 must additionally contain
+   mode. In that mode, ADRs numbered >= 0024 must additionally contain
    both sections, or the script exits 1. The default mode (what CI runs
    today) is behavior-identical to before — the flag exists so the
    mechanism can be demonstrated and exercised before it is wired.
@@ -184,7 +184,7 @@ the following observables shows up:
    `## Refutation Criteria` sections as unobservable or tautological —
    i.e. the sections exist but authors cannot write meaningful ones
    at this granularity. Observable: the rubric's review comments and
-   PR rework cycles on ADR PRs numbered ≥ 0024.
+   PR rework cycles on ADR PRs numbered >= 0024.
 2. **Throughput cost.** ADR PR review latency grows materially and the
    delta is attributable to the two sections (not to general repo
    activity). Observable: PR timelines for ADR-numbered PRs before vs.
@@ -348,7 +348,7 @@ None identified at acceptance time.
 
 `scripts/check_doc_sections.sh --four-column` exits 1, reporting each
 synthetic ADR missing exactly `## Refutation Criteria` and `## Regression
-Clause`, and reporting nothing for any ADR numbered ≤ 0023. Plain
+Clause`, and reporting nothing for any ADR numbered <= 0023. Plain
 `scripts/check_doc_sections.sh --check` — the mode CI runs today — exits
 0 on the same tree, proving the default path is behavior-identical.
 
@@ -427,7 +427,7 @@ summarized in `## HISTORY`.
 ## Known issues
 
 - **Number-threshold grandfathering**: the gate keys on `ADR-([0-9]+)`
-  ≥ 0024, so a backported ADR numbered lower would escape. Accepted:
+  >= 0024, so a backported ADR numbered lower would escape. Accepted:
   numbering is sequential and repo-controlled; no such ADR exists or
   is planned.
 - **Vacuity risk**: the gate verifies presence, not observability. A
@@ -456,4 +456,4 @@ summarized in `## HISTORY`.
 - Code: `docs/decisions/TEMPLATE.md` (two new sections), `docs/decisions/TEMPLATE-GUIDE.md` (guidance), `scripts/check_doc_sections.sh` (`--four-column` mode), `.github/workflows/docs.yml` (wiring at promotion)
 - Related ADRs: [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) (the Validated state this ADR's promotion follows), [ADR-0023](../proposed/ADR-0023-semantic-drift-probe.md) (predictions-registered-before-implementation precedent), [ADR-0013](../accepted/ADR-0013-v05-leak-budget-retire.md) / [ADR-0019](../accepted/ADR-0019-v07-leak-budget-retire.md) (the retire cycles whose evidence was assembled post-hoc)
 - Docs: `docs/doc-organization.md` Part IX, Principle 11 (mandatory sections enforced by CI)
-- External: Popper, K. *Conjectures and Refutations: The Growth of Scientific Knowledge*, Routledge & Kegan Paul, 1963, ch. 1 "Science: Conjectures and Refutations" (the demarcation criterion this section contract imports); project research notes 2026-10, "立宪：新公理表与退役清单" (the four-column discipline / meta-axiom; compiled during the UI-thought archaeology program, not yet in-tree — this ADR is its repo-side absorption).
+- External: Popper, K. *Conjectures and Refutations: The Growth of Scientific Knowledge*, Routledge & Kegan Paul, 1963, ch. 1 "Science: Conjectures and Refutations" (the demarcation criterion this section contract imports); project research notes 2026-10, ":newaxiomtableandretirementmanifest" (the four-column discipline / meta-axiom; compiled during the UI-thought archaeology program, not yet in-tree — this ADR is its repo-side absorption).

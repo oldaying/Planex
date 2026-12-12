@@ -1,22 +1,22 @@
-/* tape_tests.c — v6 定律电池（ADR-0052 Decision 3）
- * Lineage：提升自 conv/tape/c/tape_tests.c @ commit 058c77b，
- * 符号改 v6_；八律 + fuzz 断言语义逐条对应母本，另加三条
- * 构造面定律（ADR-0052 Decision 3，来自推导腿的 C 形状）：
- *   C1 undo=移游标 O(1) 语义（tape_time_fn.py T3 的 C 面）
- *   C2 fold 局部性烟测（tape_time_fn.py T5 的 C 面：10 万条目
- *      的带，锚点投影 fold 成本有界——与带长解耦的方向检验）
- *   C3 协议 gap 原子性（tape_typed_intent.py U3 的 C 面：失败
- *      剧本 0 条目入带）
- * 运行：./tape_tests  （全过 exit 0；任何 FAIL → exit 1）
+/* tape_tests.c — the tape stratum's law battery (ADR-0052 Decision 3)
+ * Lineage: promoted from conv/tape/c/tape_tests.c @ commit 058c77b,
+ * re-badged v6_; the eight laws + fuzz assertions map one-to-one onto
+ * the parent, plus three construction-surface laws (ADR-0052 Decision 3,
+ *   C1 undo = cursor move, O(1) semantics (the C face of tape_time_fn.py T3)
+ *   C2 fold locality smoke test (the C face of tape_time_fn.py T5: a 100k-entry
+ *      band, anchored projection fold cost bounded — the length-decoupling check)
+ *   C3 protocol gap atomicity (the C face of tape_typed_intent.py U3: a failed
+ *      script leaves 0 entries in the band)
+ * Run: ./tape_tests  (all pass exit 0; any FAIL -> exit 1)
  */
-#define _POSIX_C_SOURCE 199309L   /* clock_gettime（C6 计时）*/
+#define _POSIX_C_SOURCE 199309L   /* clock_gettime (C6 timing) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include "planex/tape_kernel.h"
-#include "planex/px_test_seed.h"  /* PX_TEST_SEED 协议（ADR-0061 P1） */
+#include "planex/px_test_seed.h"  /* the PX_TEST_SEED protocol (ADR-0061 P1) */
 
 static int PASS = 0, FAIL = 0;
 static char failed_lines[64][160];
@@ -31,17 +31,17 @@ static int n_failed = 0;
         printf("  FAIL %s\n", name); }                             \
 } while (0)
 
-#include "tape_c6.h"      /* 构造律 C6（单文件注入） */
-#define C4_SNAP_KIND "__snapshot__"   /* 快照一等公民 kind（C4/C5
-                                        * 定律与 fuzz2 共用；原定义
-                                        * 在 C4 段内，fuzz2 更早用）*/
-#include "tape_c7.h"      /* 构造律 C7（会话类型完整形） */
-#include "tape_c8.h"      /* 构造律 C8（LOD 强判官+anim2 边界） */
-#include "tape_c9.h"      /* 构造律 C9（Suchman 三臂对照） */
-#include "tape_c10.h"     /* 构造律 C10（帧神圣律渲染面） */
+#include "tape_c6.h"      /* construction law C6 (single-file injection) */
+#define C4_SNAP_KIND "__snapshot__"   /* first-class snapshot kind (shared by
+                                        * laws C4/C5 and fuzz2; originally
+                                        * defined in the C4 section, but fuzz2 uses it earlier) */
+#include "tape_c7.h"      /* construction law C7 (session types, full form) */
+#include "tape_c8.h"      /* construction law C8 (LOD strict judge + anim2 boundary) */
+#include "tape_c9.h"      /* construction law C9 (Suchman three-arm control) */
+#include "tape_c10.h"     /* construction law C10 (sacred frame law, render face) */
 
-/* ---- 简易 rng（xorshift64*：确定性 fuzz 种子复现；PX_TEST_SEED
- *      可覆盖——ADR-0061 P1，未设时保持历史比特流不变）---- */
+/* ---- simple rng (xorshift64*: deterministic fuzz-seed reproduction;
+ *      PX_TEST_SEED can override — ADR-0061 P1; unset keeps the historical bitstream) ---- */
 static unsigned long long rng_state = 20261208ULL;
 static double rng_next(void)
 {
@@ -52,7 +52,7 @@ static double rng_next(void)
            / (double)(1ULL << 53);
 }
 
-/* ---- fold_all 对应物：kind@seq 键收集 ---- */
+/* ---- fold_all counterpart: kind@seq key collection ---- */
 typedef struct { char keys[128][48]; size_t n; } KeyBag;
 static void bag_fold(void *acc, const V6Entry *e)
 {
@@ -64,78 +64,78 @@ static void bag_fold(void *acc, const V6Entry *e)
 }
 
 /* ================================================================ */
-/* 律 1 单边承诺律                                                  */
+/* Law 1: the one-sided promise                                      */
 /* ================================================================ */
 static void test_unilateral_commitment(void)
 {
-    printf("律1 单边承诺律\n");
+    printf("Law 1: one-sided promise\n");
     V6Tape t;
     V6Protocol *p = v6_protocol_drag();
     v6_tape_init(&t, "main", p);
 
     const char *g1 = v6_tape_append(&t, "gesture.press", "{\"x\":10}",
                                      NULL, 0, V6_ACTOR_HUMAN);
-    CHECK("L1 人合法动作无 gap", g1 == NULL);
+    CHECK("L1 legal human action has no gap", g1 == NULL);
 
     Seq j1 = 1;
     const char *g2 = v6_tape_append(&t, "gesture.ack", "{}",
                                      &j1, 1, V6_ACTOR_MACHINE);
-    CHECK("L1 机器合法条目入带", g2 == NULL);
+    CHECK("L1 legal machine entry enters the band", g2 == NULL);
 
-    /* 人直接 commit（协议期待 sample）→ gap 化 */
+    /* human commits directly (protocol expects sample) -> gap-ified */
     Seq j2 = 2;
     const char *g3 = v6_tape_append(&t, "gesture.commit", "{\"v\":1}",
                                      &j2, 1, V6_ACTOR_HUMAN);
-    CHECK("L3 越轨动作以显式 gap 落带", g3 != NULL);
-    CHECK("L1 gap 条目 kind=__gap__",
+    CHECK("L3 transgression lands as an explicit gap", g3 != NULL);
+    CHECK("L1 gap entry kind=__gap__",
           strcmp(t.entries[2].kind, V6_GAP_KIND) == 0);
 
-    /* 机器越轨：期待 ack 时提交 commit → 机器不得违约（longjmp 路径）*/
+    /* machine transgression: commit while ack expected -> machines may not breach (longjmp path) */
     bool machine_rejected = false;
     if (setjmp(v6_fail_jmp) == 0) {
         Seq j3 = 3;
         v6_tape_append(&t, "gesture.commit", "{}", &j3, 1, V6_ACTOR_MACHINE);
     } else {
-        machine_rejected = true;      /* v6_tape_fail 捕获 = 异常路径 */
+        machine_rejected = true;      /* v6_tape_fail caught = exception path */
     }
-    CHECK("L1 机器违约被拒", machine_rejected);
+    CHECK("L1 machine breach rejected", machine_rejected);
 
     Seq gap_seqs[8];
     size_t ng = v6_tape_gaps(&t, gap_seqs, 8);
-    CHECK("L1 gaps() 计数", ng == 1);
+    CHECK("L1 gaps() count", ng == 1);
 
     v6_tape_free(&t);
     v6_protocol_free(p);
 }
 
 /* ================================================================ */
-/* 律 2 帧神圣律                                                    */
+/* Law 2: the sacred frame                                           */
 /* ================================================================ */
 static void test_frame_honored(void)
 {
-    printf("律2 帧神圣律\n");
+    printf("Law 2: sacred frame\n");
     V6FrameBudget strict = { 100.0, V6_STRICT };
-    CHECK("L2 预算内 FULL", v6_budget_decide(&strict, 60) == V6_LOD_FULL);
-    CHECK("L2 1.2x 超支 REDUCED", v6_budget_decide(&strict, 120) == V6_LOD_REDUCED);
-    CHECK("L2 2.5x 超支 SKELETAL", v6_budget_decide(&strict, 250) == V6_LOD_SKELETAL);
-    CHECK("L2 5x 超支 STALE", v6_budget_decide(&strict, 500) == V6_LOD_STALE);
+    CHECK("L2 in-budget FULL", v6_budget_decide(&strict, 60) == V6_LOD_FULL);
+    CHECK("L2 1.2x overrun REDUCED", v6_budget_decide(&strict, 120) == V6_LOD_REDUCED);
+    CHECK("L2 2.5x overrun SKELETAL", v6_budget_decide(&strict, 250) == V6_LOD_SKELETAL);
+    CHECK("L2 5x overrun STALE", v6_budget_decide(&strict, 500) == V6_LOD_STALE);
 
     V6Frame f = { 1, 0.0, 250, V6_LOD_SKELETAL, 100, false };
-    CHECK("L2 降级帧仍守帧神圣律", v6_frame_honored(&f));
+    CHECK("L2 degraded frame still honors the law", v6_frame_honored(&f));
 
     V6FrameBudget permissive = { 100.0, V6_PERMISSIVE };
-    CHECK("L2 permissive 对照不降级",
+    CHECK("L2 permissive control does not degrade",
           v6_budget_decide(&permissive, 500) == V6_LOD_FULL);
     V6Frame f2 = { 1, 0.0, 500, V6_LOD_FULL, 100, false };
-    CHECK("L2 permissive 违反帧神圣律", !v6_frame_honored(&f2));
+    CHECK("L2 permissive violates the sacred frame law", !v6_frame_honored(&f2));
 }
 
 /* ================================================================ */
-/* 律 3 状态驻留律                                                  */
+/* Law 3: state residency                                           */
 /* ================================================================ */
 static void test_state_residency(void)
 {
-    printf("律3 状态驻留律\n");
+    printf("Law 3: state residency\n");
     V6Tape t;
     v6_tape_init(&t, "main", NULL);
 
@@ -146,29 +146,29 @@ static void test_state_residency(void)
 
     V6PosTable pos;
     v6_fold_positions(&t, &pos);
-    CHECK("L3 排列是带派生状态", pos.n == 2
+    CHECK("L3 arrangement is band-derived state", pos.n == 2
           && strcmp(pos.rows[0].name, "search") == 0
           && pos.rows[0].x == 3.0 && pos.rows[0].y == 7.0
           && strcmp(pos.rows[1].name, "cart") == 0
           && pos.rows[1].x == 9.0 && pos.rows[1].y == 2.0);
 
-    v6_tape_undo(&t);        /* cart 的移动成为未走的未来 */
+    v6_tape_undo(&t);        /* cart's move becomes the unwalked future */
     V6PosTable pos2;
     v6_fold_positions(&t, &pos2);
-    CHECK("L3 排列随游标倒带", pos2.n == 1
+    CHECK("L3 arrangement rewinds with the cursor", pos2.n == 1
           && strcmp(pos2.rows[0].name, "search") == 0);
 
-    /* 瞬态不入带：C 面无任何 transient 入带 API（形状即保证）*/
-    CHECK("L3 内核无瞬态入带 API", true);  /* 由头文件面静态保证 */
+    /* transients never enter the band: the C face has no transient-append API (the shape is the guarantee) */
+    CHECK("L3 kernel has no transient-append API", true);  /* statically guaranteed by the header surface */
     v6_tape_free(&t);
 }
 
 /* ================================================================ */
-/* 律 4 时间契约                                                    */
+/* Law 4: the time contract                                        */
 /* ================================================================ */
 static void test_time_contract(void)
 {
-    printf("律4 时间契约\n");
+    printf("Law 4: time contract\n");
     V6Tape t;
     v6_tape_init(&t, "main", NULL);
 
@@ -178,13 +178,13 @@ static void test_time_contract(void)
     Seq j2 = 2;
     v6_tape_append(&t, "cell.set", "{\"cell\":\"A3\",\"v\":3}", &j2, 1, V6_ACTOR_HUMAN);
 
-    v6_tape_seek(&t, 1);     /* 世界回到只有 A1=1 */
+    v6_tape_seek(&t, 1);     /* the world returns to only A1=1 */
     KeyBag b1 = { 0 };
     v6_tape_fold(&t, bag_fold, &b1, 0, 0);
     size_t cell_n1 = 0;
     for (size_t i = 0; i < b1.n; i++)
         if (strncmp(b1.keys[i], "cell.set", 8) == 0) cell_n1++;
-    CHECK("L4 倒带世界（A2/A3 不可见）", cell_n1 == 1);
+    CHECK("L4 rewound world (A2/A3 invisible)", cell_n1 == 1);
 
     v6_tape_redo(&t);
     KeyBag b2 = { 0 };
@@ -192,36 +192,36 @@ static void test_time_contract(void)
     size_t cell_n2 = 0;
     for (size_t i = 0; i < b2.n; i++)
         if (strncmp(b2.keys[i], "cell.set", 8) == 0) cell_n2++;
-    CHECK("L4 redo 前进", cell_n2 == 2);
+    CHECK("L4 redo advances", cell_n2 == 2);
 
-    CHECK("L4 带本体长度不变", v6_tape_len(&t) == 3);
+    CHECK("L4 band body length unchanged", v6_tape_len(&t) == 3);
 
     v6_tape_seek(&t, 3);
     v6_tape_undo(&t);        /* → 2 */
     v6_tape_undo(&t);        /* → 1 */
-    CHECK("L4 连续倒带到任意过去", t.cursor == 1);
+    CHECK("L4 continuous rewind to any past", t.cursor == 1);
 
-    /* 线性带真实语义（母本登记）：倒带后 append 不丢弃旧未来。 */
+    /* Linear band true semantics (parent-registered): append after rewind discards no old future. */
     Seq j3 = 1;
     v6_tape_append(&t, "cell.set", "{\"cell\":\"B1\",\"v\":9}", &j3, 1, V6_ACTOR_HUMAN);
-    CHECK("L4 倒带后写入新现在", t.cursor == 4 && v6_tape_len(&t) == 4);
+    CHECK("L4 after rewind, a new now is written", t.cursor == 4 && v6_tape_len(&t) == 4);
 
     KeyBag b3 = { 0 };
     v6_tape_fold(&t, bag_fold, &b3, 0, 0);
     bool has_b1 = false;
     for (size_t i = 0; i < b3.n; i++)
         if (strcmp(b3.keys[i], "cell.set@4") == 0) has_b1 = true;
-    CHECK("L4 新现在可见（cell.set@4 入 fold）", has_b1);
+    CHECK("L4 new now visible (cell.set@4 enters fold)", has_b1);
 
     v6_tape_free(&t);
 }
 
 /* ================================================================ */
-/* 律 5 对弈契约：why 回溯                                          */
+/* Law 5: the game contract — why traceback                         */
 /* ================================================================ */
 static void test_justification(void)
 {
-    printf("律5 对弈契约\n");
+    printf("Law 5: game contract\n");
     V6Tape t;
     v6_tape_init(&t, "main", NULL);
 
@@ -237,10 +237,10 @@ static void test_justification(void)
     Seq chain[16];
     size_t n = v6_tape_why(&t, s3, chain, 16);
     bool chain_ok = (n == 3) && chain[0] == 1 && chain[1] == 2 && chain[2] == 3;
-    CHECK("L5 辩护链完整回溯", chain_ok);
-    CHECK("L5 链长 3", n == 3);
+    CHECK("L5 justification chain traces back completely", chain_ok);
+    CHECK("L5 chain length 3", n == 3);
 
-    /* justification 指向未来 → 拒绝 */
+    /* justification pointing at the future -> rejected */
     bool future_rejected = false;
     if (setjmp(v6_fail_jmp) == 0) {
         Seq bad = 99;
@@ -248,71 +248,71 @@ static void test_justification(void)
     } else {
         future_rejected = true;
     }
-    CHECK("L5 未来指针被拒", future_rejected);
+    CHECK("L5 future pointer rejected", future_rejected);
 
-    /* 回溯确定性：同 seq 永得同链 */
+    /* traceback determinism: same seq always yields the same chain */
     Seq chain2[16];
     size_t n2 = v6_tape_why(&t, s3, chain2, 16);
-    CHECK("L5 回溯确定性",
+    CHECK("L5 traceback determinism",
           n == n2 && memcmp(chain, chain2, n * sizeof(Seq)) == 0);
 
     v6_tape_free(&t);
 }
 
 /* ================================================================ */
-/* 律 6 注意力账本                                                  */
+/* Law 6: the attention ledger                                      */
 /* ================================================================ */
 static void test_attention_ledger(void)
 {
-    printf("律6 注意力账本\n");
+    printf("Law 6: attention ledger\n");
     V6AttentionLedger l;
     v6_ledger_init(&l, 4.0);
 
-    v6_ledger_bill(&l, 1, "autosave-toast", 2.0, true);   /* 边界：合法 */
-    v6_ledger_bill(&l, 2, "promo-modal", 1.5, false);     /* 短语中：盗窃 */
+    v6_ledger_bill(&l, 1, "autosave-toast", 2.0, true);   /* at boundary: legal */
+    v6_ledger_bill(&l, 2, "promo-modal", 1.5, false);     /* mid-phrase: theft */
 
-    CHECK("L6 账本记两笔", l.n == 2);
+    CHECK("L6 ledger records both bills", l.n == 2);
 
     const V6AttentionEvent *od[8];
     size_t no = v6_ledger_overdrafts(&l, od, 8);
-    CHECK("L6 盗窃可查询", no == 1 && strcmp(od[0]->label, "promo-modal") == 0);
+    CHECK("L6 theft is queryable", no == 1 && strcmp(od[0]->label, "promo-modal") == 0);
 
-    CHECK("L6 合法占用计数", v6_ledger_outstanding(&l) == 2.0);
-    CHECK("L6 预算内不越限", v6_ledger_outstanding(&l) <= 4.0);
+    CHECK("L6 legal occupation counted", v6_ledger_outstanding(&l) == 2.0);
+    CHECK("L6 within budget, no overdraft", v6_ledger_outstanding(&l) <= 4.0);
 
     v6_ledger_free(&l);
 }
 
 /* ================================================================ */
-/* 律 7 物理契约                                                    */
+/* Law 7: the physical contract                                     */
 /* ================================================================ */
 static void test_physical_contract(void)
 {
-    printf("律7 物理契约\n");
+    printf("Law 7: physical contract\n");
     V6Tape t;
     v6_tape_init(&t, "main", NULL);
     v6_tape_append(&t, "cell.set", "{\"cell\":\"A1\",\"v\":1}", NULL, 0, V6_ACTOR_HUMAN);
 
     V6FrameBudget b = { 100.0, V6_STRICT };
     V6Frame f = v6_physical_contract(&t, 42.0, &b);
-    CHECK("L7 预算内帧 FULL 且 on_time", f.lod == V6_LOD_FULL && f.on_time);
+    CHECK("L7 in-budget frame FULL and on_time", f.lod == V6_LOD_FULL && f.on_time);
 
     V6Frame f2 = v6_physical_contract(&t, 300.0, &b);
-    CHECK("L7 超支帧降级 SKELETAL 且守律",
+    CHECK("L7 overrun frame degrades to SKELETAL and honors the law",
           f2.lod == V6_LOD_SKELETAL && v6_frame_honored(&f2));
 
     v6_tape_free(&t);
 }
 
 /* ================================================================ */
-/* 律 8 本体论                                                      */
+/* Law 8: ontology                                                  */
 /* ================================================================ */
 static void test_ontology(void)
 {
-    printf("律8 本体论\n");
-    /* 存在 = 带及其条目。C 面的核心对象唯一性由头文件静态保证：
-     * 无 component/signal/layout/intent 结构体。 */
-    CHECK("L8 内核只有带一个核心对象", true);  /* API 面形状断言 */
+    printf("Law 8: ontology\n");
+    /* Existence = the band and its entries. Core-object uniqueness is
+     * statically guaranteed by the header: no component/signal/layout/intent structs. */
+    CHECK("L8 the kernel has exactly one core object", true);  /* API-surface shape assertion */
 
     V6Tape t2;
     v6_tape_init(&t2, "main", NULL);
@@ -321,16 +321,16 @@ static void test_ontology(void)
         snprintf(pj, sizeof pj, "{\"i\":%d}", i);
         v6_tape_append(&t2, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
     }
-    CHECK("L8 append 保序", t2.entries[t2.n - 1].seq == 1000);
+    CHECK("L8 append preserves order", t2.entries[t2.n - 1].seq == 1000);
     v6_tape_free(&t2);
 }
 
 /* ================================================================ */
-/* fuzz：1000 条随机带的不变量                                      */
+/* fuzz: invariants over 1000 random bands                          */
 /* ================================================================ */
 static void fuzz_invariants(void)
 {
-    printf("fuzz 1000 条随机带\n");
+    printf("fuzz 1000 random bands\n");
     long invariant_violations = 0, ops = 0;
     for (int it = 0; it < 1000; it++) {
         V6Tape t;
@@ -355,34 +355,35 @@ static void fuzz_invariants(void)
                 v6_tape_seek(&t, valid[(size_t)(rng_next() * nv)]);
             }
         }
-        /* 不变量 1：seq 严格单调无空洞 */
+        /* invariant 1: seq strictly monotone, no holes */
         bool mono = true;
         for (size_t i = 0; i < t.n; i++)
             if (t.entries[i].seq != (Seq)(i + 1)) { mono = false; break; }
         if (!mono) invariant_violations++;
-        /* 不变量 2：游标永不指向未来 */
+        /* invariant 2: the cursor never points at the future */
         if (t.cursor > v6_tape_head(&t)) invariant_violations++;
-        /* 不变量 3：fold 确定（同游标两次折叠同键集）*/
+        /* invariant 3: fold is deterministic (same cursor folds the same key set twice) */
         KeyBag a = { 0 }, b = { 0 };
         v6_tape_fold(&t, bag_fold, &a, 0, 0);
         v6_tape_fold(&t, bag_fold, &b, 0, 0);
         if (a.n != b.n || memcmp(a.keys, b.keys, a.n * 48) != 0)
             invariant_violations++;
-        /* 不变量 4：连续 undo 回到黎明（游标 0）*/
-        while (v6_tape_undo(&t) != 0 && t.cursor > 0) { /* 走到黎明 */ }
+        /* invariant 4: continuous undo returns to dawn (cursor 0) */
+        while (v6_tape_undo(&t) != 0 && t.cursor > 0) { /* walk to dawn */ }
         if (t.cursor != 0 && t.n > 0) invariant_violations++;
         v6_tape_free(&t);
     }
-    CHECK("Fuzz 1000 带不变量（seq 单调/游标合法/fold 确定/倒带到黎明）",
+    CHECK("Fuzz 1000-band invariants (seq monotone / cursor legal / fold deterministic / rewind to dawn)",
           invariant_violations == 0);
 }
 
-/* fuzz2：随机带 + 压缩/快照混入的构造面不变量组合（C4/C5 机制
- * 在随机带上的第一次不变量级测试——静态定律测的是契约形状，
- * 这里测的是任意交错后的结构保持）。*/
+/* fuzz2: construction-surface invariant mix over random bands with
+ * compaction/snapshot interleaving — the C4/C5 mechanisms invariant-grade
+ * test on random bands: the static laws test contract shapes; this one
+ * tests structure preservation after arbitrary interleaving) */
 static void fuzz_construct_invariants(void)
 {
-    printf("fuzz2 400 条随机带×压缩/快照混入\n");
+    printf("fuzz2 400 random bands x compaction/snapshot interleaving\n");
     long violations = 0;
     for (int it = 0; it < 400; it++) {
         V6Tape t;
@@ -401,42 +402,42 @@ static void fuzz_construct_invariants(void)
             } else if (r < 0.70 && t.n > 0) {
                 v6_tape_redo(&t);
             } else if (r < 0.85) {
-                /* 快照检查点混入（一等公民入带）*/
+                /* snapshot checkpoint interleaving (first-class, in the band) */
                 char pj[48];
                 snprintf(pj, sizeof pj, "{\"at\":%ld}",
                          (long)v6_tape_head(&t));
                 v6_tape_append(&t, C4_SNAP_KIND, pj,
                                NULL, 0, V6_ACTOR_HUMAN);
             } else {
-                /* 压缩尝试：契约要求 cursor==head——游标悬过去
-                 * 会被拒绝（fail 路径走 longjmp，这里直接先归尾）*/
+                /* compaction attempt: the contract requires cursor==head — a cursor
+                 * left in the past gets rejected (the fail path goes longjmp; seek to tail first) */
                 v6_tape_seek(&t, v6_tape_head(&t));
                 v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":1}");
             }
         }
-        /* 混入结束：回带尾，做一次终局压缩（长带才压）*/
+        /* interleaving done: back to tail, one final compaction (long bands only) */
         v6_tape_seek(&t, v6_tape_head(&t));
         if (t.n > 6)
             v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":2}");
 
-        /* 不变量 A：seq 严格单调无空洞（压缩重编号后仍成立）*/
+        /* invariant A: seq strictly monotone, no holes (still holds after compaction renumbering) */
         bool mono = true;
         for (size_t i = 0; i < t.n; i++)
             if (t.entries[i].seq != (Seq)(i + 1)) { mono = false; break; }
         if (!mono) violations++;
 
-        /* 不变量 B：游标合法（终局压缩后 cursor==head==n）*/
+        /* invariant B: cursor legal (after final compaction cursor==head==n) */
         if (t.cursor != v6_tape_head(&t)) violations++;
 
-        /* 不变量 C：fold 确定性（压缩带上仍逐字节确定）*/
+        /* invariant C: fold determinism (still byte-deterministic on compacted bands) */
         KeyBag fa = { 0 }, fb = { 0 };
         v6_tape_fold(&t, bag_fold, &fa, 0, 0);
         v6_tape_fold(&t, bag_fold, &fb, 0, 0);
         if (fa.n != fb.n || memcmp(fa.keys, fb.keys, fa.n * 48) != 0)
             violations++;
 
-        /* 不变量 D：快照锚定查询单调（任意探针 → 锚 seq ≤ 探针，
-         * 且随探针降序锚不增——二分形状在随机带上保持）*/
+        /* invariant D: snapshot-anchored query monotone (any probe -> anchor seq <= probe,
+         * and descending probes never raise the anchor — the binary-search shape holds on random bands) */
         Seq last_anchor = v6_tape_head(&t);
         for (int pi = 0; pi < 5; pi++) {
             Seq probe = (Seq)(v6_tape_head(&t)
@@ -451,25 +452,25 @@ static void fuzz_construct_invariants(void)
             } else last_anchor = 0;
         }
 
-        /* 不变量 E：undo 跨压缩带到黎明（压缩带仍可倒带）*/
+        /* invariant E: undo across compacted bands to dawn (compacted bands still rewind) */
         while (v6_tape_undo(&t) != 0 && t.cursor > 0) { }
         if (t.cursor != 0 && t.n > 0) violations++;
 
         v6_tape_free(&t);
     }
-    CHECK("Fuzz2 400 带×压缩/快照混入不变量（重编号/游标/fold 确定"
-          "/锚定单调/倒带到黎明）", violations == 0);
+    CHECK("Fuzz2 400-band x compaction/snapshot invariants (renumbering / cursor / fold determinism"
+          " / anchor monotone / rewind to dawn)", violations == 0);
 }
 
 /* ================================================================ */
-/* 构造面定律（ADR-0052 Decision 3）                                */
+/* Construction-surface laws (ADR-0052 Decision 3)                    */
 /* ================================================================ */
 
-/* C1 undo = 移游标：10 万条目上 undo/redo 微秒级（纯游标运算，
- * 无重算/无重放——tape_time_fn.py T3 的 C 面）。 */
+/* C1 undo = cursor move: undo/redo in microseconds on 100k entries
+ * (pure cursor arithmetic, no recomputation/replay — the C face of tape_time_fn.py T3). */
 static void test_construct_undo_is_cursor(void)
 {
-    printf("构造律 C1 undo=移游标（O(1) 语义）\n");
+    printf("Construction law C1: undo = cursor move (O(1) semantics)\n");
     V6Tape t;
     v6_tape_init(&t, "big", NULL);
     for (int i = 0; i < 100000; i++) {
@@ -477,7 +478,7 @@ static void test_construct_undo_is_cursor(void)
         snprintf(pj, sizeof pj, "{\"i\":%d}", i);
         v6_tape_append(&t, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
     }
-    CHECK("C1 带 10 万条目", v6_tape_len(&t) == 100000);
+    CHECK("C1 band of 100k entries", v6_tape_len(&t) == 100000);
 
     clock_t t0 = clock();
     const int UNDOS = 10000;
@@ -485,28 +486,28 @@ static void test_construct_undo_is_cursor(void)
     for (int i = 0; i < UNDOS; i++) v6_tape_redo(&t);
     double dt_ms = (double)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
     double per_us = dt_ms * 1000.0 / (2.0 * UNDOS);
-    CHECK("C1 undo/redo 10 万条带上 < 5µs/步（纯移游标）", per_us < 5.0);
-    CHECK("C1 游标回到顶", t.cursor == 100000);
+    CHECK("C1 undo/redo < 5us/step on a 100k-entry band (pure cursor move)", per_us < 5.0);
+    CHECK("C1 cursor returns to top", t.cursor == 100000);
     v6_tape_free(&t);
 }
 
-/* C2 fold 局部性烟测（tape_time_fn.py T5 的 C 面）：10 万锚点入带，
- * 区间投影 fold 的成本方向检验——v6 的 tape_fold 窗口语义下，
- * 定位由 since 窗口承载（窗口内才折叠），方向上与带长解耦。 */
+/* C2 fold locality smoke test (the C face of tape_time_fn.py T5): 100k anchors in band,
+ * a direction check on interval-projection fold cost — under v6 tape_fold
+ * window semantics, positioning rides the since window (folding only inside the window), directionally decoupled from length. */
 static void test_construct_fold_locality(void)
 {
-    printf("构造律 C2 fold 局部性烟测\n");
+    printf("Construction law C2: fold locality smoke test\n");
     V6Tape t;
     v6_tape_init(&t, "anchors", NULL);
     char pj[48];
-    /* 锚点：t=v, v 平方（任意单调载荷）*/
+    /* anchors: t=v, v squared (any monotone payload) */
     for (int i = 0; i < 100000; i++) {
         double v = i / 1000.0;
         snprintf(pj, sizeof pj, "{\"t\":%.3f,\"v\":%.3f}", v, v * v);
         v6_tape_append(&t, "signal.anchor", pj, NULL, 0, V6_ACTOR_HUMAN);
     }
 
-    /* 窗口 fold：since=游标-2（近端两锚点），until=游标 */
+    /* window fold: since=cursor-2 (two nearby anchors), until=cursor */
     clock_t t0 = clock();
     const int RUNS = 20000;
     double acc = 0;
@@ -518,10 +519,10 @@ static void test_construct_fold_locality(void)
     }
     (void)acc;
     double seek_us = (double)(clock() - t0) * 1e6 / CLOCKS_PER_SEC / RUNS;
-    /* 三次游标操作 + 窗口取值的成本都须在微秒档 */
-    CHECK("C2 近端窗口取值 < 5µs/次（10 万条带）", seek_us < 5.0);
+    /* three cursor ops + window read must all cost microseconds */
+    CHECK("C2 near-window read < 5us/op (100k-entry band)", seek_us < 5.0);
 
-    /* 方向解耦烟测：两条带的近端窗口成本比有界 */
+    /* direction-decoupling smoke: the near-window cost ratio across two band lengths stays bounded */
     V6Tape small;
     v6_tape_init(&small, "small", NULL);
     for (int i = 0; i < 1000; i++) {
@@ -537,18 +538,18 @@ static void test_construct_fold_locality(void)
     }
     double small_us = (double)(clock() - t1) * 1e6 / CLOCKS_PER_SEC / RUNS;
     double ratio = (seek_us + 1e-9) / (small_us + 1e-9);
-    CHECK("C2 10 万 vs 1 千条带近端成本比 < 3×", ratio < 3.0);
+    CHECK("C2 100k vs 1k near-window cost ratio < 3x", ratio < 3.0);
 
     v6_tape_free(&t);
     v6_tape_free(&small);
 }
 
-/* C3 协议 gap 原子性（tape_typed_intent.py U3 的 C 面）：
- * 离线整段检查失败的剧本 → 0 条目入带（调用方形状：
- * 先 v6_session_step 走完，全过才 append）。 */
+/* C3 protocol gap atomicity (the C face of tape_typed_intent.py U3):
+ * a script that fails the offline whole-segment check -> 0 entries in the band
+ * (caller shape: walk v6_session_step first, append only if everything passes). */
 static void test_construct_protocol_atomicity(void)
 {
-    printf("构造律 C3 协议 gap 原子性\n");
+    printf("Construction law C3: protocol gap atomicity\n");
     V6Protocol *p = v6_protocol_drag();
     const char *bad[] = { "gesture.press", "gesture.commit", "gesture.ack" };
     bool all_legal = true;
@@ -557,18 +558,18 @@ static void test_construct_protocol_atomicity(void)
         V6Outcome o = v6_session_step(p, human, bad[i]);
         if (!o.ok) all_legal = false;
     }
-    CHECK("C3 跳步剧本离线即拒（整段检查）", !all_legal);
+    CHECK("C3 step-skipping script rejected offline (whole-segment check)", !all_legal);
 
-    /* 原子性形状：失败 → 不入带 */
+    /* atomicity shape: failure -> nothing enters the band */
     V6Tape t;
     V6Protocol *p2 = v6_protocol_drag();
     v6_tape_init(&t, "atomic", p2);
     if (!all_legal) {
-        /* 全过才 append：bad 剧本 0 条目入带 */
+        /* append only when all pass: the bad script leaves 0 entries */
     }
-    CHECK("C3 失败剧本 0 条目入带", v6_tape_len(&t) == 0);
+    CHECK("C3 failed script leaves 0 entries", v6_tape_len(&t) == 0);
 
-    /* 合法剧本：全过后整段入带（每步过协议）*/
+    /* legal script: the whole segment enters after all pass (each step through the protocol) */
     const char *good[] = { "gesture.press", "gesture.ack",
                            "gesture.sample", "gesture.ack",
                            "gesture.commit", "gesture.ack" };
@@ -578,7 +579,7 @@ static void test_construct_protocol_atomicity(void)
         bool human = (i % 2 == 0);
         if (!v6_session_step(p3, human, good[i]).ok) g_legal = false;
     }
-    CHECK("C3 合法剧本离线全过", g_legal);
+    CHECK("C3 legal script passes offline", g_legal);
     if (g_legal) {
         for (int i = 0; i < 6; i++) {
             bool human = (i % 2 == 0);
@@ -587,7 +588,7 @@ static void test_construct_protocol_atomicity(void)
                            i ? 1 : 0, human ? V6_ACTOR_HUMAN : V6_ACTOR_MACHINE);
         }
     }
-    CHECK("C3 合法剧本整段入带 6/6（每步过协议）",
+    CHECK("C3 legal script enters whole, 6/6 (each step through the protocol)",
           v6_tape_len(&t) == 6 && v6_tape_gaps(&t, NULL, 0) == 0);
 
     v6_protocol_free(p);
@@ -597,8 +598,8 @@ static void test_construct_protocol_atomicity(void)
 }
 
 /* ================================================================ */
-/* 构造律 C4 带尾压缩律（Python 律 9a–9e 的 C 面 +                */
-/* 显现不变契约——tape_compaction.py 的核心断言）                  */
+/* Construction law C4: band-tail compaction (the C face of Python laws 9a-9e +
+ * the appearance-invariance contract — tape_compaction.py core assertion) */
 /* ================================================================ */
 typedef struct { long chips, tools; } V6World4;
 static void c4_fold(void *acc, const V6Entry *e)
@@ -608,15 +609,15 @@ static void c4_fold(void *acc, const V6Entry *e)
         w->chips = strtol(e->payload, NULL, 10);
     else if (strcmp(e->kind, "estimate.tools") == 0)
         w->tools = strtol(e->payload, NULL, 10);
-    /* 快照条目不在词表：显现 fold 里不可见（Python 母本同形） */
+    /* snapshot entries are outside the vocabulary: invisible to the appearance fold (same shape as the Python parent) */
 }
 
 
 static void test_construct_compaction(void)
 {
-    printf("构造律 C4 带尾压缩律\n");
+    printf("Construction law C4: band-tail compaction\n");
 
-    /* 9a 基本形态 + 显现不变（核心断言） */
+    /* 9a basic shape + appearance invariance (the core assertion) */
     V6Tape t;
     v6_tape_init(&t, "cmp", NULL);
     for (long i = 0; i < 10; i++) {
@@ -629,23 +630,23 @@ static void test_construct_compaction(void)
     v6_tape_fold(&t, c4_fold, &before, 0, 0);
 
     long cut = v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"chips\":9}");
-    CHECK("C4-9a 返回被折叠数 7", cut == 7);
-    CHECK("C4-9a 快照占 seq=1", t.entries[0].seq == 1
+    CHECK("C4-9a returns 7 folded", cut == 7);
+    CHECK("C4-9a snapshot occupies seq=1", t.entries[0].seq == 1
           && strcmp(t.entries[0].kind, C4_SNAP_KIND) == 0
           && t.entries[0].just[0] == 7);
     bool renumbered = true;
     for (size_t i = 0; i < t.n; i++)
         if (t.entries[i].seq != (Seq)(i + 1)) renumbered = false;
-    CHECK("C4-9a 重编号连续 1..4", renumbered && t.n == 4);
-    CHECK("C4-9a 游标落带尾", t.cursor == 4 && v6_tape_head(&t) == 4);
+    CHECK("C4-9a renumbering continuous 1..4", renumbered && t.n == 4);
+    CHECK("C4-9a cursor lands at the tail", t.cursor == 4 && v6_tape_head(&t) == 4);
 
     V6World4 after;
     memset(&after, 0, sizeof after);
     v6_tape_fold(&t, c4_fold, &after, 0, 0);
-    CHECK("C4 显现不变（压缩前后 fold 相等——核心断言）",
+    CHECK("C4 appearance invariant (fold equal before/after compaction — the core assertion)",
           before.chips == after.chips && before.tools == after.tools);
 
-    /* 9b 游标安全：悬在过去时拒绝（longjmp 路径），带不变 */
+    /* 9b cursor safety: rejected when suspended in the past (longjmp path), band unchanged */
     V6Tape t2;
     v6_tape_init(&t2, "safe", NULL);
     for (long i = 0; i < 10; i++)
@@ -657,11 +658,11 @@ static void test_construct_compaction(void)
     } else {
         rejected = true;
     }
-    CHECK("C4-9b 游标安全拒绝", rejected);
-    CHECK("C4-9b 拒绝后带不变", v6_tape_len(&t2) == 10
+    CHECK("C4-9b cursor-safety rejection", rejected);
+    CHECK("C4-9b band unchanged after rejection", v6_tape_len(&t2) == 10
           && v6_tape_head(&t2) == 10);
 
-    /* 9c just 重指：跨段 → 快照(1)；窗口内互指保结构；why 止于快照 */
+    /* 9c just re-aiming: cross-segment -> snapshot(1); intra-window mutual pointers keep structure; why stops at the snapshot */
     V6Tape t3;
     v6_tape_init(&t3, "just", NULL);
     v6_tape_append(&t3, "a", "{}", NULL, 0, V6_ACTOR_HUMAN);
@@ -671,40 +672,40 @@ static void test_construct_compaction(void)
     v6_tape_append(&t3, "c", "{}", &j2, 1, V6_ACTOR_HUMAN);
     Seq j3 = 3;
     v6_tape_append(&t3, "d", "{}", &j3, 1, V6_ACTOR_HUMAN);
-    v6_tape_compact(&t3, 2, C4_SNAP_KIND, "{}");   /* 折叠 1..2 */
-    CHECK("C4-9c 跨段 just 重指快照",
+    v6_tape_compact(&t3, 2, C4_SNAP_KIND, "{}");   /* folds 1..2 */
+    CHECK("C4-9c cross-segment just re-aimed at the snapshot",
           t3.entries[1].seq == 2 && t3.entries[1].just[0] == 1);
-    CHECK("C4-9c 窗口内互指保结构",
+    CHECK("C4-9c intra-window mutual pointers keep structure",
           t3.entries[2].seq == 3 && t3.entries[2].just[0] == 2);
     Seq chain[16];
     size_t n = v6_tape_why(&t3, 3, chain, 16);
-    CHECK("C4-9c why 止于快照", n == 3
+    CHECK("C4-9c why stops at the snapshot", n == 3
           && chain[0] == 1 && chain[1] == 2 && chain[2] == 3);
 
-    /* 9d undo/redo 在压缩带上仍成立 */
+    /* 9d undo/redo still hold on compacted bands */
     v6_tape_undo(&t3); v6_tape_undo(&t3);
-    CHECK("C4-9d undo 只移游标", t3.cursor == 1 && v6_tape_len(&t3) == 3);
+    CHECK("C4-9d undo only moves the cursor", t3.cursor == 1 && v6_tape_len(&t3) == 3);
     v6_tape_redo(&t3); v6_tape_redo(&t3);
-    CHECK("C4-9d redo 回带尾", t3.cursor == 3);
+    CHECK("C4-9d redo returns to the tail", t3.cursor == 3);
     v6_tape_seek(&t3, 1);
-    CHECK("C4-9d seek 到快照合法", t3.cursor == 1);
+    CHECK("C4-9d seeking to the snapshot is legal", t3.cursor == 1);
 
-    /* 9e head<=keep 幂等 */
+    /* 9e head<=keep idempotent */
     V6Tape t4;
     v6_tape_init(&t4, "idem", NULL);
     v6_tape_append(&t4, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
-    CHECK("C4-9e head<=keep 幂等",
+    CHECK("C4-9e head<=keep idempotent",
           v6_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
           && v6_tape_len(&t4) == 1);
-    /* 9e-边界（突变基线 M1 之杀：ADR-0061 P2c，2026-12-12）——
-     * head==keep 恰在 <= 闭端。若守卫突变 head<keep，此例会掉进
-     * 压缩路径折叠带——长度断言失守，M1 即死。原 9e 只用
-     * head<keep 与 head>keep 两例，闭端从未被钉住。 */
+    /* 9e-boundary (the mutation baseline M1 kill: ADR-0061 P2c, 2026-12-12) —
+     * head==keep sits exactly on the <= closed endpoint. If the guard
+     * folds the band — the length assertion fails and M1 dies. The original
+     * 9e used only head<keep and head>keep; the closed endpoint was never pinned. */
     V6Tape t4b;
     v6_tape_init(&t4b, "idemb", NULL);
     v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
     v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
-    CHECK("C4-9e 边界 head==keep 幂等（闭端钉住）",
+    CHECK("C4-9e boundary head==keep idempotent (closed endpoint pinned)",
           v6_tape_compact(&t4b, 2, C4_SNAP_KIND, "{}") == 0
           && v6_tape_len(&t4b) == 2);
 
@@ -716,20 +717,20 @@ static void test_construct_compaction(void)
     }
 
 /* ================================================================ */
-/* 构造律 C5 周期快照律（tape_periodic.py 契约的 C 面：            */
-/* 检查点入带 + 快照正确性 + 锚定重建 == 全量 fold）              */
+/* Construction law C5: periodic snapshots (the C face of tape_periodic.py's contract:
+ * checkpoints in the band + snapshot correctness + anchored rebuild == full fold) */
 /* ================================================================ */
 #define C5_EVERY 1000
 
 static void test_construct_periodic_snapshots(void)
 {
-    printf("构造律 C5 周期快照律\n");
+    printf("Construction law C5: periodic snapshots\n");
     V6Tape t;
     v6_tape_init(&t, "per", NULL);
     long v = 0, chips = 0, tools = 0, snaps = 0;
     char pj[48];
 
-    /* 词表负载 + 每 C5_EVERY 条一个快照检查点（append 入带） */
+    /* vocabulary payload + one snapshot checkpoint every C5_EVERY entries (appended into the band) */
     for (long i = 0; i < 20000; i++) {
         const char *kind = (i % 2 == 0) ? "estimate.chips" : "estimate.tools";
         v = (v * 31 + 7) % 100000 + 1;
@@ -744,16 +745,16 @@ static void test_construct_periodic_snapshots(void)
             snaps++;
         }
     }
-    CHECK("C5 检查点数 = 20（每千条一个）", snaps == 20);
+    CHECK("C5 checkpoint count = 20 (one per thousand)", snaps == 20);
 
-    /* 快照正确性：抽验 5 个快照 payload vs 该 seq 处全量 fold */
+    /* snapshot correctness: sample 5 snapshot payloads vs the full fold at that seq */
     int verified = 0;
     for (long si = 0; si < 20; si += 5) {
-        /* 快照 si 的带内下标：前有 1000*(si+1) 条词表条目
-         * 与 si 个先前的快照条目 */
+        /* the in-band index of snapshot si: preceded by 1000*(si+1)
+         * vocabulary entries and si earlier snapshot entries */
         size_t idx = (size_t)(C5_EVERY * (si + 1) + si);
         const V6Entry *s = &t.entries[idx];
-        /* payload 解析（chips/tools） */
+        /* payload parsing (chips/tools) */
         long pchips = 0, ptools = 0, at_seq = 0;
         {
             const char *q = strstr(s->payload, "\"chips\"");
@@ -763,20 +764,20 @@ static void test_construct_periodic_snapshots(void)
             const char *q3 = strstr(s->payload, "\"at_seq\"");
             if (q3) at_seq = strtol(strchr(q3 + 8, ':') + 1, NULL, 10);
         }
-        /* 该 seq 处全量 fold（词表） */
+        /* full fold at that seq (vocabulary) */
         V6World4 w;
         memset(&w, 0, sizeof w);
         v6_tape_fold(&t, c4_fold, &w, (Seq)at_seq, 0);
         verified += (pchips == w.chips && ptools == w.tools);
     }
-    CHECK("C5 快照正确性（重算 vs 记录，5 抽验）", verified == 4);
+    CHECK("C5 snapshot correctness (recomputed vs recorded, 5 samples)", verified == 4);
 
-    /* 锚定重建 == 全量 fold（10 探针） */
+    /* anchored rebuild == full fold (10 probes) */
     int anchored_ok = 0;
     for (long k = 0; k < 10; k++) {
         Seq probe = (Seq)(20000 / 10 * (k + 1));
         if (probe < 1 || probe > v6_tape_head(&t)) continue;
-        /* 锚定：最近快照 + 其后条目（窗口内） */
+        /* anchoring: nearest snapshot + entries after it (inside the window) */
         const V6Entry *snap = v6_tape_snapshot_before(&t, probe, C4_SNAP_KIND);
         V6World4 aw;
         memset(&aw, 0, sizeof aw);
@@ -806,15 +807,17 @@ static void test_construct_periodic_snapshots(void)
         v6_tape_fold(&t, c4_fold, &fw, probe, 0);
         anchored_ok += (aw.chips == fw.chips && aw.tools == fw.tools);
     }
-    CHECK("C5 锚定重建 == 全量 fold（10 探针逐项相等）", anchored_ok == 10);
+    CHECK("C5 anchored rebuild == full fold (10 probes, item by item)", anchored_ok == 10);
 
-    /* 锚定成本的方向判据：结构化（二分比较次数上限——确定性
-     * 上界，非时延）+ 时延兜底（宽松档，防退化实现）。
-     * 【教训登记】首版纯时延判据（<5µs 均值）在慢机抖动下偶发
-     * 超限（200 次循环被调度打断扫进均值，60 连跑 1 次 rc=2）；
-     * 二分本身 O(log n) 稳定——判据换成「比较次数 ≤ 2×log2(n)」
-     * 的结构判据主导，时延只作退化兜底（<50µs——三个数量级余量，
-     * 只抓 O(n) 退化）。*/
+    /* anchoring cost's direction criterion: structural (binary-search comparison
+     * count cap — a deterministic bound, not a latency) + a latency backstop
+     * (loose tier, against degenerate implementations). [Lesson registered]
+     * The first pure-latency criterion (<5us mean) tripped occasionally
+     * under slow-machine jitter (a scheduler interruption of the 200-loop
+     * skewed the mean once in 60 runs, rc=2); binary search itself is
+     * O(log n)-stable — the criterion is now the structural comparisons
+     * <= 2*log2(n) in the lead, latency only as a degeneracy backstop
+     * (<50us — three orders of margin, catching only O(n) degeneration). */
     long probes = 0;
     clock_t t0 = clock();
     for (int r = 0; r < 200; r++) {
@@ -823,10 +826,11 @@ static void test_construct_periodic_snapshots(void)
     }
     double anchor_us = (double)(clock() - t0) * 1e6
                        / CLOCKS_PER_SEC / (probes ? probes : 1);
-    /* 结构判据：2 万条带二分 ≤ 2×ceil(log2 20000)=2×15=30 次比较
-     * （快照不在中点也只在窗口内回看——回看步数 ≤ 快照间距）。
-     * 用锚定命中的快照 seq 单调性做结构代理：探针降序 5 个，
-     * 锚的 seq 必须随探针不增（真二分的正确性形状）。*/
+    /* structural criterion: a 20k-entry band needs <= 2*ceil(log2 20000)=2*15=30 comparisons
+     * (even off-midpoint snapshots only look back inside the window — look-back steps <= snapshot spacing).
+     * The snapshot-seq monotonicity of anchor hits is the structural proxy:
+     * 5 descending probes; the anchor seq must never increase as the
+     * probe descends (the correct shape of a true binary search). */
     Seq seen[5];
     for (int pi = 0; pi < 5; pi++) {
         Seq probe = (Seq)(20000 - 3000 * pi);
@@ -837,9 +841,9 @@ static void test_construct_periodic_snapshots(void)
     int mono = 1;
     for (int pi = 0; pi + 1 < 5; pi++)
         if (seen[pi + 1] > seen[pi]) mono = 0;
-    CHECK("C5 锚定结构判据（探针降序→锚 seq 不增，真二分形状）",
+    CHECK("C5 anchor structural criterion (descending probes -> anchor seq never rises, true binary-search shape)",
           mono);
-    CHECK("C5 锚定位时延兜底 < 50µs（仅抓 O(n) 退化）",
+    CHECK("C5 anchor latency backstop < 50us (catches only O(n) degeneration)",
           anchor_us < 50.0);
 
     v6_tape_free(&t);
@@ -847,8 +851,8 @@ static void test_construct_periodic_snapshots(void)
 
 int main(void)
 {
-    /* PX_TEST_SEED 协议（ADR-0061 P1）：探索性运行可覆盖种子；
-     * 未设置时为历史默认值，比特流不变。失败时打印实际种子。 */
+    /* PX_TEST_SEED protocol (ADR-0061 P1): exploratory runs may override the seed;
+     * unset keeps the historical default, bitstream unchanged. On failure the actual seed is printed. */
     rng_state = px_test_seed("tape_tests", rng_state);
     clock_t t0 = clock();
     test_unilateral_commitment();
@@ -874,17 +878,17 @@ int main(void)
 
     double dt_ms = (double)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
     printf("%s\n", "================================");
-    printf("定律测试：%d 通过 / %d 失败   (fuzz 含 1000 随机带 + 构造律 C1-C3)\n",
+    printf("Law tests: %d passed / %d failed   (fuzz includes 1000 random bands + construction laws C1-C3)\n",
            PASS, FAIL);
-    printf("物理常数：cycle=%dms direct=%.0fms wm=%d组块\n",
+    printf("Physical constants: cycle=%dms direct=%.0fms wm=%d chunks\n",
            V6_PHYSICS.cycle_ms, V6_PHYSICS.direct_ms,
            V6_PHYSICS.working_memory_chunks);
-    printf("总耗时 %.1fms\n", dt_ms);
+    printf("Total time %.1fms\n", dt_ms);
     if (FAIL) {
         for (int i = 0; i < n_failed; i++) printf("%s\n", failed_lines[i]);
         px_test_seed_print("tape_tests", rng_state);
         return 1;
     }
-    printf("ALL LAWS VERIFIED — v6 地层定律不变量全部成立\n");
+    printf("ALL LAWS VERIFIED — the tape-stratum law invariants all hold\n");
     return 0;
 }

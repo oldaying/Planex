@@ -67,7 +67,7 @@ evidence hierarchy.
 
 Since that filing, the repository's owner (the sole author whose
 sandbox constraint defined Stage 0's unmeetable-ness here) has
-given an explicit instruction to proceed: 开始重构 (begin the
+given an explicit instruction to proceed: refactoring begins (begin the
 refactor). That instruction is a decision by the one party with
 the authority to make it: the owner of the repository, exercising
 ownership over their own procedure's precondition. This ADR
@@ -304,7 +304,7 @@ build flag and the gate verdicts.
 
 | Claim | Status | Evidence |
 | --- | --- | --- |
-| The Stage-0 waiver is the repository owner's explicit decision | REGISTERED (this ADR's Context; the instruction 开始重构, 2026-12-11) | The owner is the sole author whose sandbox defined Stage 0's unmeetable-ness; the waiver's authority/cost/scope stated above |
+| The Stage-0 waiver is the repository owner's explicit decision | REGISTERED (this ADR's Context; the instruction refactoring begins, 2026-12-11) | The owner is the sole author whose sandbox defined Stage 0's unmeetable-ness; the waiver's authority/cost/scope stated above |
 | The identical-output gate is machine-enforced | MEASURED (CI 16th gate, wired with this ADR) | `make SURFACE=v6 check-examples` vs the shipping run, per-example normalized diff |
 | The default build path is unchanged | MEASURED (quarantine LEG 1, amended) | The default-path scan stays free of v6 references; behavior byte-for-byte |
 | The v6-backed surface reproduces the API's observable semantics | TO BE MEASURED (the window's own gate, on first CI run) | The 18 contract examples, both surfaces, identical normalized output |
@@ -416,7 +416,7 @@ Stage-0 skip must re-derive its authority the way this ADR did
 
 - 2026-12-11 — Filed as Proposed. Stage 1 executes: the citing
   ADR with its three attachments at verdict lines, carrying the
-  repository owner's explicit Stage-0 waiver (开始重构,
+  repository owner's explicit Stage-0 waiver (refactoring begins,
   2026-12-11) as a registered decision with authority, cost, and
   scope stated. Stage 2 opens: the dual-surface window (`make
   SURFACE=v6`, default path byte-for-byte unchanged), the

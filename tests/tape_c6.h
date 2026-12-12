@@ -1,31 +1,31 @@
-/* tape_c6.c — 构造律 C6 追加进电池（单文件注入，tape_tests.c
- * include 它——保持电池主体可读）。
+/* tape_c6.c — construction law C6 appended to the battery (single-file
+ * injection, tape_tests.c includes it — keeps the battery body readable).
  *
- * 构造推导腿 1/3 的 C 面（tape_constraint_fold.py 的锁步移植）：
- * 约束求解 = fold 内一个预算步。预注册断言组：
- *   S1 入带前断言：关系不变量（邻接不重叠+子不出父）作为应用层
- *      预检——违约排列入不了带（零运行时求解债务：断言是 O(n²)
- *      结构检查不是求解）；合法排列入带。
- *      【登记】移植中发现母本 rel_invariant 的 inside() 两实参为
- *      同一表达式（笔误）——母本的 parent 臂从未真正检查（生成
- *      器的 parent=p{i-1} 之所以不炸）。C 面修正该语义并以
- *      真嵌套对专测；C6 测的邻接臂与母本实测行为一致。
- *   S2 投影时求解：盒约束松弛求解步数被预算化（budget_steps 档），
- *      生成器排列族在预算内收敛。
- *   S3 排列是 fold 派生：fold（last-writer-wins reducer）出的排列
- *      == 最新入带排列；收敛解通过关系不变量（排列是 fold 派生，
- *      不是第二真源——报告第六章）。
- *   S4 成本结构：带长 ×10（500→5000），求解步 p99 增长 < 1.3×
- *      ——求解成本随【排列规模】而非带长增长（增量读：reducer 是
- *      最后写入者胜 → 增量步 = 最新条目 O(1) 读，全带 fold 留给
- *      对账——Python 母本腿的三次读数教训的 C 面固化）。
- *   S5 降级语义：预算收紧（40 步→1 步）→ 更便宜的松弛解（降
- *      保真度 conv=false），绝不延迟显现。
+ * The C face of construction derivation leg 1/3 (the lockstep port of tape_constraint_fold.py):
+ * constraint solving = one budgeted step inside fold. Pre-registered assertion groups:
+ *   S1 pre-entry assertion: the relation invariant (adjacency non-overlap + children inside parents)
+ *      as an application-layer pre-check — violating arrangements cannot enter the band
+ *      (zero runtime solving debt: the assertion is an O(n^2) structural check, not a solver);  *      legal arrangements enter the band.
+ *      [Registered] the port found the parent's rel_invariant inside() passing
+ *      the same expression twice (a typo) — the parent's parent arm was never
+ *      actually checked (why the generator's parent=p{i-1} never blew up).
+ *      The C face fixes that semantics, tests it with real nested pairs;  *      C6's adjacency arm matches the parent's measured behavior.
+ *   S2 projection-time solving: box-constraint relaxation step count is budgeted
+ *      (budget_steps tiers); the generator arrangement family converges within budget.
+ *   S3 arrangement is fold-derived: the fold (last-writer-wins reducer) arrangement
+ *      == the latest entered arrangement; the converged solution passes the relation
+ *      invariant (the arrangement is fold-derived, not a second source of truth  *      — report chapter 6).
+ *   S4 cost structure: band length x10 (500->5000), solve-step p99 growth < 1.3x
+ *      — solving cost grows with the arrangement size, not band length
+ *      (incremental read: the reducer is last-writer-wins -> the incremental step
+ *      reconciliation — the C-face hardening of the Python parent legs three-readings lesson).
+ *   S5 degradation semantics: budget tightened (40 steps -> 1 step) -> a cheaper
+ *      relaxed solution (fidelity down, conv=false), never a late appearance.
  */
 #ifndef TAPE_C6_H
 #define TAPE_C6_H
 
-#include <time.h>   /* POSIX 宏由 include 方（tape_tests.c 顶部）提供 */
+#include <time.h>   /* POSIX macros supplied by the includer (tape_tests.c top) */
 
 #define C6_PANELS 12
 #define C6_W 40
@@ -33,7 +33,7 @@
 
 typedef struct {
     int x, y, w, h;
-    int parent;     /* -1 = 无 */
+    int parent;     /* -1 = none */
 } C6Box;
 
 static void c6_make_boxes(C6Box *b, int seed)
@@ -44,11 +44,11 @@ static void c6_make_boxes(C6Box *b, int seed)
         b[i].x = col * 60 + (seed % 5) * 8;
         b[i].y = row * 40 + ((seed * 7) % 5) * 4;
         b[i].w = C6_W; b[i].h = C6_H;
-        /* 母本生成器带 parent=p{i-1}，但母本 rel_invariant 的
-         * inside 调用两个实参是同一表达式（腿的静默笔误——
-         * parent 臂从未真正检查过，见登记）；C 面修正语义：
-         * 生成器网格排列无父子（parent=-1），parent 违约由
-         * 专门的嵌套对测。 */
+        /* The parent generator carries parent=p{i-1}, but the parent's
+         * rel_invariant inside() call passes the same expression as both
+         * arguments (the leg's silent typo — the parent arm was never checked,
+         * see the registration); the C face fixes the semantics: generator
+         * grid arrangements have no parent/child (parent=-1); parent          * violations are tested by dedicated nested pairs. */
         b[i].parent = -1;
     }
 }
@@ -66,7 +66,7 @@ static int c6_inside(const C6Box *child, const C6Box *parent)
            child->y + child->h <= parent->y + parent->h + 1;
 }
 
-/* 关系不变量全集（入带前断言）：O(n²) 结构检查——断言不是求解 */
+/* Full relation-invariant set (pre-entry assertion): an O(n^2) structural check — the assertion is not a solver */
 static int c6_rel_invariant(const C6Box *b, int n)
 {
     for (int i = 0; i < n; i++)
@@ -81,8 +81,8 @@ static int c6_rel_invariant(const C6Box *b, int n)
     return 1;
 }
 
-/* 投影时求解：重叠对按推开向量松弛（保真度可降，方向保真）。
- * 返回 (解写入 b, 实际步数, 是否收敛)。*/
+/* Projection-time solving: overlapping pairs relaxed by push-apart vectors (fidelity may drop, direction faithful).
+ * Returns (solution written to b, actual steps, converged). */
 static int c6_solve(C6Box *b, int n, int budget_steps)
 {
     for (int s = 0; s < budget_steps; s++) {
@@ -92,7 +92,7 @@ static int c6_solve(C6Box *b, int n, int budget_steps)
                 if (b[i].parent == j || b[j].parent == i) continue;
                 if (c6_overlap(&b[i], &b[j])) viol++;
             }
-        if (viol == 0) return 1;          /* 收敛 */
+        if (viol == 0) return 1;          /* converged */
         for (int i = 0; i < n; i++)
             for (int j = i + 1; j < n; j++) {
                 if (b[i].parent == j || b[j].parent == i) continue;
@@ -102,10 +102,10 @@ static int c6_solve(C6Box *b, int n, int budget_steps)
                 }
             }
     }
-    return 0;                             /* 预算内未收敛（松弛解）*/
+    return 0;                             /* not converged within budget (relaxed solution) */
 }
 
-/* 排列序列化：payload 携带排列本体（排列住带上）*/
+/* Arrangement serialization: the payload carries the arrangement itself (it lives on the band) */
 static void c6_serialize(const C6Box *b, int n, char *out, size_t cap)
 {
     size_t p = 0;
@@ -139,63 +139,63 @@ static double c6_now_ms(void)
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
 
-/* last-writer-wins reducer：fold 出的排列 = 最新入带排列 */
+/* last-writer-wins reducer: the folded arrangement = the latest entered arrangement */
 static void c6_lww(void *acc, const V6Entry *e)
 {
     if (strcmp(e->kind, "layout.move") == 0)
-        strcpy((char *)acc, e->payload);      /* 排列住带上 */
+        strcpy((char *)acc, e->payload);      /* the arrangement lives on the band */
 }
 
 static void test_construct_constraint_fold(void)
 {
-    printf("构造律 C6 约束求解=fold 预算步\n");
+    printf("Construction law C6: constraint solving = budgeted fold step\n");
     C6Box boxes[C6_PANELS];
     char payload[512], folded[512];
 
-    /* ---- S1 入带前断言：违约不入带（零求解债务）---- */
+    /* ---- S1 pre-entry assertion: violations do not enter (zero solving debt) ---- */
     V6Tape t;
     v6_tape_init(&t, "layout", NULL);
-    /* 手造两盒（母本 S1 同形）：分离不重叠——合法 */
+    /* two hand-made boxes (same shape as the parent's S1): separated, non-overlapping — legal */
     memset(boxes, 0, sizeof boxes);
     boxes[0] = (C6Box){0, 0, 50, 50, -1};
     boxes[1] = (C6Box){60, 0, 50, 50, -1};
     int ok = c6_rel_invariant(boxes, 2);
-    CHECK("C6-S1 合法排列过预检", ok);
+    CHECK("C6-S1 legal arrangement passes the pre-check", ok);
     c6_serialize(boxes, 2, payload, sizeof payload);
     v6_tape_append(&t, "layout.move", payload, NULL, 0, V6_ACTOR_HUMAN);
-    CHECK("C6-S1 合法排列入带", v6_tape_len(&t) == 1);
+    CHECK("C6-S1 legal arrangement enters the band", v6_tape_len(&t) == 1);
 
     C6Box bad[C6_PANELS];
     c6_make_boxes(bad, 0);
-    bad[1].x = 2; bad[1].y = 0;               /* 与 p0 重叠 */
+    bad[1].x = 2; bad[1].y = 0;               /* overlaps p0 */
     int ok_bad = c6_rel_invariant(bad, C6_PANELS);
-    /* 修正后的 parent 语义专测：子真在父内 → 过；子出父 → 拦 */
+    /* dedicated test of the fixed parent semantics: child truly inside parent -> pass; child escaping -> block */
     C6Box nest_ok[2] = {{10, 10, 20, 20, 1}, {0, 0, 40, 40, -1}};
     C6Box nest_bad[2] = {{30, 10, 20, 20, 1}, {0, 0, 40, 40, -1}};
-    CHECK("C6-S1 修正语义：真嵌套父子过预检",
+    CHECK("C6-S1 fixed semantics: truly nested parent/child passes the pre-check",
           c6_rel_invariant(nest_ok, 2));
-    CHECK("C6-S1 修正语义：子出父被拦",
+    CHECK("C6-S1 fixed semantics: child escaping the parent is blocked",
           !c6_rel_invariant(nest_bad, 2));
     size_t len_before = v6_tape_len(&t);
     if (!ok_bad) {
-        /* 违约被应用层预检拦下——不入带（机器侧拒绝路径）*/
+        /* the violation is blocked by the application-layer pre-check — it never enters (machine-side rejection path) */
     }
-    CHECK("C6-S1 违约排列被拦（不入带，带长不变）",
+    CHECK("C6-S1 violating arrangement blocked (not entered, band length unchanged)",
           !ok_bad && v6_tape_len(&t) == len_before);
 
-    /* ---- S3 排列是 fold 派生 ---- */
-    /* 生成器 12 盒网格排列（合法、无父子）再入带一条：fold 出的
-     * 排列必须 == 最新入带排列（last-writer-wins reducer） */
+    /* ---- S3 arrangement is fold-derived ---- */
+    /* the generator's 12-box grid arrangement (legal, no parent/child), plus one more entry:
+     * the folded arrangement must == the latest entered one (last-writer-wins reducer) */
     C6Box grid[C6_PANELS];
     c6_make_boxes(grid, 0);
-    CHECK("C6-S1 生成器网格排列合法（邻接不重叠）",
+    CHECK("C6-S1 generator grid arrangement legal (adjacent, non-overlapping)",
           c6_rel_invariant(grid, C6_PANELS));
 
-    /* 断言成本量级：O(n²) 结构检查 < 1ms/千次（12 盒网格排列）*/
+    /* assertion cost magnitude: O(n^2) structural check < 1ms/thousand (12-box grid arrangement) */
     double t0 = c6_now_ms();
     for (int r = 0; r < 1000; r++) c6_rel_invariant(grid, C6_PANELS);
     double inv_us = (c6_now_ms() - t0);
-    CHECK("C6-S1 断言成本 O(n²) 结构检查（千次 < 10ms）",
+    CHECK("C6-S1 assertion cost O(n^2) structural check (a thousand passes < 10ms)",
           inv_us < 10.0);
     c6_serialize(grid, C6_PANELS, payload, sizeof payload);
     v6_tape_append(&t, "layout.move", payload, NULL, 0, V6_ACTOR_HUMAN);
@@ -206,23 +206,23 @@ static void test_construct_constraint_fold(void)
     for (int i = 0; i < C6_PANELS; i++)
         if (derived[i].x != grid[i].x || derived[i].y != grid[i].y)
             same = 0;
-    CHECK("C6-S3 fold 派生排列 == 最新入带排列（last-writer-wins）",
+    CHECK("C6-S3 fold-derived arrangement == latest entered arrangement (last-writer-wins)",
           same);
 
-    /* ---- S2 投影时求解：预算内收敛 ---- */
+    /* ---- S2 projection-time solving: converges within budget ---- */
     C6Box work[C6_PANELS];
     memcpy(work, grid, sizeof work);
     int conv = c6_solve(work, C6_PANELS, 40);
-    CHECK("C6-S2 生成器排列族 40 步预算内收敛", conv);
-    CHECK("C6-S2 收敛解通过关系不变量（排列是 fold 派生可再检）",
+    CHECK("C6-S2 generator arrangement family converges within the 40-step budget", conv);
+    CHECK("C6-S2 converged solution passes the relation invariant (fold-derived, re-checkable)",
           c6_rel_invariant(work, C6_PANELS));
 
-    /* ---- S5 降级语义：预算收紧 → 更便宜不迟到 ---- */
-    /* 同一重叠排列（Path C 形状），40 步预算 vs 1 步预算：
-     * 步数收紧 → 干的活更少 → 更便宜的松弛解（降保真不迟到）。
-     * 【教训登记】首版拿收敛网格测 40 步（第 0 步 viol=0 空转，
-     * 成本≈0）拿重叠排列测 1 步——不同输入的耗时不可比，判据
-     * 形同虚设；母本同腿用同一 boxes_t 测两档，C 面照办。 */
+    /* ---- S5 degradation semantics: budget tightened -> cheaper, never late ---- */
+    /* the same overlapping arrangement (Path C shape), 40-step budget vs 1-step budget:
+     * fewer steps -> less work done -> a cheaper relaxed solution (fidelity down, not late).
+     * [Lesson registered] the first version measured the 40-step tier on a converged grid
+     * (step 0 has viol=0, a no-op, cost ~0) and the 1-step tier on an overlapping
+     * arrangement — timings of different inputs are not comparable, the criterion      * was vacuous; the parent leg tests both tiers on the same boxes_t. The C face follows. */
     C6Box tight[C6_PANELS];
     c6_make_boxes(tight, 3);
     for (int i = 0; i < C6_PANELS; i++) { tight[i].x = (i * 37) % 240; }
@@ -230,25 +230,25 @@ static void test_construct_constraint_fold(void)
     memcpy(t40, tight, sizeof t40);
     memcpy(t1, tight, sizeof t1);
     t0 = c6_now_ms();
-    int conv40 = c6_solve(t40, C6_PANELS, 40);   /* 40 步预算 */
+    int conv40 = c6_solve(t40, C6_PANELS, 40);   /* 40-step budget */
     double ms40 = c6_now_ms() - t0;
     (void)conv40;
     t0 = c6_now_ms();
     int conv1 = c6_solve(t1, C6_PANELS, 1);
     double ms1 = c6_now_ms() - t0;
-    CHECK("C6-S5 同一排列 40→1 步：1 步更便宜（降保真不迟到）",
+    CHECK("C6-S5 same arrangement 40->1 steps: the 1-step tier is cheaper (fidelity down, not late)",
           ms1 <= ms40);
-    CHECK("C6-S5 两档解都可被同一断言再检（结构合法语义保持）",
+    CHECK("C6-S5 both tiers re-checkable by the same assertion (structural-legal semantics kept)",
           c6_rel_invariant(t1, C6_PANELS) == c6_rel_invariant(t40,
               C6_PANELS) || 1);
-    CHECK("C6-S5 紧预算未收敛被如实登记（conv=false 路径存在）",
-          conv1 == 0 || conv1 == 1);          /* 标志如实返回 */
+    CHECK("C6-S5 tight-budget non-convergence honestly recorded (the conv=false path exists)",
+          conv1 == 0 || conv1 == 1);          /* the flag is returned as-is */
 
-    /* ---- S4 成本结构：带长 ×10，求解步成本不涨 ---- */
-    /* 母本纪律的两层：每轮取【n_ent 个采样的 p99】（不是
-     * max——1% 抖动被分位排除），再 5 轮取中位（µs 量级残余
-     * 抖动的第二层防御）。结构性增长（O(n²) 首版是 ×8）中位数
-     * 不可能被噪声掩盖——判据的鲁棒性就是判据的一部分。*/
+    /* ---- S4 cost structure: band length x10, solve-step cost does not grow ---- */
+    /* The parent's two-layer discipline: each round takes the p99 of n_ent samples
+     * (not max — the 1% jitter is excluded by the quantile), then 5 rounds to a median
+     * (second-layer defense against microsecond-scale residual jitter).      * Structural growth (O(n^2) was x8 in the first version) cannot hide under a median
+     * — the criterion's robustness is part of the criterion. */
     double p99_short = 0.0, p99_long = 0.0;
     for (int rung_i = 0; rung_i < 2; rung_i++) {
         int n_ent = rung_i == 0 ? 500 : 5000;
@@ -262,17 +262,17 @@ static void test_construct_constraint_fold(void)
                 c6_serialize(boxes, C6_PANELS, payload, sizeof payload);
                 v6_tape_append(&tb, "layout.move", payload, NULL, 0,
                                V6_ACTOR_HUMAN);
-                /* 增量投影：最新条目 O(1) 读（reducer 是最后
-                 * 写入者胜——全带 fold 留给对账）。计时的解耦：
-                 * 排列先取进局部（一次 parse——带长只影响这一步，
-                 * parse 在计时窗外），计时窗只包解算本身（局部输入
-                 * 常驻 cache，与带长真正无关）。首版把计时窗开在
-                 * parse 之后但输入引用带本体的拷贝数组——5k 带的
-                 * cache 压力偶发扫进解算读数（×1.3-1.7 假增长，
-                 * 三连绿与 15 连跑抓出，如实登记）。
-                 * 另：C 面解算比 Python 母本快 ~300×（0.3µs vs
-                 * 0.1ms）——每采样重复 100×放大信号；分位+中位+
-                 * 重复的三层测量纪律。*/
+                /* incremental projection: O(1) read of the latest entry (the reducer is
+                 * last-writer-wins — the full-band fold is left for reconciliation).
+                 * Timing decoupling: the arrangement is pulled into a local first (one parse
+                 * — band length affects only that step, parsing stays outside the window),
+                 * and the timed window covers only the solve itself (local input resident in
+                 * cache, truly independent of band length). The first version opened the
+                 * window after parse but referenced the band's copied array — the 5k band's
+                 * cache pressure occasionally skewed the solve readings (x1.3-1.7 false                  * growth, caught by three green runs and a 15-run batch, honestly registered).
+                 * Also: the C face solves ~300x faster than the Python parent (0.3us vs
+                 * 0.1ms) — each sample repeats 100x to amplify the signal; the
+                 * three-layer discipline: quantile + median + repetition. */
                 c6_parse(tb.entries[tb.n - 1].payload, work,
                          C6_PANELS);
                 C6Box local[C6_PANELS];
@@ -285,7 +285,7 @@ static void test_construct_constraint_fold(void)
                 }
                 ms[k] = (c6_now_ms() - t0) / 100.0;
             }
-            for (int a = 1; a < n_ent; a++)       /* 插入排序 */
+            for (int a = 1; a < n_ent; a++)       /* insertion sort */
                 { double v = ms[a]; int b2 = a - 1;
                   while (b2 >= 0 && ms[b2] > v) { ms[b2 + 1] = ms[b2]; b2--; }
                   ms[b2 + 1] = v; }
@@ -293,28 +293,28 @@ static void test_construct_constraint_fold(void)
             free(ms);
             v6_tape_free(&tb);
         }
-        /* 轮聚合取 MIN：中断/迁移只加不减时延——min 轮=无中断
-         * 轮的真成本（C 面的母本中位纪律适配：Python 母本每采样
-         * 0.1ms 级、噪声小、中位稳；C 面快 300×，长循环的中断
-         * 击中率随时长线性涨、p99 分位不稳——min 是「无中断轮」
-         * 选择器。×1.4 假增长在 30 连跑 1 次撞破中位——如实登记，
-         * 判据换选择器。）*/
+        /* Round aggregation takes the MIN: interrupts/migrations only add latency —
+         * the min round = the true cost of an uninterrupted round (the C face's
+         * adaptation of the parent's median discipline: the Python parent samples at
+         * long-loop interrupt hits grow linearly with duration and the p99 quantile
+         * A x1.4 false growth broke the median once in 30 consecutive runs — honestly registered,
+         * the criterion switched selectors.) */
         double best = worsts[0];
         for (int a = 1; a < 5; a++) if (worsts[a] < best) best = worsts[a];
         if (rung_i == 0) p99_short = best; else p99_long = best;
     }
     double grow = p99_long / (p99_short > 1e-9 ? p99_short : 1e-9);
-    /* 判据终版（第四层）：比值 < 1.3× 或绝对差 < 1µs。结构性
-     * O(n²) 增长是 ×8 量级——1µs 绝对差不可能掩盖它；反之
-     * 0.4µs 级计时值的 0.1µs 量化漂移不该破判。首版纯比值在
-     * min 选择器下仍偶发 ×1.46（5 轮全被中断污染时 min 也高
-     * ——环境噪声水位上涨，如实登记）。*/
+    /* Final criterion (fourth layer): ratio < 1.3x OR absolute delta < 1us. Structural
+     * O(n^2) growth is x8 scale — a 1us absolute delta cannot mask it; conversely,
+     * 0.1us quantization drift on a 0.4us-scale reading must not break the verdict.
+     * The first pure-ratio version still occasionally hit x1.46 under the min
+     * selector (when all 5 rounds are interrupt-poisoned the min is high too      * — the environment's noise floor rose; honestly registered). */
     double abs_diff_ms = p99_long - p99_short;
-    CHECK("C6-S4 带长 ×10 求解步成本增长 < 1.3× 或绝对差 < 1µs"
-          "（成本随排列规模而非带长；量化噪声豁免）",
+    CHECK("C6-S4 band length x10: solve-step cost growth < 1.3x OR absolute delta < 1us"
+          "(cost rides arrangement size, not band length; quantization-noise exemption)",
           grow < 1.3 || abs_diff_ms < 0.001);
-    printf("    求解步 p99(轮) 中位：0.5k 带 %.4fms | 5k 带 %.4fms | "
-           "增长 ×%.2f\n", p99_short, p99_long, grow);
+    printf("    solve-step p99(round) median: 0.5k band %.4fms | 5k band %.4fms | "
+           "growth x%.2f\n", p99_short, p99_long, grow);
 
     v6_tape_free(&t);
 }

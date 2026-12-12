@@ -1,7 +1,8 @@
-/* tape_kernel.h — v6 地层的公共面（ADR-0052 Decision 1）
- * v6_ 前缀：与隔离区腿（conv/tape/c，tape_ 前缀）可在同一差动
- * 二进制里共存，符号零冲突。发货核（px_）是差动参照臂，只链接，
- * 永不修改。
+/* tape_kernel.h — the public face of the tape stratum (ADR-0052 Decision 1)
+ * v6_ prefix: coexists with the quarantine leg (conv/tape/c, tape_ prefix)
+ * in the same differential binary with zero symbol collision. The
+ * shipping kernel (px_) is the differential reference arm: linked only,
+ * never modified.
  */
 #ifndef PLANEX_TAPE_KERNEL_H
 #define PLANEX_TAPE_KERNEL_H
@@ -13,53 +14,53 @@
 extern "C" {
 #endif
 
-typedef long Seq;                 /* seq 严格单调，永不复用 */
+typedef long Seq;                 /* strictly monotone, never reused */
 typedef enum { V6_ACTOR_HUMAN, V6_ACTOR_MACHINE, V6_ACTOR_MERGE } V6Actor;
 
 #define V6_GAP_KIND "__gap__"
 
-/* 物理常数（E1–E3；MHP 1983 / Nielsen 1993 / Zheng & Meister 2025）*/
+/* Physical constants (E1–E3; MHP 1983 / Nielsen 1993 / Zheng & Meister 2025) */
 typedef struct {
     int cycle_ms; double direct_ms, flow_ms, attention_ms;
     int human_bits_per_sec, working_memory_chunks;
 } V6Physics;
 extern const V6Physics V6_PHYSICS;
 
-/* ---- 条目：整个框架的唯一基岩对象 ---- */
+/* ---- Entry: the framework's single bedrock object ---- */
 typedef struct {
     Seq seq;
-    const char *kind;        /* 借用字符串（gap 条目指向静态字面量）*/
-    const char *payload;     /* 紧凑 JSON 文本 */
-    Seq *just;               /* 辩护指针数组（条目自持拷贝）*/
+    const char *kind;        /* borrowed string (gap entries point at a static literal) */
+    const char *payload;     /* compact JSON text */
+    Seq *just;               /* justification pointer array (self-owned copy) */
     int njust;
     V6Actor actor;
     double wall_ms;
 } V6Entry;
 
-/* ---- check() 的两值结果 ---- */
+/* ---- check()'s two-valued result ---- */
 typedef struct { bool ok; const char *reason; } V6Outcome;
 
-/* ---- 会话类型（Honda 1993 谱系教育级完整形：分支 + 递归）----
- * 协议代数  P ::= ε | !a.P | ?a.P | P⊕P | P&P | μX.P | X
- * 编译为线性步进机 + 两张表：
- *   ⟨choice⟩ 哨兵步 + choice_at[i]→支起点下标数组（分支点）
- *   ⟨end⟩/⟨loop L⟩ 哨兵步 + loops[i]→回跳目标（支终重选/尾递归回环）
- * 内核类型不变（线性 steps 数组），步进机升级为分支感知——
- * tape 的 gap 化路径零改动（单边承诺律不动）。 */
+/* ---- Session types (Honda 1993 lineage, educational full form: branch + recursion) ----
+ * Protocol algebra  P ::= eps | !a.P | ?a.P | P+P (choice) | P&P (offer) | mu X.P | X
+ * compiled to a linear stepper + two tables:
+ *   <choice> sentinel steps + choice_at[i] -> branch-start index array (branch points)
+ *   <end>/<loop L> sentinel steps + loops[i] -> backjump targets (branch re-pick / tail-recursion cycle)
+ * The kernel type is unchanged (linear steps array); the stepper upgrades
+ * to branch-aware — the tape's gap-ification path is untouched (the one-sided promise law stands). */
 typedef struct { char guard; const char *kind; } V6Step;
 typedef struct {
     V6Step *steps; int nsteps; int i;
-    /* 分支/递归编译的扩展态（线性协议两项为 0/NULL）*/
-    int  *choice_at;        /* [哨兵步下标] → 支起点（嵌套展开）*/
-    int  nchoice;           /* 哨兵 ⟨choice⟩ 步数（扩展态长度）*/
-    int  *loops;            /* [哨兵步下标] → 回跳目标 */
+    /* extended state for branch/recursive compilation (0/NULL for linear protocols) */
+    int  *choice_at;        /* [sentinel step idx] -> branch start (nested expansion) */
+    int  nchoice;           /* number of <choice> sentinel steps (extended-state length) */
+    int  *loops;            /* [sentinel step idx] -> backjump target */
     int  nloops;
-    bool owned_kinds;        /* drag 构造器 dup 拥有 kind（true）；
-                             * 编译产物借用 AST 的串（false——AST
-                             * 必须先于 protocol 释放，借用合法）*/
+    bool owned_kinds;        /* drag ctor owns its dup'd kind (true);
+                             * the compile product borrows the AST's strings
+                             * (false — the AST must outlive the protocol; the borrow is legal) */
 } V6Protocol;
 
-/* 协议代数 AST（C 面：节点 tag + 子域） */
+/* Protocol-algebra AST (C side: node tag + child fields) */
 typedef enum {
     V6_P_NIL, V6_P_SEND, V6_P_RECV,
     V6_P_CHOOSE, V6_P_OFFER, V6_P_REC, V6_P_VAR
@@ -67,13 +68,13 @@ typedef enum {
 typedef struct V6Proto V6Proto;
 struct V6Proto {
     V6ProtoTag tag;
-    const char *kind;        /* SEND/RECV 的动作 kind */
-    const char *var;         /* REC 绑定名 / VAR 引用名 */
-    V6Proto *cont;           /* SEND/RECV/REC 的续体 */
-    V6Proto *left, *right;   /* CHOOSE/OFFER 两支 */
+    const char *kind;        /* the SEND/RECV action kind */
+    const char *var;         /* REC binding name / VAR reference name */
+    V6Proto *cont;           /* SEND/RECV/REC continuation */
+    V6Proto *left, *right;   /* CHOOSE/OFFER's two branches */
 };
 
-/* AST 构造器（零依赖工厂；freed by v6_proto_free）*/
+/* AST constructors (zero-dependency factories; freed by v6_proto_free) */
 V6Proto *v6_p_nil(void);
 V6Proto *v6_p_send(const char *kind, V6Proto *cont);
 V6Proto *v6_p_recv(const char *kind, V6Proto *cont);
@@ -83,32 +84,32 @@ V6Proto *v6_p_rec(const char *var, V6Proto *body);
 V6Proto *v6_p_var(const char *name);
 void      v6_proto_free(V6Proto *p);
 
-/* 对偶（duality）：!↔?, ⊕↔&——应答方视角的同一对话 */
+/* Duality: send<->recv, choice<->offer — the same dialogue from the responder's view */
 V6Proto *v6_proto_dual(V6Proto *p);
 
-/* 编译：AST → 分支感知线性 V6Protocol（哨兵 + 回跳表）*/
+/* Compile: AST -> branch-aware linear V6Protocol (sentinels + backjump table) */
 V6Protocol *v6_proto_compile(const V6Proto *p);
-void v6_protocol_free(V6Protocol *p);          /* 原 API 保留 */
+void v6_protocol_free(V6Protocol *p);          /* original API retained */
 
-V6Protocol *v6_protocol_drag(void);            /* 线性 drag（旧例保留）*/
+V6Protocol *v6_protocol_drag(void);            /* linear drag (legacy example retained) */
 V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind);
 void v6_protocol_free(V6Protocol *p);
 
-/* 分支感知协议的步进（tape_st.step_ext 的 C 面）：⟨choice⟩ 选支
- * + 哨兵回跳（⟨loop⟩→体起点 / ⟨end⟩→choice 点）+ 嵌套 choice
- * 下钻；64 跳上限（防病态协议拖死步进机）。 */
+/* Branch-aware protocol stepping (the C face of tape_st.step_ext): <choice> branch pick
+ * + sentinel backjumps (<loop> -> body start / <end> -> choice point) + nested-choice
+ * descent; 64-hop cap (so a pathological protocol cannot hang the stepper). */
 V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
                               const char *kind);
 
 
-/* ---- Tape 本体 ---- */
+/* ---- the Tape proper ---- */
 typedef struct {
     const char *name;
     V6Entry *entries;
     size_t n, cap;
-    Seq cursor;              /* "现在" */
-    double clock_ms;         /* 投影钟 */
-    V6Protocol *proto;       /* 可 NULL */
+    Seq cursor;              /* "now" */
+    double clock_ms;         /* projection clock */
+    V6Protocol *proto;       /* may be NULL */
 } V6Tape;
 
 void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto);
@@ -116,14 +117,14 @@ void v6_tape_free(V6Tape *t);
 Seq v6_tape_head(const V6Tape *t);
 size_t v6_tape_len(const V6Tape *t);
 
-/* 机器违约 = 内部错误：longjmp 出（最贴近 Python 异常的 C 形）*/
+/* Machine breach = internal error: longjmp out (the closest C shape to a Python exception) */
 #include <setjmp.h>
 extern jmp_buf v6_fail_jmp;
 extern const char *v6_fail_msg;
 void v6_tape_fail(const char *msg);
 
-/* 入带唯一入口。人条目未获协议许可 → kind=__gap__，
- * 返回 gap_reason（NULL = 无缝隙）。机器条目非法 → v6_tape_fail。*/
+/* The single entry point into the band. A human entry without protocol
+ * leave -> kind=__gap__; returns gap_reason (NULL = no gap). An illegal machine entry -> v6_tape_fail. */
 const char *v6_tape_append(V6Tape *t, const char *kind,
                             const char *payload_json,
                             const Seq *just, int njust, V6Actor actor);
@@ -138,27 +139,31 @@ typedef void (*V6FoldFn)(void *acc, const V6Entry *e);
 void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
                   Seq until, Seq since);
 
-/* ---- 带尾压缩（ADR-0051 证伪标准 4 的机制，Python 律 9 的 C 面）----
- * 契约：只在 cursor == head 时执行（悬过去的游标上压缩=时空撕裂，
- * v6_tape_fail）；快照条目 seq=1 一等公民（payload 由调用方给出，
- * 内核不猜 reducer），just=(cut,) 记被折叠段末；保留窗口重编号
- * seq 2..N、just 重指（指向被折叠段的改指快照=1，窗口内互指保
- * 相对结构）；head<=keep 幂等返回 0；原子性：任何约束不满足即
- * fail，带不变。返回被折叠的原始条目数。
- * 协议对齐：V6Tape 的协议是单活动步（proto->i），不带
- * per-seq 快照态——Python 母本的 _protocol_at 对齐在 C 面由
- * 调用方持有（C 内核无该字典），契约登记于此。 */
+/* ---- Band-tail compaction (ADR-0051 falsification criterion 4's mechanism; C face of Python law 9) ----
+ * Contract: runs only when cursor == head (compaction over a cursor left in
+ * the past = spacetime tear, v6_tape_fail); the snapshot entry seq=1 is a
+ * first-class citizen (payload supplied by the caller, the kernel guesses
+ * no reducer), just=(cut,) records the folded segment's end; the retained
+ * window renumbers seq 2..N with just re-aimed (justification pointing
+ * into the folded segment re-aims at the snapshot=1; intra-window pointers
+ * keep relative structure); head<=keep is idempotent, returns 0; atomicity:
+ * any unsatisfied constraint fails with the band unchanged. Returns the
+ * number of original entries folded.
+ * Protocol alignment: the V6Tape protocol is a single active step (proto->i)
+ * with no per-seq snapshot state — the Python parent's _protocol_at
+ * alignment is held by the caller on the C side (the C kernel has no such
+ * dict); the contract is registered here. */
 long v6_tape_compact(V6Tape *t, long keep,
                      const char *snapshot_kind,
                      const char *snapshot_payload_json);
 
-/* ---- 周期快照锚定查询（tape_periodic.py 的 C 面）----
- * 带上 <= seq 的最近 snapshot_kind 条目（二分定位 + 回看，
- * 真窗口内回扫）。返回 NULL = 无锚。 */
+/* ---- Periodic-snapshot anchored queries (the C face of tape_periodic.py) ----
+ * The nearest snapshot_kind entry at or before seq (binary locate + look
+ * back, scanning inside the true window). Returns NULL = no anchor. */
 const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
                                         const char *snapshot_kind);
 
-/* ---- LOD 阶梯 + 帧预算 ---- */
+/* ---- LOD ladder + frame budget ---- */
 typedef enum { V6_LOD_STALE = 0, V6_LOD_SKELETAL = 1, V6_LOD_REDUCED = 2,
                V6_LOD_FULL = 3 } V6Lod;
 typedef enum { V6_STRICT, V6_PERMISSIVE } V6Policy;
@@ -173,7 +178,7 @@ bool v6_frame_honored(const V6Frame *f);
 V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
                               const V6FrameBudget *b);
 
-/* ---- 注意力账本 ---- */
+/* ---- the attention ledger ---- */
 typedef struct { Seq seq; const char *label; double cost_chunks; bool legal; }
     V6AttentionEvent;
 typedef struct { V6AttentionEvent *log; size_t n, cap; double budget_chunks; }
@@ -188,7 +193,7 @@ size_t v6_ledger_overdrafts(const V6AttentionLedger *l,
 double v6_ledger_outstanding(const V6AttentionLedger *l);
 void v6_ledger_free(V6AttentionLedger *l);
 
-/* ---- 排列（栖居契约）---- */
+/* ---- arrangement (the dwelling contract) ---- */
 typedef struct { char name[32]; double x, y; bool set; } V6PosRow;
 typedef struct { V6PosRow rows[16]; size_t n; } V6PosTable;
 typedef struct { const char *a, *b; } V6PosPair;

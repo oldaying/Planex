@@ -11,8 +11,8 @@ freshness: { owner: "oldaying", reviewed: "2026-12-11" }
 > Regression Clause are mandatory (ADR-0024 discipline). This is the
 > ADR ADR-0055's Decision 5 names as the Stage-4 retirement ADR
 > (0056 or later, with its own refutation criteria) — filed early by
-> the repository owner's explicit instruction (继续推进重构，再推送，
-> 循环往复, 2026-12-11), the same authority that waived Stage 0.
+> the repository owner's explicit instruction (keep pushing the refactor forward, then push;
+> looping back and forth, 2026-12-11), the same authority that waived Stage 0.
 
 ## Status of This Memo
 
@@ -73,8 +73,8 @@ re-appear — falsified in both directions on landing day).
 ADR-0055 opened the dual-surface window with the identical-output
 gate green 17/17, and registered the Stage-4 precondition as 30
 consecutive green window runs. The repository owner then gave an
-explicit instruction to continue the refactor (继续推进重构，再推送，
-循环往复) — the same authority ADR-0055 recorded for the Stage-0
+explicit instruction to continue the refactor (keep pushing the refactor forward, then push;
+looping back and forth) — the same authority ADR-0055 recorded for the Stage-0
 waiver. Two honest facts follow:
 
 1. **The 30-run register did NOT accrue.** The window's CI gate
@@ -93,8 +93,8 @@ waiver. Two honest facts follow:
    kernel and never re-seeded; every future CI run re-proves
    the band kernel against the old kernel's own frozen output.
 2. **The user's own framing is the check.** The instruction's
-   premise (采用新内核应该修改 src 等等文件夹……这不是重构吗，怎么
-   还是打补丁的形式 — "adopting the new kernel should modify src/,
+ premise (adopting the new kernel should change src folders and so on……is this not a refactor, howwhat
+ stillispatchpatch'sshapeform — "adopting the new kernel should modify src/,
    not keep a v6/ folder; that's a patch, not a refactor") was
    CORRECT about the end state and is this ADR's design: the
    window was ADR-0054's procedure working as designed (the
@@ -150,7 +150,7 @@ The substrate axis (which code is the kernel): every other axis —
 feedback coupling, perception channels, intent compilation, the
 API's own shape — is untouched by construction (same headers, same
 observable semantics, same contract outputs). The one essence
-change: state's HOME moves (stacks-and-records → band entries),
+change: state's HOME moves (stacks-and-records -> band entries),
 which was ADR-0052's whole thesis, now the shipping reality.
 
 Tradition: the substrate swap is the FRP lineage's own move —
@@ -288,7 +288,7 @@ instruction asked for.
 | All 12 root test suites pass on the band kernel | MEASURED | make test (41/41), test_ortho, test_feedback, test_v05 (7 leaks retired), test_v06 (32/32), test_v07 (21/21), test_v08 (44/44), test_redo (8/8), test_afford_hints (10/10), test_wheel (11/11), test_forms_scan (9/9), test_lens (12/12) |
 | All 17 contract examples pass unchanged | MEASURED | make check-examples against the frozen .expected files |
 | The law battery + bench run as root targets | MEASURED | make tape-battery (ALL LAWS VERIFIED), make tape-bench (append p99 1.1–1.7µs at 100k; all instruments under budget) |
-| Gate 15 enforces the retirement state | MEASURED (falsified both ways on landing) | v6/ recreated → VIOLATION; src/relation.c recreated → VIOLATION; clean tree → INTACT |
+| Gate 15 enforces the retirement state | MEASURED (falsified both ways on landing) | v6/ recreated -> VIOLATION; src/relation.c recreated -> VIOLATION; clean tree -> INTACT |
 | The 30-run soak register accrued | NO — forfeited by the owner's instruction (registered above) | One green identical-output CI run (32d520f) is what stands; the contract-example gate is the standing replacement (Decision 6) |
 | The differential gates still run | NO — retired WITH the reference arm (this ADR's Decision 3) | Their subject (two-kernel lockstep) no longer exists; verdicts preserved in the ADR corpus |
 
@@ -405,5 +405,5 @@ exists.
   kernel, and the soak forfeit is registered with its standing
   replacement named (the frozen contract examples as a permanent
   two-kernel equivalence instrument). The owner's instruction
-  (继续推进重构) is the authority, recorded the way ADR-0055
+  (keep pushing the refactor) is the authority, recorded the way ADR-0055
   recorded its predecessor.

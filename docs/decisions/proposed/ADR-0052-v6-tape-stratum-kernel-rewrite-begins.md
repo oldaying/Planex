@@ -121,7 +121,7 @@ is unchanged and unwaived: the ecosystem condition, and adoption
 itself (this ADR gates a stratum; it does not swap the shipping
 surface, and no future citation may claim it does).
 
-The user-level instruction "开始重构内核" (begin refactoring the kernel)
+The user-level instruction "kernel rewrite begins" (begin refactoring the kernel)
 arrives with the evidence ledger closed. The repo's strata rules
 (REPOSITORY_MAP.md: entry requires an ADR + a differential gate; old
 layers are never deleted — they are the differential baselines) forbid the
@@ -601,7 +601,7 @@ post-0052 decision with its own refutation criteria.
 
 ### Alternative 1: In-place rewrite of `src/` onto the tape kernel now
 
-- What: read "开始重构内核" literally — replace the shipping kernel's
+- What: read "kernel rewrite begins" literally — replace the shipping kernel's
   internals with the tape form.
 - Why rejected: it deletes the differential baseline mid-flight (the repo
   would lose the ability to PROVE the successor better — Eve's failure

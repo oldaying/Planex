@@ -50,10 +50,10 @@ registration discipline both predecessors set: every prediction in
 **Validated.**
 
 - **Date:** 2026-11-01
-- **Deciders:** the derivation series (vol. 5 → vol. 6 → vol. 7 →
-  ADR-0025 → ADR-0026 → ADR-0027 → this memo)
+- **Deciders:** the derivation series (vol. 5 -> vol. 6 -> vol. 7 ->
+  ADR-0025 -> ADR-0026 -> ADR-0027 -> this memo)
 - **Four-column discipline:** ADR-0024 applies (this memo is
-  ≥ 0024): Refutation Criteria and Regression Clause sections are
+  >= 0024): Refutation Criteria and Regression Clause sections are
   mandatory and load-bearing.
 - **Stage lineage:** R1 = the promoted core (ADR-0026); R2 = the
   mechanism layer (ADR-0027); R3 = this memo.
@@ -81,7 +81,7 @@ is this stage's input list:
    (S15's contract keeps vision out of the core; a renderer is a
    client of the tree, R3's question)." The shipping tree answers
    this with `src/fb.c` (a 305-line software framebuffer: RGBA
-   surface, rect fills, a 5×7 font, ASCII dump, BMP save) and the
+   surface, rect fills, a 5x7 font, ASCII dump, BMP save) and the
    denotative examples — `examples/calculator_denotative.c` (759
    lines) renders a multi-region calculator from Estimates to
    pixels and compares against a committed golden `.expected` file.
@@ -95,7 +95,7 @@ is this stage's input list:
    S15's contract)."
 3. **Animation easing curves.** ADR-0027 mapping (a): "animation
    easing curves (presentation, R3)" — the estimate-trajectory
-   mapping's two-sample special case (`from → to over duration`)
+   mapping's two-sample special case (`from -> to over duration`)
    has its core-side form (the trace along a view sequence) and
    lacks only the client-side interpolation.
 4. **The cancel reason string.** ADR-0027 mapping (g): "the v5
@@ -105,8 +105,8 @@ is this stage's input list:
 5. **The named-address registry.** ADR-0026 CAVEATS: the registry
    is "64 named cuts" in capacity language, but the R1 registry has
    ids and no names, and nothing persists across world free. The
-   deferral chain is explicit: ADR-0026 → "an R2 question" →
-   ADR-0027 §7 → R3. It also warned that persistence "touches the
+   deferral chain is explicit: ADR-0026 -> "an R2 question" ->
+   ADR-0027 §7 -> R3. It also warned that persistence "touches the
    black-box format, which is itself a registered surface —
    changing it is a successor-ADR matter"; §4 answers by NOT
    touching it.
@@ -183,12 +183,12 @@ the silent-alteration failure mode run in reverse.
 
 **(a) The framebuffer (`if5c_fb.c`).** An RGBA surface with
 deterministic primitives (fill rect, frame rect, h/v lines, a
-re-derived 5×7 font, `draw_text` with foreground and background),
+re-derived 5x7 font, `draw_text` with foreground and background),
 an ASCII dump for text-assertable tests, and a BMP writer with a
 canonical header (no timestamps — BMP has none; goldens are
 byte-stable). GAINED over `src/fb.c`: nothing claimed — it is the
 same idea re-derived so v5 stays zero-dependency and never links
-shipping code. NOT CARRIED: every font beyond the derived 5×7,
+shipping code. NOT CARRIED: every font beyond the derived 5x7,
 anti-aliasing, sub-pixel anything, output formats beyond BMP/ASCII.
 Client policy, upgradeable without an ADR.
 
@@ -215,7 +215,7 @@ the exact asserted-edge pattern the cause-graph replaced. They stay
 gone. If a measured need for explicit layout assertions ever
 appears, that is a successor-ADR question (CAVEATS).
 
-**(c) The hit test (`if5c_hit.c`).** `if5c_hit(layout, x, y)` →
+**(c) The hit test (`if5c_hit.c`).** `if5c_hit(layout, x, y)` ->
 the rid whose cell contains the point, 0 if none. This is the
 discharge of ADR-0027 mapping (f)'s deferral — geometric
 hit-testing, "client-side, forever" — and it is only possible
@@ -389,7 +389,7 @@ claim; the human legs remain the E-series' to make or break.
   + the §6 static ban).
 - **F2 (renderer determinism).** The same (world, view, policy)
   renders to byte-identical framebuffers across runs, across
-  processes, and across a save→load round trip.
+  processes, and across a save->load round trip.
 - **F3 (layout totality).** Every view-live region receives
   exactly one cell; the layout tree equals the semantic tree's
   shape (same nodes, same parent/depth, same order) over the
@@ -402,7 +402,7 @@ claim; the human legs remain the E-series' to make or break.
   between, every pixel channel moves monotonically toward B, under
   both registered easing families.
 - **F6 (named-address round trip).** A cut registered with a name
-  survives save→load with the same id, the same address bytes
+  survives save->load with the same id, the same address bytes
   (prefix + prunes), and the same name; lookup-by-name resolves to
   the same id; duplicate names are refused at register time.
 - **F7 (snapshot fidelity).** Across a round trip: log bytes, the
@@ -693,7 +693,7 @@ A successor that supersedes or deprecates this memo inherits:
    client purity) and the registered scan paths — moving the line
    is an ADR-level change, not a gate tweak.
 2. The snapshot format's compatibility discipline: version 1
-   readers refuse version ≥ 2 loudly (never partially interpret);
+   readers refuse version >= 2 loudly (never partially interpret);
    a format change is a successor ADR with its own migration
    story.
 3. The black-box format's inviolability across save/load (F7) and
@@ -713,7 +713,7 @@ A successor that supersedes or deprecates this memo inherits:
 ## Validation
 
 Registered before implementation, per the series discipline
-(ADR-0025 beat 1 → beat 2; ADR-0026; ADR-0027); this section is
+(ADR-0025 beat 1 -> beat 2; ADR-0026; ADR-0027); this section is
 the LANDING RUNS' transcript, filled after the fact, from the
 actual gate and suite outputs. **F1–F12: all PASS.**
 
@@ -747,7 +747,7 @@ actual gate and suite outputs. **F1–F12: all PASS.**
   distance to B never increases (monotone under exact integer
   rational arithmetic — no floating point anywhere).
 - **F6 (named-address round trip): PASS.** A cut registered with
-  a name survives save→load with the same id (1-based), the same
+  a name survives save->load with the same id (1-based), the same
   address bytes (frontier, prefix, prunes — memcmp), and the
   same name; lookup-by-name resolves to the same id; duplicate
   names are refused at register time on BOTH the original and
@@ -778,12 +778,12 @@ actual gate and suite outputs. **F1–F12: all PASS.**
   pre-save world. The cursor cross-check (replayed final view ==
   persisted view) and the stats cross-check held on every load.
 - **F10 (the V1 surface re-verified): PASS.** The R1 differential
-  re-ran untouched: TRIP-17 + 100 seeded streams × 200 ops +
+  re-ran untouched: TRIP-17 + 100 seeded streams x 200 ops +
   the E2 shape, byte-identical on every compared surface; the
   48-byte-per-change slope intact; v5 residency at the E2 shape
-  1.661× against the registered 3.0 boundary; and the
+  1.661x against the registered 3.0 boundary; and the
   working-set delta assertion moved from 12,568 to **13,336
-  bytes exactly** — 64 × IF5_NAME_MAX = 768 bytes of name
+  bytes exactly** — 64 x IF5_NAME_MAX = 768 bytes of name
   column and nothing else, the reason registered in §3 before
   the measurement (the assertion is exact, and it attributed).
 - **F11 (the gates bite): PASS.** With the client present, the
@@ -867,8 +867,8 @@ account); the ADR index matches its generator.
   its account gate. F1–F12 all PASS from the landing runs
   (transcribed above, including five implementation-era findings
   — two of them caught by the snapshot's own cross-checks, which
-  is what the cross-checks are for). Testing 121 → 136 sections;
-  ctest 21 → 27. The human gate is unmoved: zero human-subject
+  is what the cross-checks are for). Testing 121 -> 136 sections;
+  ctest 21 -> 27. The human gate is unmoved: zero human-subject
   claims anywhere in the stage.
 - **2026-11-01 — Validated.** The enforcement is implemented and
   proven to bite: both new rebound-gate bans (dependency direction,
@@ -893,9 +893,9 @@ account); the ADR index matches its generator.
   presentation precedent this stage re-derives.
 - `slice/` — the frozen instrument (ADR-0026 Decision 2); the
   E-series kit points at it and changes nothing.
-- vol. 4 (矿脉图) S15/S17 — the seats the client renders; vol. 6
-  (评测协议) ch. 3 — the E-series registrations the kit transcribes;
-  vol. 7 (翻案书) — the A7 immediate-mode tradition line and the
+- vol. 4 (the vein map) S15/S17 — the seats the client renders; vol. 6
+  (evaluation protocol) ch. 3 — the E-series registrations the kit transcribes;
+ vol. 7 (reversal) — the A7 immediate-mode tradition line and the
   constructive duties this stage's seats discharge into a surface.
 - Muratori, "Immediate-Mode GUI" (2005) — the pure-function
   rendering tradition (via vol. 7's A7 record); Krasner & Pope,

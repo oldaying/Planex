@@ -332,7 +332,7 @@ grow up unmeasured again.
 
 ### Alternative 1: Register the tape paradigm by the report alone (no leg, no ADR)
 
-- What: the tape report (带式范式理论推导与代码实现验证) already
+- What: the tape report (tape-paradigm theoretical derivation and code-implementation verification) already
   carries the derivation chain and its own comparison tables; file
   nothing, let the report speak.
 - Why rejected: this is the exact default this repo removed in
@@ -435,7 +435,7 @@ if arm == "tape":
 
 `python3 conv/tape/tape_e2_tearing.py` exits with code 3
 (SELF-JUDGE: FAIL) with the failing checks
-`tape 臂撕裂为零` (torn>0) and `tape 臂通告恰每移动一次`
+`tape arm tears drop to zero` (torn>0) and `tape the arm announces exactly once per move`
 (firings=1000≠500) printed to stdout — the leg self-judges the
 transplant of the shipping shape onto the tape form as a failure,
 which is the demonstration that the 0-torn number is earned by the
@@ -548,7 +548,7 @@ anchor, not by luck of the scenario.
   (~540×, constant across rungs — decoupled from session length)**;
   checkpoint overhead 0.0048 ms/entry. ADR-0051 Q3's registered
   pair (operation compaction + periodic snapshots) is now BOTH
-  landed, the compaction half kernel-grade (律 9).
+  landed, the compaction half kernel-grade (laws 9).
 - The kill line itself is now MOVED by the truncation-compaction
   leg (`conv/tape/tape_compaction.py`, raw data
   `tape_compaction.csv`, run log `TAPE_COMPACTION_LOG.txt`): the
@@ -564,7 +564,7 @@ anchor, not by luck of the scenario.
   re-pointing (cross-segment pointers re-aimed at the snapshot,
   in-window pointers keep their structure), protocol-snapshot
   alignment, and atomicity (a rejected compaction leaves the tape
-  unchanged); the law battery's 律 9 group (15 assertions,
+  unchanged); the law battery's laws 9 group (15 assertions,
   tape_tests 52/52) pins the contracts, and the compaction leg's
   own rebuild path retired in favor of the thin reducer wrapper —
   its measurements now test the kernel mechanism itself. The
@@ -580,7 +580,7 @@ anchor, not by luck of the scenario.
 ## References
 
 - The tape line's research record:
-  [`conv/tape/带式范式理论推导与代码实现验证.docx` / `.pdf` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tape/)
+  [`conv/tape/tape-paradigm theoretical derivation and code-implementation verification.docx` / `.pdf` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tape/)
   (the axiom-to-contract-to-law derivation, the construct-mapping
   table, the performance tables) and
   [`conv/tape/README.md` ↔ retired at 2ccdc65](https://github.com/oldaying/Planex/blob/2ccdc65/conv/tape/README.md) (the
@@ -643,7 +643,7 @@ anchor, not by luck of the scenario.
   re-pointing (cross-segment pointers re-aimed at the snapshot,
   in-window structure preserved), protocol-snapshot alignment,
   atomicity (a rejected compaction leaves the tape unchanged).
-  The law battery gained the 律 9 group — 15 assertions,
+  The law battery gained the laws 9 group — 15 assertions,
   tape_tests 52/52 — and the compaction leg's own rebuild path
   retired to a thin reducer wrapper over the kernel mechanism:
   its 174×/window-plateau measurements now test the kernel, not

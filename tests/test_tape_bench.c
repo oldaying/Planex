@@ -1,9 +1,9 @@
-/* v6_bench.c — v6 地层的物理契约 p99 数字（ADR-0052 Decision 3 的
- * 仪器面；对应隔离腿 conv/tape/c/tape_bench.c 的 v6 形状，另加
- * 压缩/快照机制臂）。
- * 运行：./v6_bench  （判决通过 exit 0）
- * 预注册判决：append p99、增量 fold p99、压缩后 fold p99 均须远低于
- * 100ms 直接操纵档，否则证伪条件 (ii) 在 v6 地层成立。
+/* v6_bench.c — the tape stratum's physical-contract p99 numbers (ADR-0052 Decision 3's
+ * instrument face; the v6 shape of the quarantine leg conv/tape/c/tape_bench.c, plus
+ * the compaction/snapshot mechanism arms).
+ * Run: ./v6_bench  (the verdict passes with exit 0)
+ * Pre-registered verdict: append p99, incremental fold p99, post-compaction fold p99
+ * must all sit far below the 100ms direct-manipulation tier, or falsification condition (ii) holds here.
  */
 #define _POSIX_C_SOURCE 199309L
 #include <stdio.h>
@@ -13,7 +13,7 @@
 #include <stdbool.h>
 
 #include "planex/tape_kernel.h"
-#include "planex/px_test_seed.h"  /* PX_TEST_SEED 协议（ADR-0061 P1） */
+#include "planex/px_test_seed.h"  /* the PX_TEST_SEED protocol (ADR-0061 P1) */
 
 #define N_APPEND 100000
 #define N_FOLD_SAMPLES 500
@@ -30,7 +30,7 @@ static double p99(double *xs, size_t n)
     return xs[(size_t)(0.99 * n) - 1];
 }
 
-static unsigned long long e2_probe(void);   /* 前置：锚探针的种子 rng */
+static unsigned long long e2_probe(void);   /* fwd decl: the anchor probe's seeded rng */
 
 static double now_ms(void)
 {
@@ -43,7 +43,7 @@ static void bench_fold(void *acc, const V6Entry *e) { (void)acc; (void)e; }
 
 #define SNAP_KIND "__snapshot__"
 
-/* 锚定位探针的种子（E2 惯例；PX_TEST_SEED 协议接入——ADR-0061 P1） */
+/* the anchor-probe seed (E2 convention; wired to the PX_TEST_SEED protocol — ADR-0061 P1) */
 static unsigned long long anchor_rng_state = 0x9E3779B97F4A7C15ULL;
 static unsigned long long e2_probe(void)
 {
@@ -57,11 +57,11 @@ int main(void)
 {
     int fail = 0;
 
-    /* PX_TEST_SEED 协议（ADR-0061 P1）：覆盖锚探针种子做探索性
-     * 运行；未设置时保持历史比特流（E2 惯例种子）不变。 */
+    /* PX_TEST_SEED protocol (ADR-0061 P1): override the anchor-probe seed for exploratory
+     * runs; unset keeps the historical bitstream (the E2 convention seed) unchanged. */
     anchor_rng_state = px_test_seed("test_tape_bench", anchor_rng_state);
 
-    /* ---- 1. append p99（10 万条目，约一整天重度交互量）---- */
+    /* ---- 1. append p99 (100k entries, roughly a full day of heavy interaction) ---- */
     V6Tape t;
     v6_tape_init(&t, "bench", NULL);
     double *ap = malloc(N_APPEND * sizeof(double));
@@ -75,7 +75,7 @@ int main(void)
     double append_p99 = p99(ap, N_APPEND) * 1000.0;   /* µs */
     free(ap);
 
-    /* ---- 2. 增量 fold p99（近端窗口，500 采样）---- */
+    /* ---- 2. incremental fold p99 (near window, 500 samples) ---- */
     double *fs = malloc(N_FOLD_SAMPLES * sizeof(double));
     for (int s = 0; s < N_FOLD_SAMPLES; s++) {
         v6_tape_seek(&t, N_APPEND);
@@ -87,8 +87,8 @@ int main(void)
     double fold_p99 = p99(fs, N_FOLD_SAMPLES);
     free(fs);
 
-    /* ---- 3. 压缩机制 ---- */
-    /* 采样后游标悬在近端：契约要求 cursor==head 才可压缩 */
+    /* ---- 3. compaction mechanism ---- */
+    /* after sampling the cursor hangs near the tail: the contract requires cursor==head to compact */
     v6_tape_seek(&t, v6_tape_head(&t));
     char snap_payload[48];
     snprintf(snap_payload, sizeof snap_payload,
@@ -106,7 +106,7 @@ int main(void)
     double fold2_p99 = p99(fs2, N_FOLD_SAMPLES);
     free(fs2);
 
-    /* ---- 4. 周期快照 ---- */
+    /* ---- 4. periodic snapshots ---- */
     V6Tape p;
     v6_tape_init(&p, "periodic", NULL);
     for (int i = 0; i < 10000; i++) {
@@ -128,12 +128,12 @@ int main(void)
     double anchor_p99 = p99(as_, N_FOLD_SAMPLES);
     free(as_);
 
-    printf("规模：10 万条目（append）+ 压缩 keep=1000 + 周期快照带\n");
+    printf("Scale: 100k entries (append) + compaction keep=1000 + periodic-snapshot band\n");
     printf("append          n=%d  p99=%.4fµs\n", N_APPEND, append_p99);
-    printf("fold 增量(近端) n=%d  p99=%.4fms\n", N_FOLD_SAMPLES, fold_p99);
-    printf("压缩            cut=%ld  费时=%.3fms  折后 fold p99=%.4fms\n",
+    printf("fold incremental (near window) n=%d  p99=%.4fms\n", N_FOLD_SAMPLES, fold_p99);
+    printf("compaction      cut=%ld  took=%.3fms  post-fold p99=%.4fms\n",
            cut, compact_ms, fold2_p99);
-    printf("快照锚定位      n=%d  p99=%.6fms\n", N_FOLD_SAMPLES, anchor_p99);
+    printf("snapshot anchoring  n=%d  p99=%.6fms\n", N_FOLD_SAMPLES, anchor_p99);
 
     if (append_p99 > 100.0) { printf("FAIL append p99\n"); fail = 1; }
     if (fold_p99 > 100.0) { printf("FAIL fold p99\n"); fail = 1; }
@@ -148,11 +148,11 @@ int main(void)
         px_test_seed_print("test_tape_bench", anchor_rng_state);
         return 1;
     }
-    printf("证伪条件 (ii) 不成立（v6 地层）：append p99=%.4fµs、"
-           "增量 fold p99=%.4fms、折后 fold p99=%.4fms、"
-           "锚定位 p99=%.6fms 均远低于 100ms 直接操纵档。\n",
+    printf("Falsification condition (ii) does NOT hold (tape stratum): append p99=%.4fus, "
+           "incremental fold p99=%.4fms, post-compaction fold p99=%.4fms, "
+           "anchor p99=%.6fms — all far below the 100ms direct-manipulation tier.\n",
            append_p99, fold_p99, fold2_p99, anchor_p99);
-    printf("v6 地层在 10 万条目规模上守住物理契约。\n");
+    printf("The tape stratum holds the physical contract at 100k-entry scale.\n");
     return 0;
 }
 

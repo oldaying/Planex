@@ -64,8 +64,8 @@ this validation claims otherwise.
 
 The research series (six theory volumes delivered 2026-10 through
 2026-11, plus the rehabilitation volume) fixed a five-step sequence for
-its final act: semantics draft → evaluation protocol → rehabilitation
-book → **vertical slice** → (gated) full rewrite. The first three are
+its final act: semantics draft -> evaluation protocol -> rehabilitation
+book -> **vertical slice** -> (gated) full rewrite. The first three are
 done. Volume 6 (*Falsifiable Evaluation Protocol*) registered five
 experiment groups (E1–E5), eleven seed experiments, and seven invariant
 test designs — with the honest count "zero measured numbers", because
@@ -84,7 +84,7 @@ instrument. Three things were handed forward:
    every disagreement is a 1:1 deadlock needing external arbitration,
    and no delegation chain of length two exists. With three, I4's
    semilattice laws become violable equations, 2:1 coalitions become a
-   real question for tier decisions, and a person→agent→sub-agent
+   real question for tier decisions, and a person->agent->sub-agent
    delegation chain exercises nested receipts (T7) and sub-budgets.
    "Two sources demo; three sources falsify."
 2. **Calibration before measurement** (vol. 6 §6.2): the slice's first
@@ -180,7 +180,7 @@ Placement follows the `v4/` precedent: a parallel ontology tree with its
 own namespace (`ifl_`), its own Makefile, wired into CMake as a separate
 `planex_slice_lib` that is **not** linked into `planex_lib` — except the
 control arm, which deliberately links the frozen shipping library
-(`classic_arm` → `planex_lib`), because the frozen body *is* the control.
+(`classic_arm` -> `planex_lib`), because the frozen body *is* the control.
 
 ### 2. The axioms under test (third columns, quoted)
 
@@ -213,15 +213,15 @@ control arm, which deliberately links the frozen shipping library
 
 | Leg | Registered boundary (vol. 6) | Slice carrier |
 |---|---|---|
-| E1a (field) | ≥90% single-intent share, per-domain CI lower bound ≥85%, 3 domains, ≥4 weeks | not run on the slice; the intent record's delegation/PROV fields *are* the logging schema |
-| E1b (controlled) | attribution / interruption-recovery / audit task family; within-subject, ≥12/arm, d=0.2 | `slice_app` vs `classic_arm` over the shared `scenario.h`; all three task shapes present (PROV attribution walk, state@t restore, range audit) |
+| E1a (field) | >=90% single-intent share, per-domain CI lower bound >=85%, 3 domains, >=4 weeks | not run on the slice; the intent record's delegation/PROV fields *are* the logging schema |
+| E1b (controlled) | attribution / interruption-recovery / audit task family; within-subject, >=12/arm, d=0.2 | `slice_app` vs `classic_arm` over the shared `scenario.h`; all three task shapes present (PROV attribution walk, state@t restore, range audit) |
 | E2 experimental | remote-restore latency + error rate, query-vs-button | the undo surface: `ifl_undo_nth` sugar over slice redefinition vs `px_undo` stack — both arms carry both distances (near/far) in their transcripts |
-| **E2 engineering** | 1000 mutable objects, ≥2000 changes, residency ≤ 3× working set, linear growth | `e2_engineering_leg.c` — **run at landing**; the series' first registered number |
+| **E2 engineering** | 1000 mutable objects, >=2000 changes, residency <= 3x working set, linear growth | `e2_engineering_leg.c` — **run at landing**; the series' first registered number |
 | E3a/b (field) | tier shares; residual-value rates all <1% | all three tiers exercised and countable (`ifl_stats`); tier dial user-visible (S14) |
-| E3c | semilattice design acceptance, n≥8 implementers, median ≥4 on 5-point | every registered lattice (NUM-max, SET-union, and the user-channel types) has its `sq`/`le` design in reviewable code + this ADR |
+| E3c | semilattice design acceptance, n>=8 implementers, median >=4 on 5-point | every registered lattice (NUM-max, SET-union, and the user-channel types) has its `sq`/`le` design in reviewable code + this ADR |
 | E4 (controlled) | throughput AND satisfaction both-worse to demote | budgeted vs free configurations are ledger parameters (finite `initiative_budget` vs unlimited); both buildable, breaker and debits observable |
 | E5a (field) | Brier-scored calibration vs performance, \|ρ\| CI upper <0.1 | not run on the slice; the surprise ledger + prediction hooks are the instrumentation points |
-| E5b (deployment) | 8 weeks; breaker triggers ≥1 or calendar referenced ≥5%; cost ≤5% | surprise-debit records, breaker state, and receipts are the measurement points, all queryable |
+| E5b (deployment) | 8 weeks; breaker triggers >=1 or calendar referenced >=5%; cost <=5% | surprise-debit records, breaker state, and receipts are the measurement points, all queryable |
 
 Seeds (vol. 6 ch. 5): S21, T3, T6, T2 and the other field legs run on
 existing products, not on the slice; T5's three-arm design reuses this
@@ -314,17 +314,17 @@ not by RSS, so the number is deterministic and recomputable. Working
 set is the live state: 1000 rows plus the region table. Checkpoints at
 n = 500, 1000, 2000, 4000 changes.
 
-  The boundary sentence "residency ≤ 3× working set" admits two
-  readings and this ADR binds the fair one. *Reading A* (ratio ≤3 at
+  The boundary sentence "residency <= 3x working set" admits two
+  readings and this ADR binds the fair one. *Reading A* (ratio <=3 at
   every n) is a rigged execution: residency grows linearly in changes
   while the working set is fixed, so any full-retention log fails past
   n ≈ 3·(working/rec) — the axiom would die by arithmetic, not by
   measurement, and vol. 6's own Photoshop precedent (20 full snapshots
-  ≈ 20× state, affordable in 1998) shows 3× was never meant as an
+  ≈ 20x state, affordable in 1998) shows 3x was never meant as an
   at-all-n bound. *Reading B* (bound evaluated at the registered load
   floor, n = 2000, with linearity guarding the curve shape beyond) is
-  registered here: **ratio ≤ 3.0 at n = 2000; and across all
-  checkpoints, a linear fit with R² ≥ 0.99 and per-checkpoint
+  registered here: **ratio <= 3.0 at n = 2000; and across all
+  checkpoints, a linear fit with R² >= 0.99 and per-checkpoint
   incremental bytes-per-change within ±15% of the session mean.** The
   rolling window (S3) is a deployment parameter and is explicitly
   *disabled* during measurement — flattening the curve to pass a
@@ -390,18 +390,18 @@ adjudication is recorded in `## Validation` and in
   (slice + `ifl_state_at` + re-project, no sugar) produce
   byte-identical transcripts, world states, and log side-effects.
   *Falsified if:* any byte differs.
-- **C8 — E2 engineering leg.** At n = 2000: residency ≤ 3.0× working
-  set (predicted interval 2.2–2.9× under the registered shapes);
-  across checkpoints 500–4000: R² ≥ 0.99 and incremental cost within
+- **C8 — E2 engineering leg.** At n = 2000: residency <= 3.0x working
+  set (predicted interval 2.2–2.9x under the registered shapes);
+  across checkpoints 500–4000: R² >= 0.99 and incremental cost within
   ±15% of mean. *Falsified if:* either boundary breaks — in which case
   the honest consequence is recorded: N2's engineering leg has fired
-  and the demotion recommendation (axiom → scenario option, vol. 2
+  and the demotion recommendation (axiom -> scenario option, vol. 2
   table 3-2) goes to the maintainer with the data.
 - **C9 — control-arm cost, measured not judged.** The classical control
   arm, encoding the same script honestly-optimally on the frozen body,
   pays measurable machinery the treatment arm does not: a mode machine
   consulted per handler entry, a hand-maintained attribution side-list
-  (≥1 record per world change), snapshot copies for time-addressed
+  (>=1 record per world change), snapshot copies for time-addressed
   queries, and either value loss or manual version bookkeeping at the
   fork beat. The arms print the counts; the calibration suite locks
   them. (This is ADR-0023's P5 role, promoted to a standing
@@ -430,7 +430,7 @@ script for E2 lives in `scripts/` per vol. 6 §2.4; raw data lives in
 - [x] **State space** — state as a projection of an append-only intent
   log with a time coordinate (N2), divergence as tiered structure (N3).
 - [x] **Semantic interface** — the budget algebra (N4) prices the
-  system→human direction; the semantic-tree-first projection discipline
+  system->human direction; the semantic-tree-first projection discipline
   (vol. 7) fixes what the interface *is* when rendering is not
   privileged.
 - [ ] None.
@@ -647,9 +647,9 @@ human-subject measurement.
   PROV↔I6, N4↔I7), and this ADR's role flips from "instrument built"
   to "gap recorded".
 - **The E2 engineering leg falsifies N2's axiom status** (not this
-  ADR's craft) if C8 breaks: residency > 3.0× at n = 2000 or
+  ADR's craft) if C8 breaks: residency > 3.0x at n = 2000 or
   non-linear growth. The consequence is pre-committed: the demotion
-  recommendation (N2 → scenario option) goes to the maintainer with
+  recommendation (N2 -> scenario option) goes to the maintainer with
   the raw data, per vol. 2 table 3-2's two-exit OR.
 - **The acceptance-list role falsifies the sequence** if any registered
   E-leg turns out to have no carrier on the slice (a row of the table
@@ -676,7 +676,7 @@ human-subject measurement.
   append-only; corrections land as new runs with new seeds, never as
   edits to a published result.
 - **Boundaries only tighten.** The E-series boundaries quoted in
-  Decision §2 and §3 (90%/85%, d = 0.2, 3×, R² 0.99, ±15%, median 4,
+  Decision §2 and §3 (90%/85%, d = 0.2, 3x, R² 0.99, ±15%, median 4,
   20 disturbances) follow vol. 6's stricter-only rule; any revision
   must be stricter and archived.
 - **The instrument may not become a demo.** No visual-first projection,
@@ -684,7 +684,7 @@ human-subject measurement.
   slice's outputs; the slice's success criterion remains "produces
   decisive numbers, whichever way they point" (vol. 6 §6.2).
 - **Four-column inheritance.** Every successor ADR in this line
-  (≥ 0026) carries its own Refutation Criteria and Regression Clause
+  (>= 0026) carries its own Refutation Criteria and Regression Clause
   per [ADR-0024](ADR-0024-adr-four-column-discipline.md).
 
 ## Validation
@@ -791,11 +791,11 @@ rejected alternative's numbers alongside.
 
 ## References
 
-- Research series (repository-external, 卷内底本 for everything cited
-  as "vol. N"): *范式冻结* (vol. 1), *立宪* (vol. 2, tables 3-1..3-4
-  and ch. 6), *矿脉图* (vol. 3, S-seeds), *原点* (vol. 4, B-bills),
-  *意图流：语义草案* (vol. 5, ch. 3–9, §11.3), *可证伪评测协议*
-  (vol. 6, ch. 2–6, §9), *公理翻案书* (vol. 7, ch. 4.3, §8).
+- Research series (repository-external, insidebook for everything cited
+ as "vol. N"): *paradigmformfrozen* (vol. 1), ** (vol. 2, tables 3-1..3-4
+ and ch. 6), *the vein map* (vol. 3, S-seeds), *originalpoint* (vol. 4, B-bills),
+ *diagram:semanticssketchplan* (vol. 5, ch. 3–9, §11.3), *a falsifiable evaluation protocol*
+  (vol. 6, ch. 2–6, §9), *the axioms-reversal brief* (vol. 7, ch. 4.3, §8).
 - In-repo precedents:
   [ADR-0023](../proposed/ADR-0023-semantic-drift-probe.md) (prediction-before-
   measurement at probe scale; the classic-control-arm pattern),

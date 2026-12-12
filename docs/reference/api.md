@@ -18,6 +18,7 @@
 10. [Window](#window)
 11. [App Loop](#app-loop)
 12. [Accessibility](#accessibility)
+13. [Band Kernel (v6_ tape face)](#band-kernel-v6_-tape-face)
 
 ---
 
@@ -661,3 +662,110 @@ void px_a11y_set_state(px_a11y* a, unsigned state);
 void px_a11y_announce(px_a11y* a, const char* message);
 void px_a11y_focus(px_a11y* a);
 ```
+
+---
+
+## Band Kernel (v6_ tape face)
+
+The kernel underneath the `px_*` surface, exported by
+[`include/planex/tape_kernel.h`](../../include/planex/tape_kernel.h)
+(ADR-0056: the tape kernel is the shipping kernel). Most applications
+use only the `px_*` surface; the `v6_` face is for kernel-level
+verification, instrumentation, and research consumers.
+
+### The Tape
+
+```c
+typedef struct {
+    const char *name;
+    V6Entry *entries;
+    size_t n, cap;
+    Seq cursor;              /* "now" */
+    double clock_ms;         /* projection clock */
+    V6Protocol *proto;       /* may be NULL */
+} V6Tape;
+
+void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto);
+void v6_tape_free(V6Tape *t);
+Seq v6_tape_head(const V6Tape *t);
+size_t v6_tape_len(const V6Tape *t);
+```
+
+### Entry append (the one door in)
+
+```c
+const char *v6_tape_append(V6Tape *t, const char *kind,
+                           const char *payload_json,
+                           const Seq *just, int njust, V6Actor actor);
+```
+
+Human entries land unconditionally (a protocol violation becomes a
+visible `__gap__` entry, and the gap reason is returned); machine
+entries must satisfy the session protocol or the kernel fails loudly
+(`v6_tape_fail`, a longjmp). Returns the gap reason (NULL = no gap).
+
+### Cursor (undo / redo / seek)
+
+```c
+void v6_tape_seek(V6Tape *t, Seq seq);
+Seq v6_tape_undo(V6Tape *t);
+Seq v6_tape_redo(V6Tape *t);
+```
+
+Undo/redo are cursor moves — O(1), no recomputation, no replay.
+
+### Folds, compaction, snapshots
+
+```c
+void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
+                  Seq until, Seq since);
+long v6_tape_compact(V6Tape *t, long keep,
+                     const char *snapshot_kind,
+                     const char *snapshot_payload_json);
+const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
+                                        const char *snapshot_kind);
+```
+
+`v6_tape_fold` projects the window `(since, until]` into `acc` via `fn`
+(since exclusive, until inclusive; defaults: until = cursor, since = 0 —
+an O(window) direct slice since ADR-0059). `v6_tape_compact` folds the
+band tail into a first-class snapshot entry (only at cursor == head,
+idempotent at head <= keep). `v6_tape_snapshot_before` binary-locates the
+nearest earlier snapshot of a kind.
+
+### Session protocols (Honda-1993-lineage types)
+
+```c
+V6Proto *v6_p_send(const char *kind, V6Proto *cont);   /* + recv/choose/offer/rec/var */
+V6Protocol *v6_proto_compile(const V6Proto *p);
+V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
+                              const char *kind);
+V6Protocol *v6_protocol_drag(void);
+```
+
+The protocol algebra compiles to linear steps plus sentinels and a
+backjump table; stepping is branch-aware.
+
+### Frame contract (LOD ladder + budgets)
+
+```c
+V6Lod v6_budget_decide(const V6FrameBudget *b, double cost_ms);
+bool v6_frame_honored(const V6Frame *f);
+V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
+                              const V6FrameBudget *b);
+```
+
+### Attention ledger and arrangement
+
+```c
+V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
+                                  const char *label, double cost_chunks,
+                                  bool at_boundary);
+void v6_fold_positions(const V6Tape *t, V6PosTable *out);
+bool v6_arrangement_invariant(const V6Tape *t, const V6PosTable *manual,
+                               V6PosPair *overlaps, size_t max_ov,
+                               size_t *n_ov);
+```
+
+**Where its laws live**: the 108-law battery (`make tape-battery`,
+[testing.md](testing.md)) is this face's standing identity proof.

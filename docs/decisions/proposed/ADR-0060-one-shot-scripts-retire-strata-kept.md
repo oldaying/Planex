@@ -2,7 +2,7 @@
 freshness: { owner: "oldaying", reviewed: "2026-12-11" }
 -->
 
-# ADR-0060: The one-shot migration scripts retire from scripts/ (the last 5 Python files in the repository — the follow-up 「怎么还是有一大堆python代码」 answered), while slice/, v5/, and measurements/ are KEPT as live tree content (the differential-baseline and append-only-data strata the CI gates actually load) and the 57 red workflow-run records are deleted from the Actions history per the owner's instruction
+# ADR-0060: The one-shot migration scripts retire from scripts/ (the last 5 Python files in the repository — the follow-up 'why is there still a pile of Python code' answered), while slice/, v5/, and measurements/ are KEPT as live tree content (the differential-baseline and append-only-data strata the CI gates actually load) and the 57 red workflow-run records are deleted from the Actions history per the owner's instruction
 
 > Filed under `decisions/proposed/` per the lifecycle. Paradigm Check
 > included (filled, P1–P7). Refutation Criteria and Regression Clause
@@ -60,12 +60,12 @@ message asked both):
    only textual mention is the changelog's ADR-0058/0059 entries,
    which describe the scripts' effects, not invocations). The
    repository's tracked file tree is now language-pure: C sources, C
-   tests, shell gates, and Markdown. The owner's question 「怎么还是
-   有一大堆python代码」 was correct about the count (5) and this ADR
+ tests, shell gates, and Markdown. The owner's question 'howwhatstillis
+ hasonelargepythoninsteadcode' was correct about the count (5) and this ADR
    makes it zero: what looked like "a big pile" was the agent's own
    tooling residue from the previous cycle, not the project's code.
-2. **slice/, v5/, measurements/ are KEPT** — the owner asked 「能不能
-   删除」 and the honest answer after tracing every consumer is NO
+2. **slice/, v5/, measurements/ are KEPT** — the owner asked 'cannotcan
+ deletedivide' and the honest answer after tracing every consumer is NO
    (each has a live CI payload):
    - `slice/` (22 files, ~1.1MB, C): the frozen intent-flow
      instrument, ADR-0025. CI runs its two suites + both arms + the
@@ -88,7 +88,7 @@ message asked both):
    (its suites ran via make -C convenience only, never in ci.yml);
    these three strata are load-bearing in ci.yml itself.
 3. **The 57 red workflow-run records are deleted from the Actions
-   history** — the owner's 「删除所有红色workflow」. Every run with
+   history** — the owner's 'delete all the red workflows'. Every run with
    conclusion failure/cancelled/timed_out across all SHAs (the old
    pre-repair CodeQL failures on 4e7ab2a/e993588/e93def5/07763cb/
    dd3320a, the old CI/Docs failures, the static-analysis failure on
@@ -104,20 +104,20 @@ message asked both):
 
 ## Context
 
-The owner's message had three asks. The first (「measurements、slice、
-v5这些文件夹是干什么的，能不能删除」) required an honest per-stratum
+The owner's message had three asks. The first ('measurements, slice, 
+v5thisfilewhat the folder is for, can they be deleted') required an honest per-stratum
 answer rather than a bulk deletion: the ADR-0058 precedent retired conv/
 BECAUSE its grep showed zero build/CI references; running the same
 trace on the three named strata shows the opposite — ci.yml steps run
 slice suites + E2 leg, v5's eight suites + the differential master
 gate + golden BMP compares, and the E-series runbook gate reads
-measurements/. The second ask (「workflows好像有报错的内容，修复它们，
-顺便删除所有红色workflow」) combined diagnosis with history cleanup: the
+measurements/. The second ask ('workflowsseems to have errorsinsidecompat, fix them, 
+delete all the red workflows while at itworkflow') combined diagnosis with history cleanup: the
 current HEAD's runs were already all green (the ADR-0059-day
 continue-on-error fix at step level held — CodeQL green on 9fda121),
 so "fix" had nothing left to fix and the work was the deletion of the
-57 historical red records. The third ask (「怎么还是有一大堆python代码，
-怎么回事」) was the sharp one: the repository that just retired a
+57 historical red records. The third ask ('why are there stillonelargepythoninsteadcode, 
+howwhatback') was the sharp one: the repository that just retired a
 research line still showed Python — and the audit answer is that the
 entire remaining Python surface was 5 files, all agent-authored
 migration tooling from the previous cycle's own commits, none of
@@ -136,7 +136,7 @@ verify zero consumers, delete, record the reasoning.
    hygiene ADR. A script that a gate invokes is a gate (shell
    under scripts/); a script that only an agent invoked is tooling
    residue the moment its effect is committed.
-4. The 57 red Actions-run records are deleted (HTTP-verified 204 ×
+4. The 57 red Actions-run records are deleted (HTTP-verified 204 x
    57); the deletion script joins the retirement in the same
    commit (norm 3 applied immediately to itself).
 5. measurements/, as append-only data, is OUT OF SCOPE for any
@@ -154,7 +154,7 @@ not tree content at all).
 
 ### Q2. Does it compress or increase human cognitive bandwidth?
 
-Compresses: the answer to 「这个仓库里有什么语言」 is now a single
+Compresses: the answer to 'what languages are in this repository' is now a single
 word (C, plus shell gates and Markdown records); the Actions page
 reads green-only; and the three strata the owner asked about each
 carry a one-line answer (differential baseline, differential
@@ -253,8 +253,8 @@ green-only; this ADR and the changelog entry.
 | Claim | Status | Evidence |
 | --- | --- | --- |
 | 5 scripts had zero gate/build/CI references | MEASURED | grep across .github/, scripts/*.sh, Makefile, CMakeLists.txt: no invocations; only prose mentions in changelog |
-| Repository is now .py-free | MEASURED | `git ls-files '*.py'` → 0 files after this commit |
-| 57 red runs deleted | MEASURED | Actions API: 57 × HTTP 204, 0 failures; post-delete list: 50/50 success in recent page |
+| Repository is now .py-free | MEASURED | `git ls-files '*.py'` -> 0 files after this commit |
+| 57 red runs deleted | MEASURED | Actions API: 57 x HTTP 204, 0 failures; post-delete list: 50/50 success in recent page |
 | slice/v5/measurements have live CI payloads | MEASURED | ci.yml steps "Run slice suites + E2 engineering leg" (ADR-0025), "Run v5 suites + differential" (ADR-0026 master gate), "E-series account gate" (ADR-0028 F12); CMakeLists planex_slice_lib/planex_v5_lib |
 | HEAD workflows all green pre-deletion | MEASURED | Actions runs on 9fda121: CI/CodeQL/Static/Docs = success |
 
@@ -297,7 +297,7 @@ changed.
   applied.
 - Why rejected: git history IS that record (the scripts are
   committed at HEAD~1 forever); a working tree is a live set, and
-  the owner asked 「怎么还是有一大堆python代码」 — the question is
+  the owner asked 'why is there still a pile of Python code' — the question is
   the bandwidth cost this retirement pays.
 
 ### Alternative 2: Delete slice/ and v5/ too (the maximal read of the ask)
@@ -322,8 +322,8 @@ changed.
 ## References
 
 - ADR-0057 (the three-question rule applied here to slice/v5: live
-  CI payload → keep)
-- ADR-0058 (the conv/ precedent: zero CI payload → retire; also
+  CI payload -> keep)
+- ADR-0058 (the conv/ precedent: zero CI payload -> retire; also
   the norm's ancestry)
 - ADR-0025 / ADR-0026 / ADR-0028 F12 (the three strata's own
   registrations and their gates)

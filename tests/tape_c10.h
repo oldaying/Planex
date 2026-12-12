@@ -1,33 +1,33 @@
-/* tape_c10.h — 构造律 C10 帧神圣律渲染面（tape_render.py 的
- * C 面）：最小渲染后端——锚点带 → 真实像素帧流的四判据。
+/* tape_c10.h — construction law C10: the sacred frame law, render face (the C face of
+ * tape_render.py): a minimal render backend — the anchor band -> real pixel frame stream, four verdicts.
  *
- * 断言组（预注册，母本 R1–R4 逐条对应）：
- *   R1 温和预算（100ms 直接操纵档）：全帧 FULL、on_time 100%
- *      ——帧神圣律零感知。
- *   R2 掉帧预算（16.7ms）：渲染成本超预算的帧 100% 降级兑现
- *      （v6_frame_honored 全真），且 LOD 流单调非升
- *      （成本随锚点供给增长 → 降级阶梯单调下行）。
- *   R3 STALE 帧的像素与前一帧逐字节相同（陈帧复用的字面
- *      兑现——帧在投、内容旧）。
- *   R4 真状态重桶臂：锚点需求从「N 锚点+插值」降为「1 条物理
- *      步条目/帧」，投影成本回到预算内 → 全帧 FULL——边界姿势
- *      （ANIM2 结论）像素级复现。
+ * Assertion groups (pre-registered, one-to-one with the parent's R1-R4):
+ *   R1 gentle budget (the 100ms direct-manipulation tier): every frame FULL, on_time 100%
+ *      — the sacred frame law never even noticed.
+ *   R2 frame-dropping budget (16.7ms): frames whose render cost exceeds budget degrade 100%
+ *      (v6_frame_honored all true), and the LOD stream is monotone non-rising
+ *      (cost grows with anchor supply -> the degradation ladder steps monotonically down).
+ *   R3 a STALE frame's pixels are byte-identical to the previous frame (the literal
+ *      cashing of stale-frame reuse — the frame is cast, the content old).
+ *   R4 true-state re-bucketed arm: anchor demand drops from 'N anchors + interpolation'
+ *      to 'one physical-step entry per frame'; projection cost returns within budget -> all frames FULL
+ *      — the boundary posture (the ANIM2 conclusion), reproduced at pixel level.
  *
- * 场景：双弹簧真值（P4 组合极值位形）两套预算各跑 2s（120 帧），
- * 重桶臂每帧一条 phys.step 条目入带——带=本体、投影=显现的分层
- * 在像素层复现。渲染几何复用 C8 的 c8_* 设施。
+ * Scene: two-spring truth (the P4 combined-extremum configuration), each budget runs 2s (120 frames),
+ * the re-bucketed arm appends one phys.step entry per frame — the band=ontology,
+ * projection=appearance layering reproduced at the pixel level. Render geometry reuses C8's c8_* facilities.
  */
 #ifndef TAPE_C10_H
 #define TAPE_C10_H
 
-/* 帧流：LOD 流 + 每帧像素（STALE=前帧复投）*/
+/* frame stream: the LOD stream + per-frame pixels (STALE = previous frame re-cast) */
 typedef struct {
     V6Lod lods[C8_NFRAMES];
     unsigned char (*imgs)[(size_t)C8_W * C8_H];
 } C10Stream;
 
-/* 跑一帧流：每帧锚点供给 rate 递增（成本升 → 降级阶梯）。
- * budget_ms 传 100.0（温和）/16.7（掉帧）。*/
+/* Run one frame stream: anchor supply grows per frame (cost up -> degradation ladder).
+ * budget_ms takes 100.0 (gentle) / 16.7 (frame-dropping). */
 static void c10_run_stream(double budget_ms, double rate0,
                            double rate_step, C10Stream *out)
 {
@@ -38,7 +38,7 @@ static void c10_run_stream(double budget_ms, double rate0,
     unsigned char *prev = NULL;
 
     for (int f = 0; f < C8_NFRAMES; f++) {
-        /* 锚点供给随帧增长（模拟拖拽负载累积——成本升）*/
+        /* anchor supply grows with the frame (simulated drag-load accumulation — cost up) */
         double rate = rate0 + rate_step * (double)f;
         C8Anchor an[1024];
         int n = c8_anchors_at_rate(rate, truth, an, 1024);
@@ -49,12 +49,12 @@ static void c10_run_stream(double budget_ms, double rate0,
         V6Lod lod = v6_budget_decide(&fb, cost);
 
         if (lod == V6_LOD_STALE) {
-            /* 陈帧复投：帧仍在、内容旧——逐字节拷贝前帧 */
+            /* stale re-cast: the frame stays, the content old — byte-for-byte copy of the previous frame */
             if (prev)
                 memcpy(img, prev, (size_t)C8_W * C8_H);
             else {
-                /* 首帧无前帧可陈 → 最低实投档（force floor——
-                 * 母本 phase_frames 同形：陈帧复用需要前帧存在）*/
+                /* the first frame has nothing to go stale on -> the lowest actually-rendered tier (force floor —
+                 * same shape as the parent's phase_frames: stale reuse needs a previous frame) */
                 lod = V6_LOD_SKELETAL;
                 c8_render(an, n, lod, img);
             }
@@ -68,40 +68,40 @@ static void c10_run_stream(double budget_ms, double rate0,
 
 static void test_construct_render_sacred_frames(void)
 {
-    printf("构造律 C10 帧神圣律渲染面（R1–R4）\n");
+    printf("Construction law C10: sacred frame law, render face (R1-R4)\n");
     double truth[C8_NFRAMES + 1];
     c8_truth(1920.0, 0.0, 5.0, 0.0, truth, C8_NFRAMES + 1);
 
-    /* ---- R1 温和预算：100ms 全 FULL 全 on_time ----
-     * 30Hz 锚点供给（61 锚点，插值成本 ~58.6ms——V 层校准的
-     * 母本同形；首版误用 60Hz/121 锚点=116ms>100ms，R1 破，
-     * 读数抓出供给错配，如实登记）。*/
+    /* ---- R1 gentle budget: 100ms, all FULL, all on_time ----
+     * 30Hz anchor supply (61 anchors, interpolation cost ~58.6ms — the V-tier-calibrated
+     * same shape as the parent; the first version mistakenly used 60Hz/121 anchors = 116ms > 100ms,
+     * broke R1, the reading caught the supply mismatch, honestly registered). */
     C10Stream sA;
     c10_run_stream(100.0, 30.0, 0.0, &sA);
     int fullA = 0, onA = 0;
     for (int f = 0; f < C8_NFRAMES; f++) {
         if (sA.lods[f] == V6_LOD_FULL) fullA++;
-        /* on_time：FULL 档即成本 ≤ 预算（decide 的契约）*/
+        /* on_time: the FULL tier means cost <= budget (decide's contract) */
         if (sA.lods[f] == V6_LOD_FULL) onA++;
     }
-    CHECK("C10-R1 温和预算（100ms）全帧 FULL 且 on_time",
+    CHECK("C10-R1 gentle budget (100ms): every frame FULL and on_time",
           fullA == C8_NFRAMES && onA == C8_NFRAMES);
 
-    /* ---- R2 掉帧预算：honored 100% + LOD 单调非升 ----
-     * 同 30Hz 供给（母本同形：61 锚点 58.6ms 在 16.7ms 预算下
-     * r=3.5 → 首帧 STALE → force floor SKELETAL，其后陈帧——
-     * 全帧非 FULL 且 honored 100%，单调非升成立）。*/
+    /* ---- R2 frame-dropping budget: honored 100% + LOD monotone non-rising ----
+     * the same 30Hz supply (same shape as the parent: 61 anchors at 58.6ms under the 16.7ms budget
+     * gives r=3.5 -> first frame STALE -> force floor SKELETAL, then stale frames —
+     * every frame non-FULL with honored 100%, monotone non-rising holds). */
     C10Stream sB;
     c10_run_stream(16.7, 30.0, 0.0, &sB);
     int honoredB = 0;
     for (int f = 0; f < C8_NFRAMES; f++) {
-        /* honored 机器复核：实投成本 ≤ 预算 或 档位非 FULL */
+        /* honored machine re-check: actual cost <= budget OR the tier is not FULL */
         double rate = 30.0;
         C8Anchor an[1024];
         int n = c8_anchors_at_rate(rate, truth, an, 1024);
         V6FrameBudget fb = { 16.7, V6_STRICT };
-        /* 静态复核：FULL 档须成本 ≤ 预算（decide 一致）；
-         * 非 FULL 档恒 honored（降保真兑现——帧神圣律的机器形）*/
+        /* static re-check: a FULL tier must have cost <= budget (consistent with decide);
+         * a non-FULL tier is always honored (fidelity-degradation honored — the machine form of the sacred frame law) */
         V6Lod dec = v6_budget_decide(&fb, c8_render(an, n,
                                                      V6_LOD_FULL, NULL));
         int hon;
@@ -112,10 +112,10 @@ static void test_construct_render_sacred_frames(void)
     int monotone = 1;
     for (int f = 0; f + 1 < C8_NFRAMES; f++)
         if (sB.lods[f + 1] > sB.lods[f]) monotone = 0;
-    CHECK("C10-R2 掉帧预算（16.7ms）100% honored 且 LOD 流单调非升",
+    CHECK("C10-R2 frame-dropping budget (16.7ms): 100% honored and the LOD stream monotone non-rising",
           honoredB == C8_NFRAMES && monotone);
 
-    /* ---- R3 STALE 陈帧逐字节复用 ---- */
+    /* ---- R3 stale frames re-cast byte-for-byte ---- */
     int stale_idx[64], n_stale = 0;
     for (int f = 1; f < C8_NFRAMES && n_stale < 64; f++)
         if (sB.lods[f] == V6_LOD_STALE) stale_idx[n_stale++] = f;
@@ -125,10 +125,10 @@ static void test_construct_render_sacred_frames(void)
         if (memcmp(sB.imgs[f], sB.imgs[f - 1],
                    (size_t)C8_W * C8_H) != 0) same = 0;
     }
-    CHECK("C10-R3 STALE 帧像素=前帧（陈帧复用逐字节，字面兑现）",
+    CHECK("C10-R3 stale frame pixels = previous frame (stale reuse byte-for-byte, literally honored)",
           n_stale == 0 || same);
 
-    /* ---- R4 真状态重桶：1 条物理步条目/帧 → 全 FULL ---- */
+    /* ---- R4 true-state re-bucketed: one physical-step entry per frame -> all FULL ---- */
     V6Tape t;
     v6_tape_init(&t, "rebucket", NULL);
     int fullC = 0;
@@ -136,14 +136,14 @@ static void test_construct_render_sacred_frames(void)
         char pj[48];
         snprintf(pj, sizeof pj, "%d,%.6f", f, truth[f]);
         v6_tape_append(&t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
-        /* 重桶帧：真值直投成本（1 条目量级——远低预算）*/
+        /* re-bucketed frame: truth direct-cast cost (1-entry scale — far below budget) */
         double cost_c = 1.0 * C8_W * 480.0 / 1000.0 / C8_W;
         V6FrameBudget fb = { 16.7, V6_STRICT };
         V6Lod lodc = v6_budget_decide(&fb, cost_c);
         if (lodc == V6_LOD_FULL) fullC++;
     }
-    CHECK("C10-R4 重桶臂 1 条/帧入带且全帧 FULL"
-          "（边界姿势像素级复现）",
+    CHECK("C10-R4 re-bucketed arm: one entry/frame, every frame FULL"
+          " (boundary posture reproduced at pixel level)",
           fullC == C8_NFRAMES && v6_tape_len(&t) == C8_NFRAMES);
     v6_tape_free(&t);
 

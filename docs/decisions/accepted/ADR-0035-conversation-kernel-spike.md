@@ -115,7 +115,7 @@ This decision is refuted if any of the following is demonstrated:
 3. The eager policy FAILS to reproduce the hazard class (no torn pair, no double derive) — e1/e2 fail, and T1/T2 are claiming to remove a hazard that does not exist.
 4. A CONTESTED state reached by any path other than a mismatched uptake (a setter, a direct write) — T3's derived-state property is broken; i3 fails.
 5. On promotion review: the corpus's real aggregate channels (the a11y announcements, the status lines) show NO measurable tearing under the current shipping engine — then the turn removes nothing measurable and the promotion criteria fail honestly.
-6. On promotion review: no vNN extension re-expresses over turns + protocol moves with less code — then the mapping is a renaming, not a derivation, and the paradigm claim dies (the 平替 verdict, by the review's own standard).
+6. On promotion review: no vNN extension re-expresses over turns + protocol moves with less code — then the mapping is a renaming, not a derivation, and the paradigm claim dies (the drop-in replacement verdict, by the review's own standard).
 
 ## Regression Clause
 

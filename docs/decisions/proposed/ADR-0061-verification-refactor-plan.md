@@ -46,22 +46,22 @@ Proposed — 2026-12-11. This ADR registers the refactor PLAN (the
 analysis and the route), not the changes themselves; the structural
 changes land as two follow-up ADRs (0061a layout retirement tree
 hygiene, 0061b CI convergence) when their phases execute. The plan's
-deliverable is the proposal document `Planex验证体系重构方案.docx`
+deliverable is the proposal document `Planexverificationthe verification-system refactor plan.docx`
 (delivered to the owner alongside this ADR; its chapter three holds
 the N1-N12 norm table with per-norm source and tier).
 
 ## Context
 
 The owner asked for a systematic, literature-grounded normalization
-of the project's verification system: 「请基于公开可查的资料，系统
-梳理项目的验证体系规范。所有结论须标注关键依据来源……给我一个
-严谨的重构方案，顺便解决可能存在多余、缺失、需要优化的测试，
-以及其他我没有想到的问题。」 The work therefore had two legs:
+of the project's verification system: 'please, based on theopencheckable sources, system
+surveying the project'sverificationbodysystemnorm.all conclusions must be labeledclosekey evidence sources……giveIone
+a rigorous refactor plan, also fix possibly existingmultiredundant, missing, and needing-optimization tests, 
+withotheritIwithouthasthought of.' The work therefore had two legs:
 
 1. **Literature leg (twelve norms, tiered)**: EWD249 (Dijkstra 1969,
    UT Austin archive, full text fetched — the presence/absence quote
    verified verbatim); IEEE Std 1012 (entry page primary, text
-   paywalled → tier noted); ISO/IEC 25010:2011 (ISO entry primary,
+   paywalled -> tier noted); ISO/IEC 25010:2011 (ISO entry primary,
    iso25000.com portal DEMOTED to secondary — its terminology
    mismatched the 2011 edition, a discrepancy recorded, not hidden);
    ISO/IEC/IEEE 29119 (JTC1/SC7 project page primary); DO-178C
@@ -101,7 +101,7 @@ committable and revertible, CI green at every step.
 3. Phase 2 (medium risk): ASan job in static-analysis (parallel to
    the UBSan job); Xvfb render smoke for windowed demos; a five-
    handwritten-mutation baseline on tape_kernel.c to empirically
-   check the 108-law battery kills them (survivors → registered
+   check the 108-law battery kills them (survivors -> registered
    known-gaps or new assertions, N9 spirit).
 4. Phase 3 (higher risk, two follow-up ADRs): 0061a — archaeology
    suites archived (tag + out of CI steps, local make targets kept),
@@ -284,7 +284,7 @@ and may be re-cited by a successor plan.
 - [`ADR-0061b`](ADR-0061b-ci-converges-cmake-single-track.md) (the convergence half — the linux-make job retired from CI with its three unique contributions rehomed; nightly.yml landed as the slow-gate home)
 - [`ADR-0062`](ADR-0062-one-instruments-parent-for-research-strata.md) (the physical homing this plan's Phase 3 left open: the three research strata under ONE instruments/ parent, git-mv with bytes untouched; the gcov pollution at the root purged)
 
-- The proposal document `Planex验证体系重构方案.docx` (chapters 3,
+- The proposal document `Planexverificationthe verification-system refactor plan.docx` (chapters 3,
   7, 8, 12: the N-table, R/G/O lists, phase route with acceptance
   criteria, and the full source register with tiers)
 - EWD249 (N1); IEEE 1012 (N2); ISO/IEC 25010 (N3); ISO/IEC/IEEE

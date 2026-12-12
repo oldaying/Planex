@@ -92,7 +92,7 @@ v3 essence claim status after this ADR:
 1. **The v3 derivation demanded implementation-level validation**:
    theory-level claims are not enough. v2 already suffered the
    "industrial-leg ⚠️ zero adoption" problem (essence-derivation-v2.md
-   "industrial腿 ⚠️" in the worklog — every Planex reference was
+   "industrialleg ⚠️" in the worklog — every Planex reference was
    literature, not industrial practice). v3 must not repeat this;
    the path must be implementable to count.
 

@@ -130,7 +130,7 @@ and honest about process: the FIRST pass was 2/5 (two survivors, one
 bad target). One survivor (M1) exposed a real boundary hole — the
 9e idempotency check never pinned the closed endpoint `head == keep`
 (only `head < keep` and `head > keep` paths) — and closing it added
-the `C4-9e 边界 head==keep 幂等（闭端钉住）` law to the battery
+the `C4-9e boundary head==keep idempotent (closed endpoint pinned)` law to the battery
 (tests/tape_tests.c), which kills M1. This is the N9 loop as
 intended: mutate → find the surviving assertion gap → strengthen the
 law → re-measure → all green. The other "survivor" was a bad mutant

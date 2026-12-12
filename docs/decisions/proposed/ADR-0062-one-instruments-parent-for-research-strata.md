@@ -53,7 +53,7 @@ measurements-out-of-tree move (64KB, a live ADR-0051 link, the F12
 gate's read) but did not then do the IN-TREE homing — the three
 research strata stayed as three scattered top-level siblings of
 src/. The owner's 2026-12-12 review named exactly this: the root
-reads as "乱七八糟" precisely because research instruments sit
+reads as "a mess" precisely because research instruments sit
 shoulder-to-shoulder with the product tree with no boundary marker
 between them. This ADR is that boundary marker.
 
@@ -77,8 +77,8 @@ Measured state at filing (2026-12-12):
    were; ADR-0061a refused the OUT-of-tree move with measured
    reasons (64KB scale, ADR-0051's live markdown link, the F12
    gate's read) — but neither performed the IN-tree homing, and the
-   ADR-0061a filing itself registered the missed step: "没有做树内
-   收纳归位，这是布局上的欠账" (the layout debt is hereby registered).
+   ADR-0061a filing itself registered the missed step: "did not do treeinside
+ put away in its place, this is layoutabove's" (the layout debt is hereby registered).
    The refusal stands — the data stays in the tree; what changes is
    its ADDRESS.
 
@@ -111,8 +111,8 @@ Measured state at filing (2026-12-12):
    STILL (both under instruments/), so `../slice` paths inside
    v5/Makefile remain CORRECT. The references that break are exactly
    those crossing OUT of instruments/ to the product tree: slice/Makefile's
-   `../src` → `../../src`, `../include` → `../../include`,
-   `../scripts` → `../../scripts`; same for v5/Makefile's
+   `../src` -> `../../src`, `../include` -> `../../include`,
+   `../scripts` -> `../../scripts`; same for v5/Makefile's
    `../scripts`. This asymmetry (sibling links survive, parent-crossing
    links re-aim) is the whole reason the move is cheap and safe.
 
@@ -134,11 +134,11 @@ Measured state at filing (2026-12-12):
    instrument" question gets a one-file answer.
 
 3. **The out-of-tree references re-aim** (all in the same commit):
-   root Makefile's MEAS_DIR; CMakeLists.txt's slice/→instruments/slice
-   and v5/→instruments/v5 paths; ci.yml's slice/v5/measurements
+   root Makefile's MEAS_DIR; CMakeLists.txt's slice/->instruments/slice
+   and v5/->instruments/v5 paths; ci.yml's slice/v5/measurements
    steps and the golden `cmp` paths; the four scripts' REPO_ROOT-
    anchored path constants; slice/Makefile and v5/Makefile's
-   parent-crossing relative paths (`../src`→`../../src` etc.);
+   parent-crossing relative paths (`../src`->`../../src` etc.);
    the three docs files' live markdown links (path-only edits,
    link text unchanged where it names the file); the text mentions
    in testing.md / REPOSITORY_MAP.md / RUNBOOK.md / changelog's
@@ -161,7 +161,7 @@ Measured state at filing (2026-12-12):
    layers WITH rebound and golden byte-compares (the differential
    arms' zero-diff constraint — the move's falsifiability), the 12
    doc gates (links and freshness are the exposed ones), the
-   mutation baseline, and a grep反证: no `[^/]slice/`, `[^/]v5/`,
+   mutation baseline, and a grepcounter-evidence: no `[^/]slice/`, `[^/]v5/`,
    `measurements/` path reference remains outside docs' historical
    records and git history. CHANGELOG entry; REPOSITORY_MAP's
    directory table updated to the new root.
@@ -200,7 +200,7 @@ The claim "zero content change" is falsifiable in the commit itself:
 `git diff --stat -M` on the move commit shows renames only for the
 three trees, and the differential gates (rebound + golden byte-
 compares) re-run green in the same commit. The claim "references
-re-aimed" is falsifiable by the grep 反证 in Decision 5.
+re-aimed" is falsifiable by the grep counter-evidence in Decision 5.
 
 ### Q4. What is the cost, and who can verify it?
 
@@ -214,7 +214,7 @@ move commit + CI green on the push.
 
 A path the migration missed would break a gate (the gates are the
 trip wires — that is their job); a missed doc mention would leave
-a stale path for a reader, caught by the grep 反证; the differential
+a stale path for a reader, caught by the grep counter-evidence; the differential
 arms' bytes changing would break the golden byte-compare. All three
 counterexamples have named detectors.
 
@@ -264,7 +264,7 @@ REPOSITORY_MAP's updated table.
 ### Positive
 
 - The root reads as a disciplined tree: five product/infra
-  directories + ONE research wing + docs. The "乱七八糟" reading
+  directories + ONE research wing + docs. The "a mess" reading
   dies at the structural level, not the rhetorical level.
 - New instruments have a named home (the one rule); the root can
   never again accumulate stratum siblings one decision at a time.
@@ -316,7 +316,7 @@ This decision is wrong if any of the following shows up:
    files, all enumerated).
 2. The differential arms' gates (rebound, golden byte-compare) fail
    in the move commit — the instruments moved but broke.
-3. A stale path reference survives (grep 反证 finds `slice/`,
+3. A stale path reference survives (grep counter-evidence finds `slice/`,
    `v5/`, or `measurements/` used as a LIVE path where the new
    address is meant — excluding historical records in changelog/
    ADR prose that explicitly cite the old address as history).
@@ -340,8 +340,8 @@ were never touched, so the regression is path-only.
 - What: ADR-0061a's post-filing state, the status quo.
 - Why rejected: the owner's review is the measurement — the root
   carries no product/instrument boundary, and the layout debt was
-  registered by ADR-0061a's own filing ("没有做树内收纳归位，这是
-  布局上的欠账"). Doing nothing leaves a known, named debt.
+ registered by ADR-0061a's own filing ("did not do treeinsideput away in its place, thisis
+ layoutlayoutabove's"). Doing nothing leaves a known, named debt.
 
 ### Alternative 2: Flatten into one instruments/ with renamed children (research-slice, research-v5, …)
 

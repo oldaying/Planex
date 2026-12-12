@@ -1,20 +1,20 @@
-/* tape_kernel.c — v6 地层的带式内核（ADR-0052 Decision 1/2）
+/* tape_kernel.c — the band kernel of the tape stratum (ADR-0052 Decision 1/2)
  * =====================================================================
- * Lineage：本文件提升自 conv/tape/c/tape_kernel.c @ commit 058c77b
- * （ADR-0052 的 promotion-copy：隔离区原腿冻结为证据仪器，不删
- * 不改；此处是 v6_ 符号重打版的同一内核——py 对照注释保留
- * PY:Lxx 行号）。任何与母本的 diff 必须由本头部的 lineage 说明
- * 解释（ADR-0052 Refutation 2）。
+ * Lineage: promoted from conv/tape/c/tape_kernel.c @ commit 058c77b
+ * (ADR-0052's promotion-copy: the quarantine original leg stays frozen as
+ * an evidence instrument, untouched; this is the same kernel re-badged
+ * with v6_ symbols — py cross-refs keep their PY:Lxx line numbers).
+ * Any diff against the parent must be explained by the lineage statement
  *
- * 与母本的登记差异（全部由 ADR-0052 Decision 1 许可）：
- *   1. 符号族 tape_ 前缀（Tape、Entry 等）改为 v6_ 前缀（V6Tape、
- *      V6Entry 等）——差动二进制同链两核的零碰撞要求；
- *   2. 文件头与隔离条款注释改写为 v6 地层条款（ADR-0052 的
- *      自持 Makefile、根构建零感知纪律——与 v5 同形）；
- *   3. 逻辑逐行未动：协议/入带/游标/why/fold/LOD/账本/排列与
- *      母本字节对应（由定律电池与差动门共同把守）。
+ * Registered differences from the parent (all licensed by
+ *   1. the symbol family's tape_ prefix (Tape, Entry, ...) became v6_
+ *      (V6Tape, V6Entry, ...) — zero-collision requirement for the
+ *   2. the file header and quarantine clauses were rewritten as
+ *      stratum clauses (ADR-0052's self-contained Makefile, the
+ *   3. the logic is untouched line-for-line: protocol/append/cursor/
+ *      parent (jointly guarded by the law battery and differential
  *
- * C17 + stdlib。母本：conv/tape/tape_kernel.py（可执行规格）。
+ * C17 + stdlib. Parent: conv/tape/tape_kernel.py (the executable spec).
  */
 
 #define _POSIX_C_SOURCE 199309L
@@ -44,7 +44,7 @@ void v6_tape_fail(const char *msg)
 static double fabs_v6(double x) { return x < 0 ? -x : x; }
 
 /* ---------------------------------------------------------------- */
-/* §0 物理常数（与 Python PHYSICS 字典一字不改）                    */
+/* §0 physical constants (byte-identical to the Python PHYSICS dict) */
 /* ---------------------------------------------------------------- */
 
 const V6Physics V6_PHYSICS = {
@@ -57,7 +57,7 @@ const V6Physics V6_PHYSICS = {
 };
 
 /* ---------------------------------------------------------------- */
-/* §1 Tape 本体：append-only 数组 + 游标                            */
+/* §1 the Tape proper: append-only array + cursor                   */
 /* ---------------------------------------------------------------- */
 
 void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto)
@@ -65,8 +65,8 @@ void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto)
     memset(t, 0, sizeof *t);
     t->name = name ? name : "main";
     t->entries = NULL; t->n = 0; t->cap = 0;
-    t->cursor = 0;            /* "现在"：0 = 空带（黎明前） */
-    t->clock_ms = 0.0;        /* 投影钟 */
+    t->cursor = 0;            /* "now": 0 = empty band (pre-dawn)  */
+    t->clock_ms = 0.0;        /* projection clock                  */
     t->proto = proto;
 }
 
@@ -74,7 +74,7 @@ void v6_tape_free(V6Tape *t)
 {
     for (size_t i = 0; i < t->n; i++) {
         if (strcmp(t->entries[i].kind, V6_GAP_KIND) != 0)
-            free((void *)t->entries[i].kind);   /* gap 的 kind 是静态串 */
+            free((void *)t->entries[i].kind);   /* gap kinds are static */
         free((void *)t->entries[i].payload);
         free((void *)t->entries[i].just);
     }
@@ -126,7 +126,7 @@ static char *dup_str(const char *s)
 }
 
 /* ---------------------------------------------------------------- */
-/* §2 合法性：对弈契约的 check —— 单边承诺律                        */
+/* §2 legality: the game contract's check — the one-sided promise   */
 /* ---------------------------------------------------------------- */
 
 static V6Outcome proto_step(V6Protocol *p, bool actor_is_human,
@@ -156,7 +156,7 @@ V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind)
 }
 
 /* ================================================================ */
-/* §3b 会话类型完整形：分支（⊕/&）+ 递归（μ）——tape_st.py 的 C 面 */
+/* §3b session types full form: branch + recursion — tape_st.py's C face */
 /* ================================================================ */
 
 V6Proto *v6_p_nil(void)
@@ -215,7 +215,7 @@ void v6_proto_free(V6Proto *p)
     free(p);
 }
 
-/* 对偶：!↔?，⊕↔&——应答方视角的同一对话（Honda 1993）*/
+/* Duality: send<->recv, choose<->offer — the same dialogue from the responder's view (Honda 1993) */
 V6Proto *v6_proto_dual(V6Proto *p)
 {
     if (!p) return NULL;
@@ -224,7 +224,7 @@ V6Proto *v6_proto_dual(V6Proto *p)
     case V6_P_SEND:  return v6_p_recv(p->kind, v6_proto_dual(p->cont));
     case V6_P_RECV:  return v6_p_send(p->kind, v6_proto_dual(p->cont));
     case V6_P_CHOOSE:
-        /* ⊕ 的对偶是 &：发起方的选择变应答方的供选 */
+        /* the dual of internal choice is external offer */
         return v6_p_offer(v6_proto_dual(p->left), v6_proto_dual(p->right));
     case V6_P_OFFER:
         return v6_p_choose(v6_proto_dual(p->left), v6_proto_dual(p->right));
@@ -234,12 +234,12 @@ V6Proto *v6_proto_dual(V6Proto *p)
     return NULL;
 }
 
-/* ---- 编译：AST → 线性步 + 哨兵 + 回跳表 ------------------------ */
+/* ---- compile: AST -> linear steps + sentinels + backjump table -- */
 
 #define V6_MAX_UNROLL 64
 
-/* 编译上下文：动态数组的 steps/choice_at/loops + env（变量绑定，
- * 教育级小容量）*/
+/* Compile context: growable steps/choice_at/loops arrays; the env
+ * (variable bindings) stays educationally small. */
 typedef struct {
     V6Step *steps; int nsteps, cap;
     int    *choice_at_sent, *choice_at_br0, *choice_at_br1; int nchoice, ccap;
@@ -291,7 +291,7 @@ static void ctx_add_loop(Ctx *c, int at, int to)
 }
 
 static void linearize(Ctx *c, const V6Proto *p, int depth, int entry);
-static int is_sentinel(const char *k);   /* 前置：compile 尾部判哨兵 */
+static int is_sentinel(const char *k);   /* fwd decl for the compile tail */
 
 static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
 {
@@ -308,24 +308,31 @@ static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
         return;
     case V6_P_VAR: {
         if (p->var[0] == '\0') return;
-        /* Var 尾位：⟨loop L⟩ 回跳哨兵（有 entry 时）。
-         * 哨兵串自持（栈 buf 生成后 dup——首版把栈地址存进
-         * steps，编译返回后读悬垂（ASAN 抓的 stack-use-after-
-         * return），如实登记）。*/
+        /* Var in tail position: the <loop L> backjump sentinel (when
+         * an entry exists). Sentinel strings self-own (dup'd right
+         * after the stack buf is built — the first version stored
+         * the stack address into steps and read it dangling after
+         * compile returned (the stack-use-after-return ASan caught,
+         * registered as found).
+         */
         if (entry >= 0) {
             char buf[40];
             snprintf(buf, sizeof buf, "\u00abloop %s\u00bb", p->var);
-            /* 当场自持：栈 buf 生成后立即 dup（哨兵 guard='X'
-             * 标记已自持——编译尾部的统一 dup 循环跳过 'X' 步）*/
+            /* Self-owned on the spot: dup immediately after the stack
+             * buf (sentinel guard='X' marks self-owned — the compile
+             * tail's unified dup loop skips 'X' steps). */
             ctx_add_step(c, 'X', dup_str(buf));
             ctx_add_loop(c, c->nsteps - 1, entry);
         }
         return;
     }
     case V6_P_REC: {
-        /* μX.P：body 起点为回跳锚。教育级限制同母本：X 只出现在
-         * 尾位——Var 线性化时发 ⟨loop X⟩ 哨兵回跳到 entry
-         * （C 面的变量解析由 loops 表承担，环境查找不需要）。*/
+        /* mu X.P: the body start is the backjump anchor. Educational
+         * restriction as the parent: X only in tail position — the
+         * Var linearization emits a <loop X> sentinel backjumping
+         * to entry (C-side variable resolution is the loops table's
+         * job; no environment lookup needed).
+         */
         int body_start = c->nsteps;
         linearize(c, p->cont, depth + 1, entry < 0 ? body_start : entry);
         return;
@@ -367,7 +374,7 @@ V6Protocol *v6_proto_compile(const V6Proto *p)
     V6Protocol *sp = malloc(sizeof *sp);
     if (!sp) abort();
     sp->steps = c.steps; sp->nsteps = c.nsteps; sp->i = 0;
-    /* 扩展态转移（哨兵下标→支起点/回跳目标；线性协议两项为 0）*/
+    /* extended state xfer (sentinel idx -> branch starts / backjump targets; linear protocols: both 0) */
     sp->nchoice = c.nchoice;
     sp->nloops = c.nloops;
     sp->choice_at = NULL; sp->loops = NULL;
@@ -390,17 +397,22 @@ V6Protocol *v6_proto_compile(const V6Proto *p)
         }
         free(c.loop_at); free(c.loop_to);
     }
-    /* kind 字符串借用 AST（owned_kinds=false——AST 必须先于
-     * protocol 释放）；哨兵串（«choice» 等）是本函数栈上生成
-     * 的——编译期持有转移到 sp：把哨兵也 dup。为教育级简明：
-     * 全部 kind 在编译产物里 dup（自持生命周期，free 顺序解耦）。
+    /* kind strings borrow the AST (owned_kinds=false — the AST must
+     * outlive the protocol); sentinel strings («choice» etc.) are
+     * generated on this function's stack — ownership transfers to sp
+     * at compile time: dup the sentinels too. For educational
+     * simplicity every kind in the product is dup'd (self-owned
+     * lifetime, free order decoupled).
      *
-     * 例外（ASan 首跑发现——ADR-0061 P2a，2026-12-12）：«choice»
-     * 哨兵在 linearize 内【已当场 dup 自持】，但其 guard 是
-     * 'H'/'M'（非 'X'，与 «end»/«loop X» 不同），本循环若再
-     * dup 并覆盖指针，原 11B 串悬垂——每含 choice 的协议泄一
-     * 个。修：哨兵步一律跳过（is_sentinel），与 'X' 步同待遇，
-     * 由 v6_protocol_free 统一释放。*/
+     * Exception (found by ASan's first run — ADR-0061 P2a,
+     * 2026-12-12): the «choice» sentinel is already self-owned (dup'd
+     * on the spot inside linearize) but its guard is 'H'/'M' (not
+     * 'X', unlike «end»/«loop X»); re-dupping here would overwrite
+     * the pointer and dangle the original 11B string — one leak per
+     * choice-bearing protocol. Fix: sentinel steps are always
+     * skipped (is_sentinel), the same treatment as 'X' steps,
+     * freed by v6_protocol_free.
+     */
     for (int i = 0; i < sp->nsteps; i++)
         if (sp->steps[i].guard != 'X' && !is_sentinel(sp->steps[i].kind))
             sp->steps[i].kind = dup_str(sp->steps[i].kind);
@@ -408,12 +420,12 @@ V6Protocol *v6_proto_compile(const V6Proto *p)
     return sp;
 }
 
-/* 哨兵步判定（kind 以 « 开头）*/
+/* sentinel-step test (kind begins with «) */
 static int is_sentinel(const char *k) {
-    return (unsigned char)k[0] == 0xC2;   /* « 的 UTF-8 首字节 */
+    return (unsigned char)k[0] == 0xC2;   /* first UTF-8 byte of « */
 }
 
-/* 分支感知步进：⟨choice⟩ 选支 + 哨兵回跳 + 嵌套下钻 */
+/* branch-aware stepping: <choice> branch pick + sentinel backjump + nested descent */
 V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
                               const char *kind)
 {
@@ -428,15 +440,16 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
             bool mover_human = (st->guard == 'H');
             if (mover_human != human)
                 return (V6Outcome){ false, "turn violation at choice" };
-            /* 哨兵下标 → 两支起点 */
+            /* sentinel index -> the two branch starts */
             for (int k = 0; k < p->nchoice; k++) {
                 if (p->choice_at[3*k] != i) continue;
                 int cand[2] = { p->choice_at[3*k+1], p->choice_at[3*k+2] };
                 for (int b = 0; b < 2; b++) {
                     int j = cand[b];
                     int hops = 0;
-                    /* 嵌套 choice 下钻：支首步若又是 ⟨choice⟩，
-                     * 沿表找首个 kind 匹配的真实步 */
+                    /* nested-choice descent: if a branch's first
+                     * step is again <choice>, follow the table to
+                     * the first real step matching the kind */
                     while (j < p->nsteps
                            && is_sentinel(p->steps[j].kind)
                            && strcmp(p->steps[j].kind, "\u00abchoice\u00bb") == 0
@@ -459,7 +472,7 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
                     }
                     if (j >= 0 && j < p->nsteps
                         && strcmp(p->steps[j].kind, kind) == 0) {
-                        p->i = j + 1;              /* 消费支首步 */
+                        p->i = j + 1;              /* consume the branch head step */
                         return (V6Outcome){ true, NULL };
                     }
                 }
@@ -470,11 +483,11 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
         if (is_sentinel(expected) &&
             (strcmp(expected, "\u00abend\u00bb") == 0 ||
              strncmp(expected, "\u00abloop ", 7) == 0)) {
-            /* 回跳：⟨loop⟩→体起点；⟨end⟩→最近 choice 点 */
+            /* backjump: <loop> -> body start; <end> -> nearest choice */
             int target = -1;
             for (int k = 0; k < p->nloops; k++)
                 if (p->loops[2*k] == i) { target = p->loops[2*k+1]; break; }
-            if (target < 0) {                    /* 顶层 Nil：自然终止 */
+            if (target < 0) {                    /* top-level Nil: natural end */
                 p->i = p->nsteps;
                 return (V6Outcome){ false, "protocol exhausted "
                                             "(branch completed)" };
@@ -483,7 +496,7 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
             continue;
         }
 
-        if (is_sentinel(expected))               /* ill-formed 哨兵 */
+        if (is_sentinel(expected))               /* ill-formed sentinel */
             return (V6Outcome){ false, "design sentinel (ill-formed)" };
 
         bool mover_human = (st->guard == 'H');
@@ -497,7 +510,7 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
     return (V6Outcome){ false, "sentinel loop exceeded 64 hops" };
 }
 
-/* drag 协议：H press, M ack, H sample, M ack, H commit, M ack */
+/* drag protocol: H press, M ack, H sample, M ack, H commit, M ack */
 V6Protocol *v6_protocol_drag(void)
 {
     V6Protocol *p = malloc(sizeof *p);
@@ -514,19 +527,20 @@ V6Protocol *v6_protocol_drag(void)
         p->steps[i].guard = drag[i][0][0];
         p->steps[i].kind = dup_str(drag[i][1]);
     }
-    p->choice_at = NULL; p->nchoice = 0;   /* 线性协议：扩展态零值 */
+    p->choice_at = NULL; p->nchoice = 0;   /* linear protocol: zero extended state */
     p->loops = NULL; p->nloops = 0;
-    p->owned_kinds = true;                 /* drag 构造器 dup 拥有 */
+    p->owned_kinds = true;                 /* the drag ctor owns its dups */
     return p;
 }
 
 void v6_protocol_free(V6Protocol *p)
 {
     if (!p) return;
-    /* 所有权规则（统一后）：guard=='X' 的哨兵步与全部真实步
-     * 都【当场 dup 自持】（linearize 内生成即 dup；编译尾部的
-     * 统一 dup 循环只处理非 'X' 的真实 kind）；owned_kinds
-     * 在 drag 构造器与编译产物都为 true——free 路径单一。*/
+    /* Ownership rule (unified): 'X'-guard sentinel steps and all real
+     * steps are dup'd on the spot (generated-and-dup'd in linearize;
+     * the compile-tail unified dup loop handles only non-'X' real
+     * kinds); owned_kinds is true for both the drag ctor and the
+     * compile product — one free path. */
     free(p->choice_at);
     free(p->loops);
     if (p->owned_kinds)
@@ -537,7 +551,7 @@ void v6_protocol_free(V6Protocol *p)
 }
 
 /* ---------------------------------------------------------------- */
-/* §3 入带：O(1)，单边承诺律落点                                   */
+/* §3 append: O(1), where the one-sided promise law lands          */
 /* ---------------------------------------------------------------- */
 
 static void ensure_just(const V6Tape *t, const Seq *just, int nj)
@@ -547,8 +561,8 @@ static void ensure_just(const V6Tape *t, const Seq *just, int nj)
             v6_tape_fail("justification seq out of range");
 }
 
-/* 人条目：无条件入带；未获许可 → kind=__gap__，reason 显式可见。
- * 返回 gap_reason（NULL = 无缝隙）。 */
+/* Human entries: appended unconditionally; without protocol leave    
+ * the kind becomes __gap__ with the reason explicitly visible.     */
 const char *v6_tape_append(V6Tape *t, const char *kind,
                            const char *payload_json,
                            const Seq *just, int njust,
@@ -557,7 +571,7 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
     V6Entry e;
     memset(&e, 0, sizeof e);
     e.seq = v6_tape_head(t) + 1;
-    e.kind = dup_str(kind);           /* 入带即拷贝：条目自持生命周期 */
+    e.kind = dup_str(kind);           /* copy on entry: self-owned lifetime */
     e.payload = dup_str(payload_json ? payload_json : "{}");
     e.njust = njust;
     e.just = malloc((njust ? njust : 1) * sizeof(Seq));
@@ -574,8 +588,9 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
             V6Outcome out = v6_session_step_ext(t->proto, true, kind);
             if (!out.ok) {
                 gap_reason = out.reason;
-                /* gap 化：条目以 __gap__ 落带，reason 编进 payload
-                 * JSON（{"expected":...}），保持「缝隙可见可统计」。 */
+                /* gap-ification: the entry lands as __gap__, the reason
+                 * encoded into the payload JSON ({"expected":...}),
+                 * keeping gaps visible and countable. */
                 char *gp = malloc(strlen(payload_json ? payload_json : "{}")
                                   + strlen(out.reason ? out.reason : "?") + 24);
                 if (!gp) abort();
@@ -591,9 +606,11 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
             }
         }
     } else {
-        /* 机器条目：先过协议（机器承诺过守法）。统一走分支
-         * 感知步进机：线性协议无哨兵步，行为与 proto_step 一致；
-         * 编译产物（带 ⟨choice⟩ 哨兵）由它正确选支。*/
+        /* Machine entries: the protocol runs first (machines promised
+         * to stay lawful). Both go through the branch-aware stepper:
+         * linear protocols have no sentinel steps and behave exactly
+         * like proto_step; compiled products (with <choice> sentinels)
+         * get their branches picked correctly. */
         if (t->proto) {
             V6Outcome out = v6_session_step_ext(t->proto, false, kind);
             if (!out.ok) {
@@ -609,8 +626,9 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
         }
     }
 
-    /* gap 化后的 e.kind 指向字面量 V6_GAP_KIND——不能 free。对非 gap
-     * 条目 e.kind 是堆拷贝。gap 条目照常入带，kind 静态、payload 堆。*/
+    /* After gap-ification e.kind points at the V6_GAP_KIND literal —
+     * not freeable. Non-gap entries hold heap copies. Gap entries
+     * still enter the band: kind static, payload on the heap. */
     if (t->n == t->cap) {
         t->cap = t->cap ? t->cap * 2 : 64;
         V6Entry *grown = realloc(t->entries, (size_t)t->cap * sizeof(V6Entry));
@@ -618,18 +636,18 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
         t->entries = grown;
     }
     t->entries[t->n++] = e;
-    t->cursor = e.seq;       /* 入带即"现在"推进 */
-    return gap_reason;       /* reason 指向协议静态串（非池化，合法）*/
+    t->cursor = e.seq;       /* "now" advances on entry */
+    return gap_reason;       /* reason points at a protocol static string (legal, not pooled) */
 }
 
 /* ---------------------------------------------------------------- */
-/* §4 游标：undo / redo / seek（时间契约）                          */
+/* §4 cursor: undo / redo / seek (the time contract)               */
 /* ---------------------------------------------------------------- */
 
 /* ---------------------------------------------------------------- */
-/* §4b 带尾压缩 + 快照锚定查询（ADR-0051 证伪标准 4 的机制；
- * Python 母本 Tape.compact / tape_periodic.latest_snapshot_before
- * 的 C 面。契约见头文件。）                                        */
+/* §4b band-tail compaction + snapshot-anchored queries (ADR-0051     
+ * falsification criterion 4's mechanism; the C face of the Python
+ * parent's Tape.compact / tape_periodic.latest_snapshot_before.      */
 /* ---------------------------------------------------------------- */
 
 long v6_tape_compact(V6Tape *t, long keep,
@@ -638,13 +656,13 @@ long v6_tape_compact(V6Tape *t, long keep,
 {
     Seq head = v6_tape_head(t);
     if ((long)head <= keep)
-        return 0;                      /* 9e 幂等：窗口未满零折叠 */
+        return 0;                      /* 9e idempotent: window not full, zero folded */
     if (t->cursor != head)
         v6_tape_fail("compact requires cursor == head — "
                      "compaction may not cut 'now'");
     long cut = (long)head - keep;
 
-    /* 新本体：快照（seq=1, just=(cut,)）+ 保留窗口重编号 2..N */
+    /* New body: snapshot (seq=1, just=(cut,)) + retained window renumbered 2..N */
     size_t nkept = t->n - (size_t)cut;
     V6Entry *ne = malloc((nkept + 1) * sizeof(V6Entry));
     if (!ne) abort();
@@ -657,7 +675,7 @@ long v6_tape_compact(V6Tape *t, long keep,
     snap.njust = 1;
     snap.just = malloc(sizeof(Seq));
     if (!snap.just) abort();
-    snap.just[0] = (Seq)cut;           /* 被折叠段末 */
+    snap.just[0] = (Seq)cut;           /* end of the folded segment */
     snap.actor = V6_ACTOR_HUMAN;
     snap.wall_ms = 0.0;
     ne[0] = snap;
@@ -674,7 +692,7 @@ long v6_tape_compact(V6Tape *t, long keep,
         if (!e.just) abort();
         for (int j = 0; j < old->njust; j++) {
             Seq orig = old->just[j];
-            e.just[j] = (orig <= (Seq)cut) ? 1     /* 跨段 → 快照 */
+            e.just[j] = (orig <= (Seq)cut) ? 1     /* cross-segment -> snapshot */
                                           : orig - (Seq)cut + 1;
         }
         e.actor = old->actor;
@@ -682,7 +700,7 @@ long v6_tape_compact(V6Tape *t, long keep,
         ne[i + 1] = e;
     }
 
-    /* 释放旧本体（快照/重编号条目已自持拷贝） */
+    /* free the old body (snapshot/renumbered entries hold their own copies) */
     for (size_t i = 0; i < t->n; i++) {
         if (strcmp(t->entries[i].kind, V6_GAP_KIND) != 0)
             free((void *)t->entries[i].kind);
@@ -691,19 +709,21 @@ long v6_tape_compact(V6Tape *t, long keep,
     }
     free(t->entries);
 
-    /* 原子提交：一次换本体 */
+    /* atomic commit: swap the body in one move */
     t->entries = ne;
     t->n = nkept + 1;
     t->cap = nkept + 1;
-    t->cursor = (Seq)(nkept + 1);     /* 游标落带尾（9a） */
+    t->cursor = (Seq)(nkept + 1);     /* cursor lands at the tail (9a) */
     return cut;
 }
 
 const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
                                         const char *snapshot_kind)
 {
-    /* 二分：最后一个 seq <= 探针 的下标，再回看最近快照（真
-     * 窗口内回扫——Python 母本第三版教训：快照不在中点上就漏记）*/
+    /* Binary search: the last index with seq <= probe, then scan back
+     * for the nearest snapshot inside the true window — the Python
+     * parent's third-version lesson: a snapshot off the midpoint
+     * gets missed). */
     long lo = 0, hi = (long)t->n - 1, idx = -1;
     while (lo <= hi) {
         long mid = (lo + hi) / 2;
@@ -723,21 +743,21 @@ void v6_tape_seek(V6Tape *t, Seq seq)
     t->cursor = seq > 0 ? seq : 0;
 }
 
-/* 倒带一步：游标回退到上一条目（seq 从 1 起，带内下标 = seq-1）。
- * 黎明前（游标 ≤1）→ 游标归 0。线性带真实语义（母本登记）：
- * 倒带后 append 不丢弃旧未来——旧未来保持在带内，成为游标右侧
- * 的可见历史，新条目叠在其上（线性带，无分叉）。 */
+/* Rewind one step: the cursor moves back one entry (seq starts at 1; 
+ * band index = seq-1). Pre-dawn (cursor <= 1) -> cursor 0. The linear
+ * band's true semantics (parent-registered): append after rewind does
+ * NOT discard the old future — it stays in the band as visible       */
 Seq v6_tape_undo(V6Tape *t)
 {
     if (t->n == 0 || t->cursor == 0) { t->cursor = 0; return 0; }
-    if (t->cursor <= 1) { t->cursor = 0; return 0; }  /* 黎明前 */
+    if (t->cursor <= 1) { t->cursor = 0; return 0; }  /* pre-dawn */
     t->cursor -= 1;
     return t->cursor;
 }
 
 Seq v6_tape_redo(V6Tape *t)
 {
-    if (t->cursor >= v6_tape_head(t)) return 0;   /* 无未来可走 */
+    if (t->cursor >= v6_tape_head(t)) return 0;   /* no future to walk */
     t->cursor += 1;
     return t->cursor;
 }
@@ -746,17 +766,17 @@ size_t v6_tape_gaps(const V6Tape *t, Seq *out, size_t max_out)
 {
     size_t g = 0;
     for (size_t i = 0; i < t->n; i++) {
-        if (g == max_out) break;              /* 输出已满：仅计数 */
+        if (g == max_out) break;              /* output full: count only */
         const char *k = t->entries[i].kind;
         if (k[0] == '_' && k[1] == '_' && k[2] == 'g' &&
             strcmp(k, V6_GAP_KIND) == 0)
             out[g++] = t->entries[i].seq;
     }
-    return g;               /* 返回值可超出 max_out（溢出截断）*/
+    return g;               /* may exceed max_out (truncated overflow) */
 }
 
 /* ---------------------------------------------------------------- */
-/* §5 why：辩护链回溯（对弈契约）                                   */
+/* §5 why: justification-chain traceback (the game contract)        */
 /* ---------------------------------------------------------------- */
 
 size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n)
@@ -775,7 +795,7 @@ size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n)
         if (e->njust == 0) break;
         cur = e->just[0];
     }
-    /* 原地反转（母本 chain.reverse 的对应）*/
+    /* in-place reverse (the parent's chain.reverse) */
     for (size_t i = 0; i < n / 2 && i < max_n; i++) {
         Seq tmp = chain[i]; chain[i] = chain[n - 1 - i]; chain[n - 1 - i] = tmp;
     }
@@ -783,29 +803,31 @@ size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n)
 }
 
 /* ---------------------------------------------------------------- */
-/* §6 fold：显现 = f(存在, 现在)——序号窗口                          */
+/* §6 fold: appearance = f(existence, now) — the seq window         */
 /* ---------------------------------------------------------------- */
 
-/* 通用条目投影器：acc 交给回调。窗口语义：until 缺省 = cursor；
- * since 缺省 = 0；条目须 seq <= end 且 > start。*/
+/* Generic entry projector: acc goes to the callback. Window         
+ * semantics: until defaults to cursor; since defaults to 0; entries */
 void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
                   Seq until, Seq since)
 {
     Seq end = (until == 0) ? t->cursor : until;
     if (end > t->cursor) end = t->cursor;
     Seq start = since;
-    /* 窗口直取（ADR-0059 优化 1）：since 独占、end 含端；带是
-     * seq 连续的（下标 i 持 seq i+1），窗口的数组区间可从 seq 值
-     * 直接换算，无须从带首线性扫到窗口才起判。保守夹取维持旧
-     * 实现对越界 since/end 的行为（窗口为空时一次也不回调）。*/
-    size_t lo = (start < t->n) ? (size_t)start : t->n;   /* seq>start ⇒ 下标>=start */
-    size_t hi = (end <= t->n) ? (size_t)end : t->n;      /* seq<=end ⇒ 下标<end   */
+    /* Direct window slice (ADR-0059 optimization 1): since exclusive,
+     * end inclusive; the band is seq-contiguous (index i holds seq
+     * i+1), so the window's array range converts straight from the
+     * seq values — no linear scan from the band head. Defensive
+     * clamps keep the old out-of-range behavior (empty window fires
+     * zero callbacks). */
+    size_t lo = (start < t->n) ? (size_t)start : t->n;   /* seq>start => idx>=start */
+    size_t hi = (end <= t->n) ? (size_t)end : t->n;      /* seq<=end => idx<end    */
     for (size_t i = lo; i < hi; i++)
         fn(acc, &t->entries[i]);
 }
 
 /* ---------------------------------------------------------------- */
-/* §7 LOD 阶梯 + 帧预算（帧神圣律）                                 */
+/* §7 LOD ladder + frame budget (the sacred frame law)              */
 /* ---------------------------------------------------------------- */
 
 V6Lod v6_budget_decide(const V6FrameBudget *b, double cost_ms)
@@ -837,7 +859,7 @@ V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
 }
 
 /* ---------------------------------------------------------------- */
-/* §8 注意力账本（栖居契约）                                       */
+/* §8 the attention ledger (the dwelling contract)                 */
 /* ---------------------------------------------------------------- */
 
 void v6_ledger_init(V6AttentionLedger *l, double budget_chunks)
@@ -861,7 +883,7 @@ V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
     }
     V6AttentionEvent *ev = &l->log[l->n++];
     ev->seq = seq;
-    ev->label = label;    /* 借用调用方静态串 */
+    ev->label = label;    /* borrows the caller's static string */
     ev->cost_chunks = cost_chunks;
     ev->legal = at_boundary;
     return ev;
@@ -890,13 +912,13 @@ void v6_ledger_free(V6AttentionLedger *l)
     l->log = NULL; l->n = l->cap = 0;
 }
 
-/* ---- 排列折叠 + 排列不变量（栖居契约）——类型见头文件 ---- */
+/* ---- arrangement fold + invariant (dwelling) — types in header - */
 
 static void pos_fold(void *acc, const V6Entry *e)
 {
     V6PosTable *p = acc;
     if (strcmp(e->kind, "layout.move") != 0) return;
-    /* payload 以紧凑 JSON 文本传入：{"name":"search","x":3,"y":7} */
+    /* payload arrives as compact JSON: {"name":"search","x":3,"y":7} */
     const char *s = e->payload;
     char name[32] = { 0 };
     double x = 0, y = 0;
@@ -958,7 +980,8 @@ bool v6_arrangement_invariant(const V6Tape *t, const V6PosTable *manual,
     return consistent;
 }
 
-/* 隐患登记（承母本）：fold 只认「name 未变而位置变」的 update 语义，
- * 新布局对象（带新名字）会插入新行。排列对照表以 fold 顺序比对
- * （字典序稳定，seq 单调 → 顺序确定）。
+/* Registered latent defect (from the parent): fold honors only the
+ * update semantics (name unchanged, position changed); a new layout
+ * object (new name) inserts a new row. The arrangement table compares
+ * in fold order (dictionary-stable, seq monotone => order fixed).
  */

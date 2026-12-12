@@ -64,16 +64,16 @@ reproduction is `git checkout 2ccdc65 -- conv/`.
 ## Context
 
 The repository owner asked the direct question after seeing the
-tree post-refactor: 「一大堆python是怎么回事，不是已经重构了吗。
-联网搜索顶尖项目会将研究线的家史放进这个仓库内容构成吗，我觉得很
-奇怪。」 Two questions in one, and both deserve the honest answer:
+tree post-refactor: 'onelargepythonwhat is going on, notisalreadywas it not already refactored.
+web-search whether top-tier projects would put a research line's family history into this repositoryinsidecontents, I find it
+strangestrange.' Two questions in one, and both deserve the honest answer:
 
 **Question 1 — was the Python still load-bearing?** No. The Python
 files under `conv/tape/` were the paradigm's derivation legs
 (`tape_kernel.py` as the executable specification, plus battery /
 bench / render / anim / ST legs) — every one of them already had a
-C re-derivation: `conv/tape/c/` (35 laws) → v6 stratum (108 laws,
-ADR-0052) → `src/tape_kernel.c` (the shipping kernel, ADR-0056).
+C re-derivation: `conv/tape/c/` (35 laws) -> v6 stratum (108 laws,
+ADR-0052) -> `src/tape_kernel.c` (the shipping kernel, ADR-0056).
 The spike proper (`conv/src/cnv_*.c`) had answered its paradigm
 question and its answer was harvested (ADR-0048). Zero shipping
 source includes, links, or depends on anything under `conv/` — the
@@ -116,7 +116,7 @@ four:
   history.
 
 Four independent top-tier projects, one direction. The repo owner's
-instinct (「我觉得很奇怪」) was correct, and this ADR is the repo
+instinct ('I find it strange') was correct, and this ADR is the repo
 aligning with the norm the owner named.
 
 ## Decision
@@ -318,7 +318,7 @@ are the boundary.
   notes under docs/research/, the CAVEATS rows); the files under
   conv/ duplicated what the corpus already records, in executable
   form nothing executes anymore. Four industry cites say main
-  trees do not carry this weight; the owner called it 「奇怪」
+ trees do not carry this weight; the owner called it 'strangestrange'
   unprompted.
 
 ### Alternative 2: Split conv/ into a separate research repository
@@ -336,7 +336,7 @@ are the boundary.
 - What: retire `conv/tape/*.py` but keep `conv/tape/c/` as the
   frozen evidence leg ADR-0052 cites.
 - Why rejected: the C leg's verdicts were already harvested into
-  the shipping battery's own record (35 → 108 laws at promotion,
+  the shipping battery's own record (35 -> 108 laws at promotion,
   and the kernel now ships with its own battery); keeping the leg
   keeps a second copy of a shipped answer. ADR-0057's Known issues
   deferred this; this ADR resolves it whole.

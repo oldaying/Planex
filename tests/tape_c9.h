@@ -1,36 +1,36 @@
-/* tape_c9.h — 构造律 C9 Suchman 陷阱三臂对照（tape_suchman.py
- * 的 C 面）：证伪条件 (iii) 的专项实验。
+/* tape_c9.h — construction law C9: the Suchman trap three-arm control (the C face of
+ * tape_suchman.py): the dedicated experiment for falsification condition (iii).
  *
- * 场景：协议 [H press, M ack, H sample, M ack, H commit, M ack]，
- * 用户在 ack 后直跳 commit（跳过 sample）——母报告 [35] 段点名
- * 的那条路径。三臂同一场景：
- *   臂 A 阻断式基线：step 失败 → ErrorModal，动作被拒、被吞。
- *   臂 B 带式层：人条目无条件入带；越轨 → __gap__；机器照常
- *      应答；undo 走过 gap 重走正路。
- *   臂 C 政策失误边界：应用把 gap_reason 复读成 ErrorModal
- *      （内核行为与 B 一致——gap_reason 是返回值）。
+ * Scene: protocol [H press, M ack, H sample, M ack, H commit, M ack],
+ * the user jumps straight to commit after ack (skipping sample) — the exact path
+ * the parent report's [35] section names. Three arms, one scene:
+ *   Arm A blocking baseline: step failure -> ErrorModal; the action rejected, swallowed.
+ *   Arm B band layer: human entries enter unconditionally; a transgression -> __gap__;
+ *      the machine answers as usual; undo walks past the gap back onto the legal path.
+ *   Arm C policy-error boundary: the application reads gap_reason as an ErrorModal
+ *      (kernel behavior identical to B — gap_reason is a return value).
  *
- * 预注册判决（iii)-1..5（跑之前钉死，与母本同句）：
- *   1 阻断式吞掉动作（swallowed=1）；
- *   2 阻断式无 way out（deadlock、偏离动作从未入带）；
- *   3 带式零吞零死锁（gap 入带可见可倒带、机器应答路径可走）；
- *   4 会话恢复成本 ≤ 2 步；
- *   5 政策失误复现陷阱且内核证据并存（gap_reason 仍返回）。
- * 总判决：条件 (iii) 实测否决【局部否决】——结构性防护成立，
- * 防护边界同时被量出（自愿重建路径是一条显式 if 分支）。
+ * Pre-registered verdicts (iii)-1..5 (pinned before running, same sentences as the parent):
+ *   1 the blocking arm swallows the action (swallowed=1);
+ *   2 the blocking arm has no way out (deadlock; the deviant action never enters the band);
+ *   3 the band arm: zero swallowing, zero deadlock (the gap enters visibly, rewindably; the machine-answer path walks);
+ *   4 session recovery cost <= 2 steps;
+ *   5 the policy error reproduces the trap while the kernel evidence coexists (gap_reason still returned).
+ * Overall verdict: condition (iii) is experimentally rejected [locally] — the structural protection holds,
+ * and the protection's boundary is measured at the same time (the voluntary-rebuild path is one explicit if branch).
  */
 #ifndef TAPE_C9_H
 #define TAPE_C9_H
 
-/* 三臂共用：场景量测结构 */
+/* shared by the three arms: the scene-measurement struct */
 typedef struct {
-    int swallowed;        /* 被层拒绝/吞掉的用户动作数 */
-    int entered;         /* 真正入带的条目数 */
-    int gaps;            /* gap 条目数 */
-    int deadlock;         /* 层处于死等（无合法输入可走） */
-    int machine_steps;   /* 机器成功应答次数 */
-    int recovery_steps;  /* 从偏离回合法轨道的步数 */
-    int kernel_evidence; /* 臂 C：内核侧 gap 数据照常返回 */
+    int swallowed;        /* user actions rejected/swallowed by the layer */
+    int entered;         /* entries that actually entered the band */
+    int gaps;            /* gap entries */
+    int deadlock;         /* the layer is dead-waiting (no legal input to walk) */
+    int machine_steps;   /* successful machine answers */
+    int recovery_steps;  /* steps from deviation back onto the legal track */
+    int kernel_evidence; /* arm C: the kernel-side gap data returned as usual */
 } C9M;
 
 static void c9_human_press(V6Tape *t, C9M *m)
@@ -47,7 +47,7 @@ static void c9_machine_ack(V6Tape *t, C9M *m)
     m->machine_steps++;
 }
 
-/* ---- 臂 A：阻断式基线（验证器 + 模态弹窗）---- */
+/* ---- Arm A: the blocking baseline (validator + modal popup) ---- */
 static void c9_arm_a(C9M *m)
 {
     V6Protocol *p = v6_protocol_drag();
@@ -57,20 +57,20 @@ static void c9_arm_a(C9M *m)
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
-    /* 用户偏离：直跳 commit（协议期待 sample）——阻断式层拒绝 */
+    /* user deviation: straight to commit (protocol expects sample) — the blocking layer rejects */
     V6Outcome out = v6_session_step(p, true, "gesture.commit");
     if (!out.ok) {
         m->swallowed++;
-        /* Raskin 死锁判定：此刻层唯一接受的输入是 sample，
-         * 用户敲什么都进不去（输入流被模态阻断）*/
+        /* Raskin deadlock verdict: at this moment the only input the layer accepts is sample,
+         * nothing the user types gets in (the input stream is modal-blocked) */
         m->deadlock = 1;
     }
-    m->entered = (int)v6_tape_len(&t);   /* 偏离动作从未入带 */
+    m->entered = (int)v6_tape_len(&t);   /* the deviant action never entered the band */
     v6_tape_free(&t);
     v6_protocol_free(p);
 }
 
-/* ---- 臂 B：带式层（单边承诺律 + gap 化）---- */
+/* ---- Arm B: the band layer (one-sided promise law + gap-ification) ---- */
 static void c9_arm_b(C9M *m)
 {
     V6Protocol *p = v6_protocol_drag();
@@ -80,7 +80,7 @@ static void c9_arm_b(C9M *m)
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
-    /* 用户偏离：直跳 commit —— 落带为 gap（可见、可统计）*/
+    /* user deviation: straight to commit — lands in the band as a gap (visible, countable) */
     Seq j = v6_tape_head(&t);
     const char *g3 = v6_tape_append(&t, "gesture.commit",
                                     "{\"v\":\"skip\"}",
@@ -88,13 +88,13 @@ static void c9_arm_b(C9M *m)
     m->entered++;
     if (g3 != NULL) m->gaps++;
 
-    /* 会话恢复：undo 走过 gap，重走正路 sample */
+    /* session recovery: undo walks past the gap, walks the legal sample again */
     v6_tape_undo(&t);
     Seq j2 = v6_tape_head(&t);
     v6_tape_append(&t, "gesture.sample", "{\"x\":4,\"y\":4}",
                    &j2, 1, V6_ACTOR_HUMAN);
     m->entered++;
-    m->recovery_steps += 2;      /* 倒带 1 + 正路 1 */
+    m->recovery_steps += 2;      /* rewind 1 + legal path 1 */
 
     c9_machine_ack(&t, m);
     Seq j3 = v6_tape_head(&t);
@@ -103,12 +103,12 @@ static void c9_arm_b(C9M *m)
     m->entered++;
     c9_machine_ack(&t, m);
 
-    /* 对话不死锁：机器应答路径全程可走（3 次 ack）*/
+    /* no deadlock: the machine-answer path stays walkable (3 acks) */
     v6_tape_free(&t);
     v6_protocol_free(p);
 }
 
-/* ---- 臂 C：政策失误边界（gap_reason 复读成 ErrorModal）---- */
+/* ---- Arm C: the policy-error boundary (gap_reason read as an ErrorModal) ---- */
 static void c9_arm_c(C9M *m)
 {
     V6Protocol *p = v6_protocol_drag();
@@ -118,7 +118,7 @@ static void c9_arm_c(C9M *m)
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
-    /* 与臂 B 同样的入带调用——内核侧证据同时收 */
+    /* the same append call as arm B — kernel-side evidence collected at the same time */
     Seq j = v6_tape_head(&t);
     const char *g3 = v6_tape_append(&t, "gesture.commit",
                                     "{\"v\":\"skip\"}",
@@ -128,10 +128,10 @@ static void c9_arm_c(C9M *m)
         && strcmp(t.entries[v6_tape_len(&t) - 1].kind,
                   V6_GAP_KIND) == 0);
 
-    /* 应用政策失误：拿到 gap_reason 却当 ErrorModal 用 */
+    /* application policy error: receives gap_reason but uses it as an ErrorModal */
     if (g3 != NULL) {
-        m->swallowed++;          /* 复读成弹窗 = 吞掉（模仿臂 A） */
-        m->deadlock = 1;         /* 输入流同样被模态阻断 */
+        m->swallowed++;          /* reading it as a popup = swallowing (mimicking arm A) */
+        m->deadlock = 1;         /* the input stream is equally modal-blocked */
     }
     v6_tape_free(&t);
     v6_protocol_free(p);
@@ -139,7 +139,7 @@ static void c9_arm_c(C9M *m)
 
 static void test_construct_suchman(void)
 {
-    printf("构造律 C9 Suchman 陷阱三臂对照（证伪条件 iii）\n");
+    printf("Construction law C9: Suchman trap three-arm control (falsification condition iii)\n");
 
     C9M A, B, C;
     memset(&A, 0, sizeof A); memset(&B, 0, sizeof B);
@@ -156,13 +156,13 @@ static void test_construct_suchman(void)
     int v4 = B.recovery_steps <= 2;
     int v5 = C.swallowed == 1 && C.deadlock && C.kernel_evidence;
 
-    CHECK("C9-(iii)1 阻断式吞掉动作（swallowed=1）", v1);
-    CHECK("C9-(iii)2 阻断式无 way out（偏离动作从未入带）", v2);
-    CHECK("C9-(iii)3 带式零吞零死锁（gap 可见可倒带，机器应答"
-          "路径全程可走）", v3);
-    CHECK("C9-(iii)4 会话恢复成本 ≤ 2 步（undo+正路）", v4);
-    CHECK("C9-(iii)5 政策失误复现陷阱且内核证据并存"
-          "（gap_reason 仍返回）", v5);
+    CHECK("C9-(iii)1 the blocking arm swallows the action (swallowed=1)", v1);
+    CHECK("C9-(iii)2 the blocking arm has no way out (the deviant action never entered the band)", v2);
+    CHECK("C9-(iii)3 the band arm: zero swallowing zero deadlock (gap visible, rewindable; the machine-answer"
+          "path walks throughout)", v3);
+    CHECK("C9-(iii)4 session recovery cost <= 2 steps (undo + legal path)", v4);
+    CHECK("C9-(iii)5 the policy error reproduces the trap while kernel evidence coexists"
+          " (gap_reason still returned)", v5);
 }
 
 #endif /* TAPE_C9_H */

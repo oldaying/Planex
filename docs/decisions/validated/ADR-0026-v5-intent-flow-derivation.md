@@ -59,8 +59,8 @@ like the tree's promotion — remains a maintainer ruling.
 ## Context
 
 The research series (seven volumes delivered 2026-10 through 2026-11)
-fixed a five-step sequence for its final act: semantics draft →
-evaluation protocol → rehabilitation book → vertical slice → **(gated)
+fixed a five-step sequence for its final act: semantics draft ->
+evaluation protocol -> rehabilitation book -> vertical slice -> **(gated)
 full rewrite**. The first four are done. The gate question is therefore
 now live, and this ADR is the independent decision ADR-0025 explicitly
 reserved: "Nothing here authorizes Phase 4 (full rewrite); that is a
@@ -69,8 +69,8 @@ separate decision with its own ADR" (ADR-0025, When NOT to use).
 **The gate's measured state.** The slice's registered predictions
 C1–C9 all PASS (measurements/e2-engineering-leg/RESULT.md). The E2
 engineering leg produced the series' first registered measured number:
-history residency 2.102× the working set at n = 2000 (registered
-boundary ≤ 3.0×), growth linear with R² = 1.000000 and a slope of
+history residency 2.102x the working set at n = 2000 (registered
+boundary <= 3.0x), growth linear with R² = 1.000000 and a slope of
 48.0 bytes per change (the registered record density), incremental
 cost 48.000 at every checkpoint. The deviation below the registered
 prediction interval [2.2, 2.9] is recorded in RESULT.md as measured,
@@ -81,15 +81,15 @@ run**: they need human participants, which no agent session can
 supply. Vol. 6 §8.3's upgrade ladder is explicit about what that
 vacancy means: instrument verification (the calibration layer and the
 E2 engineering leg, both landed) licenses feasibility judgments only;
-axiom-level claims require the pilot tier (n ≥ 12) and multi-family
+axiom-level claims require the pilot tier (n >= 12) and multi-family
 replication. So the honest ledger at decision time reads: engineering
 gate PASSED with numbers, human gate VACANT by capability, not by
 choice.
 
 **The control-arm constraint.** Vol. 6 §6.3 registered the design
 principle for every E-series controlled leg: the control arm is the
-frozen Planex shipping ontology, and "对照臂实现完成后冻结版本号，
-测量期间不得改动——防止对照在实验中途悄悄进化" — the control must
+frozen Planex shipping ontology, and "correctcontrolarmimplementation completeafterfrozenversion number, 
+no changes during measurement — prevent controls during experimentsinquietly evolving along the way" — the control must
 not evolve mid-experiment-window. The window is open (the legs are
 registered, unrun). An in-place rewrite of `src/` would mutate the
 control arm under a live registration. That is not a stylistic
@@ -267,8 +267,8 @@ prevent.
 The master gate of R1: **v5 must be observationally equivalent to the
 frozen slice on the registered observation surface**, enforced by
 `test_v5_differential.c` driving both cores in lockstep through (i)
-the full TRIP-17 scenario and (ii) seeded randomized op streams (≥ 100
-streams × ≥ 200 ops, plus an E2-shaped load: 1000 regions, 4000
+the full TRIP-17 scenario and (ii) seeded randomized op streams (>= 100
+streams x >= 200 ops, plus an E2-shaped load: 1000 regions, 4000
 changes, the registered hotspot shape) and comparing, after every op
 and at every checkpoint: every region's folded state at "now" and at
 sampled historical views, all three projections (byte-exact), the
@@ -279,7 +279,7 @@ the absolute working sets differ by design — the parent field and
 the cut registry — and the constant is asserted, printed, and
 recorded in Validation). At the E2 shape the differential
 additionally re-verifies v5's own residency against the registered
-C8 boundary (≤ 3.0× at n = 2000) directly, so the boundary is
+C8 boundary (<= 3.0x at n = 2000) directly, so the boundary is
 re-measured on the rewrite rather than transferred by argument (V9).
 Any mismatch on any compared surface is a semantics alteration and
 fails the build. This is the anti-accomplice clause for the whole
@@ -296,26 +296,26 @@ human legs, run on the slice per their registrations, do not trigger
 their demotion clauses. The clauses, from vol. 6 ch. 3 (registered
 default boundaries; revisions may only tighten):
 
-- **E1a**: agent workflows show single-intent absolute majority →
+- **E1a**: agent workflows show single-intent absolute majority ->
   N1's strong form and the killer-domain choice fall together (vol. 6
   §7.2's binding).
 - **E2 experimental leg**: on the REMOTE recovery subset, query-style
-  undo TOST-equivalent to or worse than the stack button → N2
+  undo TOST-equivalent to or worse than the stack button -> N2
   demotes to scenario option. (The engineering leg already passed at
-  2.102×; the OR in vol. 2 table 3-2 gives both exits equal force.)
-- **E3a + E3b both**: tier-3 share ≥ 90% across domains AND all
-  three residual-value metrics < 1% → the three tiers collapse to
+  2.102x; the OR in vol. 2 table 3-2 gives both exits equal force.)
+- **E3a + E3b both**: tier-3 share >= 90% across domains AND all
+  three residual-value metrics < 1% -> the three tiers collapse to
   one. Independently, **E3c**: implementer semilattice-cost
-  acceptance median < 4 → the merge algebra demotes to
+  acceptance median < 4 -> the merge algebra demotes to
   implementation detail.
 - **E4**: budgeted attention management worse than free
   notifications on BOTH primary metrics (throughput and
-  satisfaction) beyond the equivalence margin → N4 demotes to an
+  satisfaction) beyond the equivalence margin -> N4 demotes to an
   optional constraint.
 - **E5a**: calibration-performance rank correlation |ρ| 95% CI
-  upper bound < 0.1 with consistent direction across products → N5
+  upper bound < 0.1 with consistent direction across products -> N5
   is a candidate for revocation. **E5b**: ledger bookkeeping cost
-  exceeding governance benefit over the deployment window → N5
+  exceeding governance benefit over the deployment window -> N5
   demotes to the protocol's metric family.
 
 Any of these firing does not automatically delete v5 — it closes the
@@ -337,7 +337,7 @@ forbidden patterns over `v5/src` + `v5/include`, plus the S15
 visual-field ban, with its own synthetic bite). TESTING.md and the
 changelog record the layer. The four-column gate
 (`check_doc_sections.sh --four-column`) applies to this file as an
-ADR numbered ≥ 0024.
+ADR numbered >= 0024.
 
 ### 7. Stage R2 and beyond — registered, not executed
 
@@ -547,7 +547,7 @@ that fires on it.
   cuts are prefix bounds plus prunes.
 - **Why accepted:** per-source membership by clock comparison is
   unsound under the REBORN collision ADR-0025 documented (a re-based
-  record reuses its source's clock slot value, so "vc ≤ F" cannot
+  record reuses its source's clock slot value, so "vc <= F" cannot
   distinguish "before F's frontier" from "instead of what F pruned").
   Sound per-source cuts need record-identity sets or a monotone
   re-basing scheme — genuine new semantics, requiring their own
@@ -570,31 +570,31 @@ that fires on it.
 ## Refutation Criteria
 
 - **The E-series human legs falsify (any clause of Decision §5
-  firing)** → the promotion gate closes and R2+ stalls. The
+  firing)** -> the promotion gate closes and R2+ stalls. The
   consequence is pre-committed: the demotion recommendation goes to
   the maintainer with the raw data (vol. 2 table 3-2's two-exit OR;
   ADR-0025's precedent for how a firing prediction is handled). v5/
   itself is not auto-deleted — its fate is the maintainer's
   adjudication, per the Regression Clause.
 - **The differential finds ANY mismatch on the registered surface**
-  (a semantics alteration the rewrite did not register) → this
+  (a semantics alteration the rewrite did not register) -> this
   decision's central claim is false and the build is red until the
   mismatch is either fixed or carried as an explicitly registered,
   ADR-documented deviation. Silent drift is the one outcome this
   ADR treats as categorically void.
-- **v5's residency at the E2 shape exceeds 3.0× at n = 2000 or
-  grows non-linearly** → the same consequence as ADR-0025's C8: the
+- **v5's residency at the E2 shape exceeds 3.0x at n = 2000 or
+  grows non-linearly** -> the same consequence as ADR-0025's C8: the
   N2 demotion recommendation leaves the holster, now carrying both
   trees' numbers.
 - **S15 proves unimplementable without reproduction primacy**
   (operationalized: the semantic tree cannot carry TRIP-17's
   semantic content without a visual-first field, or the totality/
-  determinism predictions fail for structural reasons) → vol. 7
+  determinism predictions fail for structural reasons) -> vol. 7
   ch. 5's re-review clause fires; the seat returns to the court's
   docket and this ADR's Decision 3c is void until re-adjudicated.
 - **A rebound signal appears in v5/src or v5/include** (kind
   dispatch, quiet-mode flag, single-source special case, visual
-  field, or a kind predicate) → the extended rebound gate fails the
+  field, or a kind predicate) -> the extended rebound gate fails the
   build; the merge that introduces it does not land.
 - **Who notices, where:** CI (the differential, the seats suite, the
   cut suite, the calibration battery, the rebound gate), any fresh
@@ -723,7 +723,7 @@ any fresh checkout via `make -C v5 test` (vol. 6 8.4's rule).
 
 - 2026-11-01 — Registered as Proposed before any v5/ source existed.
   Inputs: ADR-0025's landed measurements (C1–C9 PASS; E2 engineering
-  leg 2.102× / R² = 1.000000 / 48.0 B per change), the E-series
+  leg 2.102x / R² = 1.000000 / 48.0 B per change), the E-series
   human-leg vacancy, vol. 6 §6.3's control-arm freeze, ADR-0025's
   registered Phase-4-scale known issue, vol. 7's constructive
   obligations (S15/S17/S24).
@@ -758,16 +758,16 @@ any fresh checkout via `make -C v5 test` (vol. 6 8.4's rule).
   (orthogonality pressure tests; the parallel-tree shape).
 - `docs/decisions/validated/ADR-0014-*` — the lifecycle authority the
   promotion gate defers to.
-- Research series vol. 5 (意图流语义草案) §5.1–5.4 — the causal-slice
+- Research series vol. 5 (the intent-flow semantics draft) §5.1–5.4 — the causal-slice
   definition, undo-as-query, dual address, black-box parameters the
   cut algebra materializes; §4.2 the adjudication flow; ch. 7 the
   budget algebra; §8.1 N5's overturn conditions.
-- Research series vol. 6 (可证伪评测协议) §1.1 (instruments before
+- Research series vol. 6 (a falsifiable evaluation protocol) §1.1 (instruments before
   commitments), §3.1–3.5 (the E-series registrations this ADR's
   promotion gate cites), §6.2–6.3 (the slice as carrier; the
   control-arm freeze), §8.3 (the upgrade ladder that bounds every
   claim here), §9.2 (the handoff this decision consumes).
-- Research series vol. 7 (公理翻案书) ch. 3 (S15+S17 as the
+- Research series vol. 7 (the axioms-reversal brief) ch. 3 (S15+S17 as the
   replacement design object), ch. 5 (the implementability
   refutation condition), ch. 8 (S24's two-layer seating).
 - `measurements/e2-engineering-leg/RESULT.md` — the registered

@@ -2,7 +2,7 @@
 freshness: { owner: "oldaying", reviewed: "2026-12-11" }
 -->
 
-# ADR-0059: The kernel upgrade — v6_tape_fold's O(n) head-scan becomes an O(window) direct slice (measured: incremental-fold p99 0.41ms → 0.25ms median, −38.9%), and v6_tape_gaps drops its per-entry strcmp for a prefix guard; the owner's standing instruction 「不考虑兼容原有架构」 is registered as the optimization's authority, the two edits stay semantics-identical by the 108-law + 41-law + 17-contract regression net, and the optimization ledger keeps the honest boundary (append untouched at ~1.1µs p99)
+# ADR-0059: The kernel upgrade — v6_tape_fold's O(n) head-scan becomes an O(window) direct slice (measured: incremental-fold p99 0.41ms -> 0.25ms median, −38.9%), and v6_tape_gaps drops its per-entry strcmp for a prefix guard; the owner's standing instruction 'do not consider compatibility with the old architecture' is registered as the optimization's authority, the two edits stay semantics-identical by the 108-law + 41-law + 17-contract regression net, and the optimization ledger keeps the honest boundary (append untouched at ~1.1µs p99)
 
 > Filed under `decisions/proposed/` per the lifecycle. Paradigm Check
 > included (filled, P1–P7). Refutation Criteria and Regression Clause
@@ -33,32 +33,32 @@ Date: 2026-12-11
 ## When NOT to use this decision
 
 - As license to change fold's window SEMANTICS (since exclusive /
-  until inclusive / until==0 → cursor): the battery's fold laws and
+  until inclusive / until==0 -> cursor): the battery's fold laws and
   the 17 contract examples lock them; an optimization that needs a
   semantic change is not this ADR's shape — it needs its own.
 - As license to optimize the linearize/protocol machinery by eye: no
-  measurement, no edit — this ADR's own method (profile → edit →
+  measurement, no edit — this ADR's own method (profile -> edit ->
   re-measure) is the boundary.
 
 ## Status
 
 Proposed — 2026-12-11. Two hot-path edits land in src/tape_kernel.c
-under the owner's standing instruction 「继续升级优化内核，不考虑兼容
-原有架构」(registered here as the authority for in-place kernel change;
+under the owner's standing instruction 'keep upgrading and optimizingthe kernel, notcompatcompat
+the old architecture'(registered here as the authority for in-place kernel change;
 the "no-compat" clause is scoped to the kernel's INTERNAL
 representation — the px_* surface and the frozen .expected contracts
 stay untouched, so no compatibility break actually occurs):
 
-1. **v6_tape_fold — O(n) → O(window).** The old implementation
+1. **v6_tape_fold — O(n) -> O(window).** The old implementation
    started at entry 0 and scanned forward until `seq > end` for
    EVERY fold call, even a near-head incremental fold; with the band
    seq-contiguous (entry i holds seq i+1 — the invariant the battery's
    seq-laws lock), the window's array range is directly computable:
    `lo = since` (since exclusive), `hi = end` clamped to n. Measured
-   on the shipping bench (10万 append + keep=1000 compact + periodic
-   snapshot): incremental-fold p99 median 0.4117ms → 0.2516ms
-   (−38.9%), post-compact fold p99 ~0.0040-0.0059ms → ~0.0025ms;
-   append p99 unchanged (1.09-1.21µs → 1.08-1.15µs, within run
+   on the shipping bench (10ten-thousand append + keep=1000 compact + periodic
+   snapshot): incremental-fold p99 median 0.4117ms -> 0.2516ms
+   (−38.9%), post-compact fold p99 ~0.0040-0.0059ms -> ~0.0025ms;
+   append p99 unchanged (1.09-1.21µs -> 1.08-1.15µs, within run
    noise); anchor p99 unchanged within noise.
 2. **v6_tape_gaps — per-entry strcmp dropped.** The gaps scan
    compared every entry's kind against "__gap__" with a full strcmp;
@@ -100,7 +100,7 @@ preserves it; the battery's seq-laws verify it), so the prefix walk
 is information-free work: the window's array bounds are derivable
 directly from `since`/`end`.
 
-The owner's instruction 「继续升级优化内核，不考虑兼容原有架构」
+The owner's instruction 'keep upgrading and optimizing the kernel, do not consider compatibility with the old architecture'
 (authority for the change) came with the standing shape: measure,
 edit, re-measure, prove identity with the full net, and register the
 honest ledger — which is what the Status field's numbers are (the
@@ -113,10 +113,10 @@ are scheduler noise, reported not hidden).
 1. **Land the window-slice fold.** The edit replaces the head-scan
    with direct index arithmetic (`lo = since`, `hi = end`, both
    clamped to the tape's extent), preserving the exact semantics:
-   since exclusive, until inclusive, until==0 → cursor, end clamped
-   to cursor, empty window → zero callbacks. The defensive clamps
+   since exclusive, until inclusive, until==0 -> cursor, end clamped
+   to cursor, empty window -> zero callbacks. The defensive clamps
    keep the old implementation's behavior for out-of-range since/
-   end (old code: loop visits nothing; new code: lo>=hi → nothing).
+   end (old code: loop visits nothing; new code: lo>=hi -> nothing).
 2. **Land the gaps prefix-guard.** Three byte-compares before the
    strcmp; gap-laws unchanged.
 3. **The optimization ledger discipline** (this ADR registers it):
@@ -225,11 +225,11 @@ The bench's printed p99 lines (the ledger above) and this ADR.
 ### Positive
 
 - The interactive-frame fold path's cost decouples from band length:
-  at 100k entries the incremental fold p99 nearly halves (0.41ms →
-  0.25ms median); the post-compact fold halves again (~0.0040 →
+  at 100k entries the incremental fold p99 nearly halves (0.41ms ->
+  0.25ms median); the post-compact fold halves again (~0.0040 ->
   ~0.0025ms).
 - The optimization discipline is registered with a worked example:
-  profile → edit → identity-proof → honest ledger.
+  profile -> edit -> identity-proof -> honest ledger.
 
 ### Negative
 
@@ -248,9 +248,9 @@ The bench's printed p99 lines (the ledger above) and this ADR.
 
 | Claim | Status | Evidence |
 | --- | --- | --- |
-| fold p99 0.4117ms → 0.2516ms median (−38.9%) | MEASURED | bench before/after, 3+11 samples, medians; 2 outliers ≥0.67ms reported as scheduler noise |
-| post-compact fold ~0.0040-0.0059ms → ~0.0025ms | MEASURED | same bench runs' compact-leg lines |
-| append p99 unchanged (1.09-1.21µs → 1.08-1.15µs) | MEASURED | same runs — within noise, honestly no-claim |
+| fold p99 0.4117ms -> 0.2516ms median (−38.9%) | MEASURED | bench before/after, 3+11 samples, medians; 2 outliers >=0.67ms reported as scheduler noise |
+| post-compact fold ~0.0040-0.0059ms -> ~0.0025ms | MEASURED | same bench runs' compact-leg lines |
+| append p99 unchanged (1.09-1.21µs -> 1.08-1.15µs) | MEASURED | same runs — within noise, honestly no-claim |
 | semantics identity | MEASURED | 108/108 laws, 41/41 core, 17/17 contract examples byte-identical to UNCHANGED .expected, slice 6/6 + rebound, v5 46 verdicts + golden, all 13 doc gates, quarantine INTACT |
 | hot-path diagnosis | MEASURED | gprof flat profile: v6_tape_fold top self-time on the -pg bench build |
 
@@ -292,7 +292,7 @@ are the identity-proof, not parties to the optimization.
 - Why rejected: passing a falsification bar is not the same as a
   sound asymptotic shape; the fold is the interactive-frame path
   and its cost grew with band length by construction. The owner's
-  instruction was explicit (「继续升级优化内核」).
+  instruction was explicit ('keep upgrading and optimizingthe kernel').
 
 ### Alternative 2: Kind-string interning pool for append
 
@@ -323,8 +323,8 @@ are the identity-proof, not parties to the optimization.
 ## HISTORY
 
 - 2026-12-11 — Filed as Proposed. Two hot-path edits land under the
-  owner's no-compat authority (scoped internal): fold O(n)→O(window)
-  (measured −38.9% incremental p99, ~2× post-compact fold) and the
+  owner's no-compat authority (scoped internal): fold O(n)->O(window)
+  (measured −38.9% incremental p99, ~2x post-compact fold) and the
   gaps prefix-guard; identity proven by the full net (108/41/17/
   differential/golden/doc gates all green); kind-interning deferred
   with its reasoning on the ledger.

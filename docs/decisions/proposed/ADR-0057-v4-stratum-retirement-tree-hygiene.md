@@ -37,7 +37,7 @@ Date: 2026-12-11
   CI runs their suites and the v5-vs-slice differential on every push;
   ADR-0026 Decision 4's master gate depends on both arms existing.
 - As precedent for deleting `measurements/`: it is append-only raw
-  data ("只进不改"), a different class entirely.
+  data ("append-only"), a different class entirely.
 
 ## Status
 
@@ -55,8 +55,8 @@ oversight: slice/ and v5/ are frozen DIFFERENTIAL BASELINES under
 live CI payload (the make-family and cmake-family jobs run their
 suites every push); conv/ is the active research front; the
 map's three-question rule (ADR? CI payload? differential baseline?)
-fails for v4 alone — it was the repo's own declared "唯一一个真
-正意义上的死层" (REPOSITORY_MAP.md §4, "the only true dead
+fails for v4 alone — it was the repo's own declared "oneonetrue
+correctabovedead layer" (REPOSITORY_MAP.md §4, "the only true dead
 layer") before this ADR executed the deletion.
 
 ## Context
@@ -159,7 +159,7 @@ gate (117 files resolve), CI green on the tree without it.
 ### Q5. What are the counterexamples?
 
 A future essence question that genuinely needs a fourth
-clean-room re-derivation (the ADR-0009→0048 arc restarting);
+clean-room re-derivation (the ADR-0009->0048 arc restarting);
 a CI job discovered to have secretly depended on v4 (none exists
 today — checked make, cmake, workflows, scripts); the deprecation
 registry drifting from the shipped ABI (its own gates watch that).
@@ -296,13 +296,13 @@ in Context are the boundary.
 ### Alternative 1: Delete v4/, v5/, AND slice/ in one sweep
 
 - What: retire all retired strata at once (the owner's question
-  literally lists "v4、v5文件夹…其他已经退役的代码").
+ literally lists "v4, v5filefolder…otheritalreadyretirement'sinsteadcode").
 - Why rejected: v5/ and slice/ are NOT retired code — they are
   the live differential pair whose eight suites + rebound +
   golden CI runs every push, and v5's differential IS the master
   gate ADR-0026 Decision 4 registered. Deleting them would
   silently destroy the repo's standing falsification
-  instruments. The honest reading of "退役的代码" is v4 alone
+ instruments. The honest reading of "retirement'sinsteadcode" is v4 alone
   (the map's own dead-layer verdict), plus v6/ which ADR-0056
   already dissolved.
 

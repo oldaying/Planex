@@ -862,11 +862,11 @@ never asserted.)*
   living-knowledge rule) is the semantics the kcut must not violate.
 - `docs/decisions/validated/ADR-0024-*` — the four-column discipline
   this file obeys.
-- Vol. 5 (`意图流语义草案`) ch. 3.3 (B2 open channel), ch. 5 (N2
+- Vol. 5 (`the intent-flow semantics draft`) ch. 3.3 (B2 open channel), ch. 5 (N2
   time-addressability, §5.1 cut algebra), ch. 6 (N3 tiers), ch. 8
   (N5 accountization) — the axiom provisions the mappings derive
   from.
-- Vol. 4 (`矿脉图`) seeds S15/S17/S24 — the seats the projection
+- Vol. 4 (`the vein map`) seeds S15/S17/S24 — the seats the projection
   family and tree must keep honoring.
 - `src/estimate.c`, `src/relation.c`, `src/closure.c`,
   `src/perception.c`, `src/feedback.c`, `src/hit.c`,

@@ -2,7 +2,7 @@
 
 > **Status**: Research record, frozen at its date (2026-12-05). Filed per the research charter: investigative, dated, frozen. The decision it informs is [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md); the instrument it registers is `conv/`.
 >
-> **The question (the commissioning brief)**: step OUTSIDE Planex's current abstraction paradigm; excavate buried ideas from the long river of UI design thought; examine whether switching to a different paradigm could replace the current one — with the explicit standard: **if every candidate is a replacement-in-kind (平替) rather than a surpassing (超越), that finding itself demonstrates the current paradigm is not the uniquely most-suitable one — and the honest move is then to construct, from first principles, the paradigm the enumeration method cannot reach.**
+> **The question (the commissioning brief)**: step OUTSIDE Planex's current abstraction paradigm; excavate buried ideas from the long river of UI design thought; examine whether switching to a different paradigm could replace the current one — with the explicit standard: **if every candidate is a replacement-in-kind (drop-in replacement) rather than a surpassing (), that finding itself demonstrates the current paradigm is not the uniquely most-suitable one — and the honest move is then to construct, from first principles, the paradigm the enumeration method cannot reach.**
 >
 > **What this document is NOT**: not a manifesto, not a decision to migrate. It is an audit of the paradigm-selection METHOD, a verified reading list, an evaluation matrix, and a construction with its own falsifiers.
 
@@ -18,22 +18,22 @@ A candidate paradigm **replaces** the current one only if it does all three:
 | R2 | Absorbs what the current paradigm defers — the four D-list essence candidates, the L16 residuals, or another standing deferral | the deferral test |
 | R3 | Adds at least one falsifiable capability the current set structurally lacks — demonstrable in an instrument, not asserted in prose | the new-theorem test |
 
-A candidate that matches the current paradigm's expressiveness under a different vocabulary is a **replacement-in-kind (平替)** — parity, not progress. A candidate that wins only a subset is a layer lens. A candidate that wins everything and loses the falsifiability machinery is a downgrade the repo's own gates would reject. This standard is the repo's own: it is ADR-0011's admission bar (arguable, transferable, tradition-grounded) applied to paradigms instead of abstractions.
+A candidate that matches the current paradigm's expressiveness under a different vocabulary is a **replacement-in-kind (drop-in replacement)** — parity, not progress. A candidate that wins only a subset is a layer lens. A candidate that wins everything and loses the falsifiability machinery is a downgrade the repo's own gates would reject. This standard is the repo's own: it is ADR-0011's admission bar (arguable, transferable, tradition-grounded) applied to paradigms instead of abstractions.
 
 **The current paradigm, stated precisely** (so the matrix has something to score against): the repo runs two tracks —
 
 - **The shipping track**: seven essence-enumerated typed-value abstractions (Estimate / Closure / Perception / Relation / `px_loop` / intent compilation / `px_interaction`) + a denotation pipeline + the falsifiability machinery (leak budgets, compression metric, 68-pattern corpus, 16 gates, ADR discipline).
-- **The derivation track**: the intent-flow core (`slice/ifl` → `v5/if5`): append-only log as the only history structure, every state a fold over a causal cut, tiered semilattice joins, an attention ledger with INITIATIVE/SURPRISE debits, PROV on every record — determinism by construction, one tick per record.
+- **The derivation track**: the intent-flow core (`slice/ifl` -> `v5/if5`): append-only log as the only history structure, every state a fold over a causal cut, tiered semilattice joins, an attention ledger with INITIATIVE/SURPRISE debits, PROV on every record — determinism by construction, one tick per record.
 
 ---
 
 ## 2. What the repo already excavated (the honest inventory)
 
-The paradigm question is not virgin territory here. The repo has already surveyed: the Path C lineage (Sketchpad → FLEX → Garnet → Genera → FRP → Subtext → Lively Kernel → Eve → Xilem, with Eve's and Subtext's failure autopsies); the 6-tradition essence survey (v2), extended by v3's three missed traditions (Peirce's semiotics, Bateson/Maturana's second-order cybernetics, Searle's level-3 perlocution); the four-schools position; the theory-load registry (16 load-bearing, 3 suggested, 4 background); and v4-clean's own methodological confession — *the "≥3 traditions converge" threshold, applied to this sample, effectively means "≥3 Western-Anglophone traditions converge"*, and a different sample changes the convergence set.
+The paradigm question is not virgin territory here. The repo has already surveyed: the Path C lineage (Sketchpad -> FLEX -> Garnet -> Genera -> FRP -> Subtext -> Lively Kernel -> Eve -> Xilem, with Eve's and Subtext's failure autopsies); the 6-tradition essence survey (v2), extended by v3's three missed traditions (Peirce's semiotics, Bateson/Maturana's second-order cybernetics, Searle's level-3 perlocution); the four-schools position; the theory-load registry (16 load-bearing, 3 suggested, 4 background); and v4-clean's own methodological confession — *the ">=3 traditions converge" threshold, applied to this sample, effectively means ">=3 Western-Anglophone traditions converge"*, and a different sample changes the convergence set.
 
-That confession is the review's opening. The enumeration method has produced: 5 categories (v2) → 9 (v3) → 10 (v4-clean), growth bounded only by survey effort, with the deferral list growing in step (D1-D4 + Medium-ness). Enumeration is paradigm-neutral bookkeeping: it can never answer "why this SET," only "what this sample converged on." The review therefore does not excavate for MORE CATEGORIES. It excavates for a GENERATIVE PRINCIPLE — something that produces the set, absorbs the deferrals, and predicts structure the enumeration cannot.
+That confession is the review's opening. The enumeration method has produced: 5 categories (v2) -> 9 (v3) -> 10 (v4-clean), growth bounded only by survey effort, with the deferral list growing in step (D1-D4 + Medium-ness). Enumeration is paradigm-neutral bookkeeping: it can never answer "why this SET," only "what this sample converged on." The review therefore does not excavate for MORE CATEGORIES. It excavates for a GENERATIVE PRINCIPLE — something that produces the set, absorbs the deferrals, and predicts structure the enumeration cannot.
 
-**A live specimen of the method's closure (found mid-review, 2026-12-05):** the essence-admission gate itself (`scripts/check_essence_admission.sh`) enforces criterion 1 (tradition citation) against a hard-coded figurehead list drawn from the 6-tradition bibliography. The citation surface is CLOSED: a newly excavated lineage (Pask, Powers, Berry, Cooper) cannot be cited into existence — an ADR mentioning only them fails the gate, and must instead cite the already-registered ancestors. This is the enumeration method fossilized in a script, and it is why the ADR-0035 landing cites the registered line (Ashby/Bateson/Maturana → Pask; Winograd/Flores/Searle) rather than only the excavated names. Recorded as a specimen, not fixed here: widening the citation surface is its own decision (it would change what the gate falsifies).
+**A live specimen of the method's closure (found mid-review, 2026-12-05):** the essence-admission gate itself (`scripts/check_essence_admission.sh`) enforces criterion 1 (tradition citation) against a hard-coded figurehead list drawn from the 6-tradition bibliography. The citation surface is CLOSED: a newly excavated lineage (Pask, Powers, Berry, Cooper) cannot be cited into existence — an ADR mentioning only them fails the gate, and must instead cite the already-registered ancestors. This is the enumeration method fossilized in a script, and it is why the ADR-0035 landing cites the registered line (Ashby/Bateson/Maturana -> Pask; Winograd/Flores/Searle) rather than only the excavated names. Recorded as a specimen, not fixed here: widening the citation surface is its own decision (it would change what the gate falsifies).
 
 ---
 
@@ -68,7 +68,7 @@ The Planex landing point: two. First, the repo's open philosophical bet — the 
 
 **Berry & Gonthier, "The ESTEREL synchronous programming language: design, semantics, implementation," *SCP* 19(2), 1992; Halbwachs, Caspi, Raymond & Pilaud, "The synchronous data flow programming language LUSTRE," *Proc. IEEE* 79(9), 1991.** The synchronous hypothesis: a reactive system reacts to input events in logically instantaneous instants — signals broadcast within an instant, computation ordered by causality, outputs consistent per instant, determinism by construction. The synchronous line's contribution is not syntax; it is the INSTANT as an algebra: simultaneity, coherent broadcast, causality analysis as a compile-time check.
 
-Why buried in UI: the synchronous languages conquered safety-critical embedded control (SCADE, Esterel → Airbus) and hardware (Lustre → Ester). UI inherited their vocabulary ("reactive") via FRP without their central theorem machinery.
+Why buried in UI: the synchronous languages conquered safety-critical embedded control (SCADE, Esterel -> Airbus) and hardware (Lustre -> Ester). UI inherited their vocabulary ("reactive") via FRP without their central theorem machinery.
 
 The Planex landing point: both engines lack the instant. The shipping engine pushes per write (see §5, row C); the derivation engine ticks per record. Neither has "these N writes are ONE visible move." The turn in ADR-0035 is the synchronous instant at conversation scale.
 
@@ -90,7 +90,7 @@ The repo knows Eve through its autopsy (failure modes 1 and 6). It does not know
 
 ### L7. Instrumental interaction (registered here as a lens, not a lineage)
 
-Beaudouin-Lafon, "Instrumental interaction: an interaction model for designing post-WIMP user interfaces," *CHI 2000* (v4-clean already names the tradition as absent): reification, polymorphism, reuse; interaction = user → instrument → domain object. The repo's affordance compilation + hint rendering is instrument-shaped (the AFFORDS edge reifies the act; the hint renders the instrument). It changes no conclusion below; it names the interaction layer's design lens.
+Beaudouin-Lafon, "Instrumental interaction: an interaction model for designing post-WIMP user interfaces," *CHI 2000* (v4-clean already names the tradition as absent): reification, polymorphism, reuse; interaction = user -> instrument -> domain object. The repo's affordance compilation + hint rendering is instrument-shaped (the AFFORDS edge reifies the act; the hint renders the instrument). It changes no conclusion below; it names the interaction layer's design lens.
 
 ---
 
@@ -98,13 +98,13 @@ Beaudouin-Lafon, "Instrumental interaction: an interaction model for designing p
 
 | Candidate paradigm | What it would replace with | R1: generates the current set? | R2: absorbs deferrals? | R3: new theorem? | Verdict |
 |---|---|---|---|---|---|
-| Records/views (soups → Eve → Forms/3) | Everything as records + queries; views as materializations | The mechanism half only; the speech-act/affordance half survives as record kinds | D3 (affordance-as-relation) partially | The repo already built the half that wins (the intent-flow track) | **Absorbed** — not a swap; the derivation track re-derived it independently, minus Eve's ecosystem bet |
+| Records/views (soups -> Eve -> Forms/3) | Everything as records + queries; views as materializations | The mechanism half only; the speech-act/affordance half survives as record kinds | D3 (affordance-as-relation) partially | The repo already built the half that wins (the intent-flow track) | **Absorbed** — not a swap; the derivation track re-derived it independently, minus Eve's ecosystem bet |
 | Immediate mode (Path B) | Per-frame recompute, no retained state | As a degenerate case (incremental computation with cache size 0) | None | None (loses audit/replay/a11y structure) | **Already adjudicated** (path-C-lineage; ADR-0009's Path B prototype) |
 | Solver constraints (Sketchpad/ThingLab full Cassowary line) | Multi-way constraint satisfaction | Replaces the no-solver line entirely | None | The solved-layout theorem — at the cost of the lightweight library bet | **Already adjudicated** (the deliberate Path C lightweight choice) |
 | Synchronous machine (Esterel/Lustre) | Everything as signals on logical instants | The TIME half: Estimate/loop/interaction as instant machinery; the semiotic half untouched | D4 (breakdown) no; the coherence hazards yes | **YES: the turn** — instant coherence as a theorem, not a `px_loop_pause` discipline | **Engine-level completion** — not a paradigm swap; supplies the missing joint to BOTH tracks (ADR-0035 T1/T2) |
 | PCT / layered protocols (Powers, Taylor, Farrell & Hollands) | The whole stack as nested control loops with verbal protocol at the top | Yes — and it RESOLVES the continuous-intent wager by layering (control continuous, utterance discrete) | D1 (embodiment) partially — the plant side is exactly what PCT models; D2 (situatedness) via reference signals being internal | Not by itself — it is a justification-level re-derivation | **Re-derivation-grade principle** for the outer frame; no new mechanism by itself |
 | Pask conversation theory | UI as bilateral construction of a shared language, verified by teach-back | Yes — the strongest R1 in the field: the seven as the conversation's MEDIUM, the intent-flow as its RECORD | **D1-D4 all get readings** (embodiment as the plant; situatedness as uptake-against-current-claim; affordance-as-relation as the OFFERED word; breakdown as CONTESTED) | **YES: the uptake/repair protocol** — repair as a first-class move (ADR-0035 T3), plus the teach-back gate as a verifiable-understanding mechanism | **The generative principle** — subsumption, not substitution |
-| Instruments (Beaudouin-Lafon 2000) | Interaction = user→instrument→object | The interaction layer only | None new | None new (affordance compilation already reifies) | Layer lens; absorbed into the affordance line's design vocabulary |
+| Instruments (Beaudouin-Lafon 2000) | Interaction = user->instrument->object | The interaction layer only | None new | None new (affordance compilation already reifies) | Layer lens; absorbed into the affordance line's design vocabulary |
 
 **The matrix's verdict**: no buried paradigm replaces the current one by substitution — every mechanism-level candidate is parity-or-absorbed (R1 partial, R3 empty), exactly the outcome the commissioning brief predicted would demonstrate the current paradigm is not uniquely suitable. But the verdict does not stop at parity, because two candidates are NOT mechanism-level: the synchronous instant and the Paskian conversation do not compete with the seven abstractions — **they generate them**, absorb the deferrals the enumeration method cannot close, and add theorems (the turn, the repair move) that both engines structurally lack. By the review's own standard that is the surpassing case — and it is a principle, not a swap.
 
@@ -112,7 +112,7 @@ Beaudouin-Lafon, "Instrumental interaction: an interaction model for designing p
 
 ## 5. The two engine findings (the concrete gap the theorems close)
 
-- **The shipping engine tears aggregates.** `px_estimate_set` notifies and auto-invokes perceptions immediately per call (the v0.5 Phase 2 design). Two sets in sequence = two channel firings, the first carrying the intermediate state — an aggregate channel (a total's a11y announcement, a status line) reads a half-applied world. `px_loop_pause`/`resume` is the manual batch-updates discipline. A diamond A,B → C recomputes C once per source change (the multi-source glitch; the derived-estimate machinery's subscription protocol, cycle flags, and propagation-depth accounting exist to manage exactly this push shape).
+- **The shipping engine tears aggregates.** `px_estimate_set` notifies and auto-invokes perceptions immediately per call (the v0.5 Phase 2 design). Two sets in sequence = two channel firings, the first carrying the intermediate state — an aggregate channel (a total's a11y announcement, a status line) reads a half-applied world. `px_loop_pause`/`resume` is the manual batch-updates discipline. A diamond A,B -> C recomputes C once per source change (the multi-source glitch; the derived-estimate machinery's subscription protocol, cycle flags, and propagation-depth accounting exist to manage exactly this push shape).
 - **The derivation engine cannot say "one move."** The `if5`/`ifl` fold can never tear a read — but the clock is one tick per submitted record. "These N writes are one user action, one visible state" is not expressible; every record is its own instant.
 
 Both engines hold the coherence discipline as convention (pause/resume; per-query folds). Neither holds it as a theorem. That is the specific, demonstrated gap the conversation kernel's turn closes — with the degenerate case kept and tested (eager policy = the shipping engine's shape, asserted to tear), so the claim is honest about what it removes and the theorem can never silently become vacuous.
@@ -129,7 +129,7 @@ Start from the minimum: a UI is a system that transduces between a human's goals
 4. **Negotiability of meaning** — what an interface element means is established between the parties, breaks, and gets repaired (why affordance hints, undo, and breakdown detection exist as features).
 5. **Recoverability** — the interaction's history must be reconstructable (why replay/undo/PROV exist).
 
-Now the move the enumeration method cannot make: **treat the UI as a LAYERED CONVERSATION** (Pask × Taylor/Powers × synchronous instants):
+Now the move the enumeration method cannot make: **treat the UI as a LAYERED CONVERSATION** (Pask x Taylor/Powers x synchronous instants):
 
 - **The inner loop** is a synchronous control conversation: logically instantaneous turns (the instant), in which the human's side acts through layered controllers (Powers' hierarchy: continuous control at inner layers) whose top layer emits DISCRETE TYPED UTTERANCES (speech acts — Searle/Winograd-Flores hold at the protocol layer; Card/Moran/Newell's process view holds at the control layers — the wager dissolves).
 - **The outer loop** is the language-negotiation conversation: the system offers meanings (affordances as OFFERS), the user demonstrates uptake (teach-back — understanding is demonstrated, never asserted), mismatches enter CONTESTED (breakdown as a protocol position), and repair is a move (re-offer). The conversation's ledger (surprise, repairs) is its economics.
@@ -140,7 +140,7 @@ From this one structure the current sets DERIVE rather than enumerate:
 |---|---|
 | Estimate | the shared reference (a word of the common ground) |
 | Relation | the dependency structure declared at word creation |
-| Closure | the utterance → uptake pair (one move) |
+| Closure | the utterance -> uptake pair (one move) |
 | Perception | the observer channels (fired once per turn, on change) |
 | `px_loop` | the turn cycle |
 | intent compilation | uptake decoding (demonstrated vs claimed — the deixis) |
@@ -163,9 +163,9 @@ The full mapping table with the API-level correspondence is in `conv/include/pla
 Per the brief's final clause — dare to construct, from first principles — the review lands its own instrument, registered by [ADR-0035](../decisions/accepted/ADR-0035-conversation-kernel-spike.md) before advocacy begins (the ADR-0025 precedent):
 
 - `conv/` — the conversation kernel (`cnv_` namespace): zero-dependency C17, integer-only, fixed arenas, no allocation, no shipping linkage, not in root CI (the v4/v5/slice status).
-- **T1 instant coherence** — `test_cnv_instant` a1-f2 (13/13): two writes one turn → one fire, the aggregate channel reads the final pair; the half-applied pair is unrepresentable.
+- **T1 instant coherence** — `test_cnv_instant` a1-f2 (13/13): two writes one turn -> one fire, the aggregate channel reads the final pair; the half-applied pair is unrepresentable.
 - **T2 glitch-free propagation** — b1/c1/d1: diamonds derive exactly once, chains fire in level order, memoization is change-driven.
-- **T3 repair as a protocol move** — `test_cnv_protocol` (11/11): teach-back gates agreement; mismatch → CONTESTED (derived, no setter); repair re-offers; the surprise ledger accumulates.
+- **T3 repair as a protocol move** — `test_cnv_protocol` (11/11): teach-back gates agreement; mismatch -> CONTESTED (derived, no setter); repair re-offers; the surprise ledger accumulates.
 - **The degenerate case held open** — e1/e2: the eager policy (the shipping engine's shape) tears and double-derives, ON PURPOSE, in the same suite that proves the turn removes both. If eager ever stops tearing, the theorem is vacuous and the suite says so by failing.
 
 ---

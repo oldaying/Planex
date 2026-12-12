@@ -49,8 +49,8 @@ today: the mutation baseline and the coverage snapshot), while the
 push gate keeps the same runtime it already has (measured 2026-12-12:
 the full make route is 3.7s and the cmake job's suite steps are
 seconds — there is nothing slow to move YET; the layering's value is
-the reserved SLOTS, per the proposal's own words: "分层主要价值在于为
-未来变异/模糊等慢门预留位置").
+the reserved SLOTS, per the proposal's own words: "the layering's main value is to
+not yetcomedifferent/modeslowgatereserved slots").
 
 ## Context
 
@@ -100,7 +100,7 @@ Measured facts grounding this ADR (2026-12-12):
    cmake; local + coverage = make).
 3. **`.github/workflows/nightly.yml` lands**: schedule cron daily
    03:30 UTC, manual dispatch; it runs the SLOW gates: the mutation
-   baseline (`scripts/mutation_baseline.sh` — five mutants ×
+   baseline (`scripts/mutation_baseline.sh` — five mutants x
    battery ≈ minutes), and the coverage snapshot (`make coverage`
    with the report printed to the log for trend visibility). The
    push gate is unchanged (the same suites, the same seconds).

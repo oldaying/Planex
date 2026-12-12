@@ -18,7 +18,7 @@ freshness: { owner: "oldaying", reviewed: "2026-12-06" }
 > [2026-12-06 paradigm family interrogation](../../research/2026-12-06-paradigm-family-interrogation.md)
 > — the fifth paradigm pass, the first to import an external selection
 > instrument (the HCI canon's criteria, as systematized by the companion
-> report *用户界面范式系统梳理*, ch. 15) and point it at the task domain's
+> report *A systematic survey of UI paradigms*, ch. 15) and point it at the task domain's
 > intrinsic attributes rather than at the paradigm space.
 
 ## Status of This Memo
@@ -364,7 +364,7 @@ unaudited system-initiated default.
   per source); an error in the synthesis is inherited, and the two-risk
   check's conditions are this ADR's refutation criteria precisely so the
   inheritance is falsifiable here.
-- The companion report (*用户界面范式系统梳理*, 2026-12-06) is this
+- The companion report (*A systematic survey of UI paradigms*, 2026-12-06) is this
   research program's own external deliverable, not external literature;
   the primary sources carry the citation load, at the status levels the
   interrogation recorded.

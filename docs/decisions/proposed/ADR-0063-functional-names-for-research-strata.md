@@ -50,7 +50,7 @@ vocabulary — `slice` is a methodology shorthand ("a vertical slice"),
 is generic. A reader meeting `instruments/v5/` learns nothing about
 what the directory IS; the name answers "when was this made", not
 "what does this do". The owner's review named the gap precisely:
-"v5 从名字上根本看不出它是用来干什么的".
+"v5 from the name you cannot tell at all what it is for".
 
 ## Context
 
@@ -127,7 +127,7 @@ what the directory IS; the name answers "when was this made", not
    commit)**: root README.md line 70 still cites `slice/`+`v5/`
    (pre-ADR-0062 paths — the 0062 re-aiming missed the root README
    itself), and REPOSITORY_MAP's `v4/` row presents v4 as in-tree
-   ("唯一一个真正意义上的死层") while the root README states it was
+   ("the only true dead layer") while the root README states it was
    deleted from the tree by ADR-0057 (files at e993588) — the two
    files contradict each other on a stratum's physical status. A
    repo arguing for layout rigor must not carry a self-contradictory
@@ -148,10 +148,10 @@ what the directory IS; the name answers "when was this made", not
    All moves are `git mv` — history and bytes preserved; the ONLY
    content edits inside the trees are the two internal Makefiles'
    parent-crossing relative paths (same class as ADR-0062's two
-   Makefile edits) and the sibling link `../slice` → `../baseline`.
+   Makefile edits) and the sibling link `../slice` -> `../baseline`.
 
 2. **The mapping is REGISTERED, not implied** — the commit carries a
-   three-line correspondence table (old → new, with the governing
+   three-line correspondence table (old -> new, with the governing
    ADR for each), landing in `instruments/README.md` (which becomes
    the research wing's map) and in this ADR's References. Anyone
    meeting an old path in git history or ADR prose resolves it via
@@ -283,7 +283,7 @@ entry, and the REPOSITORY_MAP's updated table.
 
 - `instruments/intentflow/{baseline,derivation,observations}/`
   is self-describing: lineage + role decode without a lookup.
-  The owner's exact complaint ("v5 看不出是干什么的") dies at the
+  The owner's exact complaint ("v5 cannot tell what it is for") dies at the
   path level.
 - The naming law survives the next generation by construction: no
   future `v7/` debate — generations never enter paths again.
@@ -402,7 +402,7 @@ either direction; the differential arms' bytes were never touched.
   (git mv, bytes untouched, differential gates re-verified
   in-commit), the naming law (lineage+role; generation ordinals
   never enter paths — they are ADR vocabulary), the registered
-  old→new mapping table, and the two latent root-level defects
+  old->new mapping table, and the two latent root-level defects
   (README stale paths; MAP/README v4 contradiction) fixed in the
   same landing. Answers the owner's second review of ADR-0062's
   landing: the move homed the strata; this ADR names them.

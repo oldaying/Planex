@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.8. How the source files relate to each other and to the core abstractions (7 since the v0.7 promotions: the v0.4 five + intent compilation in `hit.c` + `px_interaction` in `interaction.c`).
+> **Applies to**: v0.9-era (ADR-0056 forward). How the source files relate to each other and to the core abstractions (the v0.7 seven-abstraction public surface). Since ADR-0056 the shipping kernel is the band kernel: `src/tape_kernel.c` (entries, cursor, protocols, folds, LOD, ledger, arrangement) with `src/planex_surface.c` carrying the seven-abstraction public API on top of it — the nine old kernel files (relation/estimate/closure/perception/undo/feedback/interaction/hit/layout) live in git history, their semantics ship as the surface port.
 
 This document describes the module structure of Planex at a level above individual files — useful for understanding where to look when modifying or extending the library.
 
