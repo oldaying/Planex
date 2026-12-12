@@ -25,6 +25,11 @@ jobs:
             echo "run: $t"
             ./build/$t >/dev/null
           done
+          # The 108-law band battery (make-track target, not in the
+          # manifest — see tests/MANIFEST's note): verified on every
+          # push through the make track right here.
+          sudo apt-get install -y make
+          make BACKEND=headless tape-battery >/dev/null
       - name: Run slice suites + E2 engineering leg (ADR-0025)
         # The calibration + property suites, both arms, and the
         # self-judging E2 harness — C8's registered boundaries

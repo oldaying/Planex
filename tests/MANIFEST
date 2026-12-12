@@ -24,7 +24,10 @@ test_afford_hints
 test_wheel
 test_forms_scan
 test_lens
-tape_tests
+# tape_tests (the 108-law battery) is a MAKE-track target only (make
+# tape-battery) — not a CMake executable, so it is not in this list;
+# CI verifies it in static-analysis.yml's ASan Gate 5 and nightly's
+# mutation baseline, plus the push gate's explicit tape-battery step.
 # The v0.9+ demos that function as tests in the cmake job:
 perception_smoke
 perception_phase2

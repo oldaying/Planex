@@ -200,6 +200,11 @@ jobs:
           set -e
           ASAN="-fsanitize=address -fno-sanitize-recover=address"
           export ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
+          # Clean FIRST: Gate 3's UBSan build leaves instrumented .o
+          # files in build/ that make (which does not track flag
+          # changes) would reuse — linking ASan without the UBSan
+          # runtime (the first CI run's ld failure class).
+          make BACKEND=headless clean
           make BACKEND=headless CFLAGS_EXTRA="$ASAN" >/dev/null
           for t in test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 \
                    test_redo test_afford_hints test_wheel test_forms_scan test_lens \
