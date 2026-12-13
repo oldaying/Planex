@@ -175,7 +175,23 @@ static void shape_store_hitmap(FT_Face face, const char* text,
     unsigned h = 0;
     for (const char* q = text; *q; q++) h = h * 31u + (unsigned char)*q;
     shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
-    if (!slot->text || strcmp(slot->text, text) != 0) return;  /* not ours */
+    if (!slot->text || strcmp(slot->text, text) != 0) {
+        /* not ours: a cold hit (no draw ever stored this line). The
+         * map is still valid — it was built by THIS walk. Create the
+         * slot's text so lookup (hit or cluster query) finds it; the
+         * draw stream stays absent until a draw stores it. */
+        free((void*)slot->text);
+        free(t->shadow[h % SHAPE_CACHE_LINES]);
+        t->shadow[h % SHAPE_CACHE_LINES] = NULL;
+        free(slot->hit_off); slot->hit_off = NULL;
+        free(slot->hit_adv); slot->hit_adv = NULL;
+        char* copy = (char*)malloc(strlen(text) + 1);
+        if (!copy) return;
+        strcpy(copy, text);
+        slot->text = copy;
+        slot->n_glyphs = n;
+        slot->total_adv = 0;   /* unknown until a draw stores the stream */
+    }
     free(slot->hit_off); free(slot->hit_adv);
     int* o = (int*)malloc(sizeof(int) * (size_t)n);
     int* a = (int*)malloc(sizeof(int) * (size_t)n);
@@ -483,6 +499,76 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
 #else /* no HarfBuzz and/or no FreeType: the codepoint walk — the
       * honest degrade. */
     return px_fb_draw_text_utf8(fb, x, y, utf8_str, font, fg_rgba);
+#endif
+}
+
+/* ============================================================
+ * v0.10.1 (ADR-0079): cluster boundaries for the wrap surface —
+ * ADR-0072's registered successor. The wrap's break opportunities
+ * were codepoint-class only; a break inside a shaped cluster (an
+ * Arabic ligature, a combining sequence) was prevented only by the
+ * grapheme rule's accident. This query reports the TRUE cluster
+ * starts; the wrap (full rung) additionally requires every soft
+ * break to land on one.
+ *
+ * Source: the hit cache's back-map (ADR-0078) — its off array IS
+ * the per-glyph cluster-start list. A cold line shapes once and
+ * memoizes; the same (face, string) slot serves draw, hit, and now
+ * wrap. Degraded rungs: -1 (the caller falls back to the grapheme
+ * rule, the documented degrade).
+ * ============================================================ */
+int px_text_cluster_starts(const char* utf8_str, px_font* font,
+                           int* out_starts, int max_starts) {
+#if defined(PLANEX_HAVE_HB) && defined(PLANEX_HAVE_FREETYPE)
+    if (!utf8_str || !font || !out_starts || max_starts <= 0) return -1;
+#ifdef PLANEX_HAVE_FREETYPE
+    {
+        extern bool px_font_is_default(const px_font* font);
+        if (px_font_is_default(font)) return -1;   /* bitmap: grapheme rule is exact there */
+    }
+#endif
+    FT_Face face = shaped_face_of(font);
+    if (!face) return -1;
+
+    /* The hit map (built by a hit, or by a memoizing walk below). */
+    {
+        shape_table* t = shape_table_for(face);
+        if (t) {
+            unsigned h = 0;
+            for (const char* q = utf8_str; *q; q++) h = h * 31u + (unsigned char)*q;
+            shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
+            if (slot->hit_off && slot->hit_adv &&
+                slot->text && strcmp(slot->text, utf8_str) == 0) {
+                int n = slot->n_glyphs;
+                if (n > max_starts) n = max_starts;
+                for (int i = 0; i < n; i++) out_starts[i] = slot->hit_off[i];
+                return n;
+            }
+        }
+    }
+
+    /* Cold: run one hit (x huge → past-the-end answer, but the walk
+     * builds and memoizes the full map), then read it back. */
+    (void)px_text_hit_shaped(utf8_str, font, 1 << 20);
+    {
+        shape_table* t = shape_table_for(face);
+        if (t) {
+            unsigned h = 0;
+            for (const char* q = utf8_str; *q; q++) h = h * 31u + (unsigned char)*q;
+            shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
+            if (slot->hit_off && slot->hit_adv &&
+                slot->text && strcmp(slot->text, utf8_str) == 0) {
+                int n = slot->n_glyphs;
+                if (n > max_starts) n = max_starts;
+                for (int i = 0; i < n; i++) out_starts[i] = slot->hit_off[i];
+                return n;
+            }
+        }
+    }
+    return -1;   /* memoize lost to eviction — the caller degrades */
+#else
+    (void)utf8_str; (void)font; (void)out_starts; (void)max_starts;
+    return -1;   /* degraded rung: the grapheme rule, documented */
 #endif
 }
 

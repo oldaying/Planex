@@ -69,6 +69,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0076 | [the PRIMARY-selection surface — X11's second selection, one honest contract](proposed/ADR-0076-primary-selection-surface.md) | proposed |
 | ADR-0077 | [the shape cache — a line shaped once, replayed from cache](proposed/ADR-0077-shape-cache-surface.md) | proposed |
 | ADR-0078 | [the hit cache — a back-map memoized beside the shape stream](proposed/ADR-0078-hit-cache-surface.md) | proposed |
+| ADR-0079 | [cluster-level breaks — the wrap's soft opportunities gated by true shaping boundaries](proposed/ADR-0079-cluster-breaks-surface.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

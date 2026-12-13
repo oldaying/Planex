@@ -105,6 +105,18 @@ int main(void) {
         CHECK(a1 >= 0 && a1 <= (int)strlen(line), "HC4 answer in-range");
     }
 
+    /* --- HC5 (ADR-0078 regression): a COLD hit (no draw ever) must
+     * still memoize — the slot creates itself. This was the bug the
+     * cluster-gate work caught: the map attached only when a draw
+     * had already stored the line; a cold hit's memoize no-oped. */
+    {
+        const char* line = "cold hit with no preceding draw";
+        int a1 = px_text_hit_shaped(line, font, 50);
+        int a2 = px_text_hit_shaped(line, font, 50);
+        CHECK(a1 == a2, "HC5 cold hit: hit1 == hit2");
+        CHECK(a1 >= 0 && a1 <= (int)strlen(line), "HC5 cold answer in-range");
+    }
+
 done:
     px_fb_free(fb);
     if (font) px_font_free(font);

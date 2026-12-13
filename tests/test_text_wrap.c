@@ -127,6 +127,43 @@ int main(void) {
         CHECK(nd == n, "W10 wrap_draw lines == wrap count");
         px_fb_free(fb2);
 
+    /* --- CL1 (ADR-0079): every soft break lands on a cluster start --- */
+    {
+        extern int px_text_cluster_starts(const char*, px_font*, int*, int);
+        const char* sent = "the quick brown fox jumps over the lazy dog again and again";
+        int starts[256];
+        int n_cs = px_text_cluster_starts(sent, font, starts, 256);
+        if (n_cs < 0) {
+            printf("  SKIP CL1 (degraded rung — the grapheme rule; informative)\n");
+        } else {
+            int offs[64], lens[64], wids[64];
+            int nw = px_text_wrap(sent, font, 120, offs, lens, wids, 64);
+            int ok = 1;
+            for (int i = 1; i < nw; i++) {   /* line 0 starts at 0 (always a start) */
+                int b = offs[i];
+                int found = 0;
+                for (int k = 0; k < n_cs; k++) if (starts[k] == b) { found = 1; break; }
+                if (!found) { ok = 0; break; }
+            }
+            CHECK(ok, "CL1 every line start is a true cluster start");
+        }
+    }
+
+    /* --- CL2 (ADR-0079): the query is stable across calls --- */
+    {
+        extern int px_text_cluster_starts(const char*, px_font*, int*, int);
+        const char* line = "cluster consistency probe";
+        int a1[256], a2[256];
+        int n1 = px_text_cluster_starts(line, font, a1, 256);
+        int n2 = px_text_cluster_starts(line, font, a2, 256);
+        CHECK(n1 == n2, "CL2 query is stable across calls");
+        if (n1 >= 0 && n1 == n2) {
+            int same = 1;
+            for (int i = 0; i < n1; i++) if (a1[i] != a2[i]) { same = 0; break; }
+            CHECK(same, "CL2 the boundary lists are identical");
+        }
+    }
+
         px_font_free(font);
     }
 

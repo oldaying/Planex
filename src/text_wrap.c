@@ -159,6 +159,45 @@ int px_text_measure(const char* utf8_str, px_font* font) {
  *                               walk, no writes).
  * ============================================================ */
 
+
+/* ============================================================
+ * v0.10.1 (ADR-0079): cluster-start gating for soft breaks.
+ * On the full rung, px_text_cluster_starts (font_shaping.c) reports
+ * the TRUE shaping-cluster boundaries; a soft break must land on
+ * one. The gate is per-call (the string is the walk's own), a
+ * sorted list + binary search; degradation (bitmap font, no HB,
+ * memoize lost) keeps the codepoint rule — the documented degrade,
+ * identical behavior to the pre-ADR wrap on those rungs.
+ * ============================================================ */
+static int  g_cs_list[256];   /* sorted cluster starts */
+static int  g_cs_n = -1;      /* -1 = gate not built; 0 = built empty */
+
+static void build_cluster_gate(const char* utf8_str, px_font* font) {
+    extern int px_text_cluster_starts(const char*, px_font*, int*, int);
+    g_cs_n = -1;
+    if (!utf8_str || !font) return;
+    int n = px_text_cluster_starts(utf8_str, font, g_cs_list, 256);
+    if (n < 0) return;              /* degraded: gate off (g_cs_n stays -1) */
+    g_cs_n = n;
+    /* the map is monotone by construction (walk order); sort defensively */
+    for (int i = 1; i < g_cs_n; i++) {
+        int v = g_cs_list[i], j = i - 1;
+        while (j >= 0 && g_cs_list[j] > v) { g_cs_list[j+1] = g_cs_list[j]; j--;        }
+        g_cs_list[j+1] = v;
+    }
+}
+
+static bool is_cluster_start(int byte_off) {
+    if (g_cs_n < 0) return true;    /* gate off: the codepoint rule alone */
+    int lo = 0, hi = g_cs_n - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (g_cs_list[mid] == byte_off) return true;
+        if (g_cs_list[mid] < byte_off) lo = mid + 1; else hi = mid - 1;
+    }
+    return false;
+}
+
 int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
                  int* line_offsets, int* line_byte_lens, int* line_widths,
                  int max_lines) {
@@ -169,6 +208,7 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
     px_fb* dummy = px_fb_new(1, 1);
     if (!dummy) return 0;
     tw_measure_ctx ctx = { dummy, font };
+    build_cluster_gate(utf8_str, font);   /* v0.10.1 (ADR-0079): full-rung cluster gate */
 
     /* Pass structure: single pass, break-opportunity bookkeeping.
      *   line_start   : byte offset of current line's first char
@@ -270,13 +310,22 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
          * running accumulator would double-count re-walked chars. */
         walk_w[(int)(p - utf8_str)] = walk_w[(int)(char_start - utf8_str)] + adv;
 
-        /* record the opportunity for THIS char (break after it) */
+        /* record the opportunity for THIS char (break after it).
+         * v0.10.1 (ADR-0079): a soft opportunity is valid only on a
+         * TRUE cluster start (the hit-cache map's boundary list) —
+         * a ligature-internal or combining-internal position is not
+         * a legal break on the full rung. The gate degrades to the
+         * grapheme rule when the map is unavailable. */
         if (cls == PX_LB_BREAK_AFTER) {
-            last_opp_off = (int)(p - utf8_str);
+            if (is_cluster_start((int)(p - utf8_str))) {
+                last_opp_off = (int)(p - utf8_str);
+            }
         } else if (cls == PX_LB_BREAK_BEFORE && (int)(char_start - utf8_str) > line_start) {
             /* break opportunity BEFORE this char: equivalent to an
              * opportunity after the PREVIOUS char. */
-            last_opp_off = (int)(char_start - utf8_str);
+            if (is_cluster_start((int)(char_start - utf8_str))) {
+                last_opp_off = (int)(char_start - utf8_str);
+            }
         }
         /* GLUE (openers, combining): no new opportunity (sticks). */
         prev_class_is_opener = 0; (void)prev_class_is_opener;
