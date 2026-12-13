@@ -159,7 +159,7 @@ jobs:
         # -DCMAKE_EXE_LINKER_FLAGS="-lX11 ..." was copy residue from
         # the Linux config — GCC-style flags are meaningless to
         # MSVC's link.exe.
-        run: cmake -B build -DCMAKE_C_FLAGS="/WX" -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake && cmake --build build --config Release
+        run: cmake -B build -DCMAKE_C_FLAGS="/WX" -DCMAKE_PREFIX_PATH="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" && cmake --build build --config Release
       - name: Precheck test executables
         # A silently-unbuilt binary must fail loudly BEFORE any test
         # runs: PowerShell's call operator on a missing path does
