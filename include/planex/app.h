@@ -112,6 +112,15 @@ typedef struct {
      * text commit is not a routing concern. */
     bool  (*on_ime_commit)(const char* utf8_text, void* user);
 
+    /* Optional (v0.10.1, ADR-0081): preedit intermediate — fired
+     * whenever the IME's composition changes (win32 GCS_COMPSTR; the
+     * headless 'i' script line). caret is the IME's caret in BYTE
+     * offset into utf8_text, or -1 when the backend reports none.
+     * An empty text = the preedit was cancelled. Return true if
+     * state changed (forces re-render). The routing-role norm
+     * (ADR-0022): this is text input, not a routing concern. */
+    bool  (*on_ime_compose)(const char* utf8_text, int caret, void* user);
+
     /* Optional: called every frame (after render) to update app state.
      * Use this to advance animations, perform per-frame logic, etc.
      * dt_ms = milliseconds since last tick (useful for physics).

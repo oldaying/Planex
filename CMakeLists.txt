@@ -353,6 +353,12 @@ add_executable(test_hit_cache tests/test_hit_cache.c)
 target_link_libraries(test_hit_cache planex_lib)
 add_test(NAME hit_cache_tests COMMAND test_hit_cache)
 
+# The IME-preedit suite (v0.10.1, ADR-0081 — the text-input layer's
+# registration from ADR-0075). Runs everywhere (the headless rung).
+add_executable(test_preedit tests/test_preedit.c)
+target_link_libraries(test_preedit planex_lib)
+add_test(NAME preedit_tests COMMAND test_preedit)
+
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).
 add_executable(test_layout_solver tests/test_layout_solver.c)

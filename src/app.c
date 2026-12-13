@@ -546,7 +546,16 @@ int px_app_run(const px_app_desc* desc) {
                     }
                     break;
                 case PX_EV_IME_COMPOSE:
-                    /* Preedit intermediate — Stage 9 doesn't render preedit yet */
+                    /* v0.10.1 (ADR-0081): preedit intermediate — the
+                     * text-input layer's entry (previously a dead
+                     * branch: the class existed, no backend fired it).
+                     * The renderer (px_draw_preedit) snaps the caret. */
+                    if (desc->on_ime_compose) {
+                        if (desc->on_ime_compose(ev.ime_text, ev.ime_caret,
+                                                desc->user)) {
+                            event_changed = true;
+                        }
+                    }
                     break;
                 case PX_EV_CLOSE:
                     running = false;

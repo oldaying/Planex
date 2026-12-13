@@ -85,6 +85,16 @@ typedef struct {
     /* IME composition (Stage 9) — used when kind == PX_EV_IME_COMMIT
      * or PX_EV_IME_COMPOSE. UTF-8 encoded, may be multibyte. */
     char          ime_text[64];  /* null-terminated UTF-8 */
+
+    /* v0.10.1 (ADR-0081): the preedit's caret, in BYTE OFFSET into
+     * ime_text, when kind == PX_EV_IME_COMPOSE. The IME reports it
+     * mid-composition (win32: GCS_CURSORPOS in characters, converted
+     * to the byte offset here). Backends without a caret report -1 —
+     * the renderer falls back to the line end (the documented degrade).
+     * An offset past the text's end clamps to strlen (the boundary
+     * rule). Valid ONLY for a shaped-grapheme boundary per ADR-0079's
+     * list where that list exists; the renderer snaps it. */
+    int           ime_caret;
 } px_event;
 
 /* v0.8: modifier flags for px_event.modifiers. A backend that

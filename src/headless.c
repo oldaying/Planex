@@ -44,6 +44,27 @@
 #include <conio.h>
 #endif
 
+/* v0.10.1 (ADR-0081): one UTF-8 step forward — the headless file's
+ * own copy (the repeated-helper norm). */
+static uint32_t ev3_utf8_next(const unsigned char** p) {
+    const unsigned char* s = *p;
+    if (!s[0]) { return 0xFFFFFFFF; }
+    if (s[0] < 0x80) { *p += 1; return s[0]; }
+    if ((s[0] & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x1F) << 6) | (s[1] & 0x3F); *p += 2; return c;
+    }
+    if ((s[0] & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+        *p += 3; return c;
+    }
+    if ((s[0] & 0xF8) == 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80 && (s[3] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x07) << 18) | ((s[1] & 0x3F) << 12) |
+                     ((s[2] & 0x3F) << 6) | (s[3] & 0x3F);
+        *p += 4; return c;
+    }
+    *p += 1; return 0xFFFFFFFF;
+}
+
 struct px_window {
     int          width;
     int          height;
@@ -191,6 +212,39 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
             out->y = w->last_pointer_y;
             return true;
         }
+    }
+    /* v0.10.1 (ADR-0081): the preedit channel's test entry — the
+     * same reason 'w' exists for the wheel: a channel is only
+     * testable if its event class is scriptable headless.
+     * 'i <text> <caret_chars>' = IME_COMPOSE with the text and the
+     * caret in characters (converted to byte offset here — the
+     * headless source is plain text, so the walk is the file's own).
+     * 'I' alone = preedit cancelled (empty text, caret 0). */
+    if (cmd == 'i') {
+        char text[64] = {0};
+        int caret_chars = -1;
+        if (sscanf(line + 1, " %63s %d", text, &caret_chars) >= 1 && text[0]) {
+            out->kind = PX_EV_IME_COMPOSE;
+            strncpy(out->ime_text, text, sizeof(out->ime_text) - 1);
+            out->ime_text[sizeof(out->ime_text) - 1] = 0;
+            out->ime_caret = -1;
+            if (caret_chars >= 0) {
+                const unsigned char* q = (const unsigned char*)out->ime_text;
+                for (int ci = 0; ci < caret_chars; ci++) {
+                    if (!*q) break;
+                    uint32_t cp = ev3_utf8_next(&q);
+                    (void)cp;
+                }
+                out->ime_caret = (int)((const char*)q - out->ime_text);
+            }
+            return true;
+        }
+    }
+    if (cmd == 'I') {
+        out->kind = PX_EV_IME_COMPOSE;
+        out->ime_text[0] = 0;
+        out->ime_caret = 0;
+        return true;
     }
     /* v0.9: pointer-move script entry — sets the cursor position
      * for subsequent wheel lines (a wheel over "what the cursor

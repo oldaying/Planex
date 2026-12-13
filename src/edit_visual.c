@@ -163,3 +163,81 @@ int px_draw_selection(px_fb* fb, int x, int y, const char* line_utf8,
     }
     return x1 - x0;   /* the highlighted run's width */
 }
+
+
+/* ============================================================
+ * v0.10.1 (ADR-0081): the preedit renderer — the text-input
+ * layer's visual. ADR-0075 registered mid-cluster IME carets as
+ * the text-input layer's domain; this is that surface.
+ *
+ * The caret snapping: the IME reports its caret in characters
+ * (win32) or the script says (headless); both become a byte
+ * offset in the event. A byte offset INSIDE a shaped cluster
+ * (mid-ligature) is legal for an IME — the IME is composing, it
+ * does not know about ligatures yet. The renderer's job: snap to
+ * the nearest cluster boundary on the list ADR-0079's query
+ * reports (nearest, either side — the preedit is one line, the
+ * IME's intent is "between these two glyphs"). Degraded rungs /
+ * no list: the grapheme rule alone (the codepoint walk).
+ * ============================================================ */
+int px_draw_preedit(px_fb* fb, int x, int y, const char* preedit_utf8,
+                    int caret_byte_off, px_font* font, uint32_t fg_rgba,
+                    uint32_t underline_rgba) {
+    if (!fb || !preedit_utf8 || !font) return 0;
+    if (!preedit_utf8[0]) return 0;   /* cancelled preedit: nothing */
+
+    /* The span: drawn with the codepoint path (px_fb_draw_text_utf8)
+     * — preedit text is by composition interim; shaping applies to
+     * committed text (the same layering every IME UI honors). */
+    int w = px_fb_draw_text_utf8(fb, x, y, preedit_utf8, font, fg_rgba);
+    if (w <= 0) return 0;
+
+    /* The underline: 2px, from the span's left edge to right edge,
+     * sitting 2px under the baseline (the platform preedit norm). */
+    int asc = px_font_ascent(font);
+    px_fb_draw_rect(fb, x, y + 3, w, 2, underline_rgba);
+    (void)asc;
+
+    /* The caret: the IME's byte offset, snapped to the nearest
+     * cluster boundary. The list comes from ADR-0079's query; the
+     * "nearest" is over BOTH sides (a mid-cluster offset snaps to
+     * the boundary that costs fewer bytes). Degraded: the offset is
+     * its own position (the codepoint rule — never splits what the
+     * platform did not shape). */
+    int caret_x = x + w;   /* the degrade end (no caret reported) */
+    if (caret_byte_off >= 0) {
+        int snap = caret_byte_off;
+        extern int px_text_cluster_starts(const char*, px_font*, int*, int);
+        int starts[256];
+        int n = px_text_cluster_starts(preedit_utf8, font, starts, 256);
+        if (n > 0) {
+            int best = starts[0], best_dist = -1;
+            for (int i = 0; i < n; i++) {
+                int d = starts[i] - caret_byte_off;
+                if (d < 0) d = -d;
+                if (best_dist < 0 || d < best_dist) { best = starts[i]; best_dist = d; }
+            }
+            snap = best;
+        }
+        if (snap > (int)strlen(preedit_utf8)) snap = (int)strlen(preedit_utf8);
+        /* prefix width: the shared walk's measure, on the prefix
+         * [0, snap) — the same single-source rule px_draw_caret uses
+         * (its file-local measure_prefix; this file reuses the public
+         * API on a bounded copy). */
+        {
+            char prefix[64];
+            int keep = snap;
+            if (keep > 63) keep = 63;
+            memcpy(prefix, preedit_utf8, (size_t)keep);
+            prefix[keep] = 0;
+            caret_x = x + px_text_measure(prefix, font);
+        }
+    }
+
+    /* The I-beam bar: caret's height = ascent+descent, 1px wide —
+     * px_draw_caret's geometry contract, reused verbatim. */
+    int bar_h = px_font_ascent(font) + px_font_descent(font);
+    if (bar_h < 4) bar_h = 4;
+    px_fb_fill_rect(fb, caret_x, y - px_font_ascent(font), 1, bar_h, fg_rgba);
+    return w;
+}

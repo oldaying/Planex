@@ -214,6 +214,18 @@ int      px_text_hit(const char* utf8_str, px_font* font, int x);
  * table entries — always sequence starts). */
 int      px_text_hit_shaped(const char* utf8_str, px_font* font, int x);
 
+/* v0.10.1 (ADR-0081) — the preedit renderer: the IME's intermediate
+ * text drawn as an inline span at the caret's line position, with the
+ * IME's own caret snapped to the nearest shaped-grapheme boundary
+ * (ADR-0079's cluster list — a mid-cluster IME caret never splits a
+ * ligature). The span is underlined (the platform preedit norm: the
+ * dotted/solid underline distinguishes composing text from committed).
+ * Empty text or caret<0 degenerates honestly (empty: clears nothing,
+ * returns 0; no caret: bar at the span end). Returns the span width. */
+int      px_draw_preedit(px_fb* fb, int x, int y, const char* preedit_utf8,
+                        int caret_byte_off, px_font* font, uint32_t fg_rgba,
+                        uint32_t underline_rgba);
+
 /* ============================================================
  * Edit-surface visual primitives (v0.10, ADR-0074).
  *

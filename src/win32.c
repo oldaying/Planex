@@ -69,6 +69,27 @@ struct px_window {
     char*        prim_text;
 };
 
+/* v0.10.1 (ADR-0081): one UTF-8 step forward (chars→byte-offset walk).
+ * The win32 file's own copy — the repeated-helper norm. */
+static uint32_t ev3_utf8_next(const unsigned char** p) {
+    const unsigned char* s = *p;
+    if (!s[0]) { return 0xFFFFFFFF; }
+    if (s[0] < 0x80) { *p += 1; return s[0]; }
+    if ((s[0] & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x1F) << 6) | (s[1] & 0x3F); *p += 2; return c;
+    }
+    if ((s[0] & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+        *p += 3; return c;
+    }
+    if ((s[0] & 0xF8) == 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80 && (s[3] & 0xC0) == 0x80) {
+        uint32_t c = ((s[0] & 0x07) << 18) | ((s[1] & 0x3F) << 12) |
+                     ((s[2] & 0x3F) << 6) | (s[3] & 0x3F);
+        *p += 4; return c;
+    }
+    *p += 1; return 0xFFFFFFFF;
+}
+
 /* Stage 14: Convert UTF-16 (wide) to UTF-8.
  * Returns bytes written (not including NUL), or 0 on failure. */
 static int utf16_to_utf8(const wchar_t* wstr, int wlen, char* out, int out_size) {
@@ -113,10 +134,58 @@ static void handle_ime_composition(px_window* w, LPARAM lp) {
     }
 
     if (lp & GCS_COMPSTR) {
-        /* Preedit text available (intermediate, not committed yet).
-         * Stage 14: we could fire PX_EV_IME_COMPOSE here for
-         * preedit rendering, but for simplicity we skip it.
-         * Stage 15+ can add preedit rendering. */
+        /* v0.10.1 (ADR-0081): the preedit's REAL rung — the event
+         * class existed since Stage 9 but no backend ever fired it.
+         * GCS_COMPSTR is the intermediate text; GCS_CURSORPOS is the
+         * IME's caret in CHARACTERS (ImmGetCompositionStringW with
+         * GCS_CURSORPOS returns it directly as an int). We queue
+         * PX_EV_IME_COMPOSE carrying both; the renderer snaps the
+         * caret to the nearest shaped-grapheme boundary (ADR-0079's
+         * list) so a mid-cluster IME caret never splits a ligature.
+         */
+        LONG clen = ImmGetCompositionStringW(w->himc, GCS_COMPSTR, NULL, 0);
+        if (clen > 0 && clen < (LONG)sizeof(w->queued_event.ime_text) * 2) {
+            int wlen = clen / sizeof(wchar_t);
+            wchar_t* wbuf = (wchar_t*)malloc((size_t)(wlen + 1) * sizeof(wchar_t));
+            if (wbuf) {
+                ImmGetCompositionStringW(w->himc, GCS_COMPSTR, wbuf, clen);
+                wbuf[wlen] = 0;
+                char utf8[128];
+                int n = utf16_to_utf8(wbuf, wlen, utf8, sizeof(utf8));
+                if (n > 0) {
+                    int caret_chars = (int)ImmGetCompositionStringW(
+                        w->himc, GCS_CURSORPOS, NULL, 0);
+                    /* chars → BYTE offset: walk the first caret_chars
+                     * characters of the UTF-8 string. -1 when the IME
+                     * reports none (not composing / ambiguous). */
+                    int caret_bytes = -1;
+                    if (caret_chars >= 0 && caret_chars <= wlen) {
+                        const unsigned char* q = (const unsigned char*)utf8;
+                        for (int ci = 0; ci < caret_chars; ci++) {
+                            if (!*q) { break; }
+                            uint32_t cp = ev3_utf8_next(&q);
+                            (void)cp;
+                        }
+                        caret_bytes = (int)((const char*)q - utf8);
+                    }
+                    w->queued_event.kind = PX_EV_IME_COMPOSE;
+                    memset(w->queued_event.ime_text, 0,
+                           sizeof(w->queued_event.ime_text));
+                    strncpy(w->queued_event.ime_text, utf8,
+                            sizeof(w->queued_event.ime_text) - 1);
+                    w->queued_event.ime_caret = caret_bytes;
+                    w->has_queued = true;
+                }
+                free(wbuf);
+            }
+        } else if (clen == 0) {
+            /* Preedit emptied (the IME cancelled): an empty COMPOSE
+             * clears the app's preedit line — the documented contract. */
+            w->queued_event.kind = PX_EV_IME_COMPOSE;
+            w->queued_event.ime_text[0] = 0;
+            w->queued_event.ime_caret = 0;
+            w->has_queued = true;
+        }
     }
 
     /* Tell IMM32 we handled it */

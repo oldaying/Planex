@@ -194,6 +194,8 @@ TEST_SHCACHE   = $(BUILD)/test_shape_cache   # v0.10.1 (ADR-0077)
 TEST_SHCACHE_SRC = $(TST_DIR)/test_shape_cache.c
 TEST_HITCACHE  = $(BUILD)/test_hit_cache    # v0.10.1 (ADR-0078)
 TEST_HITCACHE_SRC = $(TST_DIR)/test_hit_cache.c
+TEST_PREEDIT   = $(BUILD)/test_preedit      # v0.10.1 (ADR-0081)
+TEST_PREEDIT_SRC = $(TST_DIR)/test_preedit.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
@@ -211,7 +213,7 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -401,6 +403,16 @@ test_hit_cache: $(TEST_HITCACHE)
 
 $(TEST_HITCACHE): $(TEST_HITCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HITCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# IME-preedit surface suite (v0.10.1, ADR-0081 — ADR-0075's
+# text-input-layer registration). Run: make test_preedit
+# ============================================================
+test_preedit: $(TEST_PREEDIT)
+	./$(TEST_PREEDIT)
+
+$(TEST_PREEDIT): $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's
