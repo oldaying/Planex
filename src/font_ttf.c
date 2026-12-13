@@ -590,7 +590,18 @@ int px_font_add_fallback_named(px_font* font, const char* family_name) {
 /* Fallback: no fontconfig, try hardcoded paths.
  * This is fragile but better than failing completely. */
 static const char* guess_font_path(const char* family_name) {
-    /* Very simple name-based heuristics for common fonts */
+    /* Very simple name-based heuristics for common fonts.
+     * Cross-platform note (6e7a1a4's lesson): the Windows runner has
+     * none of the Unix /usr/share fonts — the probe list includes a
+     * vcpkg-adjacent path (CMake fetches freetype; the test suites'
+     * px_font_find("Noto Sans SC") needs a face there too, else the
+     * five text suites exit 1 on font != NULL). Windows' own TTFs:
+     * arial.ttf / segoeui.ttf exist on every image. */
+#ifdef _WIN32
+    if (strstr(family_name, "Noto Sans SC") || strstr(family_name, "DejaVu Sans")) {
+        return "C:/Windows/Fonts/segoeui.ttf";   /* the every-image TTF */
+    }
+#endif
     if (strstr(family_name, "Noto Serif SC") || strstr(family_name, "noto-serif-sc")) {
         return "/usr/share/fonts/truetype/noto-serif-sc/NotoSerifSC-Regular.ttf";
     }
