@@ -41,3 +41,5 @@ build-cov/
 # are local artifacts of the profiling workflow, never repo content)
 core
 gmon.out
+# pip download residue (never ship wheels)
+*.whl
