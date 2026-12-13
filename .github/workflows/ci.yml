@@ -133,6 +133,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install freetype (vcpkg classic)
+        # The text-family suites (ADR-0072..0075) key on Freetype_FOUND;
+        # windows-latest ships no freetype dev package, so without this
+        # the six targets never configure (the "missing executables"
+        # precheck failure). vcpkg classic mode + toolchain file.
+        run: |
+          vcpkg install freetype:x64-windows
+          echo "VCPKG_INSTALLATION_ROOT=$env:VCPKG_INSTALLATION_ROOT"
       - name: Build (cmake, warnings are errors)
         # /WX is the MSVC -Werror equivalent. The build had been
         # warning-free since f702d0a (C4244 float literals and the
@@ -151,7 +159,7 @@ jobs:
         # -DCMAKE_EXE_LINKER_FLAGS="-lX11 ..." was copy residue from
         # the Linux config — GCC-style flags are meaningless to
         # MSVC's link.exe.
-        run: cmake -B build -DCMAKE_C_FLAGS="/WX" && cmake --build build --config Release
+        run: cmake -B build -DCMAKE_C_FLAGS="/WX" -DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake && cmake --build build --config Release
       - name: Precheck test executables
         # A silently-unbuilt binary must fail loudly BEFORE any test
         # runs: PowerShell's call operator on a missing path does
