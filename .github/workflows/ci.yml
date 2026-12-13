@@ -134,15 +134,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install freetype + harfbuzz + fribidi (vcpkg classic)
-        # The text-family suites (ADR-0072..0075) key on Freetype_FOUND;
-        # test_text_hit_shaped additionally on HB+FriBidi (its HS4
-        # divergence leg fails by design on the degraded codepoint rung).
-        # windows-latest ships none of them; vcpkg classic +
-        # CMAKE_PREFIX_PATH (the toolchain-file form is rejected by
-        # CMakeDetermineSystem:167 on cmake-4.5/VS18-2026 — the e059e9a
-        # lesson).
+        # The text-family suites (ADR-0072..0075) key on Freetype_FOUND.
+        # Windows deliberately does NOT install harfbuzz/fribidi: their
+        # vcpkg CONFIG packages find_dependency(freetype), which collides
+        # with the Find module's Freetype::Freetype ("targets already
+        # defined" — the 56de25c configure error). Instead Windows CI
+        # runs the DEGRADED rung (the ladder's no-HB leg) — the coverage
+        # the matrix was missing; Linux still runs the full rung.
+        # vcpkg classic + CMAKE_PREFIX_PATH (the toolchain-file form is
+        # rejected by CMakeDetermineSystem:167 on cmake-4.5/VS18-2026,
+        # the e059e9a lesson).
         run: |
-          vcpkg install freetype:x64-windows harfbuzz:x64-windows fribidi:x64-windows
+          vcpkg install freetype:x64-windows
           echo "VCPKG_INSTALLATION_ROOT=$env:VCPKG_INSTALLATION_ROOT"
       - name: Build (cmake, warnings are errors)
         # /WX is the MSVC -Werror equivalent. The build had been
