@@ -189,17 +189,30 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
 
     int prev_class_is_opener = 0;   /* glue: opener sticks to next char */
 
+    /* walk_w[i]: cumulative width of the first i bytes (strlen+1 slots;
+     * walk_w[0]=0). TW_NEWLINE reads span widths from here — the same
+     * single-source walk, recorded per byte as we pass it. */
+    const int slen = (int)strlen(utf8_str);
+    int* walk_w = (int*)calloc((size_t)slen + 1, sizeof(int));
+    if (!walk_w) { px_fb_free(dummy); return 0; }
+
 #define TW_NEWLINE(end_off, width, hard) do {                                   \
     if (full && n_lines < max_lines) {                                          \
         int span_start = line_start;                                            \
         int span_end = (end_off);                                               \
-        int span_w = (width);                                                   \
-        /* strip trailing spaces/CR from the span AND from the width */        \
+        /* strip trailing spaces/CR from the span; the width is then \
+         * RE-MEASURED from the walk table, not decremented by a magic \
+         * per-space 4px (DejaVu's space is 5px — the W2 leg's 1px/line \
+         * drift, caught by the CI font difference; Noto's 4px passed it \
+         * by luck). walk_w[i] = walk width up to byte i (cumulative); the \
+         * table is maintained by the main walk below. */ \
         while (span_end > span_start) {                                         \
             unsigned char b = (unsigned char)utf8_str[span_end - 1];            \
-            if (b == ' ' || b == '\r') { span_end--; span_w -= 4; }            \
+            if (b == ' ' || b == '\r') span_end--;                              \
             else break;                                                         \
         }                                                                       \
+        int span_w = (span_end > span_start) ? walk_w[span_end]                 \
+                        - walk_w[span_start] : 0;                               \
         line_offsets[n_lines] = span_start;                                     \
         line_byte_lens[n_lines] = span_end - span_start;                        \
         if (line_widths) line_widths[n_lines] = span_w;                         \
@@ -250,6 +263,12 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
         }
 
         w += adv;
+        /* String-absolute cumulative, SELF-CONTAINED per char: width up
+         * to THIS char's end = width up to the previous char's end
+         * (== this char's start slot) + this advance. Idempotent under
+         * the re-walk after a break (same inputs -> same output); a
+         * running accumulator would double-count re-walked chars. */
+        walk_w[(int)(p - utf8_str)] = walk_w[(int)(char_start - utf8_str)] + adv;
 
         /* record the opportunity for THIS char (break after it) */
         if (cls == PX_LB_BREAK_AFTER) {
@@ -278,6 +297,7 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
         n_lines = 1;
     }
 
+    free(walk_w);
     px_fb_free(dummy);
     return n_lines;
 }
