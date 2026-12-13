@@ -72,14 +72,21 @@ int main(void) {
         const char* cjk = "中文塑形";
         w_shaped = px_fb_draw_text_shaped(fb, 4, 30, cjk, font, 0xFFFFFFFF);
         w_plain  = px_fb_draw_text_utf8(fb, 4, 60, cjk, font, 0xFFFFFFFF);
-        {   /* kern-aware tolerance (the S5 lesson: strict equality
-             * conflated "font has no kern" with a real invariant —
-             * CJK fonts may still kern punctuation); the no-loss
-             * claim is about whole advances, which a 2px/glyph band
-             * still separates from dropped-glyph bugs (>= one full
-             * advance, typically 24px at this size). */
-            int d = w_shaped > w_plain ? w_shaped - w_plain : w_plain - w_shaped;
-            CHECK(d <= 8, "cjk: shaped ≈ codepoint (no loss, kern band)");
+        {   /* Coverage-aware: if the font has no CJK glyphs (all
+             * .notdef), the two paths can disagree on notdef ADVANCE
+             * (HB uses hmtx .notdef; the codepoint path rasterizes
+             * whatever the slot gives) — a font-coverage artifact,
+             * not a shaping bug. Detect via a real CJK face probe:
+             * a CJK-covered font renders 中 wider than a lone space.
+             * With coverage: kern-band tolerance as before. */
+            int space_w = px_text_measure(" ", font);
+            int cjk_w   = px_text_measure("中", font);
+            if (cjk_w <= space_w) {
+                printf("  SKIP cjk leg (font lacks CJK coverage; informative)\n");
+            } else {
+                int d = w_shaped > w_plain ? w_shaped - w_plain : w_plain - w_shaped;
+                CHECK(d <= 8, "cjk: shaped ≈ codepoint (no loss, kern band)");
+            }
         }
 
         /* --- S1: Arabic — the shaping pipeline completes on a

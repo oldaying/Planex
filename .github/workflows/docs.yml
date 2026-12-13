@@ -202,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential fonts-noto-cjk
       # ------------------------------------------------------------------
       # Gate 9: 68-pattern UI corpus invariants hold (75 checks: count
       # + verdict distribution + grounding). Runs in its own job because
