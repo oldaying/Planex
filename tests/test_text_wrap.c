@@ -113,8 +113,8 @@ int main(void) {
          * word; +3 for break-opportunity rounding. The old min7+3 was
          * over-tight (DejaVu x=9px: min7=68, real=75 — CI's fingerprint);
          * Noto x=8px passed it by font luck, the W2 lesson again. */
-        int per_line = 80 / (w_x > 0 ? w_x : 8);
-        int max7 = (599 + per_line - 1) / per_line + 3;
+        int cap_line = 80 / (w_x > 0 ? w_x : 8);
+        int max7 = (599 + cap_line - 1) / cap_line + 3;
         CHECK(n7 >= min7 && n7 <= max7, "W7 overlong word splits (progress guaranteed)");
 
         /* --- W8: empty string → 1 line --- */
