@@ -39,22 +39,25 @@ int main(void) {
     {
         px_window* w = px_window_new(200, 100, "preedit");
         CHECK(w != NULL, "window_new");
-        /* write the script, reopen as stdin: the file trick */
-        FILE* f = fopen("/tmp/preedit_script.txt", "w");
-        fputs("i zhongwen 3\n", f);
-        fputs("I\n", f);
-        fputs("q\n", f);
-        fclose(f);
-        freopen("/tmp/preedit_script.txt", "r", stdin);
+        /* v0.10.1 (ADR-0081): inject via the test API — the SAME
+         * parser the stdin path uses. Exists because _kbhit() is
+         * console-only on Windows (a piped stdin fastfails the UCRT
+         * — the 43552f9 crash, zero output lines). */
         int seen_compose = 0, seen_cancel = 0, seen_close = 0;
         px_event ev;
-        while (w) {
+        extern bool px_test_inject_event(px_window*, const char*);
+        /* inject → poll immediately: the queue is one slot deep (the
+         * stdin path's contract); stacking three injects would let
+         * the last overwrite the first (the first-run bug). */
+        const char* script[] = { "i zhongwen 3", "I", "q" };
+        for (int li = 0; li < 3; li++) {
+            CHECK(px_test_inject_event(w, script[li]) == (li < 3), "PD1 inject accepted");
             ev = px_window_poll_event(w);
-            if (ev.kind == PX_EV_NONE) break;
             if (ev.kind == PX_EV_IME_COMPOSE) {
                 if (ev.ime_text[0]) {
                     seen_compose++;
-                    strcpy(got_compose_text, ev.ime_text);
+                    strncpy(got_compose_text, ev.ime_text, sizeof(got_compose_text) - 1);
+                    got_compose_text[sizeof(got_compose_text) - 1] = 0;
                     got_compose_caret = ev.ime_caret;
                 } else {
                     seen_cancel++;
@@ -67,6 +70,7 @@ int main(void) {
         CHECK(seen_close == 1, "PD1 'q' closes");
         CHECK(strcmp(got_compose_text, "zhongwen") == 0, "PD1 text carried");
         CHECK(got_compose_caret == 3, "PD1 caret 3 chars → byte 3 (ASCII)");
+        CHECK(px_test_inject_event(w, "bogus line") == false, "PD1 unrecognized line → false");
         px_window_free(w);
     }
 

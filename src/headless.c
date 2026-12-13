@@ -152,6 +152,8 @@ int px_window_show(px_window* w) {
     return 0;
 }
 
+static bool parse_script_line(px_window* w, const char* line, px_event* out);
+
 /* Try to read one event from stdin (non-blocking). */
 static bool try_read_stdin_event(px_window* w, px_event* out) {
     char line[128];
@@ -171,6 +173,29 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
 
     if (!fgets(line, sizeof(line), stdin)) return false;
 
+    return parse_script_line(w, line, out);
+}
+
+/* v0.10.1 (ADR-0081): the test-injection entry — the SAME parser the
+ * stdin path uses, fed a single line directly. Exists because
+ * _kbhit() is console-only on Windows (a piped/redirected stdin
+ * fastfails the UCRT — the 43552f9 crash): a testable channel needs
+ * an injection route that does not depend on stdin semantics at all.
+ * Returns false for an unrecognized line, same as the stdin path. */
+bool px_test_inject_event(px_window* w, const char* script_line) {
+    if (!w || !script_line || !script_line[0]) return false;
+    px_event ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.kind = PX_EV_NONE;
+    if (!parse_script_line(w, script_line, &ev)) return false;
+    w->queued = ev;
+    w->has_queued = true;
+    return true;
+}
+
+/* Parse one script line into an event. Shared by the stdin reader
+ * above and the test-injection entry below (ADR-0081). */
+static bool parse_script_line(px_window* w, const char* line, px_event* out) {
     char cmd = line[0];
     if (cmd == 'q' || cmd == 'Q') {
         out->kind = PX_EV_CLOSE;
@@ -350,6 +375,15 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
 px_event px_window_poll_event(px_window* w) {
     px_event ev = { .kind = PX_EV_NONE };
     if (!w) return ev;
+
+    /* v0.10.1 (ADR-0081): the injected queue first (test injection;
+     * the stdin path fills it via px_test_inject_event). */
+    if (w->has_queued) {
+        ev = w->queued;
+        w->has_queued = false;
+        memset(&w->queued, 0, sizeof(w->queued));
+        return ev;
+    }
 
     /* Try stdin */
     if (try_read_stdin_event(w, &ev)) return ev;
