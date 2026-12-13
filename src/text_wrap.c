@@ -185,7 +185,7 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
     int line_start = 0;
     int w = 0;
     int n_lines = 0;
-    int last_opp_off = -1, last_opp_w = 0;
+    int last_opp_off = -1;
 
     int prev_class_is_opener = 0;   /* glue: opener sticks to next char */
 
@@ -220,8 +220,8 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
     n_lines++;                                                                 \
     line_start = (end_off);                                                     \
     w = 0;                                                                      \
-    last_opp_off = -1; last_opp_w = 0;                                            \
-    (void)(hard);                                                               \
+    last_opp_off = -1;                                                            \
+    (void)(hard); (void)(width);   /* width superseded by the walk table */     \
 } while (0)
 
     while (*p) {
@@ -244,7 +244,7 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
         if (w > 0 && w + adv > wrap_max_width) {
             if (last_opp_off >= 0 && last_opp_off > line_start) {
                 /* break AT the last opportunity */
-                TW_NEWLINE(last_opp_off, last_opp_w, false);
+                TW_NEWLINE(last_opp_off, 0, false);
                 /* re-walk from the NEW line start (the opportunity
                  * point) — NOT from the trigger char: the chars
                  * between the opp and the trigger belong to the
@@ -273,12 +273,10 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
         /* record the opportunity for THIS char (break after it) */
         if (cls == PX_LB_BREAK_AFTER) {
             last_opp_off = (int)(p - utf8_str);
-            last_opp_w = w;
         } else if (cls == PX_LB_BREAK_BEFORE && (int)(char_start - utf8_str) > line_start) {
             /* break opportunity BEFORE this char: equivalent to an
-             * opportunity after the PREVIOUS char at prev width. */
+             * opportunity after the PREVIOUS char. */
             last_opp_off = (int)(char_start - utf8_str);
-            last_opp_w = w - adv;   /* width WITHOUT this closer */
         }
         /* GLUE (openers, combining): no new opportunity (sticks). */
         prev_class_is_opener = 0; (void)prev_class_is_opener;
