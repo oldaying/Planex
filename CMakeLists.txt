@@ -50,6 +50,7 @@ set(CORE_SOURCES
     src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
     src/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
     src/edit_visual.c       # v0.10 (ADR-0074): caret + selection visuals
+    src/solver.c            # v0.10.2 (ADR-0083): strength-weighted linear constraints
     src/font_shaping.c      # v0.10.1: ALWAYS in core — its no-HB rungs are honest
                            # degrades and font_ttf.c calls
                            # px_shaped_cache_clear_all unconditionally
@@ -364,6 +365,12 @@ add_test(NAME preedit_tests COMMAND test_preedit)
 add_executable(test_wm_state tests/test_wm_state.c)
 target_link_libraries(test_wm_state planex_lib)
 add_test(NAME wm_state_tests COMMAND test_wm_state)
+
+# The constraint-solver suite (v0.10.2, ADR-0083 — the foundation
+# math leg; backend-free).
+add_executable(test_solver tests/test_solver.c)
+target_link_libraries(test_solver planex_lib)
+add_test(NAME solver_tests COMMAND test_solver)
 
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).

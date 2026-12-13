@@ -50,3 +50,4 @@ test_shape_cache
 test_hit_cache
 test_preedit
 test_wm_state
+test_solver

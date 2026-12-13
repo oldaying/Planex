@@ -50,7 +50,8 @@ CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
 	    $(SRC_DIR)/a11y_bridge_atspi.c \
 	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \
 	    $(SRC_DIR)/text_wrap.c \
-	    $(SRC_DIR)/edit_visual.c
+	    $(SRC_DIR)/edit_visual.c \
+	    $(SRC_DIR)/solver.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # ============================================================
@@ -198,6 +199,8 @@ TEST_PREEDIT   = $(BUILD)/test_preedit      # v0.10.1 (ADR-0081)
 TEST_PREEDIT_SRC = $(TST_DIR)/test_preedit.c
 TEST_WMSTATE   = $(BUILD)/test_wm_state      # v0.10.1 (ADR-0082)
 TEST_WMSTATE_SRC = $(TST_DIR)/test_wm_state.c
+TEST_SOLVER    = $(BUILD)/test_solver       # v0.10.2 (ADR-0083)
+TEST_SOLVER_SRC = $(TST_DIR)/test_solver.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
@@ -215,7 +218,7 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -424,6 +427,15 @@ test_wm_state: $(TEST_WMSTATE)
 
 $(TEST_WMSTATE): $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Constraint-solver suite (v0.10.2, ADR-0083). Run: make test_solver
+# ============================================================
+test_solver: $(TEST_SOLVER)
+	./$(TEST_SOLVER)
+
+$(TEST_SOLVER): $(TEST_SOLVER_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SOLVER_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's
