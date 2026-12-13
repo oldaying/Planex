@@ -417,11 +417,15 @@ if(Freetype_FOUND)
     add_executable(test_edit_visual tests/test_edit_visual.c)
     target_link_libraries(test_edit_visual planex_lib)
     add_test(NAME edit_visual_tests COMMAND test_edit_visual)
-    if(HB_FOUND AND FRIBIDI_FOUND)
-        add_executable(test_text_hit_shaped tests/test_text_hit_shaped.c)
-        target_link_libraries(test_text_hit_shaped planex_lib)
-        add_test(NAME text_hit_shaped_tests COMMAND test_text_hit_shaped)
-    endif()
+    # Unconditional within Freetype (7da337e's lesson): the TARGET
+    # must exist wherever the suite can run — the precheck walks the
+    # full MANIFEST and Windows (the degraded rung) was left without
+    # the binary. HS4 skips itself there; the rest of the legs
+    # (HS1/2/3/5/6/7) assert the degrade contract, which IS the
+    # honest thing to test on that rung.
+    add_executable(test_text_hit_shaped tests/test_text_hit_shaped.c)
+    target_link_libraries(test_text_hit_shaped planex_lib)
+    add_test(NAME text_hit_shaped_tests COMMAND test_text_hit_shaped)
 endif()
 
 # v3 prototype test suite — validates that the 4 new essence
