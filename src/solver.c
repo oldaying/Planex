@@ -27,8 +27,16 @@
 #define EPS              1e-9
 
 typedef struct {
-    double a; int x; px_rel rel; double b; int y; double c;
+    /* doubles first, shorts after — zero padding (the clang
+     * optin.performance.Padding finding on 1121ccd; reordering the
+     * declaration is the whole fix, no behavior change). */
+    double a;
+    double b;
+    double c;
     double strength;   /* PX_STR_REQUIRED or a soft weight >= 1 */
+    int    x;
+    int    y;
+    px_rel rel;
     int    order;      /* declaration order — the S3 tiebreak */
 } con;
 

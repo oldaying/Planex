@@ -48,7 +48,7 @@ int main(void) {
           "SV1 bad var index → -1");
     CHECK(px_solver_constrain(s0, 1, 0, PX_SOL_LE, 1, 99, 0, PX_STR_REQUIRED) == -1,
           "SV1 bad y index → -1");
-    CHECK(px_solver_constrain(s0, 0.0/0.0, 0, PX_SOL_LE, 0, -1, 0, PX_STR_REQUIRED) == -1,
+    CHECK(px_solver_constrain(s0, nan(""), 0, PX_SOL_LE, 0, -1, 0, PX_STR_REQUIRED) == -1,
           "SV1 NaN coefficient → -1");
     px_solver_free(s0);
 
