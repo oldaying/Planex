@@ -19,9 +19,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The pipe/reexec legs are POSIX-only (mkstemp/fdopen/popen/unistd).
+ * Windows builds the suite (windows job compiles every MANIFEST
+ * target) but cannot run these legs — C1083 on unistd.h was the
+ * first symptom. Gate the plumbing behind the platform; on MSVC the
+ * suite reports the headless-stdin legs only (the verbs B/N/E are
+ * tested in-memory below, independent of the reexec file). */
+#if !defined(_WIN32)
 #include <unistd.h>
 #include <sys/wait.h>
 #include <fcntl.h>    /* fdopen */
+#define PX_TOUCH_HAS_PIPE 1
+#else
+#define PX_TOUCH_HAS_PIPE 0
+#endif
 
 static int failures = 0;
 
@@ -38,6 +50,7 @@ int main(int argc, char** argv) {
      * test_redo/test_wheel use). Simplest self-contained form: the
      * test binary, when given -s <file>, writes the file's lines
      * to its own child window via a pipe. */
+#if PX_TOUCH_HAS_PIPE
     if (argc >= 3 && strcmp(argv[1], "-s") == 0) {
         FILE* f = fopen(argv[2], "r");
         if (!f) return 2;
@@ -58,6 +71,7 @@ int main(int argc, char** argv) {
         px_window_free(w);
         return 0;
     }
+#endif
 
     /* --- structural legs (any backend): the enum values are
      * distinct and ordered; the header contract compiles. --- */
@@ -65,6 +79,7 @@ int main(int argc, char** argv) {
     CHECK(PX_EV_TOUCH_MOVE  != PX_EV_TOUCH_END,  "event kinds distinct M/E");
     CHECK(PX_EV_TOUCH_BEGIN != PX_EV_TOUCH_END,  "event kinds distinct B/E");
 
+#if PX_TOUCH_HAS_PIPE
     /* --- script leg via self-re-exec with stdin redirection --- */
     const char* script = "B 1 40 50\nN 1 60 70\nE 1\nB 0 10 10\nE 2 90 95\nq\n";
     char tmpl[] = "/tmp/touch_script_XXXXXX";
@@ -123,6 +138,7 @@ int main(int argc, char** argv) {
         }
         unlink(tmpl);
     }
+#endif /* PX_TOUCH_HAS_PIPE */
 
     /* --- guards: touch_id field exists and round-trips (compile-level,
      * exercised via script leg above; this check documents the

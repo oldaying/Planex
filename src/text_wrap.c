@@ -294,8 +294,13 @@ int px_text_wrap_draw(px_fb* fb, int x, int y, const char* utf8_str,
     int n = px_text_wrap(utf8_str, font, wrap_max_width, NULL, NULL, NULL, 0);
     if (n <= 0) return 0;
 
-    int* offs = (int*)malloc(sizeof(int) * (size_t)n);
-    int* lens = (int*)malloc(sizeof(int) * (size_t)n);
+    /* calloc (not malloc): the analyzer cannot bound px_text_wrap's
+     * write extent into a caller-allocated buffer, so malloc'd slots
+     * read as uninitialized and the clamp chain below is abandoned
+     * (clang-analyzer-security.ArrayBound at the memcpy). Zeroed
+     * slots give the clamps a provable starting domain: 0 -> [0,total]. */
+    int* offs = (int*)calloc((size_t)n, sizeof(int));
+    int* lens = (int*)calloc((size_t)n, sizeof(int));
     if (!offs || !lens) { free(offs); free(lens); return 0; }
 
     n = px_text_wrap(utf8_str, font, wrap_max_width, offs, lens, NULL, n);
