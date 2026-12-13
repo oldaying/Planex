@@ -264,6 +264,14 @@ bool px_window_clipboard_is_owner(const px_window* w);
 
 /* Place UTF-8 text as the PRIMARY selection (the "highlight" copy).
  * Same ownership/copy semantics as clipboard_set_text. */
+/* v0.10.1 (ADR-0081): the test-injection entry — one script line
+ * parsed into the window's queued slot; px_window_poll_event serves
+ * it first. The portable core grammar ('i <text> <caret_chars>' /
+ * 'I' / 'q') exists on EVERY backend; headless adds the full channel
+ * set ('c'/'k'/'w'/'m'/'B'/'N'/'E'/'a'/'A'...). Returns false for an
+ * unrecognized line. A testability primitive, not an app API. */
+bool px_test_inject_event(px_window* w, const char* script_line);
+
 int  px_window_primary_set_text(px_window* w, const char* text);
 
 /* Read the PRIMARY selection. Same contract as clipboard_get_text. */

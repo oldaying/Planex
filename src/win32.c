@@ -577,6 +577,63 @@ int px_window_show(px_window* w) {
     return 0;
 }
 
+/* v0.10.1 (ADR-0081): the test-injection entry, the win32 twin of
+ * headless's — the SAME contract (a script line parsed into the
+ * queued slot; poll_event serves it first). Exists so tests that
+ * script the event channels link on EVERY backend, not only headless
+ * (the 013ea50 LNK2019: test_preedit referenced the symbol and the
+ * windows job links win32.c). The parser is win32's own minimal set
+ * — the headless channel's full grammar lives in headless.c; the
+ * shared lines a test may use on any backend are the preedit pair
+ * and the close, defined HERE as the portable core.
+ * ('i <text> <caret_chars>' / 'I' / 'q'). */
+bool px_test_inject_event(px_window* w, const char* script_line) {
+    if (!w || !script_line || !script_line[0]) return false;
+    px_event ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.kind = PX_EV_NONE;
+    char cmd = script_line[0];
+    if (cmd == 'i') {
+        char text[64] = {0};
+        int caret_chars = -1;
+        if (sscanf(script_line + 1, " %63s %d", text, &caret_chars) >= 1 && text[0]) {
+            ev.kind = PX_EV_IME_COMPOSE;
+            strncpy(ev.ime_text, text, sizeof(ev.ime_text) - 1);
+            ev.ime_text[sizeof(ev.ime_text) - 1] = 0;
+            ev.ime_caret = -1;
+            if (caret_chars >= 0) {
+                const unsigned char* q = (const unsigned char*)ev.ime_text;
+                for (int ci = 0; ci < caret_chars; ci++) {
+                    if (!*q) break;
+                    uint32_t cp = ev3_utf8_next(&q);
+                    (void)cp;
+                }
+                ev.ime_caret = (int)((const char*)q - ev.ime_text);
+            }
+            w->queued_event = ev;
+            w->has_queued = true;
+            return true;
+        }
+        return false;
+    }
+    if (cmd == 'I') {
+        ev.kind = PX_EV_IME_COMPOSE;
+        ev.ime_text[0] = 0;
+        ev.ime_caret = 0;
+        w->queued_event = ev;
+        w->has_queued = true;
+        return true;
+    }
+    if (cmd == 'q' || cmd == 'Q') {
+        ev.kind = PX_EV_CLOSE;
+        w->should_close = true;
+        w->queued_event = ev;
+        w->has_queued = true;
+        return true;
+    }
+    return false;
+}
+
 px_event px_window_poll_event(px_window* w) {
     px_event ev = { .kind = PX_EV_NONE };
     if (!w) return ev;
