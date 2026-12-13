@@ -133,13 +133,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install freetype (vcpkg classic)
+      - name: Install freetype + harfbuzz + fribidi (vcpkg classic)
         # The text-family suites (ADR-0072..0075) key on Freetype_FOUND;
-        # windows-latest ships no freetype dev package, so without this
-        # the six targets never configure (the "missing executables"
-        # precheck failure). vcpkg classic mode + toolchain file.
+        # test_text_hit_shaped additionally on HB+FriBidi (its HS4
+        # divergence leg fails by design on the degraded codepoint rung).
+        # windows-latest ships none of them; vcpkg classic +
+        # CMAKE_PREFIX_PATH (the toolchain-file form is rejected by
+        # CMakeDetermineSystem:167 on cmake-4.5/VS18-2026 — the e059e9a
+        # lesson).
         run: |
-          vcpkg install freetype:x64-windows
+          vcpkg install freetype:x64-windows harfbuzz:x64-windows fribidi:x64-windows
           echo "VCPKG_INSTALLATION_ROOT=$env:VCPKG_INSTALLATION_ROOT"
       - name: Build (cmake, warnings are errors)
         # /WX is the MSVC -Werror equivalent. The build had been
