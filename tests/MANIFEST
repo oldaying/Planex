@@ -46,3 +46,4 @@ antipattern_closure
 antipattern_perception
 
 test_primary
+test_shape_cache

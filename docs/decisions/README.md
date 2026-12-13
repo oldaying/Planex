@@ -67,6 +67,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0074 | [the edit-visual surface lands — px_draw_caret + px_draw_selection (+ px_text_prefix_width), the visible affordances the geometry stack was missing](proposed/ADR-0074-edit-visual-surface.md) | proposed |
 | ADR-0075 | [the shaped hit-test lands — px_text_hit_shaped (visual x → logical byte offset through the shaping pipeline), closing ADR-0073's registered RTL blind spot](proposed/ADR-0075-shaped-hit-surface.md) | proposed |
 | ADR-0076 | [the PRIMARY-selection surface — X11's second selection, one honest contract](proposed/ADR-0076-primary-selection-surface.md) | proposed |
+| ADR-0077 | [the shape cache — a line shaped once, replayed from cache](proposed/ADR-0077-shape-cache-surface.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

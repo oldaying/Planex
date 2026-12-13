@@ -68,6 +68,91 @@ typedef struct {
 static shaped_table  g_shaped_tables[SHAPED_TABLES];
 static int           g_shaped_tables_used = 0;
 
+/* ============================================================
+ * v0.10.1 (ADR-0077): the SHAPE cache — the successor surface
+ * ADR-0070 registered (Known issue #1: a full HB shape per draw).
+ * A line is shaped once; the glyph-stream RESULT is cached keyed by
+ * (face, string, size). Direct-mapped like the glyph cache: 32
+ * lines per face, LRU-of-one (a collision evicts — the honest
+ * degrade, cost not failure; a real editor loop's working set is
+ * far smaller than 32 live lines).
+ * ============================================================ */
+#define SHAPE_CACHE_LINES 32
+typedef struct {
+    uint32_t gid;
+    int      x_off, y_off;    /* 26.6 → px */
+    int      adv;
+} shape_glyph_rec;   /* the minimum the draw walk needs, one per glyph */
+
+typedef struct {
+    const char*  text;      /* owned copy, NUL-terminated; NULL = empty slot */
+    int          n_glyphs;  /* glyph count in the stream */
+    int          total_adv; /* summed x-advance (px) — draw's return width */
+} shape_line;
+
+typedef struct {
+    FT_Face      face;
+    shape_line   lines[SHAPE_CACHE_LINES];
+    shape_glyph_rec* shadow[SHAPE_CACHE_LINES];  /* the rec stream per slot */
+} shape_table;
+
+static shape_table  g_shape_tables[SHAPED_TABLES];
+static int          g_shape_tables_used = 0;
+
+static shape_table* shape_table_for(FT_Face face) {
+    for (int i = 0; i < g_shape_tables_used; i++)
+        if (g_shape_tables[i].face == face) return &g_shape_tables[i];
+    if (g_shape_tables_used < SHAPED_TABLES) {
+        shape_table* t = &g_shape_tables[g_shape_tables_used++];
+        t->face = face;
+        memset(t->lines, 0, sizeof(t->lines));
+        return t;
+    }
+    return NULL;   /* >16 faces: uncached shaping, the honest degrade */
+}
+
+/* One cached line: lookup by (face, text). Hits return the rec
+ * stream from the table's shadow array; the (slot + 1) pointer
+ * arithmetic in an earlier draft was wrong (the stream is a separate
+ * allocation — see shape_store). */
+static shape_glyph_rec* shape_lookup(FT_Face face, const char* text,
+                                     int* out_n, int* out_w) {
+    shape_table* t = shape_table_for(face);
+    if (!t) return NULL;
+    unsigned h = 0;
+    for (const char* q = text; *q; q++) h = h * 31u + (unsigned char)*q;
+    shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
+    if (slot->text && strcmp(slot->text, text) == 0) {
+        *out_n = slot->n_glyphs;
+        *out_w = slot->total_adv;
+        return t->shadow[h % SHAPE_CACHE_LINES];
+    }
+    return NULL;
+}
+
+static void shape_store(FT_Face face, const char* text,
+                        const shape_glyph_rec* recs, int n, int w) {
+    shape_table* t = shape_table_for(face);
+    if (!t || n <= 0) return;
+    unsigned h = 0;
+    for (const char* q = text; *q; q++) h = h * 31u + (unsigned char)*q;
+    shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
+    /* evict the previous occupant (collision included) — both the
+     * text copy and the rec stream are owned by the slot. */
+    free((void*)slot->text);
+    free(t->shadow[h % SHAPE_CACHE_LINES]);
+    t->shadow[h % SHAPE_CACHE_LINES] = NULL;
+    char* text_copy = (char*)malloc(strlen(text) + 1);
+    shape_glyph_rec* recs_copy = (shape_glyph_rec*)malloc(sizeof(shape_glyph_rec) * (size_t)n);
+    if (!text_copy || !recs_copy) { free(text_copy); free(recs_copy); return; }
+    strcpy(text_copy, text);
+    memcpy(recs_copy, recs, sizeof(shape_glyph_rec) * (size_t)n);
+    slot->text = text_copy;
+    slot->n_glyphs = n;
+    slot->total_adv = w;
+    t->shadow[h % SHAPE_CACHE_LINES] = recs_copy;
+}
+
 static shaped_table* table_for(FT_Face face) {
     for (int i = 0; i < g_shaped_tables_used; i++)
         if (g_shaped_tables[i].face == face) return &g_shaped_tables[i];
@@ -235,6 +320,32 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
     }
     fribidi_log2vis(logical, n_chars, &base_dir, visual, NULL, NULL, levels);
 
+    /* ---- v0.10.1 (ADR-0077): the shape cache. The line's glyph
+     * stream is keyed by the ORIGINAL string (face, text): a hit
+     * replays the cached (gid, offsets, advance) stream directly —
+     * no hb_buffer, no hb_shape. A miss shapes as before and stores
+     * the stream. Invalidation is by-eviction (bounded cache) and
+     * by-face (clear_all frees everything); text is immutable per
+     * call, so there is no stale-entry class. */
+    {
+        int cn = 0, cw = 0;
+        shape_glyph_rec* cached = shape_lookup(face, utf8_str, &cn, &cw);
+        if (cached) {
+            /* replay from the cached stream: no hb_buffer, no shape */
+            int cx = x;
+            for (int i = 0; i < cn; i++) {
+                shaped_glyph* g = get_shaped_glyph(face, cached[i].gid);
+                if (g && g->bits) {
+                    blit_shaped(fb, g, cx + cached[i].x_off, y - cached[i].y_off, fg_rgba);
+                }
+                cx += cached[i].adv;
+            }
+            hb_font_destroy(hb_font);
+            free(logical); free(visual); free(levels);
+            return cw;
+        }
+    }
+
     /* Shape the VISUAL order (bidi resolved, one shaping pass —
      * runs inside the visual string are what hb handles natively). */
     hb_buffer_t* buf = hb_buffer_create();
@@ -247,6 +358,13 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
     const hb_glyph_info_t*     info = hb_buffer_get_glyph_infos(buf, NULL);
     const hb_glyph_position_t* pos  = hb_buffer_get_glyph_positions(buf, NULL);
 
+    /* collect the stream once; store happens after the walk so the
+     * stored width is the drawn width (blit failures included). */
+    shape_glyph_rec* stream = NULL;
+    if (count > 0) {
+        stream = (shape_glyph_rec*)malloc(sizeof(shape_glyph_rec) * count);
+    }
+
     int cx = x;
     for (unsigned i = 0; i < count; i++) {
         uint32_t gid = info[i].codepoint;
@@ -258,7 +376,16 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
             blit_shaped(fb, g, cx + x_off, y - y_off, fg_rgba);
         }
         cx += adv;
+        if (stream) {
+            stream[i].gid = gid; stream[i].x_off = x_off;
+            stream[i].y_off = y_off; stream[i].adv = adv;
+        }
     }
+
+    /* v0.10.1 (ADR-0077): store the shaped stream; the next draw of
+     * the same string on the same face replays it (the hit path above). */
+    shape_store(face, utf8_str, stream, (int)count, cx - x);
+    free(stream);
 
     hb_buffer_destroy(buf);
     hb_font_destroy(hb_font);
@@ -266,6 +393,25 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
     return cx - x;
 
 #else /* no FriBidi: HB shape on the LTR assumption — no reorder. */
+    /* v0.10.1 (ADR-0077): the same line-cache contract on this rung —
+     * hit replays, miss shapes + stores. LTR-only here, so the key
+     * is the raw string itself. */
+    {
+        int cn = 0, cw = 0;
+        shape_glyph_rec* cached = shape_lookup(face, utf8_str, &cn, &cw);
+        if (cached) {
+            int cx = x;
+            for (int i = 0; i < cn; i++) {
+                shaped_glyph* g = get_shaped_glyph(face, cached[i].gid);
+                if (g && g->bits) {
+                    blit_shaped(fb, g, cx + cached[i].x_off, y - cached[i].y_off, fg_rgba);
+                }
+                cx += cached[i].adv;
+            }
+            hb_font_destroy(hb_font);
+            return cw;
+        }
+    }
     hb_buffer_t* buf = hb_buffer_create();
     hb_buffer_add_utf8(buf, utf8_str, (int)len, 0, (int)len);
     hb_buffer_guess_segment_properties(buf);
@@ -274,6 +420,10 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
     unsigned count = hb_buffer_get_length(buf);
     const hb_glyph_info_t*     info = hb_buffer_get_glyph_infos(buf, NULL);
     const hb_glyph_position_t* pos  = hb_buffer_get_glyph_positions(buf, NULL);
+    shape_glyph_rec* stream = NULL;
+    if (count > 0) {
+        stream = (shape_glyph_rec*)malloc(sizeof(shape_glyph_rec) * count);
+    }
     int cx = x;
     for (unsigned i = 0; i < count; i++) {
         uint32_t gid = info[i].codepoint;
@@ -285,8 +435,14 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
             blit_shaped(fb, g, cx + x_off, y - y_off, fg_rgba);
         }
         cx += adv;
+        if (stream) {
+            stream[i].gid = gid; stream[i].x_off = x_off;
+            stream[i].y_off = y_off; stream[i].adv = adv;
+        }
     }
     int w = cx - x;
+    shape_store(face, utf8_str, stream, (int)count, w);
+    free(stream);
     hb_buffer_destroy(buf);
     hb_font_destroy(hb_font);
     return w;
@@ -302,6 +458,17 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
  * degraded rungs: a genuine no-op there (the cache never existed). */
 void px_shaped_cache_clear_all(void) {
 #if defined(PLANEX_HAVE_FREETYPE) && defined(PLANEX_HAVE_HB)
+    /* v0.10.1 (ADR-0077): the shape cache's lines are owned by their
+     * slots — free text copies, rec streams, and reset the tables. */
+    for (int t = 0; t < g_shape_tables_used; t++) {
+        for (int i = 0; i < SHAPE_CACHE_LINES; i++) {
+            free((void*)g_shape_tables[t].lines[i].text);
+            g_shape_tables[t].lines[i].text = NULL;
+            free(g_shape_tables[t].shadow[i]);
+            g_shape_tables[t].shadow[i] = NULL;
+        }
+    }
+    g_shape_tables_used = 0;   /* tables themselves are recycled by face */
     for (int i = 0; i < g_shaped_tables_used; i++) {
         for (int k = 0; k < SHAPED_CACHE_SIZE; k++) {
             if (g_shaped_tables[i].slots[k].bits) {

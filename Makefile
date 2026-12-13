@@ -190,6 +190,8 @@ TEST_CLIP      = $(BUILD)/test_clipboard
 TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
 TEST_PRIM      = $(BUILD)/test_primary      # v0.10.1 (ADR-0076)
 TEST_PRIM_SRC  = $(TST_DIR)/test_primary.c
+TEST_SHCACHE   = $(BUILD)/test_shape_cache   # v0.10.1 (ADR-0077)
+TEST_SHCACHE_SRC = $(TST_DIR)/test_shape_cache.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
@@ -207,7 +209,7 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -377,6 +379,16 @@ test_primary: $(TEST_PRIM)
 
 $(TEST_PRIM): $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Shape-cache surface suite (v0.10.1, ADR-0077 — ADR-0070's
+# registered successor). Run: make test_shape_cache
+# ============================================================
+test_shape_cache: $(TEST_SHCACHE)
+	./$(TEST_SHCACHE)
+
+$(TEST_SHCACHE): $(TEST_SHCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SHCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's

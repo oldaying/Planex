@@ -334,6 +334,12 @@ add_executable(test_primary tests/test_primary.c)
 target_link_libraries(test_primary planex_lib)
 add_test(NAME primary_tests COMMAND test_primary)
 
+# The shape-cache suite (v0.10.1, ADR-0077 — ADR-0070's registered
+# successor). Full rung only; the file self-degrades to SKIP.
+add_executable(test_shape_cache tests/test_shape_cache.c)
+target_link_libraries(test_shape_cache planex_lib)
+add_test(NAME shape_cache_tests COMMAND test_shape_cache)
+
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).
 add_executable(test_layout_solver tests/test_layout_solver.c)
