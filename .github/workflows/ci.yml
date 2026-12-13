@@ -21,9 +21,16 @@ jobs:
         # tag archaeology-suites-2026-12-12 (ADR-0061a).
         run: |
           set -e
+          # Output policy: stdout+stderr visible on FAILURE only (the
+          # all-day red taught this — >/dev/null ate the FAIL lines,
+          # so a suite's exit 1 had no fingerprint; diagnosis needed
+          # two extra push-and-poll rounds to re-derive it).
           for t in $(grep -vE '^#|^$' tests/MANIFEST); do
             echo "run: $t"
-            ./build/$t >/dev/null
+            if ! out=$(./"$t" 2>&1); then
+              echo "$out"
+              exit 1
+            fi
           done
           # The 108-law band battery (make-track target, not in the
           # manifest — see tests/MANIFEST's note): verified on every
