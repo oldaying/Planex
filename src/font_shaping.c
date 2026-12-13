@@ -88,6 +88,14 @@ typedef struct {
     const char*  text;      /* owned copy, NUL-terminated; NULL = empty slot */
     int          n_glyphs;  /* glyph count in the stream */
     int          total_adv; /* summed x-advance (px) — draw's return width */
+    /* v0.10.1 (ADR-0078): the hit back-map, co-cached with the stream
+     * — per-glyph: the LOGICAL byte offset the hit should return when
+     * x lands inside this glyph's advance, plus the advance itself.
+     * Draw stores {gid,x_off,y_off,adv}; hit stores {adv, off}. The
+     * two views share the slot because they share the shape that
+     * produced them. -1 off = the entry carries no back-map yet. */
+    int* hit_off;   /* [n_glyphs] logical byte offsets, or NULL */
+    int* hit_adv;   /* [n_glyphs] visual advances, or NULL */
 } shape_line;
 
 typedef struct {
@@ -137,11 +145,13 @@ static void shape_store(FT_Face face, const char* text,
     unsigned h = 0;
     for (const char* q = text; *q; q++) h = h * 31u + (unsigned char)*q;
     shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
-    /* evict the previous occupant (collision included) — both the
-     * text copy and the rec stream are owned by the slot. */
+    /* evict the previous occupant (collision included) — text, rec
+     * stream, and the hit back-map arrays are all owned by the slot. */
     free((void*)slot->text);
     free(t->shadow[h % SHAPE_CACHE_LINES]);
     t->shadow[h % SHAPE_CACHE_LINES] = NULL;
+    free(slot->hit_off); slot->hit_off = NULL;
+    free(slot->hit_adv); slot->hit_adv = NULL;
     char* text_copy = (char*)malloc(strlen(text) + 1);
     shape_glyph_rec* recs_copy = (shape_glyph_rec*)malloc(sizeof(shape_glyph_rec) * (size_t)n);
     if (!text_copy || !recs_copy) { free(text_copy); free(recs_copy); return; }
@@ -151,6 +161,29 @@ static void shape_store(FT_Face face, const char* text,
     slot->n_glyphs = n;
     slot->total_adv = w;
     t->shadow[h % SHAPE_CACHE_LINES] = recs_copy;
+}
+
+/* v0.10.1 (ADR-0078): attach a hit back-map to an already-stored line.
+ * Called by the hit path right after its first shape; later hits on
+ * the same line replay the map. Silently no-ops when the line is not
+ * in the cache (store raced/evicted) — the hit path's answer is
+ * correct either way; only the memoization is lost. */
+static void shape_store_hitmap(FT_Face face, const char* text,
+                               const int* offs, const int* advs, int n) {
+    shape_table* t = shape_table_for(face);
+    if (!t || !offs || !advs || n <= 0) return;
+    unsigned h = 0;
+    for (const char* q = text; *q; q++) h = h * 31u + (unsigned char)*q;
+    shape_line* slot = &t->lines[h % SHAPE_CACHE_LINES];
+    if (!slot->text || strcmp(slot->text, text) != 0) return;  /* not ours */
+    free(slot->hit_off); free(slot->hit_adv);
+    int* o = (int*)malloc(sizeof(int) * (size_t)n);
+    int* a = (int*)malloc(sizeof(int) * (size_t)n);
+    if (!o || !a) { free(o); free(a); return; }
+    memcpy(o, offs, sizeof(int) * (size_t)n);
+    memcpy(a, advs, sizeof(int) * (size_t)n);
+    slot->hit_off = o;
+    slot->hit_adv = a;
 }
 
 static shaped_table* table_for(FT_Face face) {
@@ -466,6 +499,10 @@ void px_shaped_cache_clear_all(void) {
             g_shape_tables[t].lines[i].text = NULL;
             free(g_shape_tables[t].shadow[i]);
             g_shape_tables[t].shadow[i] = NULL;
+            free(g_shape_tables[t].lines[i].hit_off);
+            g_shape_tables[t].lines[i].hit_off = NULL;
+            free(g_shape_tables[t].lines[i].hit_adv);
+            g_shape_tables[t].lines[i].hit_adv = NULL;
         }
     }
     g_shape_tables_used = 0;   /* tables themselves are recycled by face */
@@ -571,6 +608,35 @@ int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
     FriBidiParType base_dir = FRIBIDI_PAR_ON;
     fribidi_log2vis(logical, n_chars, &base_dir, visual, NULL, map_v2l, levels);
 
+    /* ---- v0.10.1 (ADR-0078): the hit cache. A cached back-map
+     * answers directly — no hb_buffer, no shape. The map was built
+     * by an earlier hit (or draw) on this same (face, string). */
+    {
+        shape_table* ht = shape_table_for(face);
+        if (ht) {
+            unsigned hh = 0;
+            for (const char* q = utf8_str; *q; q++) hh = hh * 31u + (unsigned char)*q;
+            shape_line* hslot = &ht->lines[hh % SHAPE_CACHE_LINES];
+            if (hslot->hit_off && hslot->hit_adv &&
+                hslot->text && strcmp(hslot->text, utf8_str) == 0) {
+                int n = hslot->n_glyphs;
+                if (n < 1) n = 1;
+                int hret = -1, hcx = 0;
+                for (int i = 0; i < hslot->n_glyphs && hret < 0; i++) {
+                    if (hcx + hslot->hit_adv[i] > x) {
+                        hret = hslot->hit_off[i];
+                    }
+                    hcx += hslot->hit_adv[i];
+                }
+                if (hret < 0) hret = (int)strlen(utf8_str);
+                hb_font_destroy(hb_font);
+                free(logical); free(visual); free(levels);
+                free(map_v2l); free(byte_off);
+                return hret;
+            }
+        }
+    }
+
     /* ---- shape the visual string (the draw path's own pipeline) ---- */
     hb_buffer_t* buf = hb_buffer_create();
     hb_buffer_add_utf32(buf, (uint32_t*)visual, (unsigned)n_chars, 0, (unsigned)n_chars);
@@ -603,12 +669,58 @@ int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
     }
     if (ret < 0) ret = (int)strlen(utf8_str);   /* past-the-end */
 
+    /* v0.10.1 (ADR-0078): memoize this walk's per-glyph view. The
+     * offs are exactly what a replay would return per glyph; advs
+     * are the same visual advances the walk consumed. */
+    if (count > 0 && ret >= 0) {
+        int* m_off = (int*)malloc(sizeof(int) * count);
+        int* m_adv = (int*)malloc(sizeof(int) * count);
+        if (m_off && m_adv) {
+            int mx = 0;
+            for (unsigned i = 0; i < count; i++) {
+                int adv = (pos[i].x_advance + 32) >> 6;
+                unsigned cluster_v = info[i].cluster;
+                int off_here = (int)strlen(utf8_str);
+                if (cluster_v < (unsigned)n_chars) {
+                    int li = (int)map_v2l[cluster_v];
+                    if (li >= 0 && li <= n_chars) off_here = byte_off[li];
+                }
+                m_off[i] = off_here;
+                m_adv[i] = adv;
+                mx += adv;
+            }
+            shape_store_hitmap(face, utf8_str, m_off, m_adv, (int)count);
+            free(m_off); free(m_adv);
+        }
+    }
+
     hb_buffer_destroy(buf);
     hb_font_destroy(hb_font);
     free(logical); free(visual); free(levels); free(map_v2l); free(byte_off);
     return ret;
 
 #else /* HB but no FriBidi: LTR assumption — clusters ≈ logical */
+    /* v0.10.1 (ADR-0078): the same hit-cache contract on this rung —
+     * a cached map answers directly; the first walk memoizes. */
+    {
+        shape_table* ht = shape_table_for(face);
+        if (ht) {
+            unsigned hh = 0;
+            for (const char* q = utf8_str; *q; q++) hh = hh * 31u + (unsigned char)*q;
+            shape_line* hslot = &ht->lines[hh % SHAPE_CACHE_LINES];
+            if (hslot->hit_off && hslot->hit_adv &&
+                hslot->text && strcmp(hslot->text, utf8_str) == 0) {
+                int hret = -1, hcx = 0;
+                for (int i = 0; i < hslot->n_glyphs && hret < 0; i++) {
+                    if (hcx + hslot->hit_adv[i] > x) hret = hslot->hit_off[i];
+                    hcx += hslot->hit_adv[i];
+                }
+                if (hret < 0) hret = (int)len;
+                hb_font_destroy(hb_font);
+                return hret;
+            }
+        }
+    }
     hb_buffer_t* buf = hb_buffer_create();
     hb_buffer_add_utf8(buf, utf8_str, (int)len, 0, (int)len);
     hb_buffer_guess_segment_properties(buf);
@@ -624,6 +736,19 @@ int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
         cx += adv;
     }
     if (ret < 0) ret = (int)len;
+    /* memoize (ADR-0078): off = cluster, adv = the walk's advances */
+    if (count > 0) {
+        int* m_off = (int*)malloc(sizeof(int) * count);
+        int* m_adv = (int*)malloc(sizeof(int) * count);
+        if (m_off && m_adv) {
+            for (unsigned i = 0; i < count; i++) {
+                m_off[i] = (int)info[i].cluster;
+                m_adv[i] = (pos[i].x_advance + 32) >> 6;
+            }
+            shape_store_hitmap(face, utf8_str, m_off, m_adv, (int)count);
+            free(m_off); free(m_adv);
+        }
+    }
     hb_buffer_destroy(buf);
     hb_font_destroy(hb_font);
     return ret;

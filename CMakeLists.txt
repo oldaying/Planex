@@ -340,6 +340,12 @@ add_executable(test_shape_cache tests/test_shape_cache.c)
 target_link_libraries(test_shape_cache planex_lib)
 add_test(NAME shape_cache_tests COMMAND test_shape_cache)
 
+# The hit-cache suite (v0.10.1, ADR-0078 — ADR-0075's registered
+# successor). Full rung only; the file self-degrades to SKIP.
+add_executable(test_hit_cache tests/test_hit_cache.c)
+target_link_libraries(test_hit_cache planex_lib)
+add_test(NAME hit_cache_tests COMMAND test_hit_cache)
+
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).
 add_executable(test_layout_solver tests/test_layout_solver.c)
