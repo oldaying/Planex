@@ -79,26 +79,28 @@ jobs:
           set -e
           cmake --install build --prefix /tmp/planex-inst
           mkdir -p /tmp/planex-consumer && cd /tmp/planex-consumer
+          # YAML note: heredoc delimiters live INSIDE the block scalar,
+          # indented — a flush-left terminator ends the YAML scalar and
+          # the workflow failed to parse (the 17024c7 lesson).
           cat > CMakeLists.txt <<'CM'
-cmake_minimum_required(VERSION 3.16)
-project(consumer C)
-find_package(planex 0.10 REQUIRED)
-add_executable(demo consumer.c)
-target_link_libraries(demo PRIVATE planex::planex_lib)
-CM
+          cmake_minimum_required(VERSION 3.16)
+          project(consumer C)
+          find_package(planex 0.10 REQUIRED)
+          add_executable(demo consumer.c)
+          target_link_libraries(demo PRIVATE planex::planex_lib)
+          CM
           cat > consumer.c <<'CM'
-#include <planex/planex.h>
-#include <stdio.h>
-int main(void) {
-    px_fb* fb = px_fb_new(64, 32);
-    if (!fb) return 1;
-    int w = px_fb_draw_text_utf8(fb, 2, 2, "hi", px_font_default(), 0xFFFFFFFF);
-    printf("consumer ok: width=%d
-", w);
-    px_fb_free(fb);
-    return w > 0 ? 0 : 1;
-}
-CM
+          #include <planex/planex.h>
+          #include <stdio.h>
+          int main(void) {
+              px_fb* fb = px_fb_new(64, 32);
+              if (!fb) return 1;
+              int w = px_fb_draw_text_utf8(fb, 2, 2, "hi", px_font_default(), 0xFFFFFFFF);
+              printf("consumer ok: width=%d\n", w);
+              px_fb_free(fb);
+              return w > 0 ? 0 : 1;
+          }
+          CM
           cmake -B b -DCMAKE_PREFIX_PATH=/tmp/planex-inst >/dev/null
           cmake --build b >/dev/null
           ./b/demo
