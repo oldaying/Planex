@@ -27,7 +27,7 @@ jobs:
           # two extra push-and-poll rounds to re-derive it).
           for t in $(grep -vE '^#|^$' tests/MANIFEST); do
             echo "run: $t"
-            if ! out=$(./"$t" 2>&1); then
+            if ! out=$(./build/"$t" 2>&1); then
               echo "$out"
               exit 1
             fi

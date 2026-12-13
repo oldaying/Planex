@@ -311,17 +311,23 @@ int px_text_wrap_draw(px_fb* fb, int x, int y, const char* utf8_str,
      * 0 <= offs[i] and offs[i]+lens[i] <= strlen — the analyzer cannot
      * see it across the call, so clamp explicitly (defensive; the
      * clamp legs in the suite prove it never fires on real wraps). */
-    int total = (int)strlen(utf8_str);
+    const int total = (int)strlen(utf8_str);
     for (int i = 0; i < n; i++) {
-        if (offs[i] < 0) offs[i] = 0;
-        if (lens[i] < 0) lens[i] = 0;
-        if (offs[i] > total) offs[i] = total;
-        if (offs[i] + lens[i] > total) lens[i] = total - offs[i];
-        if (lens[i] <= 0) { drawn++; continue; }   /* empty line: advance only */
-        char* buf = (char*)malloc((size_t)lens[i] + 1);
+        /* Local scalars, clamped once: the analyzer tracks scalar
+         * domains reliably; array-element domains it abandons across
+         * the px_text_wrap call boundary (three CI rounds of
+         * ArrayBound taught this). o/l are SSA-clean by the memcpy. */
+        int o = offs[i];
+        int l = lens[i];
+        if (o < 0) o = 0;
+        if (l < 0) l = 0;
+        if (o > total) o = total;
+        if (o + l > total) l = total - o;
+        if (l <= 0) { drawn++; continue; }   /* empty line: advance only */
+        char* buf = (char*)malloc((size_t)l + 1);
         if (!buf) continue;
-        memcpy(buf, utf8_str + offs[i], (size_t)lens[i]);
-        buf[lens[i]] = 0;
+        memcpy(buf, utf8_str + o, (size_t)l);
+        buf[l] = 0;
         px_fb_draw_text_utf8(fb, x, y + i * lh, buf, font, fg_rgba);
         free(buf);
         drawn++;
