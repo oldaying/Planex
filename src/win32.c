@@ -20,6 +20,20 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+
+/* TOUCHF_* (touch input flags): present in newer SDKs' winuser.h;
+ * older SDKs (the VS image's, per CI's windows-latest error C2065)
+ * ship them only in winuser.h behind WINVER — define the canonical
+ * values (winuser.h, WM_POINTER era) if the SDK did not. */
+#ifndef TOUCHF_DOWN
+#define TOUCHF_DOWN 0x00000001
+#endif
+#ifndef TOUCHF_UP
+#define TOUCHF_UP   0x00000002
+#endif
+#ifndef TOUCHF_MOVE
+#define TOUCHF_MOVE 0x00000004
+#endif
 #include <imm.h>
 #include <stdio.h>
 #include <stdlib.h>

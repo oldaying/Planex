@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev cmake build-essential
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev cmake build-essential
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -212,7 +212,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxext-dev libfreetype6-dev libfontconfig1-dev make
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev libx11-dev libxext-dev libfreetype6-dev libfontconfig1-dev make
       - name: Build-system sync gate (Gate 13)
         run: make check-build-sync
       - name: Build with -Werror

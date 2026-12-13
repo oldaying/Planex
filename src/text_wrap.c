@@ -186,7 +186,6 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
     int w = 0;
     int n_lines = 0;
     int last_opp_off = -1, last_opp_w = 0;
-    int last_opp_charstart = -1;   /* byte offset OF the breakable char itself */
 
     int prev_class_is_opener = 0;   /* glue: opener sticks to next char */
 
@@ -208,7 +207,7 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
     n_lines++;                                                                 \
     line_start = (end_off);                                                     \
     w = 0;                                                                      \
-    last_opp_off = -1; last_opp_w = 0; last_opp_charstart = -1;                  \
+    last_opp_off = -1; last_opp_w = 0;                                            \
     (void)(hard);                                                               \
 } while (0)
 
@@ -256,7 +255,6 @@ int px_text_wrap(const char* utf8_str, px_font* font, int wrap_max_width,
         if (cls == PX_LB_BREAK_AFTER) {
             last_opp_off = (int)(p - utf8_str);
             last_opp_w = w;
-            last_opp_charstart = (int)(char_start - utf8_str);
         } else if (cls == PX_LB_BREAK_BEFORE && (int)(char_start - utf8_str) > line_start) {
             /* break opportunity BEFORE this char: equivalent to an
              * opportunity after the PREVIOUS char at prev width. */
@@ -304,7 +302,16 @@ int px_text_wrap_draw(px_fb* fb, int x, int y, const char* utf8_str,
     int lh = px_font_line_height(font);
     if (lh <= 0) lh = 16;
     int drawn = 0;
+    /* The span invariant (px_text_wrap's TW_NEWLINE contract):
+     * 0 <= offs[i] and offs[i]+lens[i] <= strlen — the analyzer cannot
+     * see it across the call, so clamp explicitly (defensive; the
+     * clamp legs in the suite prove it never fires on real wraps). */
+    int total = (int)strlen(utf8_str);
     for (int i = 0; i < n; i++) {
+        if (offs[i] < 0) offs[i] = 0;
+        if (lens[i] < 0) lens[i] = 0;
+        if (offs[i] > total) offs[i] = total;
+        if (offs[i] + lens[i] > total) lens[i] = total - offs[i];
         if (lens[i] <= 0) { drawn++; continue; }   /* empty line: advance only */
         char* buf = (char*)malloc((size_t)lens[i] + 1);
         if (!buf) continue;

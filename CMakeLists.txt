@@ -380,12 +380,18 @@ if(FRIBIDI_FOUND)
     endif()
 endif()
 if(HB_FOUND AND FRIBIDI_FOUND)
+    # The shaping suite (ADR-0070): needs the full rung. The nested
+    # gate below was mistakenly INSIDE this if() — on runners without
+    # harfbuzz/fribidi the whole text family (wrap/hit/edit-visual)
+    # was skipped and the MANIFEST loop died on the missing binary.
     add_executable(test_text_shaping tests/test_text_shaping.c)
     target_link_libraries(test_text_shaping planex_lib)
     add_test(NAME text_shaping_tests COMMAND test_text_shaping)
+endif()
 
 # The line-breaking surface suite (v0.10, ADR-0072). Needs a real
-# font via fontconfig (the CI runners have Noto Sans SC).
+# font via fontconfig (the CI runners have Noto Sans SC). OUTSIDE the
+# HB gate: wrap/hit/edit-visual are codepoint-path surfaces.
 find_package(Fontconfig QUIET)
 if(Fontconfig_FOUND)
     add_executable(test_text_wrap tests/test_text_wrap.c)
@@ -397,10 +403,14 @@ if(Fontconfig_FOUND)
     add_executable(test_edit_visual tests/test_edit_visual.c)
     target_link_libraries(test_edit_visual planex_lib)
     add_test(NAME edit_visual_tests COMMAND test_edit_visual)
-    add_executable(test_text_hit_shaped tests/test_text_hit_shaped.c)
-    target_link_libraries(test_text_hit_shaped planex_lib)
-    add_test(NAME text_hit_shaped_tests COMMAND test_text_hit_shaped)
-endif()
+    if(HB_FOUND AND FRIBIDI_FOUND)
+        # The shaped hit (ADR-0075): its HS4 divergence leg needs the
+        # real shaping rung — without HB it degrades to the codepoint
+        # hit and the leg would fail by design.
+        add_executable(test_text_hit_shaped tests/test_text_hit_shaped.c)
+        target_link_libraries(test_text_hit_shaped planex_lib)
+        add_test(NAME text_hit_shaped_tests COMMAND test_text_hit_shaped)
+    endif()
 endif()
 
 # v3 prototype test suite — validates that the 4 new essence

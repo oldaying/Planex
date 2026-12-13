@@ -202,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential
       # ------------------------------------------------------------------
       # Gate 9: 68-pattern UI corpus invariants hold (75 checks: count
       # + verdict distribution + grounding). Runs in its own job because
@@ -235,7 +235,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential libfreetype6-dev libfontconfig1-dev
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential libfreetype6-dev libfontconfig1-dev
       - name: Build examples (headless)
         run: make BACKEND=headless examples
       - name: Run examples-as-regression-tests (diff against .expected)
@@ -278,6 +278,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential
+        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential
       - name: Essence-justified admission check (real ADRs + synthetic case)
         run: make check-essence
