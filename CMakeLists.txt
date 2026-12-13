@@ -15,7 +15,7 @@
 #   cmake -B build -DCMAKE_TOOLCHAIN_FILE=[vcpkg]/scripts/buildsystems/vcpkg.cmake
 
 cmake_minimum_required(VERSION 3.16)
-project(planex C)
+project(planex VERSION 0.10.1 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -129,14 +129,21 @@ add_compile_definitions(${BACKEND_DEF})
 # ============================================================
 
 add_library(planex_lib STATIC ${CORE_SOURCES} ${BACKEND_SOURCES})
-target_include_directories(planex_lib PUBLIC include)
+target_include_directories(planex_lib PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>)
 
 if(Freetype_FOUND)
-    target_link_libraries(planex_lib PUBLIC Freetype::Freetype)
+    # PRIVATE (was PUBLIC): a static lib's consumers must not inherit
+    # Freetype::Freetype in the link interface (the export carried it
+    # and every consumer's find_package(planex) failed on the missing
+    # target). The headers do not expose FreeType types — the include
+    # dirs of an optional dep are an implementation detail.
+    target_link_libraries(planex_lib PRIVATE Freetype::Freetype)
 endif()
 if(FONTCONFIG_FOUND)
-    target_link_libraries(planex_lib PUBLIC ${FONTCONFIG_LIBRARIES})
-    target_include_directories(planex_lib PUBLIC ${FONTCONFIG_INCLUDE_DIRS})
+    target_link_libraries(planex_lib PRIVATE ${FONTCONFIG_LIBRARIES})
+    target_include_directories(planex_lib PRIVATE ${FONTCONFIG_INCLUDE_DIRS})
 endif()
 if(BACKEND_LIBS)
     target_link_libraries(planex_lib PUBLIC ${BACKEND_LIBS})
@@ -641,3 +648,55 @@ install(TARGETS planex_lib ARCHIVE DESTINATION lib)
 install(DIRECTORY include/planex/ DESTINATION include/planex)
 configure_file(misc/planex.pc.in planex.pc @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/planex.pc DESTINATION lib/pkgconfig)
+
+# ============================================================
+# v0.10.1 (ADR-0080): the CMake config-file mode — ADR-0065's
+# registered successor. Consumers do find_package(planex) instead of
+# pkgconfig/raw headers. Exports: planexConfig.cmake + the version
+# file, plus the target export planex::planex (the namespaced alias;
+# plain planex_lib stays for in-tree users).
+# ============================================================
+set_target_properties(planex_lib PROPERTIES OUTPUT_NAME planex)
+# ^ the make track installs lib/libplanex.a; the CMake track was
+# lib/libplanex_lib.a (the target name) — the lockstep layout contract
+# (ADR-0065: both tracks byte-for-byte modulo mtime) broke. Fixed.
+install(TARGETS planex_lib
+        EXPORT planexTargets
+        ARCHIVE DESTINATION lib)
+install(EXPORT planexTargets
+        NAMESPACE planex::
+        DESTINATION lib/cmake/planex)
+add_library(planex::planex ALIAS planex_lib)      # short form, in-tree
+add_library(planex::planex_lib ALIAS planex_lib)  # matches the export name
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/planexConfigVersion.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion)
+# Written directly (not configure_file'd): ${CMAKE_CURRENT_LIST_DIR} must
+# survive verbatim — @ONLY would expand it HERE into a source-dir path
+# (the bug this note replaces). The consumer's CMake expands it at
+# find_package(planex) time against ITS install prefix.
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/planexConfig.cmake
+"include(CMakeFindDependencyMacro)
+# planexConfig - consumers find_package(planex) and link planex::planex_lib.
+# The static lib's link interface carries its optional deps as
+# \\$<LINK_ONLY:...> (CMake's static-PRIVATE propagation); the
+# consumer's environment must provide those targets, so every
+# optional dep is a find_dependency HERE (quiet: absent deps were
+# absent at build time too and the lib degrades without them).
+find_dependency(Freetype QUIET)
+find_dependency(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(HB QUIET IMPORTED_TARGET harfbuzz)
+  pkg_check_modules(FRIBIDI QUIET IMPORTED_TARGET fribidi)
+  pkg_check_modules(FONTCONFIG QUIET IMPORTED_TARGET fontconfig)
+endif()
+if(NOT TARGET planex::planex_lib)
+  include(\"\${CMAKE_CURRENT_LIST_DIR}/planexTargets.cmake\")
+endif()
+")
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/planexConfig.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/planexConfigVersion.cmake
+    DESTINATION lib/cmake/planex)

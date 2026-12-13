@@ -71,6 +71,37 @@ jobs:
           cd build && ./if5c_calc && ./if5c_calc --undo && cd ..
           cmp build/if5c_calc_session.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden
           cmp build/if5c_calc_undo.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc_undo.golden
+      - name: Config-file consumer test (ADR-0080)
+        # find_package(planex) from an installed prefix — the consumer
+        # pattern ADR-0065 registered. Fails on any export regression
+        # (missing targets, wrong lib name, absolute paths).
+        run: |
+          set -e
+          cmake --install build --prefix /tmp/planex-inst
+          mkdir -p /tmp/planex-consumer && cd /tmp/planex-consumer
+          cat > CMakeLists.txt <<'CM'
+cmake_minimum_required(VERSION 3.16)
+project(consumer C)
+find_package(planex 0.10 REQUIRED)
+add_executable(demo consumer.c)
+target_link_libraries(demo PRIVATE planex::planex_lib)
+CM
+          cat > consumer.c <<'CM'
+#include <planex/planex.h>
+#include <stdio.h>
+int main(void) {
+    px_fb* fb = px_fb_new(64, 32);
+    if (!fb) return 1;
+    int w = px_fb_draw_text_utf8(fb, 2, 2, "hi", px_font_default(), 0xFFFFFFFF);
+    printf("consumer ok: width=%d
+", w);
+    px_fb_free(fb);
+    return w > 0 ? 0 : 1;
+}
+CM
+          cmake -B b -DCMAKE_PREFIX_PATH=/tmp/planex-inst >/dev/null
+          cmake --build b >/dev/null
+          ./b/demo
       - name: Build-system sync gate (Gate 13, rehomed from the retired linux-make job per ADR-0061b)
         # Every examples/*.c in BOTH build lists, every src/*.c
         # referenced by both build systems. Guards the LOCAL make
