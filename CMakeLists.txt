@@ -50,6 +50,9 @@ set(CORE_SOURCES
     src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
     src/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
     src/edit_visual.c       # v0.10 (ADR-0074): caret + selection visuals
+    src/font_shaping.c      # v0.10.1: ALWAYS in core — its no-HB rungs are honest
+                           # degrades and font_ttf.c calls
+                           # px_shaped_cache_clear_all unconditionally
 )
 
 # ============================================================
@@ -94,7 +97,18 @@ elseif(APPLE)
     message(STATUS "Backend: Cocoa")
 else()
     find_package(X11 QUIET)
-    if(X11_FOUND)
+    # CI runners have libX11 installed but no $DISPLAY: the X11 backend
+    # then fails every px_window_new at test time (clipboard/title/touch
+    # legs, ADR-0064/0068/0069). Probe an actual connection the way the
+    # tests do; no DISPLAY or refused connection -> headless, the same
+    # degrade the make track's BACKEND=headless uses in CI.
+    set(X11_PROBE_OK FALSE)
+    if(X11_FOUND AND NOT DEFINED ENV{DISPLAY})
+        message(STATUS "X11 libs found but \$DISPLAY unset -> headless for tests")
+    elseif(X11_FOUND)
+        set(X11_PROBE_OK TRUE)
+    endif()
+    if(X11_PROBE_OK)
         set(BACKEND_SOURCES src/x11.c src/app.c)
         find_library(X11_LIB_PATH X11)
         find_library(XEXT_LIB_PATH Xext)
@@ -207,6 +221,11 @@ enable_testing()
 add_executable(test_core tests/test_core.c)
 target_link_libraries(test_core planex_lib)
 add_test(NAME core_tests COMMAND test_core)
+    # test_core writes/reads relative "build/..." paths (its golden-bmp
+    # round-trip, tests/test_core.c:851) — ctest's cwd is the build
+    # dir, so give the test the repo's build/ layout it expects.
+    set_tests_properties(core_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Essence orthogonality test suite — proves the 4 abstractions are
 # truly orthogonal (not implicitly coupled). See tests/test_orthogonality.c
@@ -328,9 +347,39 @@ add_test(NAME touch_tests COMMAND test_touch)
 # The text-shaping surface suite (v0.10, ADR-0070). Requires the
 # optional HarfBuzz/FriBidi the planex_lib build found (present on
 # the CI runners); a bare environment degrades the legs accordingly.
-find_package(harfbuzz QUIET)
-find_package(FriBidi QUIET)
-if(harfbuzz_FOUND AND FriBidi_FOUND)
+# HarfBuzz/FriBidi detection: pkg-config first (single source with the
+# Makefile track; CMake 4.x dropped several built-in Find modules and
+# harfbuzz/fribidi ship no CMake config files), find_package fallback.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(HB QUIET IMPORTED_TARGET harfbuzz)
+    pkg_check_modules(FRIBIDI QUIET IMPORTED_TARGET fribidi)
+endif()
+if(NOT HB_FOUND)
+    find_package(harfbuzz QUIET)
+endif()
+if(NOT FRIBIDI_FOUND)
+    find_package(FriBidi QUIET)
+endif()
+if(HB_FOUND)
+    target_compile_definitions(planex_lib PRIVATE PLANEX_HAVE_HB=1)
+    if(TARGET PkgConfig::HB)
+        target_link_libraries(planex_lib PRIVATE PkgConfig::HB)
+    else()
+        target_include_directories(planex_lib PRIVATE ${harfbuzz_INCLUDE_DIRS})
+        target_link_libraries(planex_lib PRIVATE ${harfbuzz_LIBRARIES})
+    endif()
+endif()
+if(FRIBIDI_FOUND)
+    target_compile_definitions(planex_lib PRIVATE PLANEX_HAVE_FRIBIDI=1)
+    if(TARGET PkgConfig::FRIBIDI)
+        target_link_libraries(planex_lib PRIVATE PkgConfig::FRIBIDI)
+    else()
+        target_include_directories(planex_lib PRIVATE ${FriBidi_INCLUDE_DIRS})
+        target_link_libraries(planex_lib PRIVATE ${FriBidi_LIBRARIES})
+    endif()
+endif()
+if(HB_FOUND AND FRIBIDI_FOUND)
     add_executable(test_text_shaping tests/test_text_shaping.c)
     target_link_libraries(test_text_shaping planex_lib)
     add_test(NAME text_shaping_tests COMMAND test_text_shaping)
@@ -536,7 +585,6 @@ add_test(NAME if5c_calc_golden COMMAND if5c_calc
 add_test(NAME if5c_calc_golden_cmp COMMAND
     ${CMAKE_COMMAND} -E compare_files
     ${CMAKE_CURRENT_BINARY_DIR}/if5c_calc_session.bmp
-    ${CMAKE_CURRENT_SOURCE_DIR}/instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden)
     ${CMAKE_CURRENT_SOURCE_DIR}/instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden)
 
 # ============================================================

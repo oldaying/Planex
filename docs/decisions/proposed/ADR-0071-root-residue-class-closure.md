@@ -131,6 +131,29 @@ Not applicable — no enforcement mechanism proposed (`.gitignore` is
 declarative). The falsifiable evidence lives in the commit message's
 recorded post-check output.
 
+## CAVEATS
+
+The closure is over the v0.10 audit's residue classes — a future feature that leaves a new class of residue re-opens the taxonomy, not this ADR. 'Closed' means every registered audit finding has an owner decision or an explicit deferral; it does not mean the audit found nothing new.
+
+## Known issues
+
+1. The class list is frozen at the 0071 snapshot; ADR-0075's hit-cache and ADR-0072's cluster-level breaks each registered their own successor surfaces rather than re-opening this closure — that is the pattern going forward.
+
+## Paradigm Check
+
+### P1. No re-assignment: this is a bookkeeping closure (taxonomy), not a code boundary move.
+### P2. No escape: it is pure documentation state, pointing at repo files.
+### P3. Not polymorphic — it is a statement about a finite list; its test is the audit's re-run finding zero unowned residue.
+### P4. Invariant: every audit finding maps to a decision number or a deferral entry — verified by the completeness corpus check.
+### P5. Trade-off: close now (honest, lets successors spawn cleanly) vs keep open pending features (open-ended, drifts). Closure won.
+### P6. Falsifiable: re-running the audit and finding an unowned finding refutes the closure.
+### P7. Claims ownership of the v0.10 audit's residue exactly; claims nothing about v0.11+ audits.
+
+## References
+
+- Planex docs/audits/audit-v010.md — the audit whose residue classes this ADR closes.
+- Planex docs/decisions/proposed/ADR-0072..0075 — the successor surfaces spawned from the deferral entries.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (root-residue audit finding; purge + class

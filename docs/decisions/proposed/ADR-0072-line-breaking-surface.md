@@ -170,6 +170,30 @@ W7 overlong progress, W8 empty→1 line, W10 composite parity, W9
 guards. Wired into Makefile + CMakeLists (fontconfig gate) +
 tests/MANIFEST.
 
+## CAVEATS
+
+The wrap is UAX#14-LITE: break opportunities are computed on codepoint classes (the grapheme-approximation), not on shaped clusters — a break inside an Arabic ligature is prevented only by the grapheme rule, not by HB cluster boundaries (the cluster-level variant is the registered successor). Widths are measured on the codepoint path, so a font with strong kerning can wrap a line 1-2px different from where the shaped path would put the break.
+
+## Known issues
+
+1. px_text_wrap_draw draws each span with the codepoint path — composing it with the shaped draw (per span) is the app's loop, per the header's orthogonality note. 2. Zero-width space (U+200B) is honored as a break opportunity but not added to any width; lines can therefore end with a zero-width char whose pixel presence is invisible.
+
+## Paradigm Check
+
+### P1. No re-assignment: wrapping is text-geometry; it joins measure on the same walk rather than spawning a layout engine layer.
+### P2. No escape: pure computation over the string plus font metrics.
+### P3. Not polymorphic across backends — one algorithm; the polymorphic point is the font (default bitmap vs TTF), covered by the parity legs.
+### P4. Invariant: wrap output lines concatenate to the input minus the break chars; pinned by the 21-check suite's round-trip legs.
+### P5. Trade-off: full UAX #14 (tailorable classes, locale rules) vs the LITE subset (predictable, table-free). LITE won; the tailoring is the successor surface's cost to bear.
+### P6. Falsifiable: any round-trip or width-leg failure refutes the wrap; the LITE choice is refuted when a shipped example needs a class the subset lacks (none known).
+### P7. Claims the LITE subset's behavior exactly as the 21 checks pin it; no claim about locale tailoring.
+
+## References
+
+- Unicode UAX #14 (line breaking) — the class tables the LITE subset mirrors.
+- Planex src/text_wrap.c (measure walk) — the single-source advance walk this ADR rides (its second consumer).
+- HarfBuzz manual §Clusters — why cluster-level breaks need the shaping layer (the successor's basis).
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (the text stack's third layer; the rewalk

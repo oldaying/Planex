@@ -170,6 +170,30 @@ XI2). The XI2-with-real-hardware leg is the registered open blind spot
 (no touch device in the sandbox — the probe's absence is honest, not
 claimed).
 
+## CAVEATS
+
+Touch events are delivered as pointer-family events with a source tag — there is no multi-touch tracking (each contact is an independent stream; no gesture grouping). Pressure and tilt are not modeled. The headless rung synthesizes events from the test harness only.
+
+## Known issues
+
+1. Two-finger gestures are NOT synthesized — apps see two independent motion streams; gesture recognition is an app-frame composition. 2. Win32 touch injection requires the window be registered for WM_POINTER; the backend registers at window create and does not re-register on WM re-init.
+
+## Paradigm Check
+
+### P1. No re-assignment: touch stays in the event layer; the ADR tags the existing pointer events with a source field rather than adding a parallel pipeline.
+### P2. Escape to XI2/WM_POINTER/NSTouch is inherent — the OS owns the digitizer stream.
+### P3. Three rungs + headless synthesis; the polymorphic test is the tag-preservation leg (a synthesized touch survives the union round-trip).
+### P4. Invariant: a touch event is never delivered as a non-touch pointer event — the tag is lossless through the union; pinned by the 14-check suite.
+### P5. Trade-off: full gesture events (WM_GESTURE-style, high fidelity, WM-coupled) vs tagged pointer streams (simple, composable). Tagged streams won; the cost is apps recognizing gestures themselves (the known issue).
+### P6. Falsifiable: any tag-loss or double-delivery leg refutes the rung.
+### P7. Claims tag fidelity only; gesture semantics are explicitly the app's.
+
+## References
+
+- X11 XI2 (XInput2), §Multitouch events — the rung the x11 backend reads.
+- Win32 WM_POINTER family; cocoa NSTouch — the sibling rungs.
+- Planex docs/decisions/accepted/ADR-0058 (event union) — the pointer-family slot the touch tag rides.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (touch surface + the two teardown defects

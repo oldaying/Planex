@@ -136,6 +136,30 @@ cards (WM_NAME legacy + _NET_WM_NAME UTF-8, title with CJK — "改名"
 proves the W-variant/UTF-8 path carries what the A-variant/STRING
 cards cannot). The probe is the executable spec of the dual-card leg.
 
+## CAVEATS
+
+The title is a UTF-8 string set at runtime; the surface does not shape it — an RTL title renders through the same shaped-draw path the app chooses (the title bar is the WM's, on X11 the WM may render it differently). The headless rung stores the string (queryable) and draws nothing.
+
+## Known issues
+
+1. Long titles are not elided by the surface — the WM or the app's draw path owns ellipsization; the surface passes the full string through. 2. Concurrent set-title from two threads is last-write-wins with no lock; the fb window surface is documented single-threaded (v0.6 contract).
+
+## Paradigm Check
+
+### P1. No re-assignment: the title is window-layer state; the ADR adds a typed getter/setter pair, not a new layer.
+### P2. Escape to the window-system property calls is inherent (same family as ADR-0066).
+### P3. Four rungs, one surface: set/get behave identically modulo rendering; the headless legs pin the store-and-query contract.
+### P4. Invariant: set-then-get returns the exact bytes set (no normalization, no truncation) — pinned by the 16-check suite.
+### P5. Trade-off: WM protocols (full fidelity) vs simple property stores; simple won — elision and concurrent title animation are explicitly out.
+### P6. Falsifiable: any get≠set leg, or a backend that mangles multibyte titles, refutes the rung.
+### P7. Claims byte-preservation of the title string, nothing about how any WM displays it.
+
+## References
+
+- X11 XStoreName(3) / XSetWMName — the rung the x11 backend wraps.
+- Win32 SetWindowTextW; cocoa NSWindow.title — the sibling rungs.
+- EWMH §Unmanaged windows — why the WM's title bar rendering is out of this surface's claim.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (the registered gap from ADR-0066, closed

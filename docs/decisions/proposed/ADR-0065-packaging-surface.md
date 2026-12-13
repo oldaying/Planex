@@ -158,6 +158,30 @@ the archive carries the full new surface. The two development-run
 defects it caught (header feature-macro, include-layout) are the
 record that the falsifier worked before shipping.
 
+## CAVEATS
+
+The install layout is Unix-shaped (include/, lib/, share/pkgconfig) — Windows MSVC consumers get the headers and import lib but no pkgconfig path. Version is stamped from the Makefile's single source; a tarball built outside git uses the fallback string. The make and cmake tracks must stay in lockstep — drift between them is a packaging regression by definition.
+
+## Known issues
+
+1. No CMake config-file (find_package(planex)) yet — consumers use pkgconfig or the raw header path; the config-file mode is a successor surface. 2. `cmake --install` with a prefix that already contains an older install does not version-check: manual clean is the operator's job.
+
+## Paradigm Check
+
+### P1. No re-assignment: packaging is a build-layer concern; the decision documents where artifacts land, it does not move code between layers.
+### P2. Escaping to the build system (make + cmake) is inherent — the deliverable IS the installed tree; there is no in-repo code to point at.
+### P3. One surface, two rungs (make install, cmake --install) — the lockstep check is the polymorphic test that both rungs serve the same layout.
+### P4. The invariant is the layout contract: `include/planex/*.h`, `lib/libplanex.a`, `lib/pkgconfig/planex.pc`. Both tracks must produce it byte-for-byte (modulo mtime).
+### P5. Trade-off: single-track (make only, simpler) vs dual-track (make + cmake, what contributors expect). Dual won; the cost is the lockstep check that must run in CI forever.
+### P6. Falsifiable: `cmake --install` into a scratch prefix and diff against the make install — any difference is a refutation leg firing.
+### P7. The packaging claim is exactly what the two tracks can produce today; no claim about future package-manager integration (deb/rpm) is made.
+
+## References
+
+- GNU Coding Standards §7.2 (DESTDIR/prefix semantics) — the prefix contract the install target implements.
+- pkg-config(1) — the .pc search-path conventions the installed planex.pc follows.
+- Planex Makefile install target (the single-source version stamp) and CMakeLists.txt §Install — the two tracks this ADR keeps in lockstep.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (audit gap A5; landed with version bump

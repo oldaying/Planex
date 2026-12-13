@@ -10,17 +10,21 @@ EX_DIR   = examples
 BUILD    = build
 
 # FreeType for TTF font support (Stage 10) — optional, gracefully
-# degrades to built-in 8x16 bitmap font if not available
-FREETYPE_CFLAGS = $(shell pkg-config --cflags freetype2 2>/dev/null)
-FREETYPE_LIBS   = $(shell pkg-config --libs   freetype2 2>/dev/null)
-ifdef FREETYPE_LIBS
+# degrades to built-in 8x16 bitmap font if not available.
+# NOTE the := (immediate) probes: with recursive `=` the ifdef below
+# sees the unexpanded "$(shell ...)" text (never empty) and the gate
+# is ALWAYS true — the exact silent-failure class this repo's gate
+# culture exists to catch; found via the CI no-pkg-config reproduction.
+FREETYPE_CFLAGS := $(shell pkg-config --cflags freetype2 2>/dev/null)
+FREETYPE_LIBS   := $(shell pkg-config --libs   freetype2 2>/dev/null)
+ifneq ($(FREETYPE_LIBS),)
   CFLAGS  += -DPLANEX_HAVE_FREETYPE=1
 endif
 
 # Fontconfig for font discovery by name (Stage 13) — optional
-FONTCONFIG_CFLAGS = $(shell pkg-config --cflags fontconfig 2>/dev/null)
-FONTCONFIG_LIBS   = $(shell pkg-config --libs   fontconfig 2>/dev/null)
-ifdef FONTCONFIG_LIBS
+FONTCONFIG_CFLAGS := $(shell pkg-config --cflags fontconfig 2>/dev/null)
+FONTCONFIG_LIBS   := $(shell pkg-config --libs   fontconfig 2>/dev/null)
+ifneq ($(FONTCONFIG_LIBS),)
   CFLAGS  += -DPLANEX_HAVE_FONTCONFIG=1
 endif
 
@@ -69,8 +73,14 @@ HARFBUZZ_CFLAGS := $(shell pkg-config --cflags harfbuzz 2>/dev/null)
 HARFBUZZ_LIBS   := $(shell pkg-config --libs   harfbuzz 2>/dev/null)
 FRIBIDI_CFLAGS  := $(shell pkg-config --cflags fribidi 2>/dev/null)
 FRIBIDI_LIBS    := $(shell pkg-config --libs   fribidi 2>/dev/null)
+# font_shaping.c is ALWAYS compiled (v0.10.1): its no-FT/no-HB rungs
+# are honest degrades (px_text_hit_shaped → the codepoint hit;
+# px_shaped_cache_clear_all → no-op) and font_ttf.c calls
+# px_shaped_cache_clear_all unconditionally — the "compile only with
+# HB" gate left that reference dangling on FT-without-HB runners
+# (CI's strict-warnings leg, ADR-0075 follow-up).
+CORE_SRCS += $(SRC_DIR)/font_shaping.c
 ifneq ($(HARFBUZZ_LIBS)$(FRIBIDI_LIBS),)
-  CORE_SRCS += $(SRC_DIR)/font_shaping.c
   CFLAGS += $(HARFBUZZ_CFLAGS) $(FRIBIDI_CFLAGS)
   ifneq ($(HARFBUZZ_LIBS),)
     CFLAGS += -DPLANEX_HAVE_HB=1

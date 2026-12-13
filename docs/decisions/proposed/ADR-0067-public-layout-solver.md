@@ -142,6 +142,30 @@ commit's tree (headless core build), including the budget-dial
 difference (S5 observable), determinism (S3), and the honest
 child-outside-parent failure.
 
+## CAVEATS
+
+The C6 solver promotes layout from internal to public API — the promotion freezes the constraint vocabulary (C1..C6) at its current shape. New constraint kinds will be additive methods, not a re-shape. The solver is synchronous and single-pass: no iterative re-layout with animation (that is the app-frame's composition, not the solver's).
+
+## Known issues
+
+1. Cyclic constraints (A relative-to B, B relative-to A) resolve to the first-write order — deterministic but not a cycle detector; a future solver may reject cycles explicitly. 2. Pixel snapping happens at solve time: sub-pixel results round half-up, which can differ from a backend's own rounding on the same input by 1px at half-pixel boundaries.
+
+## Paradigm Check
+
+### P1. The promotion moves layout from an internal module to a public surface — a boundary re-assignment by design: apps previously composed their own solving loops.
+### P2. No escape required: layout is pure geometry, computed in-repo; the only foreign concept (rounding) is a local policy, not a system call.
+### P3. The solver itself is not polymorphic — it is one algorithm; the polymorphic surface is its CALLERS (every backend consumes solved rects identically).
+### P4. Invariant: same constraint set → same solved rects, byte-identical across builds; the 13-check suite pins the golden outputs.
+### P5. Trade-off: Cassowary-style general solving (expressive, heavy) vs the closed C-series (predictable, 13 checks enough). The closed series won; general constraints are the successor surface's problem.
+### P6. Falsifiable: any golden-rect leg failing is a refutation; the promotion itself is refuted if an app can name a layout it cannot express in C1..C6 that the old internal path could do (none known).
+### P7. Claims deterministic solving for the C-series exactly as the 13 checks pin; no claim about arbitrary constraint systems.
+
+## References
+
+- Planex docs/decisions/accepted/ADR-0011 (the six constraints C1..C6) — the vocabulary this promotion freezes.
+- Planex src/layout.c + tests/test_layout.c — the 13-check suite the promotion inherits verbatim.
+- CSS Flexbox §8 (alignment resolution) — the prior art the C-series vocabulary echoes; no algorithm is copied.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (audit gap B4; landed with suite + api.md

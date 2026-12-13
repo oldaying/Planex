@@ -125,6 +125,30 @@ CJK, demonstrating the legacy STRING card could not have carried it)
 and `_NET_WM_WINDOW_TYPE = _NET_WM_WINDOW_TYPE_NORMAL`. The probe is
 the executable spec of this decision.
 
+## CAVEATS
+
+EWMH is X11-only — the win32/cocoa/headless rungs return the identity or empty values, never errors. Some WMs ignore _NET_WM_PID entirely (notably minimal tiling WMs); the surface sets the property and does not verify the readback. The icon name property is a string hint, not an icon cache — the WM may resolve it against icon themes or ignore it.
+
+## Known issues
+
+1. _NET_WM_STATE toggles (fullscreen requests) are fire-and-forget: the surface does not listen for state-change events to confirm the WM honored the request. 2. Struts (_NET_WM_STRUT) are not modeled — dock-like reserved space is a successor surface if a dock example ever needs it.
+
+## Paradigm Check
+
+### P1. No re-assignment: window metadata belongs to the window layer; the ADR only names which properties the fb surface's window backend publishes.
+### P2. Escape into X11 property atoms is required — EWMH is a WM protocol, there is no framebuffer-side equivalent.
+### P3. The four rungs (x11 sets, win32 maps to SetWindowPos-family equivalents, cocoa to NSWindow, headless no-ops) share one typed surface; the polymorphic test is the identity-degrade leg.
+### P4. Invariant: setting metadata never fails the window — unknown properties degrade to no-ops, verified by the headless legs.
+### P5. Trade-off: full EWMH state machine (event round-trips, fidelity) vs one-shot property writes (simple, matches every WM that reads hints). One-shot won; confirmation events are the known issue above.
+### P6. Falsifiable: each property's test leg (set + identity) is a refutation point; a WM that ignores a hint is NOT a failure — the surface claims the write, not the WM's behavior.
+### P7. Claims exactly what the set of _NET_WM_* writes can do; the WM's response is explicitly out of the claim (the a11y contrast-gate culture: claim your own behavior only).
+
+## References
+
+- EWMH 1.5 spec, §Implementation — the _NET_WM_* atom set this surface sets.
+- XChangeProperty(3) — the X11 call the rung wraps.
+- Planex docs/decisions/accepted/ADR-0059 (backend matrix) — where the EWMH rung is active vs identity-degrade.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (audit gap B1 metadata tranche; landed with

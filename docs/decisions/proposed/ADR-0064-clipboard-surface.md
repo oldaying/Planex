@@ -157,6 +157,30 @@ with NULL window crashed instead of returning -1; fixed in the same
 batch). The X11 cross-process leg is registered as the open blind
 spot in Refutation Criteria (2).
 
+## CAVEATS
+
+The clipboard surface is string-only (UTF-8 text; no rich formats, no image blocks). Selection ownership is claimed but never re-asserted on window focus loss — an X11 session where the app loses the selection while hidden will find ownership gone on return. The headless backend is a no-op by design (no selection manager exists to talk to).
+
+## Known issues
+
+1. Multi-clipboard (CLIPBOARD vs PRIMARY) is not modeled — the surface owns CLIPBOARD only; PRIMARY is registered as a successor surface. 2. Paste-before-copy on a fresh window is UB in ICCCM terms — the surface returns an empty string rather than failing; callers should treat empty as 'no data yet'.
+
+## Paradigm Check
+
+### P1. The default assignment stays: the interaction layer owns WHEN a copy happens (the keybinding), this surface owns HOW the bytes travel (the window-system protocol). The decision does not re-assign layer boundaries.
+### P2. Escaping the fb window surface to the window-system API was required — the clipboard lives in the window server, not in the framebuffer. The escape is the whole point of the ADR.
+### P3. Yes: cocoa/win32/headless each implement the same four functions with different native calls — the surface is the polymorphic boundary, the rungs are the backends.
+### P4. The abstraction IS the invariant: `px_clipboard_*` must behave identically (empty-string degrade) wherever the backend cannot serve the request. Verified by the 19-check suite's degrade legs.
+### P5. Trade-offs: X11 flavor (async ownership events, maximal fidelity) vs a synchronous string API (simple, cross-backend). The synchronous model won; the loss is paste-as-you-type streaming, registered as a known issue.
+### P6. The surface is falsifiable per ADR-0024: any test leg failing (ownership claim, degrade parity) refutes the decision, not the test.
+### P7. The claim/habit boundary from ADR-0036 applies: the surface claims clipboard fidelity only where the backend matrix says a selection manager exists; elsewhere it claims the degrade (honesty, not aspiration).
+
+## References
+
+- ICCCM §2, "Selections" — the ownership/transfer protocol the X11 path implements.
+- Win32 Clipboard API (OpenClipboard/SetClipboardData) — the cocoa/win32 equivalents the surface abstracts.
+- Planex docs/decisions/accepted/ADR-0059 (backend matrix) — the headless no-op contract this ADR inherits.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (audit gap A1; landed with suite + doc gate

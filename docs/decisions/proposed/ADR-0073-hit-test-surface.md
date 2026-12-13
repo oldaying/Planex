@@ -152,6 +152,30 @@ past-the-end, H4 zero/negative guards, H5 CJK sequence-start safety,
 H7 wrap+hit round-trip inside spans, H8 NULL guards. Wired into
 Makefile + CMakeLists (fontconfig gate block) + tests/MANIFEST.
 
+## CAVEATS
+
+The hit is on the codepoint path: the walk mirrors measure, so a font with strong kerning places the caret 1-2px off where the shaped path would. Clicks right of the last advance return strlen (past-the-end), clicks left of the first return 0 — there is no 'nearest glyph' mode.
+
+## Known issues
+
+1. RTL runs hit-test in LOGICAL order (left-to-right walk over logical offsets) — clicking between two Arabic glyphs returns an offset that does not match the visual order the shaped path drew; the fix is ADR-0075's shaped hit (the residual this ADR registered). 2. Grapheme clusters (combining marks) anchor at the cluster START: a click on a combining mark's advance returns the base's offset.
+
+## Paradigm Check
+
+### P1. No re-assignment: hit-testing is edit-surface geometry; it reuses the measure walk rather than adding an input-layer pipeline.
+### P2. No escape: pure computation (string + font metrics → offset).
+### P3. Not polymorphic across backends; polymorphic across FONTS (bitmap vs TTF), pinned by the default-font parity legs.
+### P4. Invariant: monotonic in x on LTR text (never returns a smaller offset for a larger x); pinned by the monotonicity leg.
+### P5. Trade-off: pixel-accurate glyph-bbox hit-testing (precise, needs glyph boxes) vs advance-interval walk (cheap, composes with measure). Advance won; the bbox variant is a successor if a use case demands it.
+### P6. Falsifiable: any monotonicity, boundary or parity leg refutes the walk.
+### P7. Claims the LTR advance-interval behavior exactly; the RTL residual is explicitly out (and now closed by 0075).
+
+## References
+
+- Planex src/text_wrap.c (measure walk) — the shared walk this hit rides (its third consumer).
+- Planex docs/decisions/proposed/ADR-0074 — the caret/selection visuals that consume hit's output (the closed loop).
+- Planex docs/decisions/proposed/ADR-0075 — the shaped variant that closes this ADR's registered RTL blind spot.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (the edit surface's companion; the boundary

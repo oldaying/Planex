@@ -168,6 +168,31 @@ Honest corners), bidi mixed completes, default-font verbatim routing,
 NULL guards. Wired into Makefile + CMakeLists (both-libs gate) +
 tests/MANIFEST.
 
+## CAVEATS
+
+The shaped path is a rendering fidelity rung, not a text-layout engine: it draws a pre-measured string, it does not wrap or hit-test (those are ADR-0072/0073 compositions). Color emoji (FT_PIXEL_MODE_BGRA) rasterize through the same 8-bit alpha blit — on a mono background they composite correctly, on colored destinations the source-over is per-channel as documented.
+
+## Known issues
+
+1. The shaped path is slower than the codepoint path (a full HB shape per draw) — the cache exists for rasterization, not for shaping; a shape-cache is the successor surface ADR-0075 registered. 2. On fonts with no Arabic/Syriac coverage the HB run produces .notdef glyphs — width is preserved (advance ≠ 0) but the visible result is boxes; the font-config fallback chain runs before this is hit.
+
+## Paradigm Check
+
+### P1. No re-assignment: shaping extends the existing text-render surface (same signature family as px_fb_draw_text_utf8); it adds a fidelity rung, not a layer.
+### P2. Escape into HarfBuzz/FriBidi/FreeType is the entire decision — the repo does not re-implement UAX #9 or UAX #14.
+### P3. The degradation ladder is the polymorphic structure: full / no-HB / no-FriBidi / neither — four rungs of ONE surface, verified by the 11-check suite's per-rung legs.
+### P4. Invariant: rendering is never deferred — every rung draws something; the degraded rung's output is the codepoint walk, pinned by the degrade-parity legs.
+### P5. Trade-off: always-shaped (uniform, slow on ASCII) vs ladder (fast ASCII, full power on complex scripts). The ladder won; the cost is the four-branch structure this file maintains.
+### P6. Falsifiable: any leg (width parity, reorder correctness, degrade) refutes the rung it tests.
+### P7. Claims exactly the four rungs; no claim about fonts the system does not have (the fontconfig gate owns coverage).
+
+## References
+
+- HarfBuzz manual, §Buffers (cluster levels; MONOTONE_GRAPHEMES) — the shaping API this path calls.
+- FriBidi (GNU) — fribidi_log2vis, the UAX #9 reorder pass.
+- FreeType FT_Load_Glyph / FT_Render_Glyph — the rasterizer the glyph cache fronts.
+- Planex docs/decisions/accepted/ADR-0055 (fontconfig) — the fallback chain that must find coverage before this path runs.
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (P2 closed; the joining-script blind spot

@@ -41,7 +41,7 @@
  * draw path reuses fb.c's blend via the same alpha-blit loop the
  * codepoint path uses — kept local to avoid reaching into font_ttf's
  * private cache. */
-#ifdef PLANEX_HAVE_FREETYPE
+#if defined(PLANEX_HAVE_FREETYPE) && defined(PLANEX_HAVE_HB)
 
 /* Small direct-mapped glyph bitmap cache (id & 0xFF) — the
  * rasterize cost dominates shaping; 256 slots covers working sets. */
@@ -170,7 +170,10 @@ static int blit_shaped(px_fb* fb, const shaped_glyph* g, int x, int y,
     return g->advance;
 }
 
-#endif /* PLANEX_HAVE_FREETYPE */
+#endif /* FT && HB — the raster helpers exist only on the full rung
+ * (FT alone cannot shape: hb is the shaper; the codepoint path is
+ * the honest degrade there, so the helpers would be unused — the
+ * original guard over-included the FT-without-HB case). */
 
 /* ============================================================
  * The public surface. Degradation ladder (each rung compiles alone):
@@ -183,15 +186,19 @@ static int blit_shaped(px_fb* fb, const shaped_glyph* g, int x, int y,
 int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
                             px_font* font, uint32_t fg_rgba) {
     if (!fb || !utf8_str || !font) return 0;
+#ifdef PLANEX_HAVE_FREETYPE
     {
         /* The 8x16 bitmap default font: no shaping semantics exist —
          * the codepoint path IS the shaped path for ASCII. px_font is
-         * opaque here (its struct lives in font_ttf.c); accessors. */
+         * opaque here (its struct lives in font_ttf.c); accessors.
+         * FT-guarded: without FT every font IS the default (font_ttf.c
+         * absent) — the probe would dangle. */
         extern bool px_font_is_default(const px_font* font);
         if (px_font_is_default(font)) {
             return px_fb_draw_text_utf8(fb, x, y, utf8_str, font, fg_rgba);
         }
     }
+#endif
 
 #if defined(PLANEX_HAVE_HB) && defined(PLANEX_HAVE_FREETYPE)
     /* ---- full path ---- */
@@ -258,21 +265,43 @@ int px_fb_draw_text_shaped(px_fb* fb, int x, int y, const char* utf8_str,
     free(logical); free(visual); free(levels);
     return cx - x;
 
-#else
-    /* Degraded paths: no HarfBuzz and/or no FreeType → the
-     * codepoint walk (FriBidi-only reorder is possible but the
-     * codepoint path draws in logical order regardless; wiring a
-     * reorder into it changes that path's contract — deferred, the
-     * honest degrade is the codepoint walk verbatim, documented). */
+#else /* no FriBidi: HB shape on the LTR assumption — no reorder. */
+    hb_buffer_t* buf = hb_buffer_create();
+    hb_buffer_add_utf8(buf, utf8_str, (int)len, 0, (int)len);
+    hb_buffer_guess_segment_properties(buf);
+    hb_buffer_set_cluster_level(buf, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+    hb_shape(hb_font, buf, NULL, 0);
+    unsigned count = hb_buffer_get_length(buf);
+    const hb_glyph_info_t*     info = hb_buffer_get_glyph_infos(buf, NULL);
+    const hb_glyph_position_t* pos  = hb_buffer_get_glyph_positions(buf, NULL);
+    int cx = x;
+    for (unsigned i = 0; i < count; i++) {
+        uint32_t gid = info[i].codepoint;
+        int x_off = (pos[i].x_offset + 32) >> 6;
+        int y_off = (pos[i].y_offset + 32) >> 6;
+        int adv   = (pos[i].x_advance + 32) >> 6;
+        shaped_glyph* g = get_shaped_glyph(face, gid);
+        if (g && g->bits) {
+            blit_shaped(fb, g, cx + x_off, y - y_off, fg_rgba);
+        }
+        cx += adv;
+    }
+    int w = cx - x;
+    hb_buffer_destroy(buf);
+    hb_font_destroy(hb_font);
+    return w;
+#endif   /* FRIBIDI inner */
+#else /* no HarfBuzz and/or no FreeType: the codepoint walk — the
+      * honest degrade. */
     return px_fb_draw_text_utf8(fb, x, y, utf8_str, font, fg_rgba);
 #endif
 }
 
-#endif /* PLANEX_HAVE_HB && PLANEX_HAVE_FREETYPE */
-
 /* Clear the shaped-glyph caches (called from px_font_free via
- * font_ttf.c — keeps raster memory bounded). */
-void px_shaped_cache_clear_all(void) {   /* defined even without FT: no-op */
+ * font_ttf.c — keeps raster memory bounded). Defined even on the
+ * degraded rungs: a genuine no-op there (the cache never existed). */
+void px_shaped_cache_clear_all(void) {
+#if defined(PLANEX_HAVE_FREETYPE) && defined(PLANEX_HAVE_HB)
     for (int i = 0; i < g_shaped_tables_used; i++) {
         for (int k = 0; k < SHAPED_CACHE_SIZE; k++) {
             if (g_shaped_tables[i].slots[k].bits) {
@@ -283,6 +312,7 @@ void px_shaped_cache_clear_all(void) {   /* defined even without FT: no-op */
         }
     }
     g_shaped_tables_used = 0;
+#endif
 }
 
 /* ============================================================
@@ -316,6 +346,7 @@ int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
     if (!utf8_str || !font || x < 0) return 0;
     if (x == 0) return 0;
 
+#ifdef PLANEX_HAVE_FREETYPE
     {
         extern bool px_font_is_default(const px_font* font);
         extern int  px_text_hit(const char*, px_font*, int);
@@ -323,6 +354,7 @@ int px_text_hit_shaped(const char* utf8_str, px_font* font, int x) {
             return px_text_hit(utf8_str, font, x);   /* ASCII: same walk */
         }
     }
+#endif
 
 #if defined(PLANEX_HAVE_HB) && defined(PLANEX_HAVE_FREETYPE)
     FT_Face face = shaped_face_of(font);

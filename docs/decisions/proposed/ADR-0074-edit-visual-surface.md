@@ -135,6 +135,30 @@ pixels, E4 run width == prefix(b)−prefix(a), E5 blend two-sidedness
 closed loop within one advance, E8 empty run, E9 guards. Wired into
 Makefile + CMakeLists (fontconfig gate) + tests/MANIFEST.
 
+## CAVEATS
+
+The selection blend is integer 8-bit source-over: at very low alpha (<0x20) rounding can band on gradients; the a11y contrast gates own the minimum-alpha policy, this surface does not. The caret is a stateless bar: no blink, no IME preedit anchoring (mid-cluster anchors are the text-input layer's). All three functions take ONE LINE (the wrapped span) — the paragraph loop (which line, which y) is the app's composition.
+
+## Known issues
+
+1. LTR contract: on RTL runs drawn by the shaped path, prefix_width walks logical order, so a caret at a shaped-hit offset will sit at the LOGICAL x — composing shaped-draw with this caret needs the run-level mirror that ADR-0075's map provides; the pairing contract (shaped draw ↔ shaped hit) is documented in the suite's closed-loop leg. 2. The fb layer's fill_rect is opaque — the blend living in this module is deliberate; if the fb layer ever grows an alpha fill, this module should switch to it and delete the local blend.
+
+## Paradigm Check
+
+### P1. No re-assignment: the visuals are edit-surface affordances; they ride the existing walk rather than becoming a widget layer.
+### P2. No escape: pure pixel compositing against the fb surface, computed in-repo.
+### P3. Not polymorphic across backends; the polymorphic point is the FONT (ascent/descent feeding the bar height), pinned by the default-font legs.
+### P4. Invariants: single-source (prefix == measure at full length) and the closed loop (hit(x) → caret within one advance); both pinned by the 19-check suite.
+### P5. Trade-off: XOR-invert selection (classic X11, backend-dependent) vs source-over overlay (portable, readable). Overlay won; the cost is the local blend the fb layer does not yet provide.
+### P6. Falsifiable: any of the 19 legs — especially the blend two-sidedness (E5) and closed loop (E7) — refutes the surface.
+### P7. Claims the LTR overlay behavior exactly as pinned; no claim about RTL mirrors (0075's domain) or blink/IME (the interaction layer's).
+
+## References
+
+- Planex src/text_wrap.c (measure walk) — the shared walk prefix_width rides (its fourth consumer).
+- Planex docs/decisions/proposed/ADR-0073 (hit) — the upstream that produces this surface's offsets.
+- Porter & Duff 1984, "Compositing Digital Images" — the source-over operator the blend implements (integer form).
+
 ## HISTORY
 
 - 2026-12-12 — Proposed (the edit surface's visible half; the
