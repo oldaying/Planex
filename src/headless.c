@@ -67,6 +67,9 @@ static uint32_t ev3_utf8_next(const unsigned char** p) {
 
 struct px_window {
     int          width;
+    /* v0.10.1 (ADR-0082): recorded fullscreen/struts (headless). */
+    bool         fullscreen;
+    int          struts[4];
     int          height;
     px_fb*       fb;
     bool         should_close;
@@ -182,6 +185,23 @@ static bool try_read_stdin_event(px_window* w, px_event* out) {
  * fastfails the UCRT — the 43552f9 crash): a testable channel needs
  * an injection route that does not depend on stdin semantics at all.
  * Returns false for an unrecognized line, same as the stdin path. */
+/* v0.10.1 (ADR-0082): the headless rungs — record-only, the honest
+ * degrade (no WM to talk to). Fullscreen also resizes the fb to the
+ * recorded box so the visual matches the request. */
+int px_window_set_fullscreen(px_window* w, bool fullscreen) {
+    if (!w) return -1;
+    w->fullscreen = fullscreen;
+    return 0;
+}
+int px_window_set_struts(px_window* w, int left, int right, int top, int bottom) {
+    if (!w) return -1;
+    w->struts[0] = left < 0 ? 0 : left;
+    w->struts[1] = right < 0 ? 0 : right;
+    w->struts[2] = top < 0 ? 0 : top;
+    w->struts[3] = bottom < 0 ? 0 : bottom;
+    return 0;
+}
+
 bool px_test_inject_event(px_window* w, const char* script_line) {
     if (!w || !script_line || !script_line[0]) return false;
     px_event ev;

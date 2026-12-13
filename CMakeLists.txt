@@ -208,6 +208,7 @@ set(WINDOWED_DEMOS
     counter_interactive       # (c) route prototype with real window (2 tests)
     hover_drag_4abs          # boundary demo: hover+drag with 7 hacks (ADR-0006)
     a11y_orca_demo           # v0.8 Cross-cutting A: orca end-to-end evidence app
+    dock_struts              # v0.10.1 (ADR-0082): struts + fullscreen — the dock
 )
 
 foreach(demo ${WINDOWED_DEMOS})
@@ -358,6 +359,11 @@ add_test(NAME hit_cache_tests COMMAND test_hit_cache)
 add_executable(test_preedit tests/test_preedit.c)
 target_link_libraries(test_preedit planex_lib)
 add_test(NAME preedit_tests COMMAND test_preedit)
+
+# The WM-state suite (v0.10.1, ADR-0082 — ADR-0066's two halves).
+add_executable(test_wm_state tests/test_wm_state.c)
+target_link_libraries(test_wm_state planex_lib)
+add_test(NAME wm_state_tests COMMAND test_wm_state)
 
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).

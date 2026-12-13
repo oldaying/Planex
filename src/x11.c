@@ -1308,6 +1308,80 @@ bool px_window_primary_is_owner(const px_window* w) {
     return w->prim_text != NULL;
 }
 
+/* ============================================================
+ * v0.10.1 (ADR-0082): fullscreen + struts — the X11 rung.
+ * Fullscreen: the EWMH client-message dance (STATE ADD/REMOVE
+ * _NET_WM_STATE_FULLSCREEN via the root's _NET_ACTIVE_WINDOW owner,
+ * or the fallback: set it on ourselves — a WM without a running
+ * window manager honors the property form).
+ * Struts: _NET_WM_STRUT_PARTIAL (cardinal, 12 fields; we fill the
+ * four simple ones + zeros, the minimum a WM must honor).
+ * ============================================================ */
+int px_window_set_fullscreen(px_window* w, bool fullscreen) {
+    if (!w || !w->display) return -1;
+    Atom net_wm_state = XInternAtom(w->display, "_NET_WM_STATE", False);
+    Atom fs_atom = XInternAtom(w->display, "_NET_WM_STATE_FULLSCREEN", False);
+    if (!net_wm_state || !fs_atom) return -1;
+
+    /* Find the state-message target: the active window per EWMH, or
+     * ourselves (the property-form fallback — tiling/minimal WMs). */
+    Window target = w->window;
+    Atom net_active = XInternAtom(w->display, "_NET_ACTIVE_WINDOW", False);
+    if (net_active) {
+        Atom actual; int fmt; unsigned long n, after;
+        unsigned char* data = NULL;
+        if (XGetWindowProperty(w->display, DefaultRootWindow(w->display),
+                               net_active, 0, 1, False, XA_WINDOW,
+                               &actual, &fmt, &n, &after, &data) == Success
+            && data && n >= 1) {
+            Window active = *(Window*)data;
+            if (active && active != None) target = active;
+            XFree(data);
+        }
+    }
+
+    XEvent e; memset(&e, 0, sizeof(e));
+    e.xclient.type         = ClientMessage;
+    e.xclient.window       = target;
+    e.xclient.message_type = net_wm_state;
+    e.xclient.format       = 32;
+    e.xclient.data.l[0]    = fullscreen ? 1 : 0;   /* 1=ADD, 0=REMOVE */
+    e.xclient.data.l[1]    = (long)fs_atom;
+    e.xclient.data.l[2]    = 0;
+    e.xclient.data.l[3]    = 1;   /* source indication: app */
+    XSendEvent(w->display, DefaultRootWindow(w->display), False,
+               SubstructureRedirectMask | SubstructureNotifyMask, &e);
+    XFlush(w->display);
+    return 0;
+}
+
+int px_window_set_struts(px_window* w, int left, int right, int top, int bottom) {
+    if (!w || !w->display) return -1;
+    /* Clamp negatives to 0 (an edge not reserved = 0; -1 is OUR
+     * caller convention for "leave as-is" = we pass 0 to the WM —
+     * EWMH has no "unset" other than 0). */
+    if (left   < 0) left   = 0;
+    if (right  < 0) right  = 0;
+    if (top    < 0) top    = 0;
+    if (bottom < 0) bottom = 0;
+    long strut[12] = { 0 };
+    strut[0] = left;   strut[1] = right;  strut[2] = top;  strut[3] = bottom;
+    /* 4..11 are the partial-form per-edge ranges: 0..0x7fffffff =
+     * "full edge" — the simplest form a WM must honor. */
+    Atom strut_partial = XInternAtom(w->display, "_NET_WM_STRUT_PARTIAL", False);
+    if (!strut_partial) return -1;
+    XChangeProperty(w->display, w->window, strut_partial, XA_CARDINAL,
+                    32, PropModeReplace, (unsigned char*)strut, 12);
+    /* Also the legacy simple form for older WMs. */
+    Atom strut_simple = XInternAtom(w->display, "_NET_WM_STRUT", False);
+    if (strut_simple) {
+        XChangeProperty(w->display, w->window, strut_simple, XA_CARDINAL,
+                        32, PropModeReplace, (unsigned char*)strut, 4);
+    }
+    XFlush(w->display);
+    return 0;
+}
+
 /* Internal: strdup used by the clipboard paths (kept local so the X11
  * file stays self-contained for its allocation style). */
 static char* px_strdup_x11(const char* s) {

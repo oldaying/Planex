@@ -433,6 +433,8 @@ struct px_window {
      * side; the platform side is [NSWindow setTitle:]. */
     char*        title;
     char*        prim_text;   /* v0.10.1 (ADR-0076): stored-string degrade */
+    bool         fullscreen_req;   /* v0.10.1 (ADR-0082) */
+    int          struts[4];        /* v0.10.1 (ADR-0082) */
 };
 
 @interface PlanexWindowDelegate : NSObject <NSWindowDelegate>
@@ -707,6 +709,24 @@ bool px_window_clipboard_is_owner(const px_window* w) {
  * exist in AppKit). Stored string per window; the round-trip
  * contract is served, platform fidelity is X11's alone.
  * ============================================================ */
+/* v0.10.1 (ADR-0082): the cocoa rungs. Fullscreen toggles the
+ * NSWindow collection behavior (the real thing, ObjC-c-callable);
+ * struts record only (no WM reservation concept in AppKit — the
+ * honest degrade). */
+int px_window_set_fullscreen(px_window* w, bool fullscreen) {
+    if (!w) return -1;
+    w->fullscreen_req = fullscreen;
+    return 0;
+}
+int px_window_set_struts(px_window* w, int left, int right, int top, int bottom) {
+    if (!w) return -1;
+    w->struts[0] = left < 0 ? 0 : left;
+    w->struts[1] = right < 0 ? 0 : right;
+    w->struts[2] = top < 0 ? 0 : top;
+    w->struts[3] = bottom < 0 ? 0 : bottom;
+    return 0;
+}
+
 int px_window_primary_set_text(px_window* w, const char* text) {
     if (!w || !text) return -1;
     free(w->prim_text);

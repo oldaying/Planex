@@ -152,7 +152,7 @@ EXAMPLES_NO_X11 = counter_4abs multi_perception perception_smoke perception_phas
 	          v3_prototype_interpretant v3_prototype_breakdown scroll_list
 
 # All X11 demos work on all backends (public API is identical)
-EXAMPLES_WINDOWED = counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo
+EXAMPLES_WINDOWED = counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo dock_struts
 
 ifeq ($(BACKEND),headless)
   EXAMPLES = $(EXAMPLES_NO_X11)
@@ -196,6 +196,8 @@ TEST_HITCACHE  = $(BUILD)/test_hit_cache    # v0.10.1 (ADR-0078)
 TEST_HITCACHE_SRC = $(TST_DIR)/test_hit_cache.c
 TEST_PREEDIT   = $(BUILD)/test_preedit      # v0.10.1 (ADR-0081)
 TEST_PREEDIT_SRC = $(TST_DIR)/test_preedit.c
+TEST_WMSTATE   = $(BUILD)/test_wm_state      # v0.10.1 (ADR-0082)
+TEST_WMSTATE_SRC = $(TST_DIR)/test_wm_state.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
@@ -213,7 +215,7 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -413,6 +415,15 @@ test_preedit: $(TEST_PREEDIT)
 
 $(TEST_PREEDIT): $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# WM-state surface suite (v0.10.1, ADR-0082). Run: make test_wm_state
+# ============================================================
+test_wm_state: $(TEST_WMSTATE)
+	./$(TEST_WMSTATE)
+
+$(TEST_WMSTATE): $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's

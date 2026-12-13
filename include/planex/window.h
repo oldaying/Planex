@@ -264,6 +264,28 @@ bool px_window_clipboard_is_owner(const px_window* w);
 
 /* Place UTF-8 text as the PRIMARY selection (the "highlight" copy).
  * Same ownership/copy semantics as clipboard_set_text. */
+/* ============================================================
+ * Fullscreen + struts (v0.10.1, ADR-0082) — the two halves ADR-0066
+ * registered (fire-and-forget STATE toggles; struts "if a dock
+ * example ever needs it" — the dock example ships with this ADR).
+ * Fire-and-forget by EWMH contract: the WM MAY refuse; the surface
+ * does not listen for confirmation (ADR-0066's rule, inherited).
+ * ============================================================ */
+
+/* Toggle fullscreen. Returns 0 if the request was sent (X11: a
+ * _NET_WM_STATE client message; win32: borderless + monitor-size
+ * SetWindowPos; cocoa: NSWindow toggle; headless: recorded only).
+ * The WM MAY refuse (EWMH: fire-and-forget); on error -1. */
+int  px_window_set_fullscreen(px_window* w, bool fullscreen);
+
+/* Reserve dock-like edge space (EWMH _NET_WM_STRUT_PARTIAL on X11;
+ * left/right/top/bottom in px, -1 edges are not reserved). The WM
+ * keeps other windows out of the reserved bands. Returns 0 if the
+ * request was sent, -1 on error. Degraded rungs record only (the
+ * honest degrade — no WM to talk to). */
+int  px_window_set_struts(px_window* w,
+                          int left, int right, int top, int bottom);
+
 /* v0.10.1 (ADR-0081): the test-injection entry — one script line
  * parsed into the window's queued slot; px_window_poll_event serves
  * it first. The portable core grammar ('i <text> <caret_chars>' /

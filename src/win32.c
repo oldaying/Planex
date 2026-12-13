@@ -67,6 +67,10 @@ struct px_window {
      * per-window copy (the header's ADR-0076 note documents the honest
      * scope: fidelity is X11's alone). */
     char*        prim_text;
+    /* v0.10.1 (ADR-0082): fullscreen restore placement + recorded
+     * struts (the win32 rung's honest degrade state). */
+    struct { int x, y, w, h; } fs_restore;
+    int          struts[4];
 };
 
 /* v0.10.1 (ADR-0081): one UTF-8 step forward (chars→byte-offset walk).
@@ -587,6 +591,49 @@ int px_window_show(px_window* w) {
  * shared lines a test may use on any backend are the preedit pair
  * and the close, defined HERE as the portable core.
  * ('i <text> <caret_chars>' / 'I' / 'q'). */
+/* v0.10.1 (ADR-0082): fullscreen — the win32 rung. Borderless over
+ * the monitor the window is on (GetMonitorInfo + SetWindowPos); the
+ * toggle remembers the old placement for restore. Fire-and-forget
+ * contract: we do not wait for confirmation. */
+int px_window_set_fullscreen(px_window* w, bool fullscreen) {
+    if (!w || !w->hwnd) return -1;
+    if (fullscreen) {
+        HMONITOR hm = MonitorFromWindow(w->hwnd, MONITOR_DEFAULTTONEAREST);
+        if (!hm) return -1;
+        MONITORINFO mi; mi.cbSize = sizeof(mi);
+        if (!GetMonitorInfo(hm, &mi)) return -1;
+        RECT rc; GetWindowRect(w->hwnd, &rc);
+        w->fs_restore.x = rc.left; w->fs_restore.y = rc.top;
+        w->fs_restore.w = rc.right - rc.left; w->fs_restore.h = rc.bottom - rc.top;
+        DWORD style = (DWORD)GetWindowLongPtr(w->hwnd, GWL_STYLE);
+        SetWindowLongPtr(w->hwnd, GWL_STYLE, style & ~(WS_CAPTION | WS_THICKFRAME));
+        SetWindowPos(w->hwnd, HWND_TOP,
+                     mi.rcMonitor.left, mi.rcMonitor.top,
+                     mi.rcMonitor.right - mi.rcMonitor.left,
+                     mi.rcMonitor.bottom - mi.rcMonitor.top,
+                     SWP_FRAMECHANGED);
+        return 0;
+    } else {
+        DWORD style = (DWORD)GetWindowLongPtr(w->hwnd, GWL_STYLE);
+        SetWindowLongPtr(w->hwnd, GWL_STYLE, style | WS_CAPTION | WS_THICKFRAME);
+        SetWindowPos(w->hwnd, NULL, w->fs_restore.x, w->fs_restore.y,
+                     w->fs_restore.w, w->fs_restore.h, SWP_FRAMECHANGED);
+        return 0;
+    }
+}
+
+/* ADR-0082 struts: the win32 rung records only — the honest degrade
+ * (AppBar SHAppBarMessage exists but is a shell notification, not a
+ * reservation; faking one is worse than recording). */
+int px_window_set_struts(px_window* w, int left, int right, int top, int bottom) {
+    if (!w) return -1;
+    w->struts[0] = left < 0 ? 0 : left;
+    w->struts[1] = right < 0 ? 0 : right;
+    w->struts[2] = top < 0 ? 0 : top;
+    w->struts[3] = bottom < 0 ? 0 : bottom;
+    return 0;
+}
+
 bool px_test_inject_event(px_window* w, const char* script_line) {
     if (!w || !script_line || !script_line[0]) return false;
     px_event ev;
