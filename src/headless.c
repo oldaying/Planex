@@ -390,6 +390,33 @@ bool px_window_clipboard_is_owner(const px_window* w) {
     return hl_clip_text != NULL && hl_clip_owner == w;
 }
 
+/* ============================================================
+ * PRIMARY selection (v0.10.1, ADR-0076) — headless: the same
+ * single-global-box semantics as the clipboard above; the two
+ * boxes are independent (set/get/is_owner touch only PRIMARY's).
+ * Test-only surface, same honesty note as ADR-0064's.
+ * ============================================================ */
+static char* g_primary_box = NULL;
+
+int px_window_primary_set_text(px_window* w, const char* text) {
+    if (!w || !text) return -1;
+    free(g_primary_box);
+    g_primary_box = (char*)malloc(strlen(text) + 1);
+    if (!g_primary_box) return -1;
+    strcpy(g_primary_box, text);
+    return 0;
+}
+char* px_window_primary_get_text(px_window* w) {
+    if (!w || !g_primary_box) return NULL;
+    char* out = (char*)malloc(strlen(g_primary_box) + 1);
+    if (out) strcpy(out, g_primary_box);
+    return out;
+}
+bool px_window_primary_is_owner(const px_window* w) {
+    return w && g_primary_box != NULL;
+}
+
+
 /* Free the box at process exit is unnecessary — CI processes exit;
  * ASan's leak gate sees this as reachable-at-exit static state, the
  * same class the tape kernel's interned kind-strings hold (ADR-0059

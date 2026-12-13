@@ -188,6 +188,8 @@ TEST_COMP      = $(BUILD)/test_completeness
 TEST_COMP_SRC = $(TST_DIR)/test_completeness.c
 TEST_CLIP      = $(BUILD)/test_clipboard
 TEST_CLIP_SRC  = $(TST_DIR)/test_clipboard.c
+TEST_PRIM      = $(BUILD)/test_primary      # v0.10.1 (ADR-0076)
+TEST_PRIM_SRC  = $(TST_DIR)/test_primary.c
 TEST_LYSLV     = $(BUILD)/test_layout_solver
 TEST_LYSLV_SRC = $(TST_DIR)/test_layout_solver.c
 TEST_TITLE     = $(BUILD)/test_window_title
@@ -205,7 +207,7 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
 
 all: examples test
 
@@ -365,6 +367,16 @@ test_clipboard: $(TEST_CLIP)
 
 $(TEST_CLIP): $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# PRIMARY-selection surface suite (v0.10.1, ADR-0076 — the successor
+# ADR-0064 registered). Run: make test_primary
+# ============================================================
+test_primary: $(TEST_PRIM)
+	./$(TEST_PRIM)
+
+$(TEST_PRIM): $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's

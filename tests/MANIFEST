@@ -44,3 +44,5 @@ undo_via_graph
 antipattern_estimate
 antipattern_closure
 antipattern_perception
+
+test_primary

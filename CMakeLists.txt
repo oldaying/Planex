@@ -328,6 +328,12 @@ add_executable(test_clipboard tests/test_clipboard.c)
 target_link_libraries(test_clipboard planex_lib)
 add_test(NAME clipboard_tests COMMAND test_clipboard)
 
+# The PRIMARY-selection suite (v0.10.1, ADR-0076 — the successor
+# ADR-0064 registered). Same gate as the clipboard suite.
+add_executable(test_primary tests/test_primary.c)
+target_link_libraries(test_primary planex_lib)
+add_test(NAME primary_tests COMMAND test_primary)
+
 # The layout-solver surface suite (v0.10, ADR-0067 — the C6 leg's
 # S1-S5 contract on the public px_layout_solve).
 add_executable(test_layout_solver tests/test_layout_solver.c)

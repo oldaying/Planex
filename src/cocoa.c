@@ -432,6 +432,7 @@ struct px_window {
     /* v0.10 (ADR-0068): runtime title storage (UTF-8) — the query
      * side; the platform side is [NSWindow setTitle:]. */
     char*        title;
+    char*        prim_text;   /* v0.10.1 (ADR-0076): stored-string degrade */
 };
 
 @interface PlanexWindowDelegate : NSObject <NSWindowDelegate>
@@ -486,6 +487,7 @@ px_window* px_window_new(int width, int height, const char* title) {
         const char* t0 = title ? title : "";
         size_t n = strlen(t0) + 1;
         w->title = (char*)malloc(n);
+    w->prim_text = NULL;   /* ADR-0076 */
         if (!w->title) { free(w); return NULL; }
         memcpy(w->title, t0, n);
     }
@@ -542,6 +544,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    free(w->prim_text);   /* ADR-0076 */
     free(w->title);   /* v0.10: runtime-title storage */
     if (w->window) [w->window release];
     if (w->view) [w->view release];
@@ -697,4 +700,28 @@ bool px_window_clipboard_is_owner(const px_window* w) {
     return false;
 }
 
+
+/* ============================================================
+ * PRIMARY selection (v0.10.1, ADR-0076) — Cocoa degrade: macOS has
+ * no PRIMARY concept (the X11 middle-click convention does not
+ * exist in AppKit). Stored string per window; the round-trip
+ * contract is served, platform fidelity is X11's alone.
+ * ============================================================ */
+int px_window_primary_set_text(px_window* w, const char* text) {
+    if (!w || !text) return -1;
+    free(w->prim_text);
+    w->prim_text = (char*)malloc(strlen(text) + 1);
+    if (!w->prim_text) return -1;
+    strcpy(w->prim_text, text);
+    return 0;
+}
+char* px_window_primary_get_text(px_window* w) {
+    if (!w || !w->prim_text) return NULL;
+    char* out = (char*)malloc(strlen(w->prim_text) + 1);
+    if (out) strcpy(out, w->prim_text);
+    return out;
+}
+bool px_window_primary_is_owner(const px_window* w) {
+    return w && w->prim_text != NULL;
+}
 #endif /* __APPLE__ && __MACH__ */

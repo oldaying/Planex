@@ -62,6 +62,11 @@ struct px_window {
     /* v0.10 (ADR-0068): runtime title storage — the current title
      * (UTF-8); set_title converts to UTF-16 for SetWindowTextW. */
     char*        title;
+    /* v0.10.1 (ADR-0076): PRIMARY's stored-string degrade — Win32 has
+     * no PRIMARY concept; the round-trip contract is served from this
+     * per-window copy (the header's ADR-0076 note documents the honest
+     * scope: fidelity is X11's alone). */
+    char*        prim_text;
 };
 
 /* Stage 14: Convert UTF-16 (wide) to UTF-8.
@@ -370,6 +375,7 @@ px_window* px_window_new(int width, int height, const char* title) {
         const char* t0 = title ? title : "";
         size_t n = strlen(t0) + 1;
         w->title = (char*)malloc(n);
+    w->prim_text = NULL;   /* ADR-0076 */
         if (w->title) memcpy(w->title, t0, n);
         else { free(w); return NULL; }
     }
@@ -463,6 +469,7 @@ px_window* px_window_new(int width, int height, const char* title) {
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    free(w->prim_text);   /* ADR-0076 */
     free(w->title);   /* v0.10: runtime-title storage */
     if (w->himc) ImmReleaseContext(w->hwnd, w->himc);
     if (w->hwnd) {
@@ -658,5 +665,32 @@ bool px_window_clipboard_is_owner(const px_window* w) {
     if (!w || !w->hwnd) return false;
     return GetClipboardOwner() == w->hwnd;
 }
+
+/* ============================================================
+ * PRIMARY selection (v0.10.1, ADR-0076) — Win32 degrade: Win32 has
+ * no PRIMARY concept (middle-click paste is a desktop/WM feature,
+ * not a selection an app can own). The honest degrade: a stored
+ * string per window; set/get/is_owner round-trip it. The surface's
+ * CONTRACT is the string round-trip; platform fidelity is X11's
+ * alone (window.h's ADR-0076 note).
+ * ============================================================ */
+int px_window_primary_set_text(px_window* w, const char* text) {
+    if (!w || !text) return -1;
+    free(w->prim_text);
+    w->prim_text = (char*)malloc(strlen(text) + 1);
+    if (!w->prim_text) return -1;
+    strcpy(w->prim_text, text);
+    return 0;
+}
+char* px_window_primary_get_text(px_window* w) {
+    if (!w || !w->prim_text) return NULL;
+    char* out = (char*)malloc(strlen(w->prim_text) + 1);
+    if (out) strcpy(out, w->prim_text);
+    return out;
+}
+bool px_window_primary_is_owner(const px_window* w) {
+    return w && w->prim_text != NULL;
+}
+
 
 #endif /* _WIN32 */

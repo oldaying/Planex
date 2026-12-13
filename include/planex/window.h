@@ -235,6 +235,35 @@ char* px_window_clipboard_get_text(px_window* w);
  * ownership, Win32/Cocoa report "last set came from this window"). */
 bool px_window_clipboard_is_owner(const px_window* w);
 
+/* ============================================================
+ * PRIMARY selection (v0.10.1, ADR-0076) — the successor surface
+ * ADR-0064 registered as Known issue #1. CLIPBOARD models explicit
+ * copy/paste; PRIMARY models the X11 middle-click convention: the
+ * selection IS the last highlighted text, no copy gesture. The two
+ * selections are independent: owning/losing one never affects the
+ * other's content or ownership.
+ *
+ * Win32/Cocoa have no PRIMARY concept (the convention is X11-only;
+ * middle-click paste there is a WM/desktop feature, not a selection
+ * the app can own) — on them the functions degrade honestly:
+ * set returns 0 (content stored, is_owner true — the stored string
+ * is queryable), get returns the stored string. This mirrors the
+ * headless box: the surface's CONTRACT is the string round-trip;
+ * platform fidelity is X11's alone, honestly documented.
+ * ============================================================ */
+
+/* Place UTF-8 text as the PRIMARY selection (the "highlight" copy).
+ * Same ownership/copy semantics as clipboard_set_text. */
+int  px_window_primary_set_text(px_window* w, const char* text);
+
+/* Read the PRIMARY selection. Same contract as clipboard_get_text. */
+char* px_window_primary_get_text(px_window* w);
+
+/* Does this window still own PRIMARY? Same contract as
+ * clipboard_is_owner (X11 SelectionClear-derived; others: the last
+ * set came from this window). */
+bool px_window_primary_is_owner(const px_window* w);
+
 #ifdef __cplusplus
 }
 #endif
