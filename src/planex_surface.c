@@ -1628,6 +1628,14 @@ struct px_loop {
     px_loop_audit_entry* audit;
     int                  audit_count;
     int                  audit_head;
+    /* v0.10.3 (ADR-0084): the recorded intent stream — per-entry
+     * payload captures taken at trigger time, a private ring
+     * parallel to the audit ring (same slot indices). Replay reads
+     * THESE, not the closure's last payload: replaying A,B,C runs
+     * A,B,C, each entry with its own payload. Public ABI unchanged
+     * (the capture ring is module-private). */
+    unsigned char* cap_data[PX_LOOP_AUDIT_CAPACITY];
+    size_t         cap_size[PX_LOOP_AUDIT_CAPACITY];
 };
 
 px_loop* px_loop_new(px_closure* c, px_perception* p) {
@@ -1650,8 +1658,46 @@ px_loop* px_loop_new(px_closure* c, px_perception* p) {
 
 void px_loop_free(px_loop* loop) {
     if (!loop) return;
+    for (int i = 0; i < PX_LOOP_AUDIT_CAPACITY; i++)
+        free(loop->cap_data[i]);   /* v0.10.3: the capture ring */
     free(loop->audit);
     free(loop);
+}
+
+/* v0.10.3 (ADR-0084): the payload-capture ring. cap_store copies
+ * the trigger payload into slot `idx` (freeing any older capture
+ * there first — the ring-overwrite case); cap_read_recent hands an
+ * entry's capture back for replay. Slots are indexed identically to
+ * audit entries: the entry audit_push is about to write lives at
+ * loop->audit_head, so steps capture at that index. */
+static void cap_store(px_loop* loop, int idx,
+                      const void* payload, size_t size) {
+    if (!loop || idx < 0 || idx >= PX_LOOP_AUDIT_CAPACITY) return;
+    free(loop->cap_data[idx]);
+    loop->cap_data[idx] = NULL;
+    loop->cap_size[idx] = 0;
+    if (size > 0 && payload) {
+        loop->cap_data[idx] = (unsigned char*)malloc(size);
+        if (loop->cap_data[idx]) {
+            memcpy(loop->cap_data[idx], payload, size);
+            loop->cap_size[idx] = size;
+        }
+    }
+}
+
+static void cap_read_recent(const px_loop* loop, int i,
+                             unsigned char** out, size_t* out_size) {
+    *out = NULL;
+    *out_size = 0;
+    if (!loop || i < 0) return;
+    int stored = loop->audit_count < PX_LOOP_AUDIT_CAPACITY
+                  ? loop->audit_count
+                  : PX_LOOP_AUDIT_CAPACITY;
+    if (i >= stored) return;
+    int idx = (loop->audit_head - 1 - i + PX_LOOP_AUDIT_CAPACITY)
+              % PX_LOOP_AUDIT_CAPACITY;
+    *out = loop->cap_data[idx];
+    *out_size = loop->cap_size[idx];
 }
 
 static void audit_push(px_loop* loop,
@@ -1717,6 +1763,9 @@ int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
 
     px_closure_trigger(loop->closure, trigger_payload, trigger_size);
     closure_triggered = true;
+    /* v0.10.3 (ADR-0084): capture THIS step's payload into the slot
+     * audit_push is about to write — the recorded intent stream. */
+    cap_store(loop, loop->audit_head, trigger_payload, trigger_size);
 
     perlocution_kind = (int)px_closure_perlocution_kind(loop->closure);
 
@@ -1758,6 +1807,10 @@ int px_loop_step_view_only(px_loop* loop) {
 
     v6_tape_append(band(), "loop.step_view_only", NULL, NULL, 0,
                    V6_ACTOR_MACHINE);
+
+    /* v0.10.3: view-only entries capture nothing — and release any
+     * stale capture the ring-overwrite would orphan at this slot. */
+    cap_store(loop, loop->audit_head, NULL, 0);
 
     audit_push(loop, false, perception_invoked, false, perlocution_kind,
                breakdown_transition, t0, edges0);
@@ -1866,17 +1919,21 @@ int px_loop_replay(px_loop* loop, int n) {
         px__perception_clear_cache(loop->perception);
 
         if (entries[i].closure_triggered) {
-            /* Re-trigger with the closure's last payload — the
-             * realistic replay case ("trigger with same last
-             * payload", captured via px_closure_last_intent). */
+            /* v0.10.3 (ADR-0084): re-trigger with THIS entry's
+             * payload — the capture taken at its trigger time. The
+             * pre-ADR-0084 form used px_closure_last_intent, which
+             * replayed A,B,C as C,C,C (the last payload for every
+             * entry); the recorded intent stream replays each entry
+             * with its own payload, in chronological order. */
             /* THE BAND RECORD: a replayed step is a move (replay is
              * history walked again — the band's own idiom). */
             v6_tape_append(band(), "loop.replay_step", NULL, NULL, 0,
                            V6_ACTOR_MACHINE);
-            px_intent last = px_closure_last_intent(loop->closure);
-            if (last.payload && last.payload_size > 0) {
-                px_closure_trigger(loop->closure, last.payload,
-                                   last.payload_size);
+            unsigned char* cap = NULL;
+            size_t cap_sz = 0;
+            cap_read_recent(loop, n - 1 - i, &cap, &cap_sz);
+            if (cap && cap_sz > 0) {
+                px_closure_trigger(loop->closure, cap, cap_sz);
             } else {
                 px_closure_trigger(loop->closure, NULL, 0);
             }
@@ -1901,6 +1958,11 @@ int px_loop_replay(px_loop* loop, int n) {
 
 void px_loop_audit_clear(px_loop* loop) {
     if (!loop) return;
+    for (int i = 0; i < PX_LOOP_AUDIT_CAPACITY; i++) {
+        free(loop->cap_data[i]);   /* v0.10.3: the capture ring */
+        loop->cap_data[i] = NULL;
+        loop->cap_size[i] = 0;
+    }
     loop->audit_count = 0;
     loop->audit_head = 0;
     memset(loop->audit, 0,

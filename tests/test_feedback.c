@@ -53,6 +53,17 @@ static void on_inc(px_intent i, void* u) {
     px_estimate_set(e, px_estimate_value(e) + 1.0, 1.0);
 }
 
+/* v0.10.3 (ADR-0084): payload-aware action for the recorded-stream
+ * replay legs. Adds the intent's int payload (default 1 when the
+ * trigger carried no payload). */
+static void on_add(px_intent i, void* u) {
+    px_estimate* e = (px_estimate*)u;
+    int v = 1;
+    if (i.payload && i.payload_size >= sizeof(int))
+        v = *(const int*)i.payload;
+    px_estimate_set(e, px_estimate_value(e) + (double)v, 1.0);
+}
+
 static bool eval_true(void* u) { (void)u; return true; }
 
 static int g_perception_count = 0;
@@ -332,6 +343,128 @@ static void test_e2_replay_more_than_stored(void) {
     px_estimate_free(e);
 }
 
+/* e4 (v0.10.3, ADR-0084): the recorded-stream falsifier. Three
+ * steps with DISTINCT payloads 1, 10, 100 — replay must add
+ * 1+10+100 again (each entry with its OWN payload). The
+ * pre-ADR-0084 form replays the LAST payload for every entry and
+ * would add 300 here, failing the leg by construction. */
+static void test_e4_replay_recorded_stream(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_closure* c = px_closure_new("add", PX_INTENT_REQUEST,
+        on_add, eval_true, e);
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
+    px_loop* loop = px_loop_new(c, p);
+
+    int pay[3] = { 1, 10, 100 };
+    for (int k = 0; k < 3; k++)
+        px_loop_step(loop, &pay[k], sizeof(int));
+    assert(px_estimate_value(e) == 111.0);
+
+    g_perception_count = 0;
+    int replayed = px_loop_replay(loop, 3);
+    assert(replayed == 3);
+    assert(px_estimate_value(e) == 222.0);   /* +1+10+100, NOT +300 */
+    assert(g_perception_count == 3);
+
+    px_loop_free(loop);
+    px_perception_free(p);
+    px_closure_free(c);
+    px_estimate_free(e);
+}
+
+/* e5: a NULL-payload step keeps its NULL on replay — it must NOT
+ * borrow a later step's payload (the last_intent form did). */
+static void test_e5_replay_null_then_value(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_closure* c = px_closure_new("add", PX_INTENT_REQUEST,
+        on_add, eval_true, e);
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
+    px_loop* loop = px_loop_new(c, p);
+
+    px_loop_step(loop, NULL, 0);                 /* +1 (default) */
+    int seven = 7;
+    px_loop_step(loop, &seven, sizeof(int));     /* +7 */
+    assert(px_estimate_value(e) == 8.0);
+
+    g_perception_count = 0;
+    int replayed = px_loop_replay(loop, 2);
+    assert(replayed == 2);
+    assert(px_estimate_value(e) == 16.0);        /* +1 (NULL) then +7 */
+    assert(g_perception_count == 2);
+
+    px_loop_free(loop);
+    px_perception_free(p);
+    px_closure_free(c);
+    px_estimate_free(e);
+}
+
+/* e6: mixed entries — view-only slots route to the view-only path
+ * on replay (perception fires, no trigger); triggers use their own
+ * payloads. */
+static void test_e6_replay_mixed_view_only(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_closure* c = px_closure_new("add", PX_INTENT_REQUEST,
+        on_add, eval_true, e);
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
+    px_loop* loop = px_loop_new(c, p);
+
+    int five = 5, six = 6;
+    px_loop_step(loop, &five, sizeof(int));      /* e=5 */
+    px_loop_step_view_only(loop);                /* view only */
+    px_loop_step(loop, &six, sizeof(int));       /* e=11 */
+    assert(px_estimate_value(e) == 11.0);
+
+    g_perception_count = 0;
+    int replayed = px_loop_replay(loop, 3);
+    assert(replayed == 3);
+    assert(px_estimate_value(e) == 22.0);        /* +5, view, +6 */
+    assert(g_perception_count == 3);             /* 2 auto + 1 manual */
+
+    px_loop_free(loop);
+    px_perception_free(p);
+    px_closure_free(c);
+    px_estimate_free(e);
+}
+
+/* e7: the ring-overwrite path — 1100 steps into a 1024 ring; the
+ * displaced captures are released, the retained 1024 replay with
+ * their own payloads. The exact-sum assertion pins the math. */
+static void test_e7_replay_ring_overwrite(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_closure* c = px_closure_new("add", PX_INTENT_REQUEST,
+        on_add, eval_true, e);
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
+    px_loop* loop = px_loop_new(c, p);
+
+    double total = 0.0;
+    for (int i = 0; i < 1100; i++) {
+        int v = (i % 7) + 1;
+        total += (double)v;
+        px_loop_step(loop, &v, sizeof(int));
+    }
+    assert(px_estimate_value(e) == total);
+    assert(px_loop_audit_count(loop) == 1024);
+
+    double retained = 0.0;   /* steps 76..1099 stay in the ring */
+    for (int i = 76; i < 1100; i++) retained += (double)((i % 7) + 1);
+
+    int replayed = px_loop_replay(loop, 5000);
+    assert(replayed == 1024);
+    assert(px_estimate_value(e) == total + retained);
+
+    px_loop_audit_clear(loop);   /* must release the capture ring */
+    assert(px_loop_audit_count(loop) == 0);
+
+    px_loop_free(loop);
+    px_perception_free(p);
+    px_closure_free(c);
+    px_estimate_free(e);
+}
+
 static void test_e3_replay_full_ring(void) {
     /* 2026-10 audit (C3): the snapshot buffer is heap-allocated for
      * exactly n entries instead of a 64 KB stack array. This test
@@ -493,6 +626,10 @@ int main(void) {
     TEST(e1_replay_last_n);
     TEST(e2_replay_more_than_stored);
     TEST(e3_replay_full_ring);
+    TEST(e4_replay_recorded_stream);
+    TEST(e5_replay_null_then_value);
+    TEST(e6_replay_mixed_view_only);
+    TEST(e7_replay_ring_overwrite);
 
     printf("\n[F] Essence — what Feedback enables\n");
     TEST(f1_audit_visibility);

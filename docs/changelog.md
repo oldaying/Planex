@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0084: loop-level replay becomes the recorded intent stream — px_loop_replay replays each entry with the payload captured at ITS trigger time; L4 closes; version ledger catches up (0.10.0 → 0.10.3, covering ADR-0082/0083)
+
+- **The gap** (L4, open since v0.9): `px_loop_replay` re-triggered every entry with `px_closure_last_intent` — the LAST payload for all entries. Replaying a recorded A,B,C actually ran C,C,C; the roadmap's "auditable + replayable" claim (abstraction #5) was half-true, and the Intent-as-value claim's full round-trip half was open.
+- **The fix**: a private payload-capture ring parallel to the audit ring (same slot indices, module-private — public ABI unchanged). `px_loop_step` copies the trigger payload at trigger time; `px_loop_replay` replays each entry with ITS capture, in chronological order. View-only entries capture nothing and replay as view-only. Ring overwrite releases the displaced capture; `px_loop_audit_clear` and `px_loop_free` release the ring — no leaks by construction.
+- **The falsifier legs** (tests/test_feedback.c e4–e7): e4 distinct payloads 1/10/100 — replay adds 111 again (the pre-fix form would add 300, failing the leg by construction); e5 NULL-then-value (a NULL step replays as NULL, not as the later value); e6 interleaved view-only (mixed entries route correctly); e7 ring past capacity (1100 steps, replay 1024, the exact payload sum — the overwrite path). e1–e3/f3 pass unchanged: the NULL-payload legs pin the no-payload semantics.
+- **Version ledger**: PLANEX_VERSION 0.10.0 → 0.10.3 (glossary + CMake paired); the patch number also covers ADR-0082 (0.10.1) and ADR-0083 (0.10.2), which had landed without the bump — the drift this cycle caught and closed.
+
 ### Fixed — CI red-for-a-day: four workflows (CI/Static Analysis/Docs/CodeQL) failing since bab016d; four root causes, all closed with three-track verification
 
 - **The blast radius** ([run 132/363/132/145 on 6bd1996](https://github.com/oldaying/Planex/actions)): every workflow red since `bab016d` (ADR-0070's commit) while local gates stayed green — the CI matrix environments (FT+fontconfig present, HarfBuzz/FriBidi present-or-not; no $DISPLAY) had never been reproduced locally. Fixed by reproducing all three tracks locally: pkg-config shim (no FT/HB/fontconfig), full-feature build, and CMake ctest.

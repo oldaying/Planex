@@ -97,11 +97,11 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 ---
 
-## L4: Undo / redo — MOSTLY RESOLVED in v0.9 (undo-via-graph v0.5; redo reverse stack v0.9; loop-level replay open)
+## L4: Undo / redo — RESOLVED (undo v0.5; redo v0.9; loop-level recorded-stream replay v0.10.3, ADR-0084)
 
-**Severity:** ~~Low for users, High for the abstraction claim~~ **Mostly closed.** `px_undo()` landed in v0.5; `px_redo()` landed in v0.9 ([ADR-0029](../../decisions/proposed/ADR-0029-redo-reverse-stack.md)) as the same snapshot mechanism read backward — undo/redo toggle indefinitely, history is linear (a new action invalidates the redo branch). Corpus P20 re-scored ⚠️→✅ (40/22/6). `px_replay()` (loop-level replay of an intent stream) remains open.
+**Severity:** ~~Low for users, High for the abstraction claim~~ **Closed.** `px_undo()` landed in v0.5; `px_redo()` landed in v0.9; the loop-level recorded-stream replay landed in v0.10.3 ([ADR-0029](../../decisions/proposed/ADR-0029-redo-reverse-stack.md)) as the same snapshot mechanism read backward — undo/redo toggle indefinitely, history is linear (a new action invalidates the redo branch). Corpus P20 re-scored ⚠️→✅ (40/22/6). `px_replay()` (loop-level replay of an intent stream) remains open.
 
-**Status:** **MOSTLY RESOLVED** (undo half v0.5; redo half v0.9). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c):
+**Status:** **RESOLVED** (undo v0.5; redo v0.9; recorded-stream replay v0.10.3). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c):
 
 | API | Purpose | CI verification |
 |---|---|---|
@@ -117,9 +117,19 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 The undo path is the *scoped* undo-via-graph design (only `Estimate`s reachable via `TRIGGERS` from the triggering `Closure` are snapshotted); see L2 above for why this design simultaneously proves `Relation`'s necessity.
 
-### What is still open
+### The loop-level half (closed v0.10.3, ADR-0084)
 
-- **`px_replay()` (loop-level) is not yet implemented.** Closure-level replay exists (`px_closure_replay`, closure.c), but no loop-level replay of a recorded intent stream is shipped. The `Intent-as-value` claim's *full round-trip* half remains open.
+`px_loop_replay` previously re-triggered every entry with
+`px_closure_last_intent` — the LAST payload for all entries, so
+replaying a recorded A,B,C actually ran C,C,C. ADR-0084 added a
+private payload-capture ring parallel to the audit ring (same slot
+indices, module-private, public ABI unchanged): `px_loop_step`
+copies the trigger payload at trigger time, and `px_loop_replay`
+replays each entry with ITS capture, in chronological order.
+View-only entries replay as view-only. The Intent-as-value claim's
+full round-trip half is closed; the falsifier legs are
+`tests/test_feedback.c` e4–e7 (distinct payloads; NULL-then-value;
+mixed view-only; ring-past-capacity with the exact-sum assertion).
 
 ### Redo's design in one paragraph (ADR-0029)
 

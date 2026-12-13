@@ -15,7 +15,7 @@
 #   cmake -B build -DCMAKE_TOOLCHAIN_FILE=[vcpkg]/scripts/buildsystems/vcpkg.cmake
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.10.1 LANGUAGES C)
+project(planex VERSION 0.10.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)

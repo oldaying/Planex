@@ -17,7 +17,7 @@ This view is borrowed from research-grade projects that survived (seL4, Lean, Ra
 | **Estimate** | ✅ Conal FRP + Friston | ✅ animation + derived (auto-update) | ✅ auto-sampling + dynamic derived | ✅ written | ✅ `antipattern_estimate` (3 anti-patterns) |
 | **Closure** | ✅ Norman + Winograd/Flores | ✅ 5-stage + promise/declare/fail | ✅ status machine + undo binding | ✅ written | ✅ `antipattern_closure` (5 anti-patterns) |
 | **Perception** | ✅ Conal denotative + Norman stages 5-6 | ✅ multi-denotation + pure fn + selective invoke | ✅ Phase 2 runtime + perception-driven window | ✅ written | ✅ `antipattern_perception` (4 anti-patterns) |
-| **`px_loop`** (v0.4, ADR-0008) | ✅ Hoare CSP + Harel statecharts | ✅ auditable loop + replay | ✅ budget API + audit fields (v0.6) | ✅ written | ✅ `test_feedback` (13 tests) |
+| **`px_loop`** (v0.4, ADR-0008) | ✅ Hoare CSP + Harel statecharts | ✅ auditable loop + recorded-stream replay (v0.10.3) | ✅ budget API + audit fields (v0.6) | ✅ written | ✅ `test_feedback` (18 tests) |
 | **Intent compilation** (v0.7, ADR-0017) | ✅ Gibson affordances + CLIM presentation types | ✅ afford-routed real app (`palette_afford.c`) | ✅ `intent_graph` routing in `app.c`, opt-in | ✅ written (ADR-0017 + corpus re-score) | ✅ `test_v07.c` section A (7 tests) |
 | **`px_interaction`** (v0.7, ADR-0018) | ✅ Hoare CSP (prefix + choice) + Harel statecharts | ✅ drag/hover/cancel/gesture demos + real app | ✅ inert hot path + transitions-only bridges | ✅ written (ADR-0018 + corpus re-score) | ✅ `test_v06_interaction.c` (27 tests) |
 

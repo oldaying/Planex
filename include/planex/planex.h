@@ -106,8 +106,8 @@ static inline void px_sleep_ms(int ms) {
 
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 10
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.10.0"
+#define PLANEX_VERSION_PATCH 3
+#define PLANEX_VERSION "0.10.3"
 
 /* ============================================================
  * Relation — basic existence
@@ -892,9 +892,13 @@ unsigned long long px_relation_edges_walked(void);
 int                px_derive_depth_peak(void);   /* pure read */
 void               px_derive_depth_reset(void);  /* explicit reset */
 
-/* Replay the last `n` audit entries: re-trigger each closure that
- * was triggered, re-invoke each perception that was invoked. Useful
- * for testing/debugging. Returns the count actually replayed. */
+/* Replay the last `n` audit entries as a RECORDED INTENT STREAM
+ * (v0.10.3, ADR-0084 — L4's open half closed): each entry replays
+ * with the payload captured at ITS trigger time (a per-step copy
+ * taken when the step ran), in chronological order — replaying
+ * A,B,C runs A,B,C, not C,C,C. Entries that were view-only replay
+ * as view-only (perception fires, no trigger). Useful for
+ * testing/debugging/time travel. Returns the count replayed. */
 int             px_loop_replay(px_loop* loop, int n);
 
 /* Clear audit log. */
