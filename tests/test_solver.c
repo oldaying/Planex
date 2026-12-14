@@ -166,6 +166,99 @@ int main(void) {
         px_solver_free(a); px_solver_free(b);
     }
 
+    /* --- SV10 (v0.10.4, ADR-0085): the linkage regression — the
+     * shape the first in-library consumer (resize_panel.c) found.
+     * REQUIRED bounds + a REQUIRED follow (sb EQ w) + softs on w:
+     * the pre-fix soft tier rolled back every move because the
+     * linked sb had not caught up, collapsing w to the required
+     * tier's initial projection (80) regardless of the softs. --- */
+    {
+        /* desired=420 (soft 10) vs REQUIRED max 280 -> w=280 */
+        px_solver* s = px_solver_new();
+        int w  = px_solver_add_var(s, "w");
+        int sb = px_solver_add_var(s, "sb");
+        px_solver_pin(s, w, PX_SOL_GE, 80.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_LE, 280.0, PX_STR_REQUIRED);
+        px_solver_offset(s, sb, PX_SOL_EQ, w, 0.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_EQ, 180.0, 2.0);
+        px_solver_pin(s, w, PX_SOL_EQ, 420.0, 10.0);
+        CHECK(px_solver_solve(s, 64) == 1, "SV10 over-max desired rc=1");
+        CHECK(px_solver_value(s, w) == 280.0, "SV10 over-max clamps to 280");
+        CHECK(px_solver_value(s, sb) == 280.0, "SV10 linked sb follows to 280");
+        px_solver_free(s);
+    }
+    {
+        /* desired=40 (soft 10) vs REQUIRED min 80 -> w=80 */
+        px_solver* s = px_solver_new();
+        int w  = px_solver_add_var(s, "w");
+        int sb = px_solver_add_var(s, "sb");
+        px_solver_pin(s, w, PX_SOL_GE, 80.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_LE, 280.0, PX_STR_REQUIRED);
+        px_solver_offset(s, sb, PX_SOL_EQ, w, 0.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_EQ, 180.0, 2.0);
+        px_solver_pin(s, w, PX_SOL_EQ, 40.0, 10.0);
+        CHECK(px_solver_solve(s, 64) == 1, "SV10 under-min desired rc=1");
+        CHECK(px_solver_value(s, w) == 80.0, "SV10 under-min clamps to 80");
+        CHECK(px_solver_value(s, sb) == 80.0, "SV10 linked sb follows to 80");
+        px_solver_free(s);
+    }
+    {
+        /* desired=200 (soft 10) beats default (soft 2) -> w=200 */
+        px_solver* s = px_solver_new();
+        int w  = px_solver_add_var(s, "w");
+        int sb = px_solver_add_var(s, "sb");
+        px_solver_pin(s, w, PX_SOL_GE, 80.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_LE, 280.0, PX_STR_REQUIRED);
+        px_solver_offset(s, sb, PX_SOL_EQ, w, 0.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_EQ, 180.0, 2.0);
+        px_solver_pin(s, w, PX_SOL_EQ, 200.0, 10.0);
+        CHECK(px_solver_solve(s, 64) == 1, "SV10 in-range desired rc=1");
+        CHECK(px_solver_value(s, w) == 200.0, "SV10 stronger soft wins (200)");
+        CHECK(px_solver_value(s, sb) == 200.0, "SV10 linked sb follows to 200");
+        px_solver_free(s);
+    }
+    {
+        /* cancel path: no desired constraint at all -> w=180 (the
+         * soft default), NOT the pre-fix collapse to 80 */
+        px_solver* s = px_solver_new();
+        int w  = px_solver_add_var(s, "w");
+        int sb = px_solver_add_var(s, "sb");
+        px_solver_pin(s, w, PX_SOL_GE, 80.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_LE, 280.0, PX_STR_REQUIRED);
+        px_solver_offset(s, sb, PX_SOL_EQ, w, 0.0, PX_STR_REQUIRED);
+        px_solver_pin(s, w, PX_SOL_EQ, 180.0, 2.0);
+        CHECK(px_solver_solve(s, 64) == 1, "SV10 default-only rc=1");
+        CHECK(px_solver_value(s, w) == 180.0, "SV10 soft default lands (180)");
+        CHECK(px_solver_value(s, sb) == 180.0, "SV10 linked sb follows to 180");
+        px_solver_free(s);
+    }
+    {
+        /* determinism: two identical constructions converge to the
+         * same values (S3, the linkage form). */
+        px_solver* a = px_solver_new();
+        px_solver* b = px_solver_new();
+        int wa = px_solver_add_var(a, "w"),  sba = px_solver_add_var(a, "sb");
+        int wb = px_solver_add_var(b, "w"),  sbb = px_solver_add_var(b, "sb");
+        for (px_solver* s = a; ; s = b) {
+            int w = (s == a) ? wa : wb;
+            int sb = (s == a) ? sba : sbb;
+            px_solver_pin(s, w, PX_SOL_GE, 80.0, PX_STR_REQUIRED);
+            px_solver_pin(s, w, PX_SOL_LE, 280.0, PX_STR_REQUIRED);
+            px_solver_offset(s, sb, PX_SOL_EQ, w, 0.0, PX_STR_REQUIRED);
+            px_solver_pin(s, w, PX_SOL_EQ, 180.0, 2.0);
+            px_solver_pin(s, w, PX_SOL_EQ, 206.0, 10.0);
+            if (s == b) break;
+        }
+        px_solver_solve(a, 64);
+        px_solver_solve(b, 64);
+        CHECK(px_solver_value(a, wa) == px_solver_value(b, wb),
+              "SV10 deterministic w (linkage form)");
+        CHECK(px_solver_value(a, sba) == px_solver_value(b, sbb),
+              "SV10 deterministic sb (linkage form)");
+        px_solver_free(a);
+        px_solver_free(b);
+    }
+
     /* --- SV9: trivial forms --- */
     {
         px_solver* s = px_solver_new();

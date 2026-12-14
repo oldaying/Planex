@@ -67,7 +67,7 @@ These patterns are what Planex was designed for. All should be ✅.
 
 ## Category D: Continuous / Transient Interaction (re-scored at v0.7)
 
-These patterns involve state that is temporary, continuous, or contextual. **Re-scored at v0.7** after the promotion of intent compilation (ADR-0017) and the interaction process (ADR-0018): 7/15 are now clean — the transient/continuous patterns that the 4/5-abstraction set forced into Estimate are expressible as region queries, compiled pointer intents, and inert-trajectory processes. This table is the v0.4-era snapshot updated per the corpus amendment; the corpus (`reference/ui-pattern-corpus.md`) is the canonical verdict set.
+These patterns involve state that is temporary, continuous, or contextual. **Re-scored at v0.7, extended at v0.10.4** after the promotion of intent compilation (ADR-0017) and the interaction process (ADR-0018): 8/15 are now clean (P35 closed by ADR-0085's resize_panel.c) — the transient/continuous patterns that the 4/5-abstraction set forced into Estimate are expressible as region queries, compiled pointer intents, and inert-trajectory processes. This table is the v0.4-era snapshot updated per the corpus amendment; the corpus (`reference/ui-pattern-corpus.md`) is the canonical verdict set.
 
 | # | UI Pattern | Estimate | Closure | Relation | Perception | Verdict | Notes |
 |---|---|---|---|---|---|---|---|
@@ -87,7 +87,7 @@ These patterns involve state that is temporary, continuous, or contextual. **Re-
 | 37 | Knob / rotary control | ✅ value | ✅ commit | ✅ AFFORDS possible | ✅ | ⚠️ | rotary = drag process + app-side angle math — derivable, undemonstrated (ADR-0018) |
 | 38 | Scroll position | ✅ offset as Estimate, render reads it | — | — | ✅ wheel compile (ADR-0031) | ✅ | position-as-state demonstrated: `scroll_list.c` (v0.9); the framework owns no scroll widget — the position is app state by design |
 
-**Summary: 7/15 ✅, 7 ⚠️, 1 ❌ (v0.7 re-score; was 0/12/3).** The boundary zone moved: what the 4/5-abstraction set forced into Estimate is now split between region queries (hover/position), compiled intents (context menus, slider commits), and inert-trajectory processes (drag previews, reorder, pressed states). What remains is multi-touch (NG-6), timing-delay composites, and scroll-position transients.
+**Summary: 8/15 ✅, 6 ⚠️, 1 ❌ (v0.10.4; v0.7 was 7/15, before that 0/12/3).** The boundary zone moved: what the 4/5-abstraction set forced into Estimate is now split between region queries (hover/position), compiled intents (context menus, slider commits), inert-trajectory processes (drag previews, reorder, pressed states), and now declared-constraint resize (P35: the solver bounds the gesture — ADR-0085). What remains is multi-touch (NG-6), timing-delay composites, and scroll-position transients.
 
 ---
 
@@ -191,7 +191,7 @@ These patterns involve state that is temporary, continuous, or contextual. **Re-
 
 ### 2. Planex's boundary: continuous/transient interaction (Category D)
 
-**7/15 patterns in Category D are clean (v0.7 re-score; was 0/15).** The 7 clean patterns are the ones the two v0.7 abstractions own: hover/position as region queries (ADR-0017), pressed/drag-preview/reorder/slider as inert-trajectory processes (ADR-0018), context menus and compiled intents as afford-routed values (both). The remaining 8 are still forced or impossible — multi-touch (NG-6), timing-delay composites, scroll-position transients.
+**8/15 patterns in Category D are clean (v0.10.4; v0.7 was 0/15).** The clean patterns are the ones the abstraction set owns: hover/position as region queries (ADR-0017), pressed/drag-preview/reorder/slider as inert-trajectory processes (ADR-0018), context menus and compiled intents as afford-routed values (both), and the resizable panel as a declared-constraint drag (ADR-0085 — the handle AFFORDS the process, the solver bounds the outcome). The remaining 7 are still forced or impossible — multi-touch (NG-6), timing-delay composites, scroll-position transients.
 
 The historical root cause (v0.4-era): **hover, drag, gesture, scroll are continuous processes, not discrete states.** Forcing them into Estimate was semantically wrong — Estimate is "state with time + uncertainty", not "high-frequency transient input stream." The v0.7 promotions are the structural fix: process is now an abstraction (trajectory + outcome), so the forcing is no longer needed where a bounded process exists.
 

@@ -115,7 +115,7 @@ The boundary zone, re-scored at v0.9. **9/15 patterns are clean** after the prom
 | P32 | Context menu (right-click) | ✅ clean | EXAMPLE palette_afford.c | Button-3 compiles to px_pointer_intent with region label embedded — position context is in the intent value (ADR-0017) |
 | P33 | Autocomplete suggestions | ⚠️ forced | CLAIM_ONLY | Async list + temporary selection — doable but forced |
 | P34 | Infinite scroll | ✅ clean | EXAMPLE scroll_list.c | Wheel compiles to the feed-offset Estimate (ADR-0031); unbounded position-as-state, derived rows |
-| P35 | Resizable panel (drag handle) | ⚠️ forced | LIMITATION L11 | Drag-begin now afford-routes (ADR-0021) but no resizable-panel demo exists = forced |
+| P35 | Resizable panel (drag handle) | ✅ clean | EXAMPLE resize_panel.c | The handle AFFORDS the resize process (ADR-0021); the trajectory carries the desired width; min/max/follow are solver REQUIREDs and desired/default soft weights — the drag cannot produce an out-of-range panel by construction (ADR-0085, the solver's first in-library consumer) |
 | P36 | Color picker (drag slider) | ✅ clean | EXAMPLE palette_afford.c | Live preview derived from trajectory, one committed estimate write (ADR-0017 + ADR-0018); dual-channel since ADR-0034 (designer_tools.c) — arrows adjust the same process through the focus |
 | P37 | Knob / rotary control | ⚠️ forced | CLAIM_ONLY | Rotary = drag process + app-side angle math — derivable but undemonstrated (ADR-0018) |
 | P38 | Scroll position | ✅ clean | EXAMPLE scroll_list.c | Position-as-state: the offset is an Estimate the render reads (ADR-0031); wheel routed through the graph |

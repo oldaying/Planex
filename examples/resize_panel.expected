@@ -1,0 +1,30 @@
+Planex resize_panel — P35 closes: five abstractions, one gesture
+===================================================================
+Route: the handle AFFORDS the process. Bound: min/max/follow
+are solver REQUIREDs; desired/default are soft weights. The
+drag can never produce an out-of-range panel — by construction.
+
+    solve(default): rc=1  w=180  sb=180
+
+[1] drag handle 320 (over max 280)...
+    solve(desired): rc=1  w=280  sb=280
+    panel width: 280 px
+
+[2] drag handle to 60 (under min 80)...
+    solve(desired): rc=1  w=80  sb=80
+    panel width: 80 px
+
+[3] drag handle to 194 -> width 200 (free zone)...
+    solve(desired): rc=1  w=200  sb=200
+    panel width: 200 px
+
+[4] cancel mid-drag (escape)...
+    process cancelled — width stands at 200
+    panel width: 200 px
+
+[5] tap the handle...
+    tap on the handle — resolves, nothing commits
+    panel width: 200 px
+
+counts: solves=4 cancels=1 (tap resolves, never solves)
+(the tap asserted internally: solves==4, cancels==1)

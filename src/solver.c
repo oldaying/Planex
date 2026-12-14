@@ -163,7 +163,21 @@ int px_solver_solve(px_solver* s, int budget_steps) {
             return 0;   /* infeasible: rc 0, best-so-far kept (S5) */
     }
 
-    /* ---- SOFT tier: grouped lexicographic by weight ---- */
+    /* ---- SOFT tier: grouped lexicographic by weight ----
+     *
+     * v0.10.4 (ADR-0085): the linkage fix. The pre-fix form rolled
+     * back any soft move whose tentative apply left an outside-the-
+     * group constraint violated — but a REQUIRED linkage (sb EQ w)
+     * needs a follow-up required sweep to carry the linked variable
+     * along, or the soft move is permanently blocked and everything
+     * collapses to the required tier's initial projection (found by
+     * the first in-library consumer: resize_panel.c's declared
+     * bounds + follow + desired shape). The fix: apply the move,
+     * run ONE bounded repair sweep of the requireds, THEN judge the
+     * outside-group violations; if any remain, restore the whole
+     * value vector from a snapshot (the linkage may have moved more
+     * than the one variable). No-progress groups exit early. */
+    double snap[PX_MAX_VARS];
     int wi = 0;
     long total_steps = 0;
     while (wi < n && total_steps < budget_steps) {
@@ -181,19 +195,37 @@ int px_solver_solve(px_solver* s, int budget_steps) {
                 if (!violated(k, s->val) || k->a == 0.0) continue;
                 double d = zero_shift(k, s->val);
                 if (d == 0.0) continue;
-                double old = s->val[k->x];
-                s->val[k->x] = old + d;
-                /* protection: a move may not create a violation in
+                memcpy(snap, s->val, sizeof(double) * (size_t)s->nvars);
+                s->val[k->x] += d;
+                /* Carry the linked variables along before judging:
+                 * one bounded repair sweep of the requireds (the
+                 * same projection pass the required tier ran). */
+                int repaired = 1;
+                for (int rep = 0; rep < 2 && repaired; rep++) {
+                    repaired = 0;
+                    for (int pj = 0; pj < n; pj++) {
+                        if (order[pj].strength != PX_STR_REQUIRED) continue;
+                        if (violated(&order[pj], s->val)) {
+                            s->val[order[pj].x] += zero_shift(&order[pj], s->val);
+                            repaired = 1;
+                        }
+                    }
+                }
+                /* Protection: a move may not leave a violation in
                  * anything OUTSIDE this weight group (requireds and
-                 * stronger groups were all satisfied a moment ago —
-                 * if one is violated now, this move caused it). */
+                 * stronger groups were all satisfied a moment ago;
+                 * after the repair sweep any remaining one is real).
+                 * Stronger groups [0, wi) and requireds are both in
+                 * the protected window. */
                 int ok = 1;
                 for (int pj = 0; pj < wj && ok; pj++) {
                     if (pj >= wi && pj < wj) continue;  /* same group */
                     if (violated(&order[pj], s->val)) ok = 0;
                 }
-                if (!ok) s->val[k->x] = old;   /* revert the move */
-                else moved = 1;
+                if (!ok)
+                    memcpy(s->val, snap, sizeof(double) * (size_t)s->nvars);
+                else
+                    moved = 1;
             }
         }
         wi = wj;

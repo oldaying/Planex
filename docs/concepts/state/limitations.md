@@ -238,7 +238,7 @@ This is acknowledged but not currently a priority. The pre-1.0 research phase is
 
 **Partially closed in v0.7** ([ADR-0018](../../decisions/accepted/ADR-0018-interaction-process-promotion.md)): multi-frame interaction processes ARE now abstracted — `px_interaction` (begin → sample* → commit|cancel, inert hot path, transitions-only bridges) is the canonical 7th abstraction, and hover/drag/pressed/reorder patterns are cleanly expressible (corpus Category D re-score: 0/15 → 7/15 clean). What remains under this L-number, per the corpus groundings P31/P35:
 
-- **Timing-delay composites** (P31 tooltip-with-delay, P35 resize handle): hover is a clean region query and drag is a clean process, but *composing* them with time delays still needs `on_tick` timing hacks — two transient dimensions the abstraction set does not compose declaratively.
+- **Timing-delay composites** (P31 tooltip-with-delay; ~~P35 resize handle~~ — P35 closed v0.10.4 by ADR-0085's `resize_panel.c`: the handle AFFORDS the process, the solver bounds the outcome, no timing hack in sight): hover is a clean region query and drag is a clean process, but *composing* P31's hover-with-delay still needs `on_tick` timing hacks — the time dimension the abstraction set does not compose declaratively.
 - **The intent gradient** (the original core of this entry): all mainstream UI libraries — including Planex — model intent as **discrete acts** (or, since v0.7, bounded processes with outcomes). The **continuous gradient of intent** that real users experience (approach → potential → decided → executing → retracting) remains unexpressed.
 
 Concrete consequences:
