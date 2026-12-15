@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0087: P37 (knob/rotary) re-scored ⚠️→✅ — the verdict's own recipe ("drag process + app-side angle math"), demonstrated
+
+- **The demo** (`examples/knob.c` + `.expected`, deterministic headless, 5 scenarios + count asserts): the knob disc AFFORDS the turn process (press compiles through `px_afford_compile_process` — graph data, not a coordinate branch); the angle math is app-side atan2 — the exact math the verdict named, demonstrated not hidden; the dial range [0°,270°] is DECLARED to the solver as REQUIRED pins (desired 300° clamps to 270° — by construction); cancel keeps the old angle (outcome discipline).
+- **The rotary-correct tap measure**: the tap test is on the ANGLE delta (short way round), not pointer displacement — near the disc center 1px of travel is a huge angle, on the rim a long chord is a small angle. resize_panel's displacement test is wrong for rotary controls; the demo shows the correct measure and names why.
+- **The 95%-radius honesty point**: hit-test points at the exact mathematical rim land on the region rect's half-open boundary (`y < y+h`), where `px_region_at` correctly misses — a knob grip is on the dial FACE, not its edge. The demo uses 95% of R and documents the reason in-code.
+- Corpus distribution 43/19/6 → **44/18/6**; Category D 9/15 → 10/15 ✅; `tests/test_completeness.c` updated in the same commit (the same-commit rule); version 0.10.6.
+
 ### Added — ADR-0086: P41 (flexbox/grid) re-scored ⚠️→✅ — the verdict "No constraint solver in Planex" went stale when ADR-0083 landed; flex_grid.c expresses the shapes as solver declarations
 
 - **The demo** (`examples/flex_grid.c` + `.expected`, deterministic headless, 9 checks): [1] row of equal children — child width a REQUIRED equality ((W-(n-1)g)/n); [2] grid 2x2 — sequential solves (columns then rows), declared minimums as REQUIRED floors; [3] flex-grow — the growing child's width a REQUIRED lower bound (takes ALL the extra space); [4] the honest boundary demonstrated in-code — the solver's general form a·x REL b·y + c is SINGLE-y, so a position chain (x1 = x0 + w + gap) degrades to a GE chain + folded pin, not one constraint. Positions are folded after the solve — the same line GTK4's constraint guide draws (declare, solve, read).

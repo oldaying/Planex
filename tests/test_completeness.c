@@ -37,8 +37,8 @@
  * ============================================================ */
 
 #define EXPECTED_TOTAL   68
-#define EXPECTED_CLEAN   43
-#define EXPECTED_FORCED  19
+#define EXPECTED_CLEAN   44
+#define EXPECTED_FORCED  18
 #define EXPECTED_CANNOT   6
 
 /* ============================================================
@@ -131,9 +131,9 @@ static const pattern_t kPatterns[] = {
     {22,  "Branching history (fork)",        "C", CANNOT, G_LIMITATION, "L4" },
     {23,  "Collaborative editing (multi-user)", "C", CANNOT, G_NONGOAL, "NG-12" },
 
-    /* Category D: Continuous / Transient Interaction (P24-P38) â 7 clean, 7 forced, 1 cannot
-     * (v0.7 re-score per ADR-0017 intent-compilation promotion + ADR-0018
-     * interaction-process promotion; was 0/11/4 at v0.5) */
+    /* Category D: Continuous / Transient Interaction (P24-P38) - 10 clean, 4 forced, 1 cannot
+     * (v0.7 re-score per ADR-0017/0018; P35 v0.10.4 per ADR-0085;
+     * P37 v0.10.6 per ADR-0087; was 0/11/4 at v0.5) */
     {24,  "Hover highlight",                "D", CLEAN,  G_EXAMPLE,    "hover_drag_interaction.c" },
     {25,  "Mouse cursor position",          "D", CLEAN,  G_EXAMPLE,    "hover_drag_interaction.c" },
     {26,  "Pressed button visual",          "D", CLEAN,  G_EXAMPLE,    "hover_drag_interaction.c" },
@@ -147,7 +147,7 @@ static const pattern_t kPatterns[] = {
     {34,  "Infinite scroll",                "D", CLEAN,  G_EXAMPLE,    "scroll_list.c" },
     {35,  "Resizable panel (drag handle)",  "D", FORCED, G_LIMITATION, "L11" },
     {36,  "Color picker (drag slider)",      "D", CLEAN,  G_EXAMPLE,    "palette_afford.c" },
-    {37,  "Knob / rotary control",          "D", FORCED, G_CLAIM_ONLY, NULL },
+    {37,  "Knob / rotary control",          "D", CLEAN,  G_EXAMPLE,    "knob.c" },
     {38,  "Scroll position",                 "D", CLEAN,  G_EXAMPLE,    "scroll_list.c" },
 
     /* Category E: Layout & Spatial (P39-P44) — 3 clean, 3 forced (P41 re-scored v0.10.5, ADR-0086) */

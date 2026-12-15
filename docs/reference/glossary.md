@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.10.5. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.10.6. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
 >

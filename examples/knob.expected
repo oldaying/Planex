@@ -1,0 +1,31 @@
+Planex knob — P37 closes: drag process + the named angle math
+====================================================================
+Route: the disc AFFORDS the turn. Math: app-side atan2 (the
+verdict's own words, demonstrated). Bound: the dial [0,270] is
+solver REQUIREDs; the turn can never leave it. Tap test: the
+ANGLE delta, not displacement — the rotary-correct measure.
+
+    solve(default): rc=1  angle=135
+
+[1] turn 135 -> 45...
+    solve(desired): rc=1  angle=45
+    gain knob: 45 deg
+
+[2] turn past 270 (desired 300)...
+    solve(desired): rc=1  angle=270
+    gain knob: 270 deg
+
+[3] turn 270 -> 10...
+    solve(desired): rc=1  angle=10
+    gain knob: 10 deg
+
+[4] cancel mid-turn (escape)...
+    process cancelled — angle stands at 10
+    gain knob: 10 deg
+
+[5] tap the disc (0.5 px jitter)...
+    tap on the disc (0.1 deg jitter) — resolves, nothing commits
+    gain knob: 10 deg
+
+counts: solves=4 cancels=1 (tap resolves, never solves)
+(the tap asserted internally: solves==4, cancels==1)

@@ -106,8 +106,8 @@ static inline void px_sleep_ms(int ms) {
 
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 10
-#define PLANEX_VERSION_PATCH 5
-#define PLANEX_VERSION "0.10.5"
+#define PLANEX_VERSION_PATCH 6
+#define PLANEX_VERSION "0.10.6"
 
 /* ============================================================
  * Relation — basic existence

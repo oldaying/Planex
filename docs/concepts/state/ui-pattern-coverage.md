@@ -67,7 +67,7 @@ These patterns are what Planex was designed for. All should be ✅.
 
 ## Category D: Continuous / Transient Interaction (re-scored at v0.7)
 
-These patterns involve state that is temporary, continuous, or contextual. **Re-scored at v0.7, extended at v0.10.4** after the promotion of intent compilation (ADR-0017) and the interaction process (ADR-0018): 8/15 are now clean (P35 closed by ADR-0085's resize_panel.c) — the transient/continuous patterns that the 4/5-abstraction set forced into Estimate are expressible as region queries, compiled pointer intents, and inert-trajectory processes. This table is the v0.4-era snapshot updated per the corpus amendment; the corpus (`reference/ui-pattern-corpus.md`) is the canonical verdict set.
+These patterns involve state that is temporary, continuous, or contextual. **Re-scored at v0.7, extended at v0.10.4 and v0.10.6** after the promotion of intent compilation (ADR-0017) and the interaction process (ADR-0018): 10/15 are now clean (P35 closed by ADR-0085's resize_panel.c; P37 closed by ADR-0087's knob.c — the drag process plus the verdict's own named app-side angle math, tap tested on the angle delta) — the transient/continuous patterns that the 4/5-abstraction set forced into Estimate are expressible as region queries, compiled pointer intents, and inert-trajectory processes. This table is the v0.4-era snapshot updated per the corpus amendment; the corpus (`reference/ui-pattern-corpus.md`) is the canonical verdict set.
 
 | # | UI Pattern | Estimate | Closure | Relation | Perception | Verdict | Notes |
 |---|---|---|---|---|---|---|---|
