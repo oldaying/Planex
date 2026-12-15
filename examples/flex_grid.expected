@@ -1,0 +1,30 @@
+Planex flex_grid — P41 closes: layout shapes as solver declarations
+======================================================================
+The verdict "No constraint solver in Planex" went stale when
+ADR-0083 landed. The shapes, expressed honestly:
+
+[1] row: 3 equal children, container 304, gap 8
+    child width = 96.000  ((304 - 2*8) / 3)
+  PASS row width exact (96)
+    positions folded: x0=10 x1=114 x2=218 (right edge 314)
+  PASS row fills container exactly
+
+[2] grid 2x2: container 300x160, gap 8
+  PASS grid solve rc=1
+    cell = 146.0 x 76.0  ((300-8)/2 x (160-8)/2)
+  PASS grid cells exact (146x76)
+    col2 x=164, row2 y=94 (folded from solved cells)
+  PASS grid fills width
+
+[3] grow: fixed 80, gap 8, container 300 — the grow child
+  PASS grow solve rc=1
+    grow width = 204.0  (300 - 80 - 16)
+  PASS grow takes exactly the rest (204)
+
+[4] the boundary: the general form a*x REL b*y + c is single-y
+  PASS chain solve rc=1
+    x1 = 114.0  (GE chain + folded pin; EQ chain needs 3 terms)
+  PASS chain lands at the fold (114)
+
+counts: 9 checks (all shapes exact, no softs needed except
+where declared) — P41's shapes are solver declarations.

@@ -102,7 +102,7 @@ These patterns involve state that is temporary, continuous, or contextual. **Re-
 | 43 | Z-order / stacking | ⚠️ z-index as Estimate | — | — | ⚠️ needs sort | ⚠️ | stacking order is implicit, not relational |
 | 44 | Clipping / overflow | — | — | — | ⚠️ needs clip rect | ⚠️ | no clip abstraction in fb |
 
-**Summary: 2/6 ✅, 4 ⚠️.** Layout is partially covered; complex layout needs work.
+**Summary: 3/6 ✅, 3 ⚠️.** Layout is partially covered. Fixed layout via the `px_layout_*` helpers; flexbox/grid shapes as solver declarations since v0.10.5 (`flex_grid.c`, ADR-0086 — row/grid/grow; positions folded after the solve); clipping (P44) remains forced.
 
 ---
 

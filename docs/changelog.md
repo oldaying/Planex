@@ -8,6 +8,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0086: P41 (flexbox/grid) re-scored ⚠️→✅ — the verdict "No constraint solver in Planex" went stale when ADR-0083 landed; flex_grid.c expresses the shapes as solver declarations
+
+- **The demo** (`examples/flex_grid.c` + `.expected`, deterministic headless, 9 checks): [1] row of equal children — child width a REQUIRED equality ((W-(n-1)g)/n); [2] grid 2x2 — sequential solves (columns then rows), declared minimums as REQUIRED floors; [3] flex-grow — the growing child's width a REQUIRED lower bound (takes ALL the extra space); [4] the honest boundary demonstrated in-code — the solver's general form a·x REL b·y + c is SINGLE-y, so a position chain (x1 = x0 + w + gap) degrades to a GE chain + folded pin, not one constraint. Positions are folded after the solve — the same line GTK4's constraint guide draws (declare, solve, read).
+- **The staleness fix**: P41's verdict text claimed "No constraint solver in Planex" — false since v0.10.2 (ADR-0083), and unapplied against its own precedent (GTK4's GtkConstraintLayout is THE flexbox/grid answer in that ecosystem). The corpus's falsifiability contract (prerequisite 3) requires verdicts to track reality; this closes the drift the audit regime exists to catch.
+- Corpus distribution 42/20/6 → **43/19/6**; Category E 2/6 → 3/6 ✅; `tests/test_completeness.c` updated in the same commit (the same-commit rule); version 0.10.5.
+
 ### Added — ADR-0085: the resizable panel closes P35 — resize_panel.c composes five abstractions (afford-routed drag + process trajectory + solver-declared bounds + Estimate state + Perception projection); the probe that wrote it found and fixed the solver's soft-tier linkage bug (SV10)
 
 - **The demo** (`examples/resize_panel.c` + `.expected`, deterministic headless script): the handle region AFFORDS the resize process (px_afford_compile_process — what resizes is graph data); the drag is a px_interaction whose trajectory carries the desired width; min/max/follow are declared to the solver as REQUIRED pins/offsets, desired/default as soft weights (10 vs 2) — commit is ONE px_solver_solve, so the drag can never produce an out-of-range panel by construction. Cancel keeps the old width (the outcome discipline); a tap resolves without committing. The solved width lands as an Estimate; a Perception projects it. Corpus P35 ⚠️→✅; Category D 7/15 → 8/15.

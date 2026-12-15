@@ -15,7 +15,7 @@
 #   cmake -B build -DCMAKE_TOOLCHAIN_FILE=[vcpkg]/scripts/buildsystems/vcpkg.cmake
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.10.4 LANGUAGES C)
+project(planex VERSION 0.10.5 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -194,6 +194,7 @@ set(STDOUT_DEMOS
     v3_prototype_breakdown     # v3: Zuhandenheit/breakdown (prototype, not admitted)
     scroll_list               # v0.9 ADR-0031: the wheel form + label defense + P34/P38
     resize_panel              # v0.10.4 (ADR-0085): P35 — declared-constraint resize
+    flex_grid                # v0.10.5 (ADR-0086): P41 — flexbox/grid as solver declarations
 )
 
 foreach(demo ${STDOUT_DEMOS})

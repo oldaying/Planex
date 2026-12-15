@@ -37,8 +37,8 @@
  * ============================================================ */
 
 #define EXPECTED_TOTAL   68
-#define EXPECTED_CLEAN   42
-#define EXPECTED_FORCED  20
+#define EXPECTED_CLEAN   43
+#define EXPECTED_FORCED  19
 #define EXPECTED_CANNOT   6
 
 /* ============================================================
@@ -150,10 +150,10 @@ static const pattern_t kPatterns[] = {
     {37,  "Knob / rotary control",          "D", FORCED, G_CLAIM_ONLY, NULL },
     {38,  "Scroll position",                 "D", CLEAN,  G_EXAMPLE,    "scroll_list.c" },
 
-    /* Category E: Layout & Spatial (P39-P44) — 2 clean, 4 forced */
+    /* Category E: Layout & Spatial (P39-P44) — 3 clean, 3 forced (P41 re-scored v0.10.5, ADR-0086) */
     {39,  "Fixed layout",                   "E", CLEAN,  G_CLAIM_ONLY, NULL },
     {40,  "Responsive layout (resize)",      "E", FORCED, G_LIMITATION, "L11" },
-    {41,  "Flexbox / grid",                  "E", FORCED, G_CLAIM_ONLY, NULL },
+    {41,  "Flexbox / grid",                  "E", CLEAN,  G_EXAMPLE,    "flex_grid.c" },
     {42,  "Absolute positioning",           "E", CLEAN,  G_CLAIM_ONLY, NULL },
     {43,  "Z-order / stacking",             "E", FORCED, G_CLAIM_ONLY, NULL },
     {44,  "Clipping / overflow",             "E", FORCED, G_CLAIM_ONLY, NULL },

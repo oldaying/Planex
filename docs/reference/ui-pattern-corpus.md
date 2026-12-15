@@ -4,7 +4,7 @@
 >
 > **Purpose:** Prerequisite 3 (falsifiability) Layer 3c — the closed UI-pattern corpus used to verify completeness of the abstraction set. Each pattern is either (a) cleanly expressible (✅, exemplified in `examples/`), (b) forced (⚠️, documented as a limitation in [`limitations.md`](../concepts/state/limitations.md)), or (c) impossible (❌, documented as a non-goal in [`non-goals.md`](../concepts/canonical/non-goals.md) or as a structural limitation).
 >
-> **Closing rule:** Adding, removing, or re-verdicting a pattern requires an ADR. The corpus is closed at **68 patterns**; the v0.7 re-score (Category D, per ADR-0017/0018) changed the distribution to **38 ✅ + 24 ⚠️ + 6 ❌ = 68**; the v0.8 re-score (P61, per ADR-0020) changed it to **39 ✅ + 23 ⚠️ + 6 ❌ = 68**; the v0.9 re-scores (P20 per ADR-0029; P34/P38 per ADR-0031) changed it to **42 ✅ + 20 ⚠️ + 6 ❌ = 68**. The count is an invariant — drift from this distribution is a CI failure surfaced by [`tests/test_completeness.c`](../../tests/test_completeness.c) and by the doc-freshness gate ([`scripts/check_doc_freshness.sh`](../../scripts/check_doc_freshness.sh)), which machine-checks the markdown side of the invariant too.
+> **Closing rule:** Adding, removing, or re-verdicting a pattern requires an ADR. The corpus is closed at **68 patterns**; the v0.7 re-score (Category D, per ADR-0017/0018) changed the distribution to **38 ✅ + 24 ⚠️ + 6 ❌ = 68**; the v0.8 re-score (P61, per ADR-0020) changed it to **39 ✅ + 23 ⚠️ + 6 ❌ = 68**; the v0.9 re-scores (P20 per ADR-0029; P34/P38 per ADR-0031) changed it to **42 ✅ + 20 ⚠️ + 6 ❌ = 68**; the v0.10.5 re-score (P41, per ADR-0086) changed it to **43 ✅ + 19 ⚠️ + 6 ❌ = 68**. The count is an invariant — drift from this distribution is a CI failure surfaced by [`tests/test_completeness.c`](../../tests/test_completeness.c) and by the doc-freshness gate ([`scripts/check_doc_freshness.sh`](../../scripts/check_doc_freshness.sh)), which machine-checks the markdown side of the invariant too.
 >
 > **Companion documents:**
 > - [`../concepts/state/ui-pattern-coverage.md`](../concepts/state/ui-pattern-coverage.md) — the qualitative coverage matrix this corpus distills (one row per pattern with per-abstraction verdict + notes).
@@ -21,7 +21,7 @@
 The corpus is **closed** at 68 patterns. This means:
 
 1. **Count invariant** — `tests/test_completeness.c` asserts the count is exactly 68. If a pattern is added (e.g. P69: "Undo via voice command") or removed (e.g. P4 dropdown subsumed by P7 tabs), the test fails until the corpus and the test agree.
-2. **Verdict-distribution invariant** — `42 ✅ + 20 ⚠️ + 6 ❌ = 68` (v0.9 re-scores; was `40 + 22 + 6` at v0.9-P20, `39 + 23 + 6` at v0.8, `38 + 24 + 6` at v0.7, `31 + 29 + 8` at v0.5). If a re-verdict happens, both this corpus and the test must be updated in the same commit. A one-sided update is a CI failure — and the doc-freshness gate now catches the markdown side too, closing the gate blind spot the 2026-12 audit found.
+2. **Verdict-distribution invariant** — `43 ✅ + 19 ⚠️ + 6 ❌ = 68` (v0.10.5 re-score; was `42 + 20 + 6` at v0.9, `40 + 22 + 6` at v0.9-P20, `39 + 23 + 6` at v0.8, `38 + 24 + 6` at v0.7, `31 + 29 + 8` at v0.5). If a re-verdict happens, both this corpus and the test must be updated in the same commit. A one-sided update is a CI failure — and the doc-freshness gate now catches the markdown side too, closing the gate blind spot the 2026-12 audit found.
 3. **Grounding invariant** — every ✅ pattern grounds to either (a) a file in `examples/` or (b) the `CLAIM_ONLY` sentinel (for trivially expressible patterns where a separate demo would be redundant). Every ⚠️/❌ pattern grounds to either (a) a limitation L# in `limitations.md` or (b) a non-goal NG-# in `non-goals.md`. Patterns without grounding are CI failures.
 
 These invariants compose with the leak-budget mechanism ([`leak-budgets.md`](../concepts/canonical/leak-budgets.md)) to form the falsifiability contract: the leak-budget catches *quantitative* leaks in implemented abstractions, the corpus catches *completeness* gaps in the abstraction set as a whole.
@@ -230,7 +230,7 @@ Extension is a gap (Layer 6 — medium). Planex is a library, not a platform; pl
 | G: Multi-window | 2 | 2 | 1 | 5 |
 | H: Accessibility | 3 | 3 | 0 | 6 |
 | I: Extension | 1 | 2 | 2 | 5 |
-| **Total** | **42** | **20** | **6** | **68** |
+| **Total** | **43** | **19** | **6** | **68** |
 
 **Closed-corpus invariant:** `40 + 22 + 6 = 68`. The test `tests/test_completeness.c` recomputes these counts from its hardcoded pattern table and asserts the equality; any drift is a CI failure. Re-scored at v0.7 by ADR-0017 + ADR-0018 (was `31 + 29 + 8` at v0.5); at v0.8 by ADR-0020 (P61); at v0.9 by ADR-0029 (P20 — redo's reverse stack landed, ⚠️→✅).
 
@@ -271,7 +271,7 @@ To add, remove, or re-verdict a pattern:
    - The rationale (what new abstraction? what new limitation? what new demo?).
    - The new count and verdict distribution (must still sum to 68, or the new total if extending).
 2. **Update this corpus** in the same commit — the table row(s) change here, the count in the Grand Summary changes, and the test's expected count is updated.
-3. **Update `tests/test_completeness.c`** — the hardcoded pattern table must match this corpus exactly. The test's `EXPECTED_TOTAL = 68`, `EXPECTED_CLEAN = 42`, `EXPECTED_FORCED = 20`, `EXPECTED_CANNOT = 6` constants must be updated.
+3. **Update `tests/test_completeness.c`** — the hardcoded pattern table must match this corpus exactly. The test's `EXPECTED_TOTAL = 68`, `EXPECTED_CLEAN = 43`, `EXPECTED_FORCED = 19`, `EXPECTED_CANNOT = 6` constants must be updated.
 4. **Update `ui-pattern-coverage.md`** — the per-abstraction matrix row(s) for the affected pattern(s) must change too. The two documents are paired; one-sided updates are drift.
 5. **Run `make check-completeness`** — the test must pass after the update. If it fails, the corpus, the test, or `ui-pattern-coverage.md` is still inconsistent.
 
