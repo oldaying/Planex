@@ -77,6 +77,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0084 | [loop-level replay becomes the recorded intent stream — L4's open half closes](proposed/ADR-0084-loop-replay-recorded-stream.md) | proposed |
 | ADR-0085 | [the resizable panel closes P35 — five abstractions composed, and the solver's soft-tier linkage bug found and fixed by its first in-library consumer](proposed/ADR-0085-resize-panel-p35.md) | proposed |
 | ADR-0086 | [P41 (flexbox/grid) re-scored ⚠️→✅ — the shapes as solver declarations, and a stale verdict corrected](proposed/ADR-0086-flex-grid-p41.md) | proposed |
+| ADR-0087 | [P37 (knob/rotary) re-scored ⚠️→✅ — the verdict's own recipe, demonstrated](proposed/ADR-0087-knob-p37.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
