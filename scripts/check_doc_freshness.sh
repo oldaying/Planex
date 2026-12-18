@@ -38,6 +38,19 @@
 #      "the number is retired, not missing — no real ADR will ever
 #      carry it").
 #
+#   5. Kernel-vocabulary pairing (the 2026-12-15 docs-vs-kernel
+#      consistency audit, ADR-0088): the kernel substrate's core
+#      vocabulary (band/tape, entry, cursor, fold, justification)
+#      must be defined in the glossary — the kernel shipped in
+#      v0.6 (ADR-0056) and the glossary carried none of its
+#      vocabulary. A checked doc that mentions the substrate and a
+#      glossary without its vocabulary is a silent contradiction.
+#
+#   6. Header-status pairing (same audit): planex.h's "Status: vX"
+#      comment must equal its own PLANEX_VERSION define — the v0.8
+#      audit found the comment at v0.8.0 while the define said
+#      0.10.6, a self-contradiction inside one file.
+#
 #   4. Enum-claim pairing (the 2026-12-04 cognitive-dimensions
 #      audit's open record, landed): every uppercase PX_/PLANEX_
 #      identifier CLAIMED in the checked markdown must exist on the
@@ -89,6 +102,23 @@ planex_version() {
 # Extract the "Applies to" version from glossary.md.
 glossary_version() {
     grep -m1 'Applies to' "$1/docs/reference/glossary.md" \
+        | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1
+}
+
+# The kernel vocabulary check 5 requires in the glossary: the
+# machine-surface symbol per term (tape_kernel.h) plus the glossary
+# anchor. Order: term, machine symbol, glossary anchor id.
+KERNEL_VOCAB_REQUIREMENTS=(
+    "band:V6Tape:band"
+    "entry:V6Entry:entry"
+    "cursor:Seq cursor:cursor"
+    "fold:v6_tape_fold:fold"
+    "justification:just:justification"
+)
+
+# Extract the "Status: vX" version from planex.h's header comment.
+planex_status_version() {
+    grep -m1 'Status: v' "$1/include/planex/planex.h" \
         | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1
 }
 
@@ -168,6 +198,37 @@ run_checks() {
         fails=$((fails + 1))
     fi
 
+    # 5. Kernel-vocabulary pairing: the substrate's core terms are
+    #    defined in the glossary (machine symbol on the surface,
+    #    anchor resolvable in glossary.md).
+    local kv kv_fail=0
+    for kv in "${KERNEL_VOCAB_REQUIREMENTS[@]}"; do
+        IFS=':' read -r term symbol anchor <<< "$kv"
+        if ! grep -qE "\b$symbol\b" "$root/include/planex/tape_kernel.h" 2>/dev/null; then
+            echo "check_doc_freshness: KERNEL-VOCAB STALE — term '$term' requires machine symbol '$symbol' in tape_kernel.h, not found (root $root)."
+            kv_fail=$((kv_fail + 1))
+        fi
+        if ! grep -q "<a id=\"$anchor\"></a>" "$root/docs/reference/glossary.md" 2>/dev/null; then
+            echo "check_doc_freshness: KERNEL-VOCAB MISSING — term '$term' has no glossary entry (anchor '$anchor' not in docs/reference/glossary.md)."
+            kv_fail=$((kv_fail + 1))
+        fi
+    done
+    if [ "$kv_fail" -gt 0 ]; then
+        echo "check_doc_freshness: $kv_fail kernel-vocabulary finding(s). Fix: add the term to the glossary (see ADR-0088) or update the required symbol."
+        fails=$((fails + 1))
+    fi
+
+    # 6. Header-status pairing: planex.h's Status comment == its define.
+    local sv
+    sv="$(planex_status_version "$root")"
+    if [ -z "$sv" ]; then
+        echo "check_doc_freshness: planex.h 'Status: v' comment not found (root $root)."
+        fails=$((fails + 1))
+    elif [ "$sv" != "$pv" ]; then
+        echo "check_doc_freshness: DRIFT — planex.h Status comment says v$sv but its own PLANEX_VERSION is $pv (a self-contradiction in one file)."
+        fails=$((fails + 1))
+    fi
+
     # 3. ADR existence: every ADR-NNNN cited under docs/ exists on disk.
     # Retired synthetic numbers, exempt from the existence check:
     #   ADR-0015 — tests/synthetic_adr_0015.md (ADR-0014's committed
@@ -239,7 +300,7 @@ run_checks() {
     uni_n="$(wc -l < "$uni_tmp")"
     rm -f "$uni_tmp" "$claims_tmp"
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==planex.h ($pv), corpus==completeness ($kt), $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==planex.h ($pv), corpus==completeness ($kt), status==version ($sv), 5 kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 
@@ -286,14 +347,20 @@ case "$mode" in
     printf '\nSee the `PX_REL_BELOW` relation kind — the planted drift the enum-claim check exists to catch.\n' \
         >> "$TMP/docs/reference/ui-pattern-corpus.md"
 
+    # Violation 5: remove a kernel-vocab glossary anchor (the audit's
+    # own drift class — the kernel shipped, the glossary never caught up).
+    sed -i '/<a id="fold"><\/a>/d' "$TMP/docs/reference/glossary.md"
+    # Violation 6: header-status self-contradiction.
+    sed -i 's/^ \* Status: v[0-9.]*/ * Status: v0.0.1/' "$TMP/include/planex/planex.h"
+
     out="$(run_checks "$TMP")"
     rc=$?
     echo "$out"
-    if [ "$rc" -ge 4 ]; then
-        echo "OK: synthetic case correctly triggered the gate (expected >=4 findings, got $rc)."
+    if [ "$rc" -ge 6 ]; then
+        echo "OK: synthetic case correctly triggered the gate (expected >=6 findings, got $rc)."
         exit 0
     fi
-    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 4)."
+    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 6)."
     exit 1
     ;;
 *)

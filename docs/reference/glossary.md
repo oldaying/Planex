@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.10.6. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.10.7. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
 >
@@ -33,6 +33,13 @@ Planex hook: every Perception channel is (formally) a semiotic morphism from the
 ---
 
 ## B
+
+<a id="band"></a>
+### Band
+
+The kernel substrate since [ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every kernel operation (graph mutation, estimate writes, closure triggers, undo, replay) is expressed over. The seven-abstraction public API ([planex.h](../../include/planex/planex.h)) is the surface; the band is what the surface runs on — every `px_*` operation appends to it ([src/planex_surface.c](../../src/planex_surface.c) is the port, 20+ append sites). The kernel's own public face is [tape_kernel.h](../../include/planex/tape_kernel.h); the 108-law battery (`make tape-battery`) holds its invariants. See also: Tape.
+
+---
 
 <a id="behavior"></a>
 ### Behavior
@@ -91,6 +98,13 @@ Planex hook: the public API is a notation, and the repo has run the audit — se
 
 ---
 
+<a id="cursor"></a>
+### Cursor
+
+The band's "now": the position in the entry sequence that separates the settled past from the hypothetical future ([V6Tape](../../include/planex/tape_kernel.h)'s `Seq cursor` field). Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); [replay](#tape) re-reads from it. Compaction requires cursor == head (no mid-past compaction — the refusal is a pinned law).
+
+---
+
 ## D
 
 <a id="depends-on"></a>
@@ -137,6 +151,13 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 
 ## E
 
+<a id="entry"></a>
+### Entry
+
+The band's single primitive: one append-only record of one operation — a kind string ("graph.new", "estimate.set", "undo.record"), a payload, and a [justification](#justification) pointing at prior entries. [V6Entry](../../include/planex/tape_kernel.h) is the machine form. Strictly monotone `Seq`, never reused — compaction renumbers but preserves the justification graph (the 108-law battery's law set pins this).
+
+---
+
 <a id="estimate"></a>
 ### Estimate
 
@@ -177,6 +198,13 @@ The fourth stage of a Closure. The runtime invokes the Action function. Distinct
 A machine-initiated Intent kind: "X failed". Transitions a Closure from RUNNING to FAILED. Generates feedback text for the user.
 
 See also: Promise, Declare.
+
+---
+
+<a id="fold"></a>
+### Fold
+
+The band's read side: a reduction over the entry sequence (`v6_tape_fold`), the shape every kernel read takes — the signal projection (attention), the ledger (what happened), the arrangement (where things are). Folds are the mechanism behind [Perception](#perception) projections and [replay](#tape): a projection is a fold whose output is presentation. Fold-locality is a pinned law (100k-entry fold at bounded cost).
 
 ---
 
@@ -241,6 +269,15 @@ The **7th abstraction** (v0.7, [ADR-0018](../decisions/accepted/ADR-0018-interac
 ### Interpretation
 
 The user's cognitive act of interpreting what they perceive. Not modeled in code — this is the user's job, not Planex's. Listed for completeness: Norman's model keeps the full 7 stages; Planex's Closure implements the 5 machine-side stages and hands the user-side stages to Perception's channels (pixels, a11y, log).
+
+---
+
+## J
+
+<a id="justification"></a>
+### Justification
+
+Every entry carries one: pointers to the prior entries that explain it (the cause of a state, the cut that produced a snapshot). The justification graph is why the band is auditable — an entry without its justification is a protocol violation (a pinned law), and compaction's re-aiming rules (cross-segment pointers re-point at the snapshot) exist to preserve it. Undo reads justifications backward; [replay](#tape) follows them forward.
 
 ---
 
@@ -392,6 +429,13 @@ Pure data — a rectangle plus a label (`px_region_new`). It exists to be the `a
 ---
 
 ## T
+
+<a id="tape"></a>
+### Tape
+
+Synonym for the [band](#band) — the name carried by the paradigm's research lineage (the ADR-0051/0052 stratum work; the term survives in the header and target names: [tape_kernel.h](../../include/planex/tape_kernel.h), `make tape-battery`, `make tape-bench`). The shipping name is band; both names refer to the same substrate.
+
+---
 
 <a id="triggers"></a>
 ### TRIGGERS

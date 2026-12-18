@@ -6,6 +6,12 @@
  * An experiment: what if a UI library's core abstractions were
  * Relation + Estimate + Closure, not Component + State + Event?
  *
+ * Two layers, one library (ADR-0056): this header is the public
+ * seven-abstraction surface; the kernel underneath is the band
+ * kernel (append-only entries + a cursor, tape_kernel.h) — every
+ * px_* operation below appends to it. The surface is the language;
+ * the band is the mechanism.
+ *
  * Seven core abstractions (v0.7 — the founding three plus ADR-0008/0017/0018):
  *   - Relation: basic existence (UI is a network, not a tree)
  *   - Estimate: state with time + uncertainty
@@ -24,7 +30,7 @@
  *   - Alternative UI history (Sketchpad 1963, Garnet interactor,
  *     Genera presentation types)
  *
- * Status: v0.8.0 — stdout + windowed demos (X11/Win32/Cocoa) and a
+ * Status: v0.10.7 — stdout + windowed demos (X11/Win32/Cocoa) and a
  * headless backend, an AT-SPI2 a11y bridge behind its flag, and a
  * UBSan-strict CI battery. The current map is
  * docs/concepts/state/architecture.md.
@@ -106,8 +112,8 @@ static inline void px_sleep_ms(int ms) {
 
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 10
-#define PLANEX_VERSION_PATCH 6
-#define PLANEX_VERSION "0.10.6"
+#define PLANEX_VERSION_PATCH 7
+#define PLANEX_VERSION "0.10.7"
 
 /* ============================================================
  * Relation — basic existence

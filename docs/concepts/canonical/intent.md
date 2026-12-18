@@ -53,6 +53,9 @@ A contribution that breaks any of these three pillars is not a Planex contributi
 
 ## The seven abstractions (v0.7 shipping set)
 
+> The seven are the **public surface**; they are not the mechanism.
+> Since [ADR-0056](../../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md) the shipping kernel is the **band kernel** — an append-only array of entries with a cursor ([tape_kernel.h](../../../include/planex/tape_kernel.h)) — and every operation below compiles to an append on it. The layering is documented in [state/architecture.md](../state/architecture.md); the kernel vocabulary is in the [glossary](../../reference/glossary.md#band).
+
 | # | Abstraction | Constitutive question | Essence tradition | Evidence |
 |---|---|---|---|---|
 | 1 | **[Estimate](../../reference/glossary.md#estimate)** | What will the world be? | Elliott's denotative FRP; Friston's predictive coding | `px_estimate_new/set/animate/confidence` — time + uncertainty first-class |

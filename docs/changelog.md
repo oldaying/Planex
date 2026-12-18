@@ -8,6 +8,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0088: docs-vs-kernel consistency — the kernel vocabulary glossary'd, the freshness gate's checks 5 & 6
+
+- **The gap**: the 2026-12-15 reader-audit asked why the band-kernel rewrite (ADR-0056, v0.6) was invisible from the glossary and planex.h — ten versions of two-layer reality presented through one-layer doors. The glossary carried none of the kernel's vocabulary; planex.h's Status comment said v0.8.0 against its own 0.10.6 define.
+- **The fix**: six glossary entries (Band, Cursor, Entry, Fold, Justification, Tape-as-synonym, each naming its machine symbol); planex.h's two-layer header statement ("the surface is the language; the band is the mechanism") with Status paired to VERSION; intent.md's substrate pointer. Version 0.10.7.
+- **The root fix**: `check_doc_freshness.sh` grows **check 5** (kernel-vocabulary pairing — the five terms' symbols in tape_kernel.h AND glossary anchors; the manifest is KERNEL_VOCAB_REQUIREMENTS) and **check 6** (header-status pairing — planex.h's Status comment == its own define). Synthetic mode plants both and must fire ≥6. The gate's first live catch was its own author: the cursor term shipped with a guessed symbol name and no entry — check 5 fired on both before commit.
+
 ### Added — ADR-0087: P37 (knob/rotary) re-scored ⚠️→✅ — the verdict's own recipe ("drag process + app-side angle math"), demonstrated
 
 - **The demo** (`examples/knob.c` + `.expected`, deterministic headless, 5 scenarios + count asserts): the knob disc AFFORDS the turn process (press compiles through `px_afford_compile_process` — graph data, not a coordinate branch); the angle math is app-side atan2 — the exact math the verdict named, demonstrated not hidden; the dial range [0°,270°] is DECLARED to the solver as REQUIRED pins (desired 300° clamps to 270° — by construction); cancel keeps the old angle (outcome discipline).
