@@ -214,7 +214,7 @@ Wait — there are 11 operations, not 9. Let me recount: from the section output
 **Verification scenario for the L2 leak (historical, retired v0.6):**
 - `px_loop_replay` scope: create two loops L1 and L2 with disjoint perceptions; trigger L1; replay L1; assert that L2's perceptions were also invoked (the leak). **Retired in v0.6**: replay and view-only step now use `px_perception_invoke_single(loop->perception)` — verified by the v0.6 audit suite (see v0.6 retire summary §3).
 
-**Honest assessment (v0.6):** L2 = 0% (was 9% at v0.5). The scope leak retired ahead of the original v1.0 target because the fix fell out of the v0.6 scope work; the audit suite grew two budget dimensions (`iteration_ms` / `budget_exceeded` per entry) in the same pass, which is why the operation count rose to 13. The remaining L1 (void* payload on `step`) is intrinsic to C.
+**Honest assessment (v0.6):** L2 = 0% (was 9% at v0.5). The scope leak retired ahead of the original v1.0 target because the fix fell out of the v0.6 scope work; the audit suite grew two budget dimensions (`iteration_ms` / `budget_exceeded` per [entry](../../reference/glossary.md#entry)) in the same pass, which is why the operation count rose to 13. The remaining L1 (void* payload on `step`) is intrinsic to C.
 
 ---
 
