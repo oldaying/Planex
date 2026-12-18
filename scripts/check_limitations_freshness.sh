@@ -28,6 +28,22 @@
 #              is entirely red" -> if examples/antipattern_*.c exists
 #              (glob has at least 1 match), the claim is stale.
 #
+#   Pattern 3 (ADR-0089, the CI-capability class — the L8 drift the
+#              audit caught by hand): a line claiming static analysis /
+#              sanitizers / fuzzing is "planned but not yet integrated
+#              into CI" (or "not yet in CI") -> if .github/workflows/
+#              static-analysis.yml exists AND does NOT name the claimed-
+#              missing capability (each capability keyword pairs with
+#              its workflow keyword: static-analysis->cppcheck, static
+#              analyzer->clang-tidy, sanitizer/UB detection->UBSan,
+#              fuzzing->fuzz), the claim is stale — UNLESS the specific
+#              capability really is absent from the workflow, in which
+#              case the claim is fresh for THAT capability and the
+#              other pairings still check. (Fuzzing today: absent from
+#              all workflows — the nightly slot is reserved but empty,
+#              so a "fuzzing not in CI" claim stays fresh; the L8
+#              drift was static analysis + sanitizers, which ARE in.)
+#
 # Code blocks (```fenced``` and `inline spans`) are skipped so that
 # grep commands or code listings inside markdown don't false-positive.
 #
@@ -150,6 +166,20 @@ if [[ -f src/undo.c ]] && grep -q 'px_undo\b' include/planex/planex.h 2>/dev/nul
     has_undo_api=1
 fi
 
+# Pattern 3 reality checks (ADR-0089): read the CI capability truth
+# from the workflows at scan time — the same self-enforcing shape as
+# the file-existence checks above. Fuzzing is deliberately NOT a
+# variable: no workflow carries it today, so a "fuzzing not in CI"
+# claim is fresh (when a campaign lands, add has_fuzzing the same way).
+has_ci_static=0
+if grep -qiE 'cppcheck|clang-tidy' .github/workflows/static-analysis.yml 2>/dev/null; then
+    has_ci_static=1
+fi
+has_ci_sanitizers=0
+if grep -qiE 'ubsan|asan' .github/workflows/static-analysis.yml 2>/dev/null; then
+    has_ci_sanitizers=1
+fi
+
 # Single awk pass per file. Tracks fenced code blocks, strips inline
 # code spans, applies both detection patterns, honors the inline
 # fresh-allow marker.
@@ -162,7 +192,9 @@ for f in "${md_files[@]}"; do
         awk -v file="$f" \
             -v has_undo_graph="$has_undo_via_graph" \
             -v has_antipattern="$has_antipattern_tests" \
-            -v has_undo_api="$has_undo_api" '
+            -v has_undo_api="$has_undo_api" \
+            -v has_ci_static="$has_ci_static" \
+            -v has_ci_sanitizers="$has_ci_sanitizers" '
             BEGIN { in_code = 0 }
             # Match fenced code blocks allowing 0-3 leading spaces (CommonMark).
             /^[[:space:]]{0,3}```/ { in_code = !in_code; next }
@@ -201,6 +233,26 @@ for f in "${md_files[@]}"; do
                     print file ":" FNR ": stale no-anti-pattern-tests claim; examples/antipattern_*.c glob has " $0
                     next
                 }
+
+                # Pattern 3 (ADR-0089): CI-capability claims — a line
+                # claiming static analysis / sanitizers are "planned
+                # but not yet integrated into CI" is stale when the
+                # workflow carries them. Fuzzing pairs with no
+                # variable (absent today; claims about it stay fresh).
+                if ((has_ci_static == 1 || has_ci_sanitizers == 1) && \
+                    line ~ /not yet integrated into CI|not yet in CI|planned but not yet integrated/) {
+                    if (has_ci_static == 1 && line ~ /static analys|static analyzer|static analysis/) {
+                        print file ":" FNR ": stale CI-capability claim (static analysis IS in static-analysis.yml: cppcheck/clang-tidy): " $0
+                        next
+                    }
+                    if (has_ci_sanitizers == 1 && line ~ /sanitiz|UB detection|runtime UB|fuzz/) {
+                        # 'fuzz' here only fires when the SAME line also
+                        # claims sanitizers absent; a fuzzing-only claim
+                        # does not match this branch (fuzzing absent).
+                        print file ":" FNR ": stale CI-capability claim (sanitizers ARE in static-analysis.yml: UBSan/ASan): " $0
+                        next
+                    }
+                }
             }
         ' "$f"
     )
@@ -223,12 +275,14 @@ if [[ ${#violations[@]} -gt 0 ]]; then
     echo "  examples/undo_via_graph.c exists: $([[ $has_undo_via_graph == 1 ]] && echo yes || echo no)"
     echo "  examples/antipattern_*.c exists: $([[ $has_antipattern_tests == 1 ]] && echo yes || echo no) (${#ap_files[@]} file(s))"
     echo "  px_undo() declared in include/planex/planex.h: $([[ $has_undo_api == 1 ]] && echo yes || echo no)"
+    echo "  static analysis in static-analysis.yml (cppcheck/clang-tidy): $([[ $has_ci_static == 1 ]] && echo yes || echo no)"
+    echo "  sanitizers in static-analysis.yml (UBSan/ASan): $([[ $has_ci_sanitizers == 1 ]] && echo yes || echo no)"
     echo
     echo "See: limitations.md L1/L13 RESOLVED pattern for the resolution template."
     echo "See: ADR-0002's ## Resolution section for the ADR-side analogue."
 else
     echo "check_limitations_freshness: no stale capability-claims in v0.5-current docs."
-    echo "  reality: examples/undo_via_graph.c exists=$([[ $has_undo_via_graph == 1 ]] && echo yes || echo no); antipattern_*.c exists=$([[ $has_antipattern_tests == 1 ]] && echo yes || echo no); px_undo declared=$([[ $has_undo_api == 1 ]] && echo yes || echo no)."
+    echo "  reality: examples/undo_via_graph.c exists=$([[ $has_undo_via_graph == 1 ]] && echo yes || echo no); antipattern_*.c exists=$([[ $has_antipattern_tests == 1 ]] && echo yes || echo no); px_undo declared=$([[ $has_undo_api == 1 ]] && echo yes || echo no); CI static=$([[ $has_ci_static == 1 ]] && echo yes || echo no); CI sanitizers=$([[ $has_ci_sanitizers == 1 ]] && echo yes || echo no)."
 fi
 
 if [[ "$mode" == "report" ]]; then

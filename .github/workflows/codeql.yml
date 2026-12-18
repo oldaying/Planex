@@ -24,19 +24,21 @@ name: CodeQL
 # translation units are exactly the ones the green CI builds. Init
 # before build (tracing), analyze after.
 #
-# KNOWN ENVIRONMENT ISSUE (registered 2026-12-11, diagnosed from
-# run 48709996930's log): every run since the workflow landed ends
-# with exit-code-2 "Code scanning is not enabled for this
-# repository. Please enable code scanning in the repository
-# settings" at the SARIF UPLOAD step — a repository-settings
-# toggle, not a code defect (analysis itself completes; the SARIF
-# upload is rejected). The fix is a Settings-page action (enable
-# code scanning / default setup once), which CI-side YAML cannot
-# perform. Until then, treat this workflow's conclusion=failure as
-# the registered environment gap, not a regression signal: the
-# blocking tiers (ci.yml, static-analysis.yml) are green and carry
-# the gate load; this tier's posture is reporting-only by its own
-# header's design.
+# KNOWN ENVIRONMENT ISSUE — RESOLVED 2026-12-13 (registered
+# 2026-12-11 from run 48709996930's log; this note updated
+# 2026-12-18 by ADR-0089 after the drift audit found it stale):
+# every run 2026-12-01..12-10 ended with exit-code-2 "Code
+# scanning is not enabled for this repository" at the SARIF
+# UPLOAD step — a repository-settings toggle, not a code defect.
+# The toggle was enabled (Settings-page action; CI-side YAML
+# cannot perform it), and from 2026-12-13T10:02 UTC (0df7b09) the
+# workflow is green — 33 consecutive successes through 2026-12-18
+# (ddeb49f), SARIF uploading normally. POSTURE CHANGE with the
+# fix: a conclusion=failure is NO LONGER the registered
+# environment gap — it is a real regression signal and must be
+# triaged in Security -> Code scanning alerts, same as the
+# blocking tiers. The reporting-only posture (alerts for triage,
+# not blocking) is unchanged by design.
 
 on:
   push:

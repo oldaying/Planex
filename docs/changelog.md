@@ -8,6 +8,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0089: claims-vs-reality drift round — the L8 mitigation rewrite, the CodeQL posture note, and the limitations gate's Pattern 3
+
+- **Two opposite-direction drifts, closed together**: L8's mitigation said "fuzzing and static analysis are planned but not yet integrated into CI" while a five-gate static-analysis workflow (cppcheck/clang-tidy/UBSan/NDEBUG probe/ASan) and CodeQL have been running since 2026-12 — an UNDERSTATEMENT that hides real mitigation from safety-critical evaluators. The CodeQL workflow's header note said "every run ends with exit-code-2 … treat failure as the registered environment gap" while the run history shows 33 consecutive greens since 2026-12-13T10:02 (0df7b09) — an OVERSTATEMENT that would dismiss the next real failure. Both rewritten to the measured truth (L8 keeps its honest residual: C's manual memory discipline, fuzzing reserved-but-not-landed; the CodeQL note keeps its registration history and flips the operating instruction: failure is now a regression signal, not an environment gap).
+- **The gate's Pattern 3 (the root fix)**: `check_limitations_freshness.sh` now catches the CI-capability claim class — a "planned but not yet integrated into CI" line paired with static analysis or sanitizers is stale when `.github/workflows/static-analysis.yml` carries the capability keyword (read at scan time — the gate follows the tree, not a frozen snapshot). Fuzzing deliberately pairs with nothing (absent today — claims about it stay fresh; the template exists for the campaign's own ADR). Synthetic drill verified: the exact L8 sentence replanted anywhere → CI failure; removed → green.
+
 ### Added — ADR-0088: docs-vs-kernel consistency — the kernel vocabulary glossary'd, the freshness gate's checks 5 & 6
 
 - **The gap**: the 2026-12-15 reader-audit asked why the band-kernel rewrite (ADR-0056, v0.6) was invisible from the glossary and planex.h — ten versions of two-layer reality presented through one-layer doors. The glossary carried none of the kernel's vocabulary; planex.h's Status comment said v0.8.0 against its own 0.10.6 define.

@@ -79,6 +79,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0086 | [P41 (flexbox/grid) re-scored ⚠️→✅ — the shapes as solver declarations, and a stale verdict corrected](proposed/ADR-0086-flex-grid-p41.md) | proposed |
 | ADR-0087 | [P37 (knob/rotary) re-scored ⚠️→✅ — the verdict's own recipe, demonstrated](proposed/ADR-0087-knob-p37.md) | proposed |
 | ADR-0088 | [Docs-vs-kernel consistency — the kernel vocabulary glossary'd, the header's two-layer statement, and the freshness gate's checks 5 & 6](proposed/ADR-0088-docs-vs-kernel-consistency.md) | proposed |
+| ADR-0089 | [Claims-vs-reality drift round — the L8 mitigation rewrite, the CodeQL posture note, and the limitations gate's Pattern 3](proposed/ADR-0089-claims-vs-reality-drift-round.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

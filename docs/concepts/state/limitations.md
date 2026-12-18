@@ -202,7 +202,7 @@ This means:
 
 **Implication:** Planex is not currently suitable for safety-critical systems (medical, automotive, avionics) without external static analysis (Coverity, CodeQL) and rigorous code review.
 
-**Mitigation:** The unit tests in `tests/test_core.c` cover happy paths. Fuzzing and static analysis are planned but not yet integrated into CI.
+**Mitigation (updated 2026-12-18, ADR-0089):** static analysis and runtime UB detection ARE in CI — five blocking gates in [static-analysis.yml](../../../.github/workflows/static-analysis.yml) (cppcheck error/warning, clang-tidy, UBSan strict over the full suite, the NDEBUG assertion-liveness probe, ASan strict — the ASan gate's first run found and fixed two real defects, registered 2026-12-12) plus CodeQL's semantic taint analysis as a reporting tier ([codeql.yml](../../../.github/workflows/codeql.yml); the SARIF upload stabilized 2026-12-13 — the earlier exit-code-2 environment gap closed, 33 consecutive green runs since). The unit tests cover happy paths across the suite (not just `test_core.c` — the full battery: 41/41 both feature sets, ctest 46/46). What remains honestly missing: **fuzzing** — the nightly workflow reserves the slot ("new slow gates land HERE") but no fuzzing campaign has landed yet. The L8 gap is therefore narrower than this entry's original text: external review is still required for safety-critical use (C's manual memory discipline is unchanged), but the analyzer tier is built and running.
 
 ---
 
