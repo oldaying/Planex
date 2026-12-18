@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0090: the nightly fuzzing campaign, leg 1 — the text-visual stratum
+
+- **The slot ADR-0089 reserved is now a tenant**: `tests/fuzz_edit_visual.c` — a dual-driver harness (libFuzzer entry for CI clang; a standalone bounded splitmix64 walk for gcc/local/nightly) over the edit visual's attacker-reachable surface: `px_draw_caret` / `px_draw_selection` / `px_draw_preedit` / `px_text_prefix_width`, each eating raw UTF-8 bytes plus caller-controlled integers. Pasted text IS attacker data — the clipboard does not validate UTF-8, does not bound byte_len, does not order from/to. Four invariants per input: no-crash (ASan/UBSan oracle), clamp-consistency, monotone prefix, determinism. Seed corpus: interior NULs, truncated multibyte, overlong sequences, CESU surrogates, astral, C0 controls, combining marks. Local: 320k iterations green across three seeds.
+- **Nightly tenant 3**: `make fuzz-edit-visual ITERS=100000` — bounded budget, fixed seed, a red is a real finding never a hung runner.
+- **The has_fuzzing pairing lands** (ADR-0089's template instantiated): a "fuzzing not yet in CI" claim anywhere in the checked docs is now a CI failure. The pairing's own synthetic drills caught TWO bugs in the pairing before it shipped — the awk regex was case-sensitive ("Fuzzing" opening a sentence did not match /fuzz/), and an apostrophe in an awk comment closed the single-quoted program early. Fixed by matching on the lowercased line; both drills now fire.
+- **L8's residual narrows again**: the honest remainder is now the campaign's SCOPE (one stratum) and C's manual memory discipline itself.
+- The harness is deliberately NOT in tests/MANIFEST: the manifest is the per-push assertion battery; the campaign is a nightly trend — different disciplines, different cadences.
+
 ### Added — ADR-0089: claims-vs-reality drift round — the L8 mitigation rewrite, the CodeQL posture note, and the limitations gate's Pattern 3
 
 - **Two opposite-direction drifts, closed together**: L8's mitigation said "fuzzing and static analysis are planned but not yet integrated into CI" while a five-gate static-analysis workflow (cppcheck/clang-tidy/UBSan/NDEBUG probe/ASan) and CodeQL have been running since 2026-12 — an UNDERSTATEMENT that hides real mitigation from safety-critical evaluators. The CodeQL workflow's header note said "every run ends with exit-code-2 … treat failure as the registered environment gap" while the run history shows 33 consecutive greens since 2026-12-13T10:02 (0df7b09) — an OVERSTATEMENT that would dismiss the next real failure. Both rewritten to the measured truth (L8 keeps its honest residual: C's manual memory discipline, fuzzing reserved-but-not-landed; the CodeQL note keeps its registration history and flips the operating instruction: failure is now a regression signal, not an environment gap).

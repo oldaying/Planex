@@ -218,7 +218,15 @@ TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall
+# Fuzz harness (ADR-0090, the nightly campaign's first surface).
+# NOT in tests/MANIFEST by design: the manifest is the per-push
+# assertion battery; the fuzz campaign is a nightly bounded walk.
+# Dual-driver: FUZZ_LIBFUZZER builds the libFuzzer entry (clang,
+# CI); default builds the standalone bounded main (gcc, local).
+FUZZ_EV        = $(BUILD)/fuzz_edit_visual
+FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
+
+.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
 
 all: examples test
 
@@ -529,6 +537,17 @@ test_edit_visual: $(TEST_EDIT)
 
 $(TEST_EDIT): $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# Fuzz targets (ADR-0090). The standalone driver: sanitizer-fed,
+# bounded iterations, deterministic seed — the local leg of the
+# campaign. Run: make fuzz-edit-visual [SEED=0x...] [ITERS=50000]
+# ============================================================
+fuzz-edit-visual: $(FUZZ_EV)
+	./$(FUZZ_EV) $(if $(SEED),$(SEED),0x50616E65) $(if $(ITERS),$(ITERS),20000)
+
+$(FUZZ_EV): $(FUZZ_EV_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -I$(INC_DIR) $(FUZZ_EV_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Shaped hit-test suite (v0.10, ADR-0075): LTR parity with the

@@ -171,6 +171,12 @@ fi
 # the file-existence checks above. Fuzzing is deliberately NOT a
 # variable: no workflow carries it today, so a "fuzzing not in CI"
 # claim is fresh (when a campaign lands, add has_fuzzing the same way).
+# [Landed 2026-12-18, ADR-0090: the campaign IS in nightly.yml — the
+#  has_fuzzing pairing below is the template's first instantiation.]
+has_ci_fuzzing=0
+if grep -qiE 'fuzz' .github/workflows/nightly.yml 2>/dev/null; then
+    has_ci_fuzzing=1
+fi
 has_ci_static=0
 if grep -qiE 'cppcheck|clang-tidy' .github/workflows/static-analysis.yml 2>/dev/null; then
     has_ci_static=1
@@ -194,7 +200,8 @@ for f in "${md_files[@]}"; do
             -v has_antipattern="$has_antipattern_tests" \
             -v has_undo_api="$has_undo_api" \
             -v has_ci_static="$has_ci_static" \
-            -v has_ci_sanitizers="$has_ci_sanitizers" '
+            -v has_ci_sanitizers="$has_ci_sanitizers" \
+            -v has_ci_fuzzing="$has_ci_fuzzing" '
             BEGIN { in_code = 0 }
             # Match fenced code blocks allowing 0-3 leading spaces (CommonMark).
             /^[[:space:]]{0,3}```/ { in_code = !in_code; next }
@@ -235,21 +242,26 @@ for f in "${md_files[@]}"; do
                 }
 
                 # Pattern 3 (ADR-0089): CI-capability claims — a line
-                # claiming static analysis / sanitizers are "planned
-                # but not yet integrated into CI" is stale when the
-                # workflow carries them. Fuzzing pairs with no
-                # variable (absent today; claims about it stay fresh).
-                if ((has_ci_static == 1 || has_ci_sanitizers == 1) && \
-                    line ~ /not yet integrated into CI|not yet in CI|planned but not yet integrated/) {
-                    if (has_ci_static == 1 && line ~ /static analys|static analyzer|static analysis/) {
+                # claiming static analysis / sanitizers / fuzzing is
+                # "planned but not yet integrated into CI" is stale
+                # when the workflow carries them. Matching is on the
+                # LOWERCASED line: the capability words open sentences
+                # ("Fuzzing is planned…"), and a case-sensitive regex
+                # would miss exactly those — the synthetic drill
+                # caught this leg own bug before it shipped.
+                p3 = tolower(line)
+                if ((has_ci_static == 1 || has_ci_sanitizers == 1 || has_ci_fuzzing == 1) && \
+                    p3 ~ /not yet integrated into ci|not yet in ci|planned but not yet integrated/) {
+                    if (has_ci_static == 1 && p3 ~ /static analys|static analyzer/) {
                         print file ":" FNR ": stale CI-capability claim (static analysis IS in static-analysis.yml: cppcheck/clang-tidy): " $0
                         next
                     }
-                    if (has_ci_sanitizers == 1 && line ~ /sanitiz|UB detection|runtime UB|fuzz/) {
-                        # 'fuzz' here only fires when the SAME line also
-                        # claims sanitizers absent; a fuzzing-only claim
-                        # does not match this branch (fuzzing absent).
+                    if (has_ci_sanitizers == 1 && p3 ~ /sanitiz|ub detection|runtime ub/) {
                         print file ":" FNR ": stale CI-capability claim (sanitizers ARE in static-analysis.yml: UBSan/ASan): " $0
+                        next
+                    }
+                    if (has_ci_fuzzing == 1 && p3 ~ /fuzz/) {
+                        print file ":" FNR ": stale CI-capability claim (fuzzing IS in nightly.yml: fuzz-edit-visual, ADR-0090): " $0
                         next
                     }
                 }
@@ -277,12 +289,13 @@ if [[ ${#violations[@]} -gt 0 ]]; then
     echo "  px_undo() declared in include/planex/planex.h: $([[ $has_undo_api == 1 ]] && echo yes || echo no)"
     echo "  static analysis in static-analysis.yml (cppcheck/clang-tidy): $([[ $has_ci_static == 1 ]] && echo yes || echo no)"
     echo "  sanitizers in static-analysis.yml (UBSan/ASan): $([[ $has_ci_sanitizers == 1 ]] && echo yes || echo no)"
+    echo "  fuzzing in nightly.yml (fuzz-edit-visual): $([[ $has_ci_fuzzing == 1 ]] && echo yes || echo no)"
     echo
     echo "See: limitations.md L1/L13 RESOLVED pattern for the resolution template."
     echo "See: ADR-0002's ## Resolution section for the ADR-side analogue."
 else
     echo "check_limitations_freshness: no stale capability-claims in v0.5-current docs."
-    echo "  reality: examples/undo_via_graph.c exists=$([[ $has_undo_via_graph == 1 ]] && echo yes || echo no); antipattern_*.c exists=$([[ $has_antipattern_tests == 1 ]] && echo yes || echo no); px_undo declared=$([[ $has_undo_api == 1 ]] && echo yes || echo no); CI static=$([[ $has_ci_static == 1 ]] && echo yes || echo no); CI sanitizers=$([[ $has_ci_sanitizers == 1 ]] && echo yes || echo no)."
+    echo "  reality: examples/undo_via_graph.c exists=$([[ $has_undo_via_graph == 1 ]] && echo yes || echo no); antipattern_*.c exists=$([[ $has_antipattern_tests == 1 ]] && echo yes || echo no); px_undo declared=$([[ $has_undo_api == 1 ]] && echo yes || echo no); CI static=$([[ $has_ci_static == 1 ]] && echo yes || echo no); CI sanitizers=$([[ $has_ci_sanitizers == 1 ]] && echo yes || echo no); CI fuzzing=$([[ $has_ci_fuzzing == 1 ]] && echo yes || echo no)."
 fi
 
 if [[ "$mode" == "report" ]]; then

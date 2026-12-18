@@ -30,7 +30,7 @@
  *   - Alternative UI history (Sketchpad 1963, Garnet interactor,
  *     Genera presentation types)
  *
- * Status: v0.10.8 — stdout + windowed demos (X11/Win32/Cocoa) and a
+ * Status: v0.10.9 — stdout + windowed demos (X11/Win32/Cocoa) and a
  * headless backend, an AT-SPI2 a11y bridge behind its flag, and a
  * UBSan-strict CI battery. The current map is
  * docs/concepts/state/architecture.md.
@@ -112,8 +112,8 @@ static inline void px_sleep_ms(int ms) {
 
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 10
-#define PLANEX_VERSION_PATCH 8
-#define PLANEX_VERSION "0.10.8"
+#define PLANEX_VERSION_PATCH 9
+#define PLANEX_VERSION "0.10.9"
 
 /* ============================================================
  * Relation — basic existence
