@@ -146,6 +146,7 @@ int main(int argc, char** argv) {
             CHECK(k1 == PX_EV_CLOSE, "q → CLOSE after touch stream");
         }
         unlink(tmpl);
+    }
   #else
     printf("  SKIP script leg (headless-only channel on this backend)\n");
   #endif

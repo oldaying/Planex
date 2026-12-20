@@ -253,3 +253,48 @@ track itself.
 - Code: `src/x11.c` (shared display + registry + pump), `tests/test_touch.c` (script-leg gating), `.github/workflows/ci.yml` (X11 make-track manifest step)
 - Related ADRs: ADR-0064 (the clipboard surface this fixes), ADR-0069 (XI2 via dlopen — its dlclose ordering note is superseded here), ADR-0081 (the injection API x11 was missing)
 - External: ICCCM §2 (selections), Xlib's `XSelectionRequestEvent` union-arm contract
+
+## Addendum (2026-12-20, same day): the gate's own three defects
+
+The X11 make-track step never ran on a real runner (account-level
+Actions quota outage since 2026-12-19 09:28Z — every job died
+pre-runner, steps:0, log blob 404). A full local mirror of all
+three ubuntu jobs (linux-cmake, strict-warnings, a11y probe)
+against the step's exact commands surfaced three defects IN the
+gate and its landing commit, all fixed in this round:
+
+1. **`tests/test_touch.c` brace loss** — the script-leg's
+   `#else` insertion landed INSIDE the `if (fd >= 0) {` block,
+   dropping its closing brace. The headless path (the branch
+   carrying the block) failed to compile: "expected declaration
+   or statement at end of input" — linux-cmake and
+   strict-warnings would die at build. Restored the brace; both
+   macro paths now compile (`-fsyntax-only` both ways) and the
+   suite passes on headless AND x11 tracks.
+
+2. **DISPLAY never reached the suites** — the step used
+   `DISPLAY=:99 out=$(make "$t" ...)`. In bash, an env-prefix on
+   an assignment+command-substitution scopes the prefix to the
+   assignment command, NOT into the substituted command's
+   environment: every suite would die "cannot open display"
+   (verified with a probe makefile: recipe prints `DISPLAY=[]`
+   with the prefix outside the substitution, `:99` with it
+   inside). Fixed by moving DISPLAY to the step-level `env:`
+   mapping — the recipes inherit it, no prefix needed.
+
+3. **Eight MANIFEST names had no make rule** — `test_core` is
+   `make test`, `test_orthogonality` is `make test_ortho`, and
+   the six stdout-demo suites (perception_smoke … antipattern_*)
+   built through the generic `build/%` rule with no run target.
+   The gate loop would stop on "No rule to make target" for 8 of
+   29 suites. Added the alias block in the Makefile: every line
+   of tests/MANIFEST is now a valid `make <name>` target that
+   builds AND runs, exiting on the suite's own rc.
+
+Verified locally, all through the make track, x11 backend, under
+Xvfb: 29/29 manifest suites green; headless track re-verified
+(test/test_ortho/perception_smoke); check-build-sync still holds;
+strict-warnings battery (root -Werror build + 8 root suites +
+baseline/derivation/client + 4-file -Wconversion battery) green;
+a11y bridge syntax-checked (no local atk headers — the probe's
+own "condition unmet" leg covers that environment).

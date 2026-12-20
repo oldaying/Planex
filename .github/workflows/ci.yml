@@ -177,7 +177,15 @@ jobs:
           failed=""
           for t in $(grep -vE '^#|^$' tests/MANIFEST); do
             echo "run (make/x11): $t"
-            if ! DISPLAY=:99 out=$(make "$t" 2>&1); then
+            # The env-prefix-outside-substitution trap: in
+            # `DISPLAY=x out=$(make ...)` bash scopes the prefix to
+            # the ASSIGNMENT command, not into the substituted
+            # command's environment — every suite would die on
+            # "cannot open display" (verified: the recipe prints
+            # DISPLAY=[] with the prefix outside, :99 with it
+            # inside the substitution). DISPLAY reaches the recipes
+            # through the step-level env: mapping below.
+            if ! out=$(make "$t" 2>&1); then
               echo "$out" | tail -20
               failed="$failed $t"
             fi
@@ -188,6 +196,8 @@ jobs:
             exit 1
           fi
           echo "x11 make-track: $(grep -cvE '^#|^$' tests/MANIFEST) suites green under Xvfb"
+        env:
+          DISPLAY: ":99"
 
   # The linux-make job retired (ADR-0061b, 2026-12-12): its suite
   # steps were a subset of the cmake job's post-0061a, and its three

@@ -226,7 +226,7 @@ TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 FUZZ_EV        = $(BUILD)/fuzz_edit_visual
 FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
 
-.PHONY: all clean test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
+.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
 
 all: examples test
 
@@ -296,6 +296,33 @@ $(BUILD)/%: $(EX_DIR)/%.c $(CORE_OBJS) | $(BUILD)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
+
+# ============================================================
+# MANIFEST-name aliases (ADR-0091 fix-up): tests/MANIFEST is the
+# ONE list both CI jobs generate from, but 8 of its names had no
+# same-named make rule — test_core is `make test`, test_orthogonality
+# is `make test_ortho`, and the six stdout-demo suites build through
+# the generic build/% rule but had no run target. `make <manifest-
+# name>` now works for every line of the manifest, so the CI
+# make-track gate (and a developer copying a suite name out of a
+# failure log) can never hit "No rule to make target".
+# ============================================================
+test_core: test
+	@true
+
+test_orthogonality: test_ortho
+	@true
+
+# The six stdout-demo suites: built by the generic build/% rule;
+# each alias builds AND runs, exiting on the demo's own rc (the
+# .expected drift check stays with check-examples — these aliases
+# are the run gate, that one is the output gate).
+define DEMO_SUITE_ALIAS
+$(1): $(BUILD)/$(1)
+	./$(BUILD)/$(1)
+endef
+$(foreach s,perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception,\
+  $(eval $(call DEMO_SUITE_ALIAS,$(s))))
 
 # The core suite links the backend objects too: ADR-0050's const-view
 # battery exercises the six window queries, and those are per-backend
