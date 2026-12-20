@@ -46,6 +46,7 @@ LDFLAGS += $(shell pkg-config --libs fribidi 2>/dev/null)
 # history; their semantics ship as the surface port (planex_surface.c)
 # on the band kernel (tape_kernel.c). The platform faces unchanged.
 CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
+	    $(SRC_DIR)/feedback.c $(SRC_DIR)/interaction.c $(SRC_DIR)/layout.c \
 	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c \
 	    $(SRC_DIR)/a11y_bridge_atspi.c \
 	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \

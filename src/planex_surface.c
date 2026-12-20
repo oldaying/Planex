@@ -46,34 +46,28 @@
  */
 #define _POSIX_C_SOURCE 200809L
 
-#include "planex/planex.h"
-#include "planex/tape_kernel.h"
+#include "surface_internal.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#include <windows.h>
-static char* px_strdup(const char* s) { return _strdup(s); }
-#else
-static char* px_strdup(const char* s) {
-    size_t n = strlen(s) + 1;
-    char* p = (char*)malloc(n);
-    return p ? (char*)memcpy(p, s, n) : NULL;
-}
-#endif
-
 /* The surface's own band: the process-global kernel record. One tape
  * for the whole app (single-app single-threaded — the shipping
  * registries' own discipline). Moves append; queries fold; undo
  * walks the cursor back. Initialized lazily so the surface works
  * with zero setup, same as the shipping globals. */
+/* The band factory lives in the split family's shared header
+ * (surface_internal.h); this file defines it (exactly once for
+ * the whole surface family — see the bottom of this file). */
+
+/* Surface teardown (tests/examples run to process exit; the checker
+ * tools and CI never need this, but a clean exit path exists). */
 static V6Tape g_band;
 static bool   g_band_up = false;
 
-static V6Tape* band(void) {
+V6Tape* px__band(void) {
     if (!g_band_up) {
         v6_tape_init(&g_band, "planex_surface", NULL);
         g_band_up = true;
@@ -81,8 +75,6 @@ static V6Tape* band(void) {
     return &g_band;
 }
 
-/* Surface teardown (tests/examples run to process exit; the checker
- * tools and CI never need this, but a clean exit path exists). */
 void px__surface_shutdown(void);
 void px__surface_shutdown(void) {
     if (g_band_up) {
@@ -134,7 +126,7 @@ px_graph* px_graph_new(void) {
         char payload[32];
         snprintf(payload, sizeof payload, "{\"graph\":%ld}",
                          g->serial);
-        v6_tape_append(band(), "graph.new", payload, NULL,
+        v6_tape_append(px__band(), "graph.new", payload, NULL,
                        0, V6_ACTOR_HUMAN);
     }
     return g;
@@ -179,7 +171,7 @@ px_relation* px_declare_for(px_graph* g, void* a, px_rel_kind kind,
                      "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"actor\":%ld,\"g\":%ld}",
                      (int)kind, (long)(intptr_t)a, (long)(intptr_t)b,
                      (long)(intptr_t)actor, g->serial);
-    v6_tape_append(band(), "relation.declare", payload, NULL, 0,
+    v6_tape_append(px__band(), "relation.declare", payload, NULL, 0,
                    V6_ACTOR_HUMAN);
     return r;
 }
@@ -214,7 +206,7 @@ bool px_undeclare(px_graph* g, void* a, px_rel_kind kind, void* b) {
                               "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"g\":%ld}",
                               (int)kind, (long)(intptr_t)a,
                               (long)(intptr_t)b, g->serial);
-            v6_tape_append(band(), "relation.retire", payload, NULL, 0,
+            v6_tape_append(px__band(), "relation.retire", payload, NULL, 0,
                            V6_ACTOR_HUMAN);
             return true;
         }
@@ -379,7 +371,7 @@ px_estimate* px_estimate_new(double value, double confidence) {
     char payload[64];
     snprintf(payload, sizeof payload, "{\"new\":%g,\"conf\":%g}",
                      value, confidence);
-    v6_tape_append(band(), "estimate.new",
+    v6_tape_append(px__band(), "estimate.new",
                     payload, NULL, 0, V6_ACTOR_HUMAN);
     return e;
 }
@@ -417,7 +409,7 @@ void px_estimate_free(px_estimate* e) {
         free(st);
     }
     /* THE BAND RECORD: leaving the world is a move too. */
-    v6_tape_append(band(), "estimate.free", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    v6_tape_append(px__band(), "estimate.free", NULL, NULL, 0, V6_ACTOR_HUMAN);
     free(e);
 }
 
@@ -449,7 +441,7 @@ void px_estimate_advance(px_estimate* e, double t_ms) {
         char payload[64];
         snprintf(payload, sizeof payload, "{\"landed\":%g}",
                          e->to_value);
-        v6_tape_append(band(), "estimate.finalize", payload, NULL,
+        v6_tape_append(px__band(), "estimate.finalize", payload, NULL,
                        0, V6_ACTOR_HUMAN);
     } else if (elapsed >= 0) {
         e->value = px_estimate_sample(e, elapsed);
@@ -478,7 +470,7 @@ void px_estimate_set(px_estimate* e, double value, double confidence) {
         char payload[80];
         snprintf(payload, sizeof payload,
                          "{\"v\":%.17g,\"conf\":%.17g}", value, confidence);
-        v6_tape_append(band(), "estimate.set", payload, NULL,
+        v6_tape_append(px__band(), "estimate.set", payload, NULL,
                        0, V6_ACTOR_HUMAN);
     }
 
@@ -602,7 +594,7 @@ void px_estimate_animate(px_estimate* e, double target, double duration_ms) {
     snprintf(payload, sizeof payload,
                      "{\"from\":%.17g,\"to\":%.17g,\"dur\":%.17g}",
                      e->from_value, target, duration_ms);
-    v6_tape_append(band(), "estimate.animate", payload, NULL,
+    v6_tape_append(px__band(), "estimate.animate", payload, NULL,
                    0, V6_ACTOR_HUMAN);
 }
 
@@ -948,7 +940,7 @@ void px_closure_trigger(px_closure* c, void* payload, size_t size) {
         snprintf(payload_out, sizeof payload_out,
                          "{\"goal\":\"%.32s\",\"kind\":%d,\"sz\":%zu}",
                          c->goal ? c->goal : "", (int)c->intent_kind, size);
-        v6_tape_append(band(), "closure.trigger", payload_out, NULL,
+        v6_tape_append(px__band(), "closure.trigger", payload_out, NULL,
                        0, V6_ACTOR_HUMAN);
     }
 
@@ -1521,7 +1513,7 @@ int px_undo_record(px_graph* g, px_closure* c) {
     {
         char payload[48];
         snprintf(payload, sizeof payload, "{\"snapshotted\":%d}", n);
-        v6_tape_append(band(), "undo.record", payload, NULL,
+        v6_tape_append(px__band(), "undo.record", payload, NULL,
                        0, V6_ACTOR_HUMAN);
     }
 
@@ -1550,7 +1542,7 @@ int px_undo(void) {
     g_undo_count--;
 
     /* THE BAND RECORD: the cursor walks back — a move. */
-    v6_tape_append(band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
 
     px_undo_snapshot* redo_snap = capture_entries_current(snap);
     if (redo_snap) {
@@ -1583,7 +1575,7 @@ int px_redo(void) {
     g_redo_count--;
 
     /* THE BAND RECORD: the cursor walks forward — a move. */
-    v6_tape_append(band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    v6_tape_append(px__band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
 
     px_undo_snapshot* undo_snap = capture_entries_current(snap);
     if (undo_snap) {
@@ -1606,678 +1598,6 @@ int px_redo(void) {
     free(snap->entries);
     free(snap);
     return restored;
-}
-
-/* ============================================================
- * §6 Feedback loop — ports src/feedback.c (battery F-laws). The
- * audit ring + budget discipline are the observable; each loop
- * step appends a move (the loop's own move boundary — the
- * coherence cadence the E2 gates measured).
- * ============================================================ */
-
-#define PX_LOOP_AUDIT_CAPACITY 1024
-
-struct px_loop {
-    px_closure*    closure;
-    px_perception* perception;
-    bool           paused;
-    double         budget_ms;
-    int            budget_overruns;
-    bool           budget_warned;
-    int            pending_breakdown_transition;
-    px_loop_audit_entry* audit;
-    int                  audit_count;
-    int                  audit_head;
-    /* v0.10.3 (ADR-0084): the recorded intent stream — per-entry
-     * payload captures taken at trigger time, a private ring
-     * parallel to the audit ring (same slot indices). Replay reads
-     * THESE, not the closure's last payload: replaying A,B,C runs
-     * A,B,C, each entry with its own payload. Public ABI unchanged
-     * (the capture ring is module-private). */
-    unsigned char* cap_data[PX_LOOP_AUDIT_CAPACITY];
-    size_t         cap_size[PX_LOOP_AUDIT_CAPACITY];
-};
-
-px_loop* px_loop_new(px_closure* c, px_perception* p) {
-    if (!c || !p) return NULL;
-
-    px_loop* loop = (px_loop*)calloc(1, sizeof(px_loop));
-    if (!loop) return NULL;
-
-    loop->closure = c;
-    loop->perception = p;
-    loop->budget_ms = PX_LOOP_DEFAULT_BUDGET_MS;  /* v0.6: 16ms default */
-    loop->audit = (px_loop_audit_entry*)calloc(PX_LOOP_AUDIT_CAPACITY,
-                                                sizeof(px_loop_audit_entry));
-    if (!loop->audit) {
-        free(loop);
-        return NULL;
-    }
-    return loop;
-}
-
-void px_loop_free(px_loop* loop) {
-    if (!loop) return;
-    for (int i = 0; i < PX_LOOP_AUDIT_CAPACITY; i++)
-        free(loop->cap_data[i]);   /* v0.10.3: the capture ring */
-    free(loop->audit);
-    free(loop);
-}
-
-/* v0.10.3 (ADR-0084): the payload-capture ring. cap_store copies
- * the trigger payload into slot `idx` (freeing any older capture
- * there first — the ring-overwrite case); cap_read_recent hands an
- * entry's capture back for replay. Slots are indexed identically to
- * audit entries: the entry audit_push is about to write lives at
- * loop->audit_head, so steps capture at that index. */
-static void cap_store(px_loop* loop, int idx,
-                      const void* payload, size_t size) {
-    if (!loop || idx < 0 || idx >= PX_LOOP_AUDIT_CAPACITY) return;
-    free(loop->cap_data[idx]);
-    loop->cap_data[idx] = NULL;
-    loop->cap_size[idx] = 0;
-    if (size > 0 && payload) {
-        loop->cap_data[idx] = (unsigned char*)malloc(size);
-        if (loop->cap_data[idx]) {
-            memcpy(loop->cap_data[idx], payload, size);
-            loop->cap_size[idx] = size;
-        }
-    }
-}
-
-static void cap_read_recent(const px_loop* loop, int i,
-                             unsigned char** out, size_t* out_size) {
-    *out = NULL;
-    *out_size = 0;
-    if (!loop || i < 0) return;
-    int stored = loop->audit_count < PX_LOOP_AUDIT_CAPACITY
-                  ? loop->audit_count
-                  : PX_LOOP_AUDIT_CAPACITY;
-    if (i >= stored) return;
-    int idx = (loop->audit_head - 1 - i + PX_LOOP_AUDIT_CAPACITY)
-              % PX_LOOP_AUDIT_CAPACITY;
-    *out = loop->cap_data[idx];
-    *out_size = loop->cap_size[idx];
-}
-
-static void audit_push(px_loop* loop,
-                       bool closure_triggered,
-                       bool perception_invoked,
-                       bool interpretant_constructed,
-                       int  perlocution_kind,
-                       int  breakdown_transition,
-                       double iteration_start_ms,
-                       unsigned long long edges_start) {
-    px_loop_audit_entry* e = &loop->audit[loop->audit_head];
-    e->closure_triggered       = closure_triggered;
-    e->perception_invoked      = perception_invoked;
-    e->interpretant_constructed = interpretant_constructed;
-    e->perlocution_kind        = perlocution_kind;
-    e->breakdown_transition    = breakdown_transition;
-    e->timestamp_ms            = px_now_ms();
-    e->iteration_ms    = e->timestamp_ms - iteration_start_ms;
-    e->budget_ms       = loop->budget_ms;
-    e->budget_exceeded = (loop->budget_ms > 0.0)
-                          && (e->iteration_ms > loop->budget_ms);
-    e->propagation_edges = px_relation_edges_walked() - edges_start;
-    e->propagation_depth = px_derive_depth_peak();
-    px_derive_depth_reset();
-
-    if (e->budget_exceeded) {
-        loop->budget_overruns++;
-        if (!loop->budget_warned) {
-            fprintf(stderr,
-                    "Planex: px_loop iteration overran its budget "
-                    "(%.3fms > %.3fms) — the feedback contract was "
-                    "violated. Subsequent overruns are counted, not "
-                    "printed (px_loop_budget_overruns()).\n",
-                    e->iteration_ms, loop->budget_ms);
-            loop->budget_warned = true;
-        }
-#if defined(PX_DEBUG_BUDGET) && !defined(NDEBUG)
-        if (e->budget_exceeded) abort();
-#endif
-    }
-
-    loop->audit_head = (loop->audit_head + 1) % PX_LOOP_AUDIT_CAPACITY;
-    if (loop->audit_count < PX_LOOP_AUDIT_CAPACITY) loop->audit_count++;
-    else loop->audit_count = PX_LOOP_AUDIT_CAPACITY;
-}
-
-int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
-    if (!loop) return 0;
-    if (loop->paused) return 0;
-
-    double t0 = px_now_ms();
-    unsigned long long edges0 = px_relation_edges_walked();
-
-    px__perception_clear_cache(loop->perception);
-
-    bool closure_triggered      = false;
-    bool perception_invoked    = false;
-    bool interpretant_constructed = false;
-    int  perlocution_kind      = (int)PX_PERLOC_UNSPECIFIED;
-    int  breakdown_transition  = loop->pending_breakdown_transition;
-
-    loop->pending_breakdown_transition = 0;
-
-    px_closure_trigger(loop->closure, trigger_payload, trigger_size);
-    closure_triggered = true;
-    /* v0.10.3 (ADR-0084): capture THIS step's payload into the slot
-     * audit_push is about to write — the recorded intent stream. */
-    cap_store(loop, loop->audit_head, trigger_payload, trigger_size);
-
-    perlocution_kind = (int)px_closure_perlocution_kind(loop->closure);
-
-    if (loop->perception) {
-        void* representamen = px_perception_invoke_single(loop->perception);
-        perception_invoked = true;
-        interpretant_constructed = px__perception_interpret_and_discard(
-            loop->perception, representamen, NULL);
-    }
-
-    /* THE BAND RECORD: one loop iteration = one move (the loop's own
-     * boundary — the coherence cadence). */
-    v6_tape_append(band(), "loop.step", NULL, NULL, 0, V6_ACTOR_MACHINE);
-
-    audit_push(loop, closure_triggered, perception_invoked,
-               interpretant_constructed, perlocution_kind,
-               breakdown_transition, t0, edges0);
-
-    return perception_invoked ? 1 : 0;
-}
-
-int px_loop_step_view_only(px_loop* loop) {
-    if (!loop) return 0;
-    if (loop->paused) return 0;
-
-    double t0 = px_now_ms();
-    unsigned long long edges0 = px_relation_edges_walked();
-
-    px__perception_clear_cache(loop->perception);
-    bool perception_invoked = false;
-    if (loop->perception) {
-        px_perception_invoke_single(loop->perception);
-        perception_invoked = true;
-    }
-
-    int perlocution_kind = (int)px_closure_perlocution_kind(loop->closure);
-    int breakdown_transition = loop->pending_breakdown_transition;
-    loop->pending_breakdown_transition = 0;
-
-    v6_tape_append(band(), "loop.step_view_only", NULL, NULL, 0,
-                   V6_ACTOR_MACHINE);
-
-    /* v0.10.3: view-only entries capture nothing — and release any
-     * stale capture the ring-overwrite would orphan at this slot. */
-    cap_store(loop, loop->audit_head, NULL, 0);
-
-    audit_push(loop, false, perception_invoked, false, perlocution_kind,
-               breakdown_transition, t0, edges0);
-    return perception_invoked ? 1 : 0;
-}
-
-void px_loop_pause(px_loop* loop) {
-    if (loop) loop->paused = true;
-}
-
-void px_loop_resume(px_loop* loop) {
-    if (loop) loop->paused = false;
-}
-
-bool px_loop_is_paused(const px_loop* loop) {
-    return loop ? loop->paused : false;
-}
-
-int px_loop_budget_overruns(const px_loop* loop) {
-    return loop ? loop->budget_overruns : 0;
-}
-
-void px_loop_set_budget(px_loop* loop, double budget_ms) {
-    if (!loop) return;
-    /* Negative budgets clamp to 0 (the opt-out), never a deadline. */
-    if (budget_ms < 0) budget_ms = 0;
-    loop->budget_ms = budget_ms;
-}
-
-double px_loop_budget(const px_loop* loop) {
-    return loop ? loop->budget_ms : 0.0;
-}
-
-int px_loop_audit_count(const px_loop* loop) {
-    if (!loop) return 0;
-    return loop->audit_count < PX_LOOP_AUDIT_CAPACITY
-            ? loop->audit_count
-            : PX_LOOP_AUDIT_CAPACITY;
-}
-
-static int audit_read_recent(const px_loop* loop, int i,
-                              px_loop_audit_entry* out) {
-    if (i < 0) return 0;
-    int stored = loop->audit_count < PX_LOOP_AUDIT_CAPACITY
-                  ? loop->audit_count
-                  : PX_LOOP_AUDIT_CAPACITY;
-    if (i >= stored) return 0;
-    int idx = (loop->audit_head - 1 - i + PX_LOOP_AUDIT_CAPACITY)
-              % PX_LOOP_AUDIT_CAPACITY;
-    *out = loop->audit[idx];
-    return 1;
-}
-
-static int audit_read_chrono(const px_loop* loop, int i,
-                              px_loop_audit_entry* out) {
-    if (i < 0) return 0;
-    int stored = loop->audit_count < PX_LOOP_AUDIT_CAPACITY
-                  ? loop->audit_count
-                  : PX_LOOP_AUDIT_CAPACITY;
-    if (i >= stored) return 0;
-    int start = (loop->audit_count >= PX_LOOP_AUDIT_CAPACITY)
-                  ? loop->audit_head
-                  : 0;
-    int idx = (start + i) % PX_LOOP_AUDIT_CAPACITY;
-    *out = loop->audit[idx];
-    return 1;
-}
-
-int px_loop_audit_get(const px_loop* loop,
-                       px_loop_audit_entry* out,
-                       int max_entries) {
-    if (!loop || !out || max_entries <= 0) return 0;
-
-    int stored = px_loop_audit_count(loop);
-    int n = (max_entries < stored) ? max_entries : stored;
-
-    for (int i = 0; i < n; i++) {
-        if (!audit_read_chrono(loop, i, &out[i])) break;
-    }
-    return n;
-}
-
-int px_loop_replay(px_loop* loop, int n) {
-    if (!loop || n <= 0) return 0;
-
-    int stored = px_loop_audit_count(loop);
-    if (n > stored) n = stored;
-    if (n > PX_LOOP_AUDIT_CAPACITY) n = PX_LOOP_AUDIT_CAPACITY;
-    if (n == 0) return 0;
-
-    px_loop_audit_entry* entries =
-        (px_loop_audit_entry*)malloc((size_t)n * sizeof(px_loop_audit_entry));
-    if (!entries) return 0;
-
-    for (int i = 0; i < n; i++) {
-        if (!audit_read_recent(loop, n - 1 - i, &entries[i])) {
-            n = i;
-            break;
-        }
-    }
-
-    int replayed = 0;
-    for (int i = 0; i < n; i++) {
-        /* v0.6: clear the bound perception's cache at the start of
-         * each replay iteration (scoped, matching step semantics). */
-        px__perception_clear_cache(loop->perception);
-
-        if (entries[i].closure_triggered) {
-            /* v0.10.3 (ADR-0084): re-trigger with THIS entry's
-             * payload — the capture taken at its trigger time. The
-             * pre-ADR-0084 form used px_closure_last_intent, which
-             * replayed A,B,C as C,C,C (the last payload for every
-             * entry); the recorded intent stream replays each entry
-             * with its own payload, in chronological order. */
-            /* THE BAND RECORD: a replayed step is a move (replay is
-             * history walked again — the band's own idiom). */
-            v6_tape_append(band(), "loop.replay_step", NULL, NULL, 0,
-                           V6_ACTOR_MACHINE);
-            unsigned char* cap = NULL;
-            size_t cap_sz = 0;
-            cap_read_recent(loop, n - 1 - i, &cap, &cap_sz);
-            if (cap && cap_sz > 0) {
-                px_closure_trigger(loop->closure, cap, cap_sz);
-            } else {
-                px_closure_trigger(loop->closure, NULL, 0);
-            }
-            /* closure_trigger → action → estimate_set → auto-invoke
-             * fires dependent perceptions. We do NOT call invoke_all
-             * for closure_triggered entries to avoid double-firing
-             * the perception in the same turn. */
-        } else {
-            /* View-only iteration — no closure trigger, no auto-
-             * invoke; fire ONLY the bound perception (the v0.6
-             * scope retirement's replay leg). */
-            if (loop->perception) {
-                px_perception_invoke_single(loop->perception);
-            }
-        }
-        replayed++;
-    }
-
-    free(entries);
-    return replayed;
-}
-
-void px_loop_audit_clear(px_loop* loop) {
-    if (!loop) return;
-    for (int i = 0; i < PX_LOOP_AUDIT_CAPACITY; i++) {
-        free(loop->cap_data[i]);   /* v0.10.3: the capture ring */
-        loop->cap_data[i] = NULL;
-        loop->cap_size[i] = 0;
-    }
-    loop->audit_count = 0;
-    loop->audit_head = 0;
-    memset(loop->audit, 0,
-           (size_t)PX_LOOP_AUDIT_CAPACITY * sizeof(px_loop_audit_entry));
-}
-
-void px_loop_mark_breakdown(px_loop* loop, int transition, const char* reason) {
-    if (!loop) return;
-    loop->pending_breakdown_transition = (transition > 0) - (transition < 0);
-    (void)reason;
-}
-
-/* ============================================================
- * §7 Interaction — ports src/interaction.c (gate 7's S1–S6
- * lockstep: the phase machine, sample ring, terminal idempotence,
- * rearm). The trajectory itself is band entries (samples are the
- * process's own record); phases append moves.
- * ============================================================ */
-
-#define PX_INT_DEFAULT_CAPACITY 32
-#define PX_INT_REASON_MAX 96
-
-struct px_interaction {
-    char*           name;
-    px_int_sample*  samples;
-    int             cap;
-    int             head;
-    int             stored;
-    int             total;
-    px_int_phase    phase;
-    char            cancel_reason[PX_INT_REASON_MAX];
-    px_int_hook     hook;
-    void*           hook_user;
-    px_closure*      commit_closure;
-    void*           commit_payload;
-    size_t          commit_payload_size;
-    px_closure*      cancel_closure;
-    px_estimate*     phase_estimate;
-};
-
-typedef struct px_int_node {
-    px_interaction*     it;
-    struct px_int_node* next;
-} px_int_node;
-
-static px_int_node* g_interactions = NULL;
-static int           g_interaction_count = 0;
-
-bool px_is_interaction(const void* node) {
-    if (!node) return false;
-    for (px_int_node* n = g_interactions; n; n = n->next) {
-        if ((const void*)n->it == node) return true;
-    }
-    return false;
-}
-
-static const char* const k_int_phase_names[] = {
-    "IDLE", "BEGAN", "ACTIVE", "COMMITTED", "CANCELLED",
-};
-
-const char* px_int_phase_str(px_int_phase p) {
-    if ((int)p < 0 || (int)p > 4) return "?";
-    return k_int_phase_names[p];
-}
-
-px_interaction* px_interaction_new(const char* name, int capacity) {
-    if (!name) return NULL;
-    if (capacity <= 0) capacity = PX_INT_DEFAULT_CAPACITY;
-
-    px_interaction* it = (px_interaction*)calloc(1, sizeof(px_interaction));
-    if (!it) return NULL;
-
-    it->name = px_strdup(name);
-    if (!it->name) {
-        free(it);
-        return NULL;
-    }
-
-    it->samples = (px_int_sample*)calloc((size_t)capacity, sizeof(px_int_sample));
-    if (!it->samples) {
-        free(it->name);
-        free(it);
-        return NULL;
-    }
-
-    it->cap        = capacity;
-    it->phase      = PX_INT_IDLE;
-
-    px_int_node* node = (px_int_node*)calloc(1, sizeof(px_int_node));
-    if (!node) {
-        free(it->samples);
-        free(it->name);
-        free(it);
-        return NULL;
-    }
-    node->it = it;
-    node->next = g_interactions;
-    g_interactions = node;
-    g_interaction_count++;
-    return it;
-}
-
-void px_interaction_free(px_interaction* it) {
-    if (!it) return;
-    px_int_node** pp = &g_interactions;
-    while (*pp) {
-        if ((*pp)->it == it) {
-            px_int_node* dead = *pp;
-            *pp = dead->next;
-            free(dead);
-            g_interaction_count--;
-            break;
-        }
-        pp = &((*pp)->next);
-    }
-    free(it->samples);
-    free(it->commit_payload);
-    free(it->name);
-    free(it);
-}
-
-const char* px_interaction_name(const px_interaction* it) {
-    return it ? it->name : NULL;
-}
-
-static void transition(px_interaction* it, px_int_phase to) {
-    it->phase = to;
-
-    /* THE BAND RECORD: a phase transition is a move — the process's
-     * outcome boundary (the announcement the E2 idiom anchors at). */
-    {
-        char payload[48];
-        snprintf(payload, sizeof payload, "{\"phase\":%d}", (int)to);
-        v6_tape_append(band(), "interaction.phase", payload, NULL,
-                       0, V6_ACTOR_MACHINE);
-    }
-
-    if (it->phase_estimate) {
-        px_estimate_set(it->phase_estimate, (double)to, 1.0);
-    }
-    if (it->hook) {
-        it->hook(it, to, it->hook_user);
-    }
-    if (to == PX_INT_COMMITTED && it->commit_closure) {
-        px_closure_trigger(it->commit_closure,
-                           it->commit_payload, it->commit_payload_size);
-    }
-    if (to == PX_INT_CANCELLED && it->cancel_closure) {
-        px_closure_trigger(it->cancel_closure, NULL, 0);
-    }
-}
-
-void px_interaction_begin(px_interaction* it) {
-    if (!it) return;
-    if (it->phase != PX_INT_IDLE) return;
-    it->total = 0;
-    transition(it, PX_INT_BEGAN);
-}
-
-void px_interaction_sample(px_interaction* it, const px_int_sample* s) {
-    if (!it || !s) return;
-
-    if (it->phase == PX_INT_COMMITTED || it->phase == PX_INT_CANCELLED) return;
-
-    bool was_idle = (it->phase == PX_INT_IDLE);
-    it->samples[it->head] = *s;
-    it->head = (it->head + 1) % it->cap;
-    if (it->stored < it->cap) it->stored++;
-    it->total++;
-
-    /* THE BAND RECORD: each sample is an entry (the trajectory IS
-     * the band's own idiom — the process record). */
-    {
-        char payload[96];
-        snprintf(payload, sizeof payload,
-                         "{\"x\":%.17g,\"y\":%.17g,\"v\":%.17g,\"b\":%d}",
-                         s->x, s->y, s->value, s->button);
-        v6_tape_append(band(), "interaction.sample", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
-    }
-
-    if (was_idle) {
-        transition(it, PX_INT_BEGAN);
-        it->phase = PX_INT_ACTIVE;
-    } else if (it->phase == PX_INT_BEGAN) {
-        it->phase = PX_INT_ACTIVE;
-    }
-}
-
-void px_interaction_commit(px_interaction* it) {
-    if (!it) return;
-    if (it->phase == PX_INT_COMMITTED || it->phase == PX_INT_CANCELLED) return;
-    transition(it, PX_INT_COMMITTED);
-}
-
-void px_interaction_cancel(px_interaction* it, const char* reason) {
-    if (!it) return;
-    if (it->phase == PX_INT_COMMITTED || it->phase == PX_INT_CANCELLED) return;
-    if (reason) {
-        strncpy(it->cancel_reason, reason, PX_INT_REASON_MAX - 1);
-        it->cancel_reason[PX_INT_REASON_MAX - 1] = 0;
-    } else {
-        strncpy(it->cancel_reason, "(none)", PX_INT_REASON_MAX - 1);
-        it->cancel_reason[PX_INT_REASON_MAX - 1] = 0;
-    }
-    transition(it, PX_INT_CANCELLED);
-}
-
-void px_interaction_reset(px_interaction* it) {
-    if (!it) return;
-    it->phase            = PX_INT_IDLE;
-    it->head             = 0;
-    it->stored           = 0;
-    it->total            = 0;
-    it->cancel_reason[0] = 0;
-}
-
-px_int_phase px_interaction_phase(const px_interaction* it) {
-    return it ? it->phase : PX_INT_IDLE;
-}
-
-const char* px_interaction_cancel_reason(const px_interaction* it) {
-    return it ? it->cancel_reason : NULL;
-}
-
-const px_int_sample* px_interaction_last(const px_interaction* it) {
-    if (!it || it->stored == 0) return NULL;
-    int idx = (it->head - 1 + it->cap) % it->cap;
-    return &it->samples[idx];
-}
-
-int px_interaction_stored(const px_interaction* it) {
-    return it ? it->stored : 0;
-}
-
-int px_interaction_total(const px_interaction* it) {
-    return it ? it->total : 0;
-}
-
-const px_int_sample* px_interaction_at(const px_interaction* it, int i) {
-    if (!it || i < 0 || i >= it->stored) return NULL;
-    int start = (it->stored >= it->cap) ? it->head : 0;
-    return &it->samples[(start + i) % it->cap];
-}
-
-double px_interaction_duration_ms(const px_interaction* it) {
-    if (!it || it->stored < 2) return 0.0;
-    const px_int_sample* first = px_interaction_at(it, 0);
-    const px_int_sample* last  = px_interaction_last(it);
-    return last->t_ms - first->t_ms;
-}
-
-double px_interaction_displacement(const px_interaction* it) {
-    if (!it || it->stored < 2) return 0.0;
-    const px_int_sample* first = px_interaction_at(it, 0);
-    const px_int_sample* last  = px_interaction_last(it);
-    double dx = last->x - first->x;
-    double dy = last->y - first->y;
-    return sqrt(dx * dx + dy * dy);
-}
-
-double px_interaction_path_length(const px_interaction* it) {
-    if (!it || it->stored < 2) return 0.0;
-    double len = 0.0;
-    for (int i = 0; i + 1 < it->stored; i++) {
-        const px_int_sample* a = px_interaction_at(it, i);
-        const px_int_sample* b = px_interaction_at(it, i + 1);
-        double dx = b->x - a->x;
-        double dy = b->y - a->y;
-        len += sqrt(dx * dx + dy * dy);
-    }
-    return len;
-}
-
-double px_interaction_velocity(const px_interaction* it) {
-    if (!it || it->stored < 2) return 0.0;
-    const px_int_sample* prev = px_interaction_at(it, it->stored - 2);
-    const px_int_sample* last = px_interaction_last(it);
-    double dt = last->t_ms - prev->t_ms;
-    if (dt <= 0.0) return 0.0;
-    double dx = last->x - prev->x;
-    double dy = last->y - prev->y;
-    return sqrt(dx * dx + dy * dy) / dt;
-}
-
-void px_interaction_on_phase(px_interaction* it, px_int_hook fn, void* user) {
-    if (!it) return;
-    it->hook      = fn;
-    it->hook_user = user;
-}
-
-void px_interaction_on_commit(px_interaction* it, px_closure* c,
-                              void* payload, size_t payload_size) {
-    if (!it) return;
-    it->commit_closure = c;
-    free(it->commit_payload);
-    it->commit_payload = NULL;
-    it->commit_payload_size = 0;
-    if (payload && payload_size > 0) {
-        it->commit_payload = malloc(payload_size);
-        if (it->commit_payload) {
-            memcpy(it->commit_payload, payload, payload_size);
-            it->commit_payload_size = payload_size;
-        }
-    }
-}
-
-void px_interaction_on_cancel(px_interaction* it, px_closure* c) {
-    if (!it) return;
-    it->cancel_closure = c;
-}
-
-void px_interaction_publish_phase(px_interaction* it, px_estimate* est) {
-    if (!it) return;
-    it->phase_estimate = est;
 }
 
 /* ============================================================
@@ -2716,176 +2036,3 @@ int px_afford_forms_scan(px_graph* g, px_afford_report_fn report,
     return reported;
 }
 
-/* ============================================================
- * §9 Layout — ports src/layout.c (gate 9's L1–L4 lockstep).
- * ============================================================ */
-
-#define PX_LAYOUT_PADDING   8
-#define PX_LAYOUT_LINE_H     24
-#define PX_LAYOUT_GAP         4
-
-void px_layout_compute(px_graph* graph, void* node,
-                        int container_x, int container_y,
-                        int container_w, int container_h,
-                        px_rect* out_rect) {
-    if (!graph || !node || !out_rect) return;
-
-    out_rect->x = (float)(container_x + PX_LAYOUT_PADDING);
-    out_rect->y = (float)(container_y + PX_LAYOUT_PADDING);
-    out_rect->w = (float)(container_w - 2 * PX_LAYOUT_PADDING);
-    out_rect->h = (float)(container_h - 2 * PX_LAYOUT_PADDING);
-
-    px_node_list children = px_query(graph, node, PX_REL_CONTAINS);
-    if (children.count == 0) {
-        px_node_list_free(&children);
-        return;
-    }
-
-    bool horizontal = false;
-    if (children.count >= 2) {
-        if (px_has_relation(graph, children.items[0], PX_REL_BESIDE,
-                            children.items[1])) {
-            horizontal = true;
-        }
-    }
-
-    if (horizontal) {
-        int child_w = ((int)out_rect->w -
-                      (children.count - 1) * PX_LAYOUT_GAP) / children.count;
-        int child_h = (int)out_rect->h;
-        for (int i = 0; i < children.count; i++) {
-            int cx = (int)out_rect->x + i * (child_w + PX_LAYOUT_GAP);
-            int cy = (int)out_rect->y;
-            (void)cx; (void)cy; (void)child_w; (void)child_h;
-        }
-    } else {
-        int child_y = (int)out_rect->y;
-        for (int i = 0; i < children.count; i++) {
-            child_y += PX_LAYOUT_LINE_H + PX_LAYOUT_GAP;
-        }
-    }
-
-    px_node_list_free(&children);
-}
-
-px_rect px_layout_beside(px_rect prev_rect, int width, int gap) {
-    px_rect r;
-    r.x = prev_rect.x + prev_rect.w + (float)gap;
-    r.y = prev_rect.y;
-    r.w = (float)width;
-    r.h = prev_rect.h;
-    return r;
-}
-
-px_rect px_layout_below(px_rect prev_rect, int height, int gap) {
-    px_rect r;
-    r.x = prev_rect.x;
-    r.y = prev_rect.y + prev_rect.h + (float)gap;
-    r.w = prev_rect.w;
-    r.h = (float)height;
-    return r;
-}
-
-px_rect px_layout_center(px_rect container, int w, int h) {
-    px_rect r;
-    r.x = container.x + (container.w - (float)w) / 2.0f;
-    r.y = container.y + (container.h - (float)h) / 2.0f;
-    r.w = (float)w;
-    r.h = (float)h;
-    return r;
-}
-
-/* ============================================================
- * Budgeted relaxation solver (v0.10, ADR-0067) — the C6 leg
- * promoted to the public surface. Two-tier model: HARD relation
- * invariants (adjacent separation, children-in-parents) are CHECKED
- * never relaxed; overlap resolution is the SOFT tier relaxed under
- * a step budget. Same discipline as tests/tape_c6.h's c6_solve (the
- * battery's S1-S5 assertions are the contract), generalized to the
- * public px_rect float geometry: the int box there maps 1:1 to this
- * float form.
- * ============================================================ */
-
-static int pxl_overlap(const px_rect* a, const px_rect* b) {
-    return !(a->x + a->w + 1.0f <= b->x || b->x + b->w + 1.0f <= a->x ||
-             a->y + a->h + 1.0f <= b->y || b->y + b->h + 1.0f <= a->y);
-}
-
-static int pxl_inside(const px_rect* child, const px_rect* parent) {
-    return child->x >= parent->x - 1.0f && child->y >= parent->y - 1.0f &&
-           child->x + child->w <= parent->x + parent->w + 1.0f &&
-           child->y + child->h <= parent->y + parent->h + 1.0f;
-}
-
-/* Hard tier: the relation invariant check (S1 — assertion, not
- * solving; O(n²) structural check). */
-static int pxl_rel_invariant(const px_layout_box* b, int n) {
-    for (int i = 0; i < n; i++)
-        for (int j = i + 1; j < n; j++) {
-            if (b[i].parent == j) {
-                if (!pxl_inside(&b[i].box, &b[j].box)) return 0;
-            } else if (b[j].parent == i) {
-                if (!pxl_inside(&b[j].box, &b[i].box)) return 0;
-            } else if (pxl_overlap(&b[i].box, &b[j].box)) {
-                return 0;
-            }
-        }
-    return 1;
-}
-
-int px_layout_solve(px_layout_box* b, int n, int budget_steps) {
-    if (!b || n <= 0) return 0;
-    if (budget_steps < 1) budget_steps = 1;
-
-    /* Deterministic fixed-order passes (the S3 fold contract):
-     * same input + same budget = same output. */
-    for (int s = 0; s < budget_steps; s++) {
-        int viol = 0;
-        for (int i = 0; i < n; i++)
-            for (int j = i + 1; j < n; j++) {
-                if (b[i].parent == j || b[j].parent == i) continue;
-                if (pxl_overlap(&b[i].box, &b[j].box)) viol++;
-            }
-        if (viol == 0) break;              /* converged (S2) */
-
-        /* Soft tier: one separation step per overlapping pair —
-         * the cheaper relaxation, applied in index order. The
-         * left box of each pair moves left by one separation
-         * width; the C6 lineage's fixed-step discipline. */
-        for (int i = 0; i < n; i++)
-            for (int j = i + 1; j < n; j++) {
-                if (b[i].parent == j || b[j].parent == i) continue;
-                if (pxl_overlap(&b[i].box, &b[j].box)) {
-                    b[i].box.x -= 1.0f;   /* one separation step */
-                }
-            }
-    }
-
-    /* S5: degrade-don't-delay — return the best-so-far arrangement;
-     * the hard tier is the truth check on what we return. */
-    return pxl_rel_invariant(b, n);
-}
-
-/* ============================================================
- * §10 px_now_ms — the time function (gate 1's byte-equal easing
- * reads it; identical implementation, both surfaces).
- * ============================================================ */
-
-#ifdef _WIN32
-double px_now_ms(void) {
-    static LARGE_INTEGER freq = {0};
-    if (freq.QuadPart == 0) {
-        QueryPerformanceFrequency(&freq);
-    }
-    LARGE_INTEGER count;
-    QueryPerformanceCounter(&count);
-    return (double)count.QuadPart / (double)freq.QuadPart * 1000.0;
-}
-#else
-#include <time.h>
-double px_now_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1.0e6;
-}
-#endif

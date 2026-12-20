@@ -40,7 +40,11 @@ endif()
 # history; their semantics ship as planex_surface.c (the surface
 # port) on tape_kernel.c (the band kernel). Platform faces unchanged.
 set(CORE_SOURCES
-    src/planex_surface.c   # the px_* public surface, band-native (ADR-0056)
+    src/planex_surface.c   # the px_* public surface, band-native (ADR-0056);
+                           # §1-§5+§8 remain here, §6/§7/§9 split out (ADR-0092)
+    src/feedback.c         # §6 feedback loop (ADR-0092 split)
+    src/interaction.c      # §7 interaction phase machine (ADR-0092 split)
+    src/layout.c           # §9 layout + px_now_ms (ADR-0092 split)
     src/tape_kernel.c      # the tape kernel — the shipping kernel now
     src/fb.c
     src/font.c
