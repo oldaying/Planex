@@ -48,7 +48,7 @@ LDFLAGS += $(shell pkg-config --libs fribidi 2>/dev/null)
 CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
 	    $(SRC_DIR)/feedback.c $(SRC_DIR)/interaction.c $(SRC_DIR)/layout.c \
 	    $(SRC_DIR)/hit.c $(SRC_DIR)/perception.c $(SRC_DIR)/undo.c \
-	    $(SRC_DIR)/estimate.c $(SRC_DIR)/closure.c \
+	    $(SRC_DIR)/estimate.c $(SRC_DIR)/closure.c $(SRC_DIR)/relation.c \
 	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c \
 	    $(SRC_DIR)/a11y_bridge_atspi.c \
 	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \

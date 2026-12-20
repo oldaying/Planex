@@ -22,11 +22,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* static inline: an unused definition in a TU is not a warning
+ * (the monolith's out-of-line static was — 19 unused-function
+ * warnings the moment the header met files that never strdup). */
 #ifdef _WIN32
 #include <windows.h>
-static char* px_strdup(const char* s) { return _strdup(s); }
+static inline char* px_strdup(const char* s) { return _strdup(s); }
 #else
-static char* px_strdup(const char* s) {
+static inline char* px_strdup(const char* s) {
     size_t n = strlen(s) + 1;
     char* p = (char*)malloc(n);
     return p ? (char*)memcpy(p, s, n) : NULL;

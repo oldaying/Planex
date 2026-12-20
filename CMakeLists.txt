@@ -50,6 +50,7 @@ set(CORE_SOURCES
     src/undo.c             # §5 undo/redo (ADR-0092 split)
     src/estimate.c         # §2 estimate + derived (ADR-0092 split)
     src/closure.c          # §3 closure lifecycle (ADR-0092 split)
+    src/relation.c         # §1 relation graph (ADR-0092 split)
     src/tape_kernel.c      # the tape kernel — the shipping kernel now
     src/fb.c
     src/font.c
