@@ -45,28 +45,48 @@
  * other path unchanged (the zero-dependency rule holds). */
 #include <dlfcn.h>
 
+/* v0.10 (ADR-0069): the five XI2 wire constants — evtype numbers and
+ * the two mask bytes TouchBegin/Update/End actually live in. The
+ * canonical encoding (XInput2.h's XISetMask): bit index = evtype-16,
+ * laid out little-endian across the mask bytes AFTER the deviceid
+ * byte. TouchBegin=18 → bit 2 → byte 0 bit 2; TouchUpdate=19 → bit 3
+ * → byte 0 bit 3; TouchEnd=20 → bit 4 → byte 1 bit 0. (The first
+ * audit round had all three in mask[0]=0x1C — that is the
+ * HierarchyChanged/ButtonPress band, which is why no touch ever
+ * arrived even against a real XI2 server.) */
 #define PX_XI_TOUCHBEGIN 18
 #define PX_XI_TOUCHUPDATE 19
 #define PX_XI_TOUCHEND    20
-#define PX_XI_EVENT_MASK_TOUCH_BEGIN 0x00080000
-#define PX_XI_EVENT_MASK_TOUCH_UPDATE 0x00100000
-#define PX_XI_EVENT_MASK_TOUCH_END 0x00200000
 
+/* v0.10.2: the wire layout, byte-exact per XI2proto.h's xXIDeviceEvent
+ * (the audit's layout probe). The old declaration modelled the
+ * xlib-side XIDeviceEvent with pointer-width fields as ints — on
+ * 64-bit every read past evtype landed 4 bytes early (detail read
+ * +52 where the wire has +16, event_x +64 vs +40), so a real touch
+ * event decoded garbage. The WIRE struct is fixed-width; XGetEventData
+ * hands us exactly these bytes. */
+#include <stdint.h>
 typedef struct {
-    int   type;               /* GenericEvent */
-    void* extension;         /* the XI device */
-    int   evtype;            /* XI_TouchBegin / Update / End */
-    int   serial;
-    int   send_event;
-    Display* display;
-    Window window;
-    int   time;
-    int   detail;            /* touch id */
-    int   root_x, root_y;    /* int32 fixed FP */
-    int   event_x, event_y;
-    int   root_x_fp, root_y_fp; /* legacy alias, unused */
-    unsigned int flags;
-    unsigned int mods;
+    uint8_t  type;            /* GenericEvent (35) */
+    uint8_t  extension;       /* the XI opcode */
+    uint16_t sequenceNumber;
+    uint32_t length;          /* 4-byte units after the 32-byte header */
+    uint16_t evtype;          /* XI_TouchBegin=18 / Update=19 / End=20 */
+    uint16_t deviceid;
+    uint32_t time;
+    uint32_t detail;          /* touch id */
+    uint32_t root;            /* Window (card32 on the wire) */
+    uint32_t event;
+    uint32_t child;
+    int32_t  root_x;          /* FP1616 fixed point (x * 65536) */
+    int32_t  root_y;
+    int32_t  event_x;         /* window-local, FP1616 */
+    int32_t  event_y;
+    uint16_t buttons_len;
+    uint16_t valuators_len;
+    uint16_t sourceid;
+    uint16_t pad0;
+    uint32_t flags;
 } px_xi_touch_event;
 
 typedef struct { int type; void* extension; int evtype; } px_xi_gevent;
@@ -78,13 +98,31 @@ typedef void (*pxfn_XIFreeDeviceInfo)(void*);
 
 /* v0.10 (ADR-0064): clipboard helpers — strdup kept local to this file. */
 static char* px_strdup_x11(const char* s);
+
+/* v0.10.2 (ADR-0091): the process-shared Display connection (see
+ * px_window_new) and its refcount. Statics at file scope so the
+ * release helper and the constructor agree on the same storage. */
+static Display* x11_shared_display = NULL;
+static int      x11_shared_count  = 0;
+static void x11_display_release(px_window* w);
+/* v0.10.2 (ADR-0091): the process-wide window list (see the struct's
+ * registry fields). Doubly-linked for O(1) removal. */
+static px_window* x11_window_head = NULL;
+static px_window* registry_find(Window xwin);
 static char* px_strdup_x11_n(const char* s, unsigned long n);
 /* v0.10 (ADR-0069): XI2 extension opcode lookup (defined later). */
 static int xi_opcode(const px_window* w);
 
 struct px_window {
     Display*     display;
+    bool         display_owned;  /* v0.10.2: shared connection — only the
+                                  * LAST window out closes it (refcount) */
     Window       window;
+    /* v0.10.2 (ADR-0091): process-wide window registry — the shared
+     * connection delivers EVERY window's events to whoever reads it;
+     * the clipboard pump needs owner-window lookup by X window id. */
+    px_window*   registry_next;
+    px_window**  registry_pprev;
     GC           gc;
     int          screen;
     int          width;           /* logical width (CSS pixels) */
@@ -122,6 +160,22 @@ struct px_window {
     pxfn_XIQueryVersion  xi_query_version;
     pxfn_XISelectEvents  xi_select_events;
     bool         xi_touch_selected;
+
+    /* v0.10.2 (ADR-0091): the one-slot injection queue px_test_inject_event
+     * fills (the SAME contract headless/win32 implement — one inject,
+     * one poll; a second inject before the first poll is refused).
+     * Needed because test_preedit links against EVERY backend, and x11
+     * was the one that shipped without it (undefined reference — the
+     * make-track x11 blind spot the repository audit caught). */
+    px_event     queued_event;
+    bool         has_queued;
+
+    /* v0.10.2 (ADR-0091): the deferred X event slot — events the
+     * synchronous clipboard wait pulled off the wire that belong to
+     * the app's pump (mouse/key of another window etc.); poll_event
+     * drains this BEFORE reading the X wire, preserving order. */
+    XEvent       deferred;
+    bool         has_deferred;
 
     /* Clipboard ownership (v0.10, ADR-0064 — ICCCM selection) */
     char*        clip_text;        /* our offered content, NUL-terminated UTF-8 */
@@ -178,18 +232,44 @@ static int phys_h(const px_window* w) { return (int)(w->height * w->scale); }
  * Window lifecycle
  * ============================================================ */
 
+/* v0.10.2 (ADR-0091): refcounted release of the shared connection —
+ * the LAST window out runs the teardown (XCloseDisplay after the
+ * libXi dlclose ordering documented at the call site). */
+static void x11_display_release(px_window* w) {
+    if (!w || !w->display) return;
+    if (x11_shared_count > 0) x11_shared_count--;
+    if (x11_shared_count == 0 && w->display) {
+        XCloseDisplay(w->display);
+        x11_shared_display = NULL;
+        w->display = NULL;
+    }
+}
+
 px_window* px_window_new(int width, int height, const char* title) {
     if (width <= 0 || height <= 0) return NULL;
 
     px_window* w = (px_window*)calloc(1, sizeof(px_window));
     if (!w) return NULL;
 
-    w->display = XOpenDisplay(NULL);
-    if (!w->display) {
-        fprintf(stderr, "Planex X11: cannot open display (set $DISPLAY)\n");
-        free(w);
-        return NULL;
+    /* v0.10.2 (ADR-0091): ONE Display connection per PROCESS, shared
+     * by every window — the standard X11 client shape (GTK/SDL both).
+     * Per-window connections broke same-process selection transfers:
+     * the requestor's get_text waits on ITS connection while the
+     * owner's SelectionRequest arrives on the owner's — the reply
+     * dance deadlocks (the audit's D4). A shared connection also
+     * halves the socket count for multi-window apps. Refcounted:
+     * the LAST px_window_free closes it. */
+    if (!x11_shared_display) {
+        x11_shared_display = XOpenDisplay(NULL);
+        if (!x11_shared_display) {
+            fprintf(stderr, "Planex X11: cannot open display (set $DISPLAY)\n");
+            free(w);
+            return NULL;
+        }
     }
+    w->display = x11_shared_display;
+    w->display_owned = false;   /* freed by the LAST window out */
+    x11_shared_count++;
 
     w->screen = DefaultScreen(w->display);
     w->width  = width;             /* logical size */
@@ -257,6 +337,13 @@ px_window* px_window_new(int width, int height, const char* title) {
         ButtonPressMask | ButtonReleaseMask | PointerMotionMask |
         StructureNotifyMask);  /* ConfigureNotify comes via this */
 
+    /* v0.10.2 (ADR-0091): register in the process-wide list — the
+     * shared connection's clipboard pump needs owner lookup. */
+    w->registry_next = x11_window_head;
+    w->registry_pprev = &x11_window_head;
+    if (x11_window_head) x11_window_head->registry_pprev = &w->registry_next;
+    x11_window_head = w;
+
     w->gc = XCreateGC(w->display, w->window, 0, NULL);
 
     /* Stage 15: allocate fb at physical resolution (logical * scale) */
@@ -267,7 +354,7 @@ px_window* px_window_new(int width, int height, const char* title) {
         fprintf(stderr, "Planex X11: cannot create framebuffer\n");
         XFreeGC(w->display, w->gc);
         XDestroyWindow(w->display, w->window);
-        XCloseDisplay(w->display);
+        x11_display_release(w);   /* shared: closes only at count 0 */
         free(w);
         return NULL;
     }
@@ -343,7 +430,7 @@ px_window* px_window_new(int width, int height, const char* title) {
             px_fb_free(w->fb);
             XFreeGC(w->display, w->gc);
             XDestroyWindow(w->display, w->window);
-            XCloseDisplay(w->display);
+            x11_display_release(w);   /* shared: closes only at count 0 */
             free(w);
             return NULL;
         }
@@ -361,7 +448,7 @@ px_window* px_window_new(int width, int height, const char* title) {
             px_fb_free(w->fb);
             XFreeGC(w->display, w->gc);
             XDestroyWindow(w->display, w->window);
-            XCloseDisplay(w->display);
+            x11_display_release(w);   /* shared: closes only at count 0 */
             free(w);
             return NULL;
         }
@@ -415,17 +502,17 @@ px_window* px_window_new(int width, int height, const char* title) {
             } else {
                 /* Select master-device touch events on our window. The
                  * event mask layout: 1 byte deviceid + mask_len bytes
-                 * little-endian bits. XIAllMasterDevices = 0? No — the
-                 * protocol rule: deviceid 0 is invalid; XIAllMasterDevices
-                 * is 1? The spec: XIAllMasterDevices == 1. We use 1. */
+                 * little-endian bits. XIAllMasterDevices is 1 (the
+                 * spec's constant). Bit index = evtype - 16 per
+                 * XISetMask: TouchBegin=18 → byte 0 bit 2 (0x04);
+                 * TouchUpdate=19 → byte 0 bit 3 (0x08); TouchEnd=20
+                 * → byte 1 bit 0 (0x01). (v0.10.2 fix: the old
+                 * mask[0]=0x1C selected HierarchyChanged and the
+                 * button band — never touch — a silent no-op against
+                 * every XI2 server.) */
                 unsigned char mask[4] = {0, 0, 0, 0};
-                /* bit positions: TouchBegin=mask bit (18-16)? The XI2
-                 * spec maps evtype-16 into mask bits: TouchBegin(18) →
-                 * bit 2 of the first mask byte after deviceid... The
-                 * canonical encoding (XInput2.h's XISetMask): bit = evtype
-                 * - 16. TouchBegin=18 → bit 2; Update=19 → bit 3;
-                 * End=20 → bit 4. First byte: 0x04|0x08|0x10 = 0x1C. */
-                mask[0] = 0x1C;
+                mask[0] = 0x04 | 0x08;   /* TouchBegin + TouchUpdate */
+                mask[1] = 0x01;          /* TouchEnd */
                 px_xi_eventmask em;
                 em.deviceid = 1;          /* XIAllMasterDevices */
                 em.mask_len = 1;
@@ -504,6 +591,14 @@ int px_window_fb_height(const px_window* w) { return w ? phys_h(w) : 0; }
 
 void px_window_free(px_window* w) {
     if (!w) return;
+    /* v0.10.2 (ADR-0091): deregister FIRST — after teardown the node
+     * must not be reachable by the clipboard pump. */
+    if (w->registry_pprev) {
+        *w->registry_pprev = w->registry_next;
+        if (w->registry_next) w->registry_next->registry_pprev = w->registry_pprev;
+        w->registry_next = NULL;
+        w->registry_pprev = NULL;
+    }
     if (w->image) {
         if (w->shm_available) {
             XShmDetach(w->display, &w->shm_info);
@@ -538,13 +633,15 @@ void px_window_free(px_window* w) {
     if (w->fb) px_fb_free(w->fb);
     if (w->gc) XFreeGC(w->display, w->gc);
     if (w->window) XDestroyWindow(w->display, w->window);
-    if (w->display) XCloseDisplay(w->display);
-    /* v0.10 (ADR-0069): libXi LAST — XCloseDisplay's teardown walks
-     * the extension list (including XI's close hook). Unloading the
-     * library before that walk leaves the hook in freed memory — the
-     * segfault the Xvfb degrade probe caught (dlclose-before-close,
-     * the mirror image of the register-before-use rule). */
-    if (w->xi_lib) dlclose(w->xi_lib);
+    /* v0.10.2 (ADR-0091): libXi is NEVER dlclosed anymore. The shared
+     * Display made the old ordering unsound: XOpenIM (and the Xlib
+     * internal extension hooks XI2 installs) keep per-CONNECTION
+     * callbacks into libXi; with one process-lifetime connection,
+     * the last window's teardown cannot find a safe dlclose point —
+     * the Xvfb probe segfaulted either side of XCloseDisplay. GTK's
+     * course: runtime-resolved input libs live as long as the process
+     * (one page of RSS for a guarantee; the OS reclaims at exit). */
+    x11_display_release(w);   /* shared: LAST window closes the display */
     free(w);
 }
 
@@ -747,17 +844,74 @@ static int xic_lookup_string(XIC xic, XKeyEvent* ev, char* out_buf, int buf_size
     return n;
 }
 
-px_event px_window_poll_event(px_window* w) {
-    px_event ev = { .kind = PX_EV_NONE };
-    if (!w) return ev;
-
-    if (XPending(w->display) == 0) {
-        return ev;
+/* v0.10.2 (ADR-0091): the test-injection entry point — the SAME
+ * script grammar headless.c and win32.c implement (ADR-0081):
+ *   'i <text> <caret_chars>'  → PX_EV_IME_COMPOSE (caret chars→bytes)
+ *   'I'                       → the cancelled (empty) preedit
+ *   'q'                       → PX_EV_CLOSE
+ * One-slot queue: an inject while a previous one is still pending is
+ * refused (returns false), matching the headless contract the
+ * test_preedit PD1 leg asserts against. */
+bool px_test_inject_event(px_window* w, const char* script_line) {
+    if (!w || !script_line || !script_line[0]) return false;
+    if (w->has_queued) return false;
+    px_event ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.kind = PX_EV_NONE;
+    char cmd = script_line[0];
+    if (cmd == 'i') {
+        char text[64] = {0};
+        int caret_chars = -1;
+        if (sscanf(script_line + 1, " %63s %d", text, &caret_chars) >= 1 && text[0]) {
+            ev.kind = PX_EV_IME_COMPOSE;
+            strncpy(ev.ime_text, text, sizeof(ev.ime_text) - 1);
+            ev.ime_text[sizeof(ev.ime_text) - 1] = 0;
+            ev.ime_caret = -1;
+            if (caret_chars >= 0) {
+                /* chars → byte offset, walking UTF-8 the SAME way the
+                 * headless parser does (ev3_utf8_next's logic, local
+                 * copy — x11.c has no access to headless.c's static). */
+                const unsigned char* q = (const unsigned char*)ev.ime_text;
+                for (int ci = 0; ci < caret_chars; ci++) {
+                    if (!*q) break;
+                    uint32_t cp;
+                    unsigned char b = *q;
+                    int len = (b < 0x80) ? 1 : (b & 0xE0) == 0xC0 ? 2
+                            : (b & 0xF0) == 0xE0 ? 3 : (b & 0xF8) == 0xF0 ? 4 : 1;
+                    for (int k = 0; k < len && *q; k++) q++;
+                    (void)cp;
+                }
+                ev.ime_caret = (int)((const char*)q - ev.ime_text);
+            }
+            w->queued_event = ev;
+            w->has_queued = true;
+            return true;
+        }
+        return false;
     }
+    if (cmd == 'I') {
+        ev.kind = PX_EV_IME_COMPOSE;
+        ev.ime_text[0] = 0;
+        ev.ime_caret = 0;
+        w->queued_event = ev;
+        w->has_queued = true;
+        return true;
+    }
+    if (cmd == 'q' || cmd == 'Q') {
+        ev.kind = PX_EV_CLOSE;
+        w->should_close = true;
+        w->queued_event = ev;
+        w->has_queued = true;
+        return true;
+    }
+    return false;
+}
 
-    XEvent xev;
-    XNextEvent(w->display, &xev);
-
+/* v0.10.2 (ADR-0091): one XEvent → one px_event (the shared dispatch
+ * for both the live wire and the deferred replay slot). */
+static px_event dispatch_xevent(px_window* w, XEvent* xevp) {
+    px_event ev = { .kind = PX_EV_NONE };
+    XEvent xev = *xevp;
     switch (xev.type) {
         case Expose:
             break;
@@ -870,14 +1024,18 @@ px_event px_window_poll_event(px_window* w) {
             /* v0.10 (ADR-0064): someone else took the selection — the
              * ICCCM contract's "you lost ownership" signal. v0.10.1
              * (ADR-0076): route by WHICH selection was lost — PRIMARY
-             * losing never drops CLIPBOARD's content and vice versa
-             * (the two are independent atoms with independent state). */
-            if (xev.xselectionclear.selection == w->prim_atom) {
-                free(w->prim_text);
-                w->prim_text = NULL;
+             * losing never drops CLIPBOARD's content and vice versa.
+             * v0.10.2 (ADR-0091): route by the VICTIM window (the
+             * shared connection delivers other windows' clears here
+             * too — registry lookup, pumper as fallback). */
+            px_window* victim = registry_find(xev.xselectionclear.window);
+            if (!victim) victim = w;
+            if (xev.xselectionclear.selection == victim->prim_atom) {
+                free(victim->prim_text);
+                victim->prim_text = NULL;
             } else {
-                free(w->clip_text);
-                w->clip_text = NULL;
+                free(victim->clip_text);
+                victim->clip_text = NULL;
             }
             break;
         }
@@ -885,41 +1043,48 @@ px_event px_window_poll_event(px_window* w) {
             /* v0.10 (ADR-0064): another client is pasting OUR content —
              * serve the ICCCM request right here (event-driven; an app
              * that owns the selection MUST answer requests from inside
-             * its event loop, which is why this lives in poll_event). */
+             * its event loop, which is why this lives in poll_event).
+             * v0.10.2 (ADR-0091): read through the CORRECT union arm —
+             * SelectionRequest's fields live in xselectionrequest; the
+             * old xselection reads were misaligned garbage (requestor
+             * came back as the OWNER's own XID and the property atom
+             * as a nonexistent id — every same-process paste missed,
+             * which is how this hid: cross-PROCESS pastes never ran
+             * in the sandbox). */
             XEvent reply;
             memset(&reply, 0, sizeof(reply));
             reply.type                   = SelectionNotify;
-            reply.xselection.requestor   = xev.xselection.requestor;
-            reply.xselection.selection   = xev.xselection.selection;
-            reply.xselection.target      = xev.xselection.target;
+            reply.xselection.requestor   = xev.xselectionrequest.requestor;
+            reply.xselection.selection   = xev.xselectionrequest.selection;
+            reply.xselection.target      = xev.xselectionrequest.target;
             reply.xselection.property    = None;
-            reply.xselection.time        = xev.xselection.time;
+            reply.xselection.time        = xev.xselectionrequest.time;
 
             {
             /* v0.10.1 (ADR-0076): PRIMARY requests are served from
              * prim_text by the same dance — route by selection atom. */
             const char* serve =
-                (xev.xselection.selection == w->prim_atom) ? w->prim_text
-              : (xev.xselection.selection == w->clip_atom) ? w->clip_text
-                                                           : NULL;
+                (xev.xselectionrequest.selection == w->prim_atom) ? w->prim_text
+              : (xev.xselectionrequest.selection == w->clip_atom) ? w->clip_text
+                                                                  : NULL;
             if (serve &&
-                (xev.xselection.target == w->clip_utf8 ||
-                 xev.xselection.target == XA_STRING ||
-                 xev.xselection.target == w->clip_text_atom)) {
+                (xev.xselectionrequest.target == w->clip_utf8 ||
+                 xev.xselectionrequest.target == XA_STRING ||
+                 xev.xselectionrequest.target == w->clip_text_atom)) {
                 /* Serve as UTF8_STRING; XA_STRING requesters get the
                  * raw bytes too (UTF-8 is the practical superset on
                  * every modern requestor; a strict ISO8859-1 downgrade
                  * is out of scope for this surface). */
-                Atom prop = xev.xselection.property
-                          ? xev.xselection.property : xev.xselection.target;
-                XChangeProperty(w->display, xev.xselection.requestor, prop,
+                Atom prop = xev.xselectionrequest.property
+                          ? xev.xselectionrequest.property : xev.xselectionrequest.target;
+                XChangeProperty(w->display, xev.xselectionrequest.requestor, prop,
                                 w->clip_utf8, 8, PropModeReplace,
                                 (unsigned char*)serve,
                                 (int)strlen(serve));
                 reply.xselection.property = prop;
             }
             }
-            XSendEvent(w->display, xev.xselection.requestor, False, 0, &reply);
+            XSendEvent(w->display, xev.xselectionrequest.requestor, False, 0, &reply);
             break;
         }
         case SelectionNotify: {
@@ -932,32 +1097,30 @@ px_event px_window_poll_event(px_window* w) {
         case GenericEvent: {
             /* v0.10 (ADR-0069): XInput2 touch events arrive as
              * generic events (extension + evtype pair). The cookie
-             * data's first fields are the struct we declared; we read
-             * the touch-relevant ones directly. */
+             * data is the WIRE-format xXIDeviceEvent (fixed-width
+             * fields — the v0.10.2 layout fix); we copy via
+             * XGetEventData for the allocation-safety the cookie API
+             * exists for. */
             XGenericEventCookie* cookie = (XGenericEventCookie*)&xev;
-            if (cookie->extension == xi_opcode(w) ||
-                xi_opcode(w) == 0) {
-                /* The touch body follows the XI2 wire layout; the
-                 * detail field (touch id) and event_x/event_y are at
-                 * fixed offsets. We copy via XGetEventData for the
-                 * allocation-safety the cookie API exists for. */
+            /* The opcode filter: XI2's own opcode when present; 0
+             * means no XI2 (nothing generic is ours then — the old
+             * `|| xi_opcode(w)==0` accepted EVERY generic event when
+             * XI2 was absent, feeding foreign cookies through the
+             * touch cast; the evtype guard caught most but not the
+             * misroute itself). */
+            if (cookie->extension == xi_opcode(w) && xi_opcode(w) != 0) {
                 XGenericEventCookie copy = *cookie;
                 if (XGetEventData(w->display, &copy)) {
-                    const unsigned char* raw = (const unsigned char*)copy.data;
-                    /* XI2 wire layout for touch classes: the
-                     * XIDeviceEvent fields — offsets per the protocol
-                     * (evtype at +2 as int16... we read via the struct
-                     * cast; the declaration above matches). */
                     const px_xi_touch_event* te =
-                        (const px_xi_touch_event*)raw;
+                        (const px_xi_touch_event*)copy.data;
                     int evtype = te->evtype;
                     if (w->xi_touch_selected &&
                         (evtype == PX_XI_TOUCHBEGIN ||
                          evtype == PX_XI_TOUCHUPDATE ||
                          evtype == PX_XI_TOUCHEND)) {
-                        /* root coords are int32 fixed-point (FP *
-                         * 65536); event coords relative to the event
-                         * window are what px offers — window-local. */
+                        /* coords are FP1616 fixed point (value *
+                         * 65536); event_x/event_y are window-local —
+                         * what px offers. */
                         double fx = te->event_x / 65536.0;
                         double fy = te->event_y / 65536.0;
                         ev.kind = (evtype == PX_XI_TOUCHBEGIN) ? PX_EV_TOUCH_BEGIN
@@ -977,6 +1140,38 @@ px_event px_window_poll_event(px_window* w) {
     }
 
     return ev;
+}
+
+px_event px_window_poll_event(px_window* w) {
+    px_event ev = { .kind = PX_EV_NONE };
+    if (!w) return ev;
+
+    /* v0.10.2 (ADR-0091): the injected queue first — the SAME priority
+     * the headless rung's poll established (test injection beats both
+     * stdin and the X wire). One slot, drained here. */
+    if (w->has_queued) {
+        ev = w->queued_event;
+        w->has_queued = false;
+        memset(&w->queued_event, 0, sizeof(w->queued_event));
+        return ev;
+    }
+
+    /* v0.10.2 (ADR-0091): the deferred X slot next — an event the
+     * clipboard wait pulled off the wire on the app's behalf; replay
+     * it before touching the wire so ordering is preserved. */
+    if (w->has_deferred) {
+        XEvent xev = w->deferred;
+        w->has_deferred = false;
+        return dispatch_xevent(w, &xev);
+    }
+
+    if (XPending(w->display) == 0) {
+        return ev;
+    }
+
+    XEvent xev;
+    XNextEvent(w->display, &xev);
+    return dispatch_xevent(w, &xev);
 }
 
 /* ============================================================
@@ -1130,12 +1325,121 @@ int px_window_clipboard_set_text(px_window* w, const char* text) {
     return 0;
 }
 
+/* v0.10.2 (ADR-0091): serve ONE queued X event from inside a
+ * synchronous wait, so a same-process cross-window paste can
+ * complete without the app's event pump running. The get_text wait
+ * loop below calls this each round: a SelectionRequest arriving for
+ * a window of THIS process is answered inline (the app-side answer
+ * lives in poll_event's case; here we repeat the ICCCM reply dance
+ * locally), a SelectionClear drops the stale local copy (the
+ * "both windows claim ownership" drift the audit caught), and
+ * anything else is left queued for the app's pump. Returns true if
+ * the event was consumed here. */
+/* v0.10.2 (ADR-0091): find the px_window owning the X window the
+ * event was delivered to (the shared connection fans every event to
+ * every reader; the SelectionRequest for w1's content arrives while
+ * w2's get_text is pumping). Registry lookup by X window id. */
+static px_window* registry_find(Window xwin) {
+    for (px_window* it = x11_window_head; it; it = it->registry_next) {
+        if (it->window == xwin) return it;
+    }
+    return NULL;
+}
+
+/* v0.10.2 (ADR-0091): consume ONE clipboard-side event the caller has
+ * already PEEKED (SelectionClear or SelectionRequest — the two the
+ * wait loop cares about). Returns false without consuming anything
+ * when the head is neither (the caller handles that case itself). */
+static bool clipboard_pump_one(px_window* w) {
+    if (XPending(w->display) == 0) return false;
+    XEvent peek;
+    XPeekEvent(w->display, &peek);
+    if (peek.type != SelectionClear && peek.type != SelectionRequest)
+        return false;
+    XEvent xev;
+    XNextEvent(w->display, &xev);
+    switch (xev.type) {
+        case SelectionClear: {
+            /* Route by the window the clear was delivered TO (the
+             * owner that lost it) — not by whoever is pumping. */
+            px_window* victim = registry_find(xev.xselectionclear.window);
+            if (!victim) victim = w;
+            if (xev.xselectionclear.selection == victim->prim_atom) {
+                free(victim->prim_text);
+                victim->prim_text = NULL;
+            } else {
+                free(victim->clip_text);
+                victim->clip_text = NULL;
+            }
+            return true;
+        }
+        case SelectionRequest: {
+            /* The request arrives at the OWNER's window — serve from
+             * the owner's storage (registry lookup), not the pumper's.
+             * (v0.10.2: fields via the xselectionrequest union arm.) */
+            px_window* owner = registry_find(xev.xselectionrequest.owner);
+            if (!owner) owner = w;
+            const char* serve =
+                (xev.xselectionrequest.selection == owner->prim_atom) ? owner->prim_text
+              : (xev.xselectionrequest.selection == owner->clip_atom) ? owner->clip_text
+                                                                      : NULL;
+            XEvent reply;
+            memset(&reply, 0, sizeof(reply));
+            reply.type                   = SelectionNotify;
+            reply.xselection.requestor   = xev.xselectionrequest.requestor;
+            reply.xselection.selection   = xev.xselectionrequest.selection;
+            reply.xselection.target      = xev.xselectionrequest.target;
+            reply.xselection.property    = None;
+            reply.xselection.time        = xev.xselectionrequest.time;
+            if (serve &&
+                (xev.xselectionrequest.target == owner->clip_utf8 ||
+                 xev.xselectionrequest.target == XA_STRING ||
+                 xev.xselectionrequest.target == owner->clip_text_atom)) {
+                Atom prop = xev.xselectionrequest.property
+                          ? xev.xselectionrequest.property : xev.xselectionrequest.target;
+                XChangeProperty(owner->display, xev.xselectionrequest.requestor, prop,
+                                owner->clip_utf8, 8, PropModeReplace,
+                                (unsigned char*)serve,
+                                (int)strlen(serve));
+                reply.xselection.property = prop;
+            }
+            XSendEvent(w->display, xev.xselectionrequest.requestor, False, 0, &reply);
+            return true;
+        }
+        default:
+            /* Unreachable (peek filter above); kept as a guard. */
+            XPutBackEvent(w->display, &xev);
+            return false;
+    }
+}
+
 char* px_window_clipboard_get_text(px_window* w) {
     if (!w || !w->display) return NULL;
 
-    /* Fast path: we own the clipboard — the content is our own string
-     * (the ICCCM pattern lets an owner answer itself; no round trip). */
-    if (w->clip_text) return px_strdup_x11(w->clip_text);
+    /* v0.10.2 (ADR-0091): drain any pending SelectionClear FIRST.
+     * The clear is asynchronous — another window's set_text may have
+     * taken ownership server-side while our local clip_text still
+     * holds the stale copy (the "both windows claim ownership" drift:
+     * is_owner(w1) stayed true after w2's copy). One pump per get
+     * keeps the fast path honest without a round trip. */
+    if (w->clip_text) {
+        /* The honest ownership check: ask the SERVER (one round trip).
+         * If another window took ownership, our local clip_text is
+         * stale — force-apply the loss right here (the SelectionClear
+         * may sit unread on the wire; XGetSelectionOwner's reply read
+         * pulls it into the queue, and the pump right after consumes
+         * it. The audit's D4: the old local-only fast path served
+         * stale content after a same-process handover). */
+        Window real_owner = XGetSelectionOwner(w->display, w->clip_atom);
+        if (real_owner != w->window) {
+            /* Not ours anymore — mirror the SelectionClear routing. */
+            free(w->clip_text);
+            w->clip_text = NULL;
+        } else {
+            while (clipboard_pump_one(w)) { /* drain pending requests */ }
+            if (w->clip_text) return px_strdup_x11(w->clip_text);
+        }
+    }
 
     Window owner = XGetSelectionOwner(w->display, w->clip_atom);
     if (owner == None || owner == w->window) return NULL;  /* empty */
@@ -1146,17 +1450,25 @@ char* px_window_clipboard_get_text(px_window* w) {
     Atom prop = XInternAtom(w->display, "PX_CLIP_FETCH", False);
     XConvertSelection(w->display, w->clip_atom, w->clip_utf8, prop,
                       w->window, CurrentTime);
+    XFlush(w->display);   /* the request must reach the server NOW */
 
     /* Synchronous wait for the SelectionNotify (bounded: 200ms of
      * XPending rounds — a dead owner or exotic target must not hang
-     * the caller; that is the price of a synchronous get on X11). */
+     * the caller; that is the price of a synchronous get on X11).
+     * v0.10.2: each round also pumps ONE clipboard-side event, so a
+     * same-process owner (the cross-window legs of test_clipboard)
+     * can serve our request from inside this wait — the audit's D4:
+     * the old loop waited for the SelectionNotify that could never
+     * arrive because the owner's answer needed a pump nobody ran. */
     for (int round = 0; round < 200; round++) {
         if (XPending(w->display) > 0) {
+            /* First: is it our SelectionNotify? Peek, don't consume. */
             XEvent xev;
-            XNextEvent(w->display, &xev);
+            XPeekEvent(w->display, &xev);
             if (xev.type == SelectionNotify &&
                 xev.xselection.selection == w->clip_atom &&
                 xev.xselection.property == prop) {
+                XNextEvent(w->display, &xev);  /* consume it */
                 /* Fetch the property bytes. */
                 Atom actual_type = None;
                 int  actual_fmt  = 0;
@@ -1186,9 +1498,19 @@ char* px_window_clipboard_get_text(px_window* w) {
                 XDeleteProperty(w->display, w->window, prop);
                 return NULL;
             }
-            /* Not our SelectionNotify — re-dispatch others through the
-             * normal path (mouse/key of THIS window during the wait). */
-            /* fallthrough intentionally simple: ignore other events. */
+            /* Not the notify yet. Two possibilities for the head:
+             * a clipboard-side event (SelectionClear/SelectionRequest
+             * — pump ONE: answering the request IS what produces the
+             * notify we are waiting for), or a foreign event (mouse/
+             * key of another window — pull it into the deferred slot
+             * so poll_event replays it later; peeking it forever
+             * would livelock). */
+            if (!clipboard_pump_one(w)) {
+                XEvent foreign;
+                XNextEvent(w->display, &foreign);
+                w->deferred = foreign;
+                w->has_deferred = true;
+            }
         } else {
             struct timespec ts = { 0, 1000 * 1000 };  /* 1ms */
             nanosleep(&ts, NULL);
@@ -1200,7 +1522,14 @@ char* px_window_clipboard_get_text(px_window* w) {
 
 bool px_window_clipboard_is_owner(const px_window* w) {
     if (!w || !w->display) return false;
-    return w->clip_text != NULL;
+    /* v0.10.2 (ADR-0091): the honest answer is the SERVER's, not the
+     * local copy's — after another window takes ownership our
+     * clip_text is stale until the SelectionClear is pumped. Query
+     * the actual owner (one round trip; the local-copy shortcut
+     * reported BOTH windows as owners in the audit's cross-window
+     * legs). Drop the const for the query only — nothing mutates. */
+    px_window* mw = (px_window*)w;
+    return XGetSelectionOwner(mw->display, mw->clip_atom) == mw->window;
 }
 
 

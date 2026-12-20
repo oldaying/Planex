@@ -81,6 +81,15 @@ int main(int argc, char** argv) {
 
 #if PX_TOUCH_HAS_PIPE
     /* --- script leg via self-re-exec with stdin redirection --- */
+    /* v0.10.2 (ADR-0091): headless-backend only. The stdin script
+     * channel is the headless rung's own event source; the X11/
+     * Win32/Cocoa backends never read stdin, so the re-exec'd child
+     * prints zero EV lines there — a structural false-FAIL (the x11
+     * run has been red on this leg since ADR-0069 shipped it; the
+     * CI x11 make-track step made the inconsistency impossible to
+     * keep ignoring). The touch verbs themselves are covered by the
+     * in-memory legs below on every backend. */
+  #if defined(PLANEX_BACKEND_HEADLESS)
     const char* script = "B 1 40 50\nN 1 60 70\nE 1\nB 0 10 10\nE 2 90 95\nq\n";
     char tmpl[] = "/tmp/touch_script_XXXXXX";
     int fd = mkstemp(tmpl);
@@ -137,7 +146,9 @@ int main(int argc, char** argv) {
             CHECK(k1 == PX_EV_CLOSE, "q → CLOSE after touch stream");
         }
         unlink(tmpl);
-    }
+  #else
+    printf("  SKIP script leg (headless-only channel on this backend)\n");
+  #endif
 #endif /* PX_TOUCH_HAS_PIPE */
 
     /* --- guards: touch_id field exists and round-trips (compile-level,

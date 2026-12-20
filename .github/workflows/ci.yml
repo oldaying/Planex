@@ -153,6 +153,42 @@ jobs:
           kill $XVFB_PID 2>/dev/null
           echo "render smoke: 4/4 windowed demos render under Xvfb"
 
+      - name: X11 make-track manifest (ADR-0091)
+        # The audit's blind-spot closure: "make track × X11 backend"
+        # was built by NO CI job (cmake runs headless in this very
+        # job when $DISPLAY is unset; the retired linux-make job ran
+        # headless suites only). Four defects hid there — the
+        # test_preedit undefined reference (x11's missing
+        # px_test_inject_event), the XI2 wire/mask misreads, and the
+        # clipboard SelectionRequest union-arm bug that only a real
+        # X server with two same-process windows can catch. This step
+        # builds the WHOLE manifest through the make track with the
+        # X11 backend and runs every suite under Xvfb — the same
+        # command a developer runs locally, now the gate it always
+        # should have been. Output policy: per-suite FAIL lines stay
+        # visible (the >/dev/null lesson from the manifest step).
+        run: |
+          set -e
+          sudo apt-get install -y xvfb libx11-dev libxext-dev
+          make clean >/dev/null
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          XVFB_PID=$!
+          sleep 2
+          failed=""
+          for t in $(grep -vE '^#|^$' tests/MANIFEST); do
+            echo "run (make/x11): $t"
+            if ! DISPLAY=:99 out=$(make "$t" 2>&1); then
+              echo "$out" | tail -20
+              failed="$failed $t"
+            fi
+          done
+          kill $XVFB_PID 2>/dev/null
+          if [ -n "$failed" ]; then
+            echo "X11 make-track FAILURES:$failed"
+            exit 1
+          fi
+          echo "x11 make-track: $(grep -cvE '^#|^$' tests/MANIFEST) suites green under Xvfb"
+
   # The linux-make job retired (ADR-0061b, 2026-12-12): its suite
   # steps were a subset of the cmake job's post-0061a, and its three
   # unique contributions were rehomed — `make check-build-sync` is a
