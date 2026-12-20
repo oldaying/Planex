@@ -39,6 +39,13 @@ static char* px_strdup(const char* s) {
  * setup, same as the shipping globals. */
 V6Tape* px__band(void);
 
+/* §1 relation's edge-walk face, used by §8's forms scan. Public
+ * symbol since the monolith (kept in the 157), internal family
+ * declaration — not in planex.h. */
+int px__edges_each(px_graph* g, px_rel_kind kind,
+                   void (*fn)(void* a, void* b, void* actor, void* user),
+                   void* user);
+
 /* §4 perception's internal faces, used across the split files:
  * the cache discipline (feedback.c clears the loop's perception
  * cache each step; hit.c consults the interpretant on AFFORDS)
