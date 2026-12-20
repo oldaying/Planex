@@ -48,6 +48,8 @@ set(CORE_SOURCES
     src/hit.c              # §8 hit/region/afford (ADR-0092 split)
     src/perception.c       # §4 perception registry (ADR-0092 split)
     src/undo.c             # §5 undo/redo (ADR-0092 split)
+    src/estimate.c         # §2 estimate + derived (ADR-0092 split)
+    src/closure.c          # §3 closure lifecycle (ADR-0092 split)
     src/tape_kernel.c      # the tape kernel — the shipping kernel now
     src/fb.c
     src/font.c
