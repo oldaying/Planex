@@ -29,7 +29,16 @@ IFL_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(IFL_SRCS))
 # (the tape-kernel surface, the same px_* API the classic_arm.c
 # source has always called; the nine old kernel files it linked
 # at 32d520f are retired). No backend: the arms are headless.
-CLASSIC_SRCS = ../../../src/planex_surface.c ../../../src/tape_kernel.c
+# ADR-0092: the surface monolith became ten family files — the
+# classic arm links them all (the same set the root Makefile's
+# CORE_SRCS carries, minus the platform faces the arms never
+# used and the optional-probe strata behind their own flags).
+CLASSIC_SRCS = ../../../src/planex_surface.c ../../../src/tape_kernel.c \
+               ../../../src/relation.c ../../../src/estimate.c \
+               ../../../src/closure.c ../../../src/perception.c \
+               ../../../src/undo.c ../../../src/feedback.c \
+               ../../../src/interaction.c ../../../src/hit.c \
+               ../../../src/layout.c
 CLASSIC_OBJS = $(patsubst ../../../src/%.c,$(BUILD)/classic_%.o,$(CLASSIC_SRCS))
 
 APPS = slice_app classic_arm e2_engineering_leg
