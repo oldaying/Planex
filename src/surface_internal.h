@@ -42,6 +42,10 @@ V6Tape* px__band(void);
 /* §1 relation's edge-walk face, used by §8's forms scan. Public
  * symbol since the monolith (kept in the 157), internal family
  * declaration — not in planex.h. */
+/* §2 estimate's liveness face, used by §5's undo snapshots. Public
+ * symbol since the monolith (in the 157), never in planex.h. */
+bool px__estimate_is_live(const void* p);
+
 int px__edges_each(px_graph* g, px_rel_kind kind,
                    void (*fn)(void* a, void* b, void* actor, void* user),
                    void* user);

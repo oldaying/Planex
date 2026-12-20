@@ -46,6 +46,8 @@ set(CORE_SOURCES
     src/interaction.c      # §7 interaction phase machine (ADR-0092 split)
     src/layout.c           # §9 layout + px_now_ms (ADR-0092 split)
     src/hit.c              # §8 hit/region/afford (ADR-0092 split)
+    src/perception.c       # §4 perception registry (ADR-0092 split)
+    src/undo.c             # §5 undo/redo (ADR-0092 split)
     src/tape_kernel.c      # the tape kernel — the shipping kernel now
     src/fb.c
     src/font.c

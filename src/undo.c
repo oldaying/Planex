@@ -1,0 +1,242 @@
+/* undo.c — split out of planex_surface.c
+ * (ADR-0092, the bounded de-monolithization). The section banner
+ * below is the monolith's own port-of-origin citation, carried
+ * over verbatim. */
+#include "surface_internal.h"
+#include <stdio.h>
+
+/* ============================================================
+ * §5 Undo/redo — ports src/undo.c (gate 2's 10,000-op lockstep;
+ * the lawful branch-clearing divergence registered by the stratum:
+ * undo-as-cursor on the band vs the shipping stack. The
+ * OBSERVABLE: px_undo_count / px_redo_count / restored values /
+ * the branch-clearing discipline — reproduced exactly.
+ *
+ * BAND-NATIVE FORM: every undo_record appends an entry; undo and
+ * redo move the cursor; a new record after undos clears the redo
+ * side — the band's own linear-history law (the same discipline
+ * the shipping code enforces by popping the redo stack).
+ * ============================================================ */
+
+typedef struct {
+    px_estimate* est;
+    double       value;
+    double       confidence;
+} px_undo_entry;
+
+typedef struct px_undo_snapshot {
+    px_undo_entry*            entries;
+    int                        count;
+    struct px_undo_snapshot*  next;
+} px_undo_snapshot;
+
+static px_undo_snapshot* g_undo_stack = NULL;
+static int               g_undo_count = 0;
+static px_undo_snapshot* g_redo_stack = NULL;
+static int               g_redo_count = 0;
+static bool              g_undo_enabled = false;
+
+void px_undo_set_enabled(bool enabled) {
+    g_undo_enabled = enabled;
+}
+
+bool px_undo_is_enabled(void) {
+    return g_undo_enabled;
+}
+
+int px_undo_count(void) {
+    return g_undo_count;
+}
+
+int px_redo_count(void) {
+    return g_redo_count;
+}
+
+void px_undo_clear(void) {
+    while (g_undo_stack) {
+        px_undo_snapshot* s = g_undo_stack;
+        g_undo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_undo_count = 0;
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+}
+
+void px_redo_clear(void) {
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+}
+
+static px_undo_snapshot* capture_entries_current(const px_undo_snapshot* snap) {
+    if (!snap || snap->count <= 0) return NULL;
+
+    px_undo_snapshot* cur = (px_undo_snapshot*)calloc(1, sizeof(px_undo_snapshot));
+    if (!cur) return NULL;
+    cur->entries = (px_undo_entry*)calloc((size_t)snap->count, sizeof(px_undo_entry));
+    if (!cur->entries) {
+        free(cur);
+        return NULL;
+    }
+
+    int n = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (!est || !px__estimate_is_live(est)) continue;
+        cur->entries[n].est        = est;
+        cur->entries[n].value      = px_estimate_value(est);
+        cur->entries[n].confidence = px_estimate_confidence(est);
+        n++;
+    }
+
+    if (n == 0) {
+        free(cur->entries);
+        free(cur);
+        return NULL;
+    }
+    cur->count = n;
+    return cur;
+}
+
+int px_undo_record(px_graph* g, px_closure* c) {
+    if (!g || !c) return -1;
+
+    px_node_list triggered = px_query(g, c, PX_REL_TRIGGERS);
+    if (triggered.count == 0) {
+        px_node_list_free(&triggered);
+        return 0;
+    }
+
+    px_undo_snapshot* snap = (px_undo_snapshot*)calloc(1, sizeof(px_undo_snapshot));
+    if (!snap) {
+        px_node_list_free(&triggered);
+        return -1;
+    }
+
+    snap->entries = (px_undo_entry*)calloc((size_t)triggered.count, sizeof(px_undo_entry));
+    if (!snap->entries) {
+        free(snap);
+        px_node_list_free(&triggered);
+        return -1;
+    }
+
+    int n = 0;
+    for (int i = 0; i < triggered.count; i++) {
+        px_estimate* est = (px_estimate*)triggered.items[i];
+        if (!est || !px__estimate_is_live(est)) continue;
+        snap->entries[n].est        = est;
+        snap->entries[n].value      = px_estimate_value(est);
+        snap->entries[n].confidence = px_estimate_confidence(est);
+        n++;
+    }
+
+    if (n == 0) {
+        free(snap->entries);
+        free(snap);
+        px_node_list_free(&triggered);
+        return 0;
+    }
+    snap->count = n;
+
+    /* THE BAND RECORD: the snapshot is a move (the undo cursor's
+     * anchor on the band — undo walks back to THIS entry). */
+    {
+        char payload[48];
+        snprintf(payload, sizeof payload, "{\"snapshotted\":%d}", n);
+        v6_tape_append(px__band(), "undo.record", payload, NULL,
+                       0, V6_ACTOR_HUMAN);
+    }
+
+    snap->next = g_undo_stack;
+    g_undo_stack = snap;
+    g_undo_count++;
+
+    /* Linear history: a new record invalidates the redo branch. */
+    while (g_redo_stack) {
+        px_undo_snapshot* s = g_redo_stack;
+        g_redo_stack = s->next;
+        free(s->entries);
+        free(s);
+    }
+    g_redo_count = 0;
+
+    px_node_list_free(&triggered);
+    return n;
+}
+
+int px_undo(void) {
+    if (!g_undo_stack) return 0;
+
+    px_undo_snapshot* snap = g_undo_stack;
+    g_undo_stack = snap->next;
+    g_undo_count--;
+
+    /* THE BAND RECORD: the cursor walks back — a move. */
+    v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+
+    px_undo_snapshot* redo_snap = capture_entries_current(snap);
+    if (redo_snap) {
+        redo_snap->next = g_redo_stack;
+        g_redo_stack = redo_snap;
+        g_redo_count++;
+    }
+
+    int restored = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (est && px__estimate_is_live(est)) {
+            px_estimate_set(est,
+                            snap->entries[i].value,
+                            snap->entries[i].confidence);
+            restored++;
+        }
+    }
+
+    free(snap->entries);
+    free(snap);
+    return restored;
+}
+
+int px_redo(void) {
+    if (!g_redo_stack) return 0;
+
+    px_undo_snapshot* snap = g_redo_stack;
+    g_redo_stack = snap->next;
+    g_redo_count--;
+
+    /* THE BAND RECORD: the cursor walks forward — a move. */
+    v6_tape_append(px__band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+
+    px_undo_snapshot* undo_snap = capture_entries_current(snap);
+    if (undo_snap) {
+        undo_snap->next = g_undo_stack;
+        g_undo_stack = undo_snap;
+        g_undo_count++;
+    }
+
+    int restored = 0;
+    for (int i = 0; i < snap->count; i++) {
+        px_estimate* est = snap->entries[i].est;
+        if (est && px__estimate_is_live(est)) {
+            px_estimate_set(est,
+                            snap->entries[i].value,
+                            snap->entries[i].confidence);
+            restored++;
+        }
+    }
+
+    free(snap->entries);
+    free(snap);
+    return restored;
+}
