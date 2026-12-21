@@ -142,11 +142,16 @@ essence claim now has a plane to live in. Backend work (plane 3) and
 kernel work (plane 1) can proceed in parallel without negotiating a
 contract, because the contract is the one-way rule.
 
-**Negative.** The seven-abstraction branding loses architectural status;
-docs that present the seven as *the* structure will need revision passes
+### Negative
+
+The seven-abstraction branding loses architectural status; docs that
+present the seven as *the* structure will need revision passes
 (registered below as a known cost, not hidden). The plane relabeling
 touches every family file's banner comment — a wide, shallow diff of
-exactly the kind ADR-0092's leg discipline was built for.
+exactly the kind ADR-0092's leg discipline was built for, and until
+the verification milestones land, every reader must be told the
+relabeling is direction, not shipped fact — a second claim to keep
+honest in a repo already dense with claim/reality pairs.
 
 **Neutral but real.** This is v7 on paper before it is v7 in code. The
 ADR is deliberately a *direction* commit: the checks above are the
@@ -164,24 +169,33 @@ this ADR licenses pretending the relabeling has happened.
 
 ## Alternatives Considered
 
-1. **Keep the seven abstractions as the architecture.** Rejected: an
-   abstraction count is not a dependency rule; it cannot be checked by
-   script, and the audit trail (ADR-0089's drift round, ADR-0092's
-   split) shows the failure class is dependency-direction, which the
-   seven never constrained.
-2. **Radical rewrite from zero.** Rejected *for now* (the user's
-   "failure is acceptable" license is noted and kept in reserve): the
-   ledger above shows ~85% of current code already satisfies its plane's
-   rules; discarding it would discard verified behavior (the 41/41 and
-   the 108-law battery) for no derivational gain. The license to start
-   over is exercised *if* the verification milestones above fail — that
-   is precisely what the refutation criteria encode.
-3. **Hexagonal / ports-and-adapters (GoF-independent variant).**
-   Rejected as *primary* naming: it has one seam (domain vs adapters);
-   the essence derivation yields two seams (act/meaning, meaning/present)
-   because the gulfs of execution and evaluation are different gulfs.
-   Adopted as a *sub-pattern* inside plane 3 (the existing backend
-   adapter discipline, canon C3).
+### Alternative 1: keep the seven abstractions as the architecture
+
+Rejected. An abstraction count is not a dependency rule; it cannot be
+checked by script, and the audit trail (ADR-0089's drift round,
+ADR-0092's split) shows the failure class is dependency-direction,
+which the seven never constrained. The strongest form of this
+alternative — "wait for the docs revision, keep the seven as the
+headline" — was also considered and rejected for the same reason: a
+headline that cannot fail cannot be corrected.
+
+### Alternative 2: radical rewrite from zero
+
+Rejected *for now* (the user's "failure is acceptable" license is
+noted and kept in reserve): the ledger above shows ~85% of current
+code already satisfies its plane's rules; discarding it would discard
+verified behavior (the 41/41 and the 108-law battery) for no
+derivational gain. The license to start over is exercised *if* the
+verification milestones above fail — that is precisely what the
+refutation criteria encode.
+
+### Alternative 3: hexagonal / ports-and-adapters (GoF-independent variant)
+
+Rejected as *primary* naming: it has one seam (domain vs adapters);
+the essence derivation yields two seams (act/meaning, meaning/present)
+because the gulfs of execution and evaluation are different gulfs.
+Adopted as a *sub-pattern* inside plane 3 (the existing backend
+adapter discipline, canon C3).
 
 ## Refutation Criteria
 

@@ -1,8 +1,9 @@
-/* feedback.c — split out of planex_surface.c
- * (ADR-0092, the bounded de-monolithization). The section banner
- * below is the monolith's own port-of-origin citation, carried
- * over verbatim. */
-#include "surface_internal.h"
+/* feedback.c — split out of planex_surface.c (ADR-0092); PLANE 3 · PRESENT: this file owns structure → pixels/input — derived, rebuildable, the only plane that talks to the OS
+ * (ADR-0094). The section banner below is the monolith's
+ * port-of-origin citation, carried over verbatim. */
+#include "present_internal.h"   /* plane 3 (ADR-0094) */
+#include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 
 /* ============================================================

@@ -1,8 +1,9 @@
-/* undo.c — split out of planex_surface.c
- * (ADR-0092, the bounded de-monolithization). The section banner
- * below is the monolith's own port-of-origin citation, carried
- * over verbatim. */
-#include "surface_internal.h"
+/* undo.c — split out of planex_surface.c (ADR-0092); PLANE 1 · ACT: this file owns intent → commitment
+ * (ADR-0094). The section banner below is the monolith's
+ * port-of-origin citation, carried over verbatim. */
+#include "act_internal.h"      /* plane 1 (ADR-0094) */
+#include "meaning_internal.h"  /* undo consults estimate liveness */
+#include <stdlib.h>
 #include <stdio.h>
 
 /* ============================================================

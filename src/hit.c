@@ -1,8 +1,10 @@
-/* hit.c — split out of planex_surface.c
- * (ADR-0092, the bounded de-monolithization). The section banner
- * below is the monolith's own port-of-origin citation, carried
- * over verbatim. */
-#include "surface_internal.h"
+/* hit.c — split out of planex_surface.c (ADR-0092); PLANE 3 · PRESENT: this file owns structure → pixels/input — derived, rebuildable, the only plane that talks to the OS
+ * (ADR-0094). The section banner below is the monolith's
+ * port-of-origin citation, carried over verbatim. */
+#include "present_internal.h"    /* plane 3 (ADR-0094) */
+#include "meaning_internal.h"  /* hit walks relation's afford edges */
+#include <string.h>
+#include <stdlib.h>
 
 /* ============================================================
  * §8 Hit / region / afford — ports src/hit.c (gate 8's Q1–Q5

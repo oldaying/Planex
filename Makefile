@@ -229,7 +229,7 @@ TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 FUZZ_EV        = $(BUILD)/fuzz_edit_visual
 FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
 
-.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
+.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-plane-deps check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
 
 all: examples test
 
@@ -764,6 +764,18 @@ check-essence:
 check-deprecation:
 	./scripts/check_deprecation_registry.sh --check
 	./scripts/check_deprecation_registry.sh --selftest
+
+# ============================================================
+# check-plane-deps (ADR-0094, the three-plane architecture's
+# one-way gate): every src/*.c file has a plane-registry row; every
+# px__ face call goes downward (caller plane >= the face's
+# min-caller plane). --selftest proves the gate fires on an
+# upward call. Run: make check-plane-deps
+# ============================================================
+
+check-plane-deps:
+	./scripts/check_plane_deps.sh --check
+	./scripts/check_plane_deps.sh --selftest
 
 # ============================================================
 # Coverage (ADR-0061 Phase 1) — measure-first, NO threshold.

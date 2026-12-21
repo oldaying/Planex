@@ -19,13 +19,16 @@ name: Docs
 # Gate 16 (scripts/check_deprecation_registry.sh, ADR-0093's
 # retirement check) landed 2026-12-21 in the deprecation-registry
 # job — the hook deprecation-registry.md promised as "planned".
-# The 14 doc gates are: 10 shell scripts (check_doc_sections,
+# Gate 17 (scripts/check_plane_deps.sh, ADR-0094's one-way plane
+# rule) landed 2026-12-21 in the plane-deps job.
+# The 15 doc gates are: 11 shell scripts (check_doc_sections,
 # check_doc_freshness, check_adr_lifecycle, gen_adr_index,
 # check_links, find_orphans, check_terms,
 # check_stale_abstraction_count,
-# check_limitations_freshness, check_deprecation_registry) +
-# 4 make targets (check-completeness, check-compression,
-# check-examples, check-essence). All 14 are wired across 6 jobs.
+# check_limitations_freshness, check_deprecation_registry,
+# check_plane_deps) + 4 make targets (check-completeness,
+# check-compression, check-examples, check-essence). All 15 are
+# wired across 7 jobs.
 # Each gate is its own step so the GitHub UI shows which contract
 # broke.
 #
@@ -284,6 +287,17 @@ jobs:
           fetch-depth: 2   # invariant 1 diffs HEAD~1's header
       - name: Deprecation-registry retirement check (3 invariants + selftest)
         run: make check-deprecation
+
+  plane-deps:
+    # Gate 17 (scripts/check_plane_deps.sh, ADR-0094's one-way rule):
+    # every src/*.c file has a plane-registry row; every px__ face
+    # call goes downward (caller plane >= the face's min-caller
+    # plane). --selftest proves the gate fires on an upward call.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plane direction check (registry + one-way + selftest)
+        run: make check-plane-deps
 
   essence-admission:
     # The 12th gate: ADR-0014's essence-justified admission enforcement.

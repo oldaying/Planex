@@ -1,8 +1,10 @@
-/* perception.c — split out of planex_surface.c
- * (ADR-0092, the bounded de-monolithization). The section banner
- * below is the monolith's own port-of-origin citation, carried
- * over verbatim. */
-#include "surface_internal.h"
+/* perception.c — split out of planex_surface.c (ADR-0092); PLANE 3 · PRESENT: this file owns structure → pixels/input — derived, rebuildable, the only plane that talks to the OS
+ * (ADR-0094). The section banner below is the monolith's
+ * port-of-origin citation, carried over verbatim. */
+#include "present_internal.h"   /* plane 3 (ADR-0094) */
+#include "act_internal.h"    /* px_strdup shim (ADR-0092) */
+#include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 
 /* ============================================================
@@ -171,14 +173,6 @@ void px__perception_clear_cache(px_perception* p) {
     }
     p->last_representamen = NULL;
     p->has_last = false;
-}
-
-void px__perception_clear_all_caches(void) {
-    px_perception_node* node = g_perceptions;
-    while (node) {
-        px__perception_clear_cache(node->p);
-        node = node->next;
-    }
 }
 
 int px_perception_invoke_all(void) {

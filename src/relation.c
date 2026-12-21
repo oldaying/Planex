@@ -1,8 +1,7 @@
-/* relation.c — split out of planex_surface.c
- * (ADR-0092, the bounded de-monolithization). The section banner
- * below is the monolith's own port-of-origin citation, carried
- * over verbatim. */
-#include "surface_internal.h"
+/* relation.c — split out of planex_surface.c (ADR-0092); PLANE 2 · MEANING: this file owns acts → structure — pure folds, no clock, no I/O
+ * (ADR-0094). The section banner below is the monolith's
+ * port-of-origin citation, carried over verbatim. */
+#include "meaning_internal.h"  /* plane 2 (ADR-0094) */
 #include <stdio.h>
 #include <stdlib.h>
 
