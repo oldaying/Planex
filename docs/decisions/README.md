@@ -81,6 +81,9 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0088 | [Docs-vs-kernel consistency — the kernel vocabulary glossary'd, the header's two-layer statement, and the freshness gate's checks 5 & 6](proposed/ADR-0088-docs-vs-kernel-consistency.md) | proposed |
 | ADR-0089 | [Claims-vs-reality drift round — the L8 mitigation rewrite, the CodeQL posture note, and the limitations gate's Pattern 3](proposed/ADR-0089-claims-vs-reality-drift-round.md) | proposed |
 | ADR-0090 | [The nightly fuzzing campaign, leg 1 — the text-visual stratum (fuzz_edit_visual), and the gate pairing that catches its own bugs](proposed/ADR-0090-nightly-fuzzing-campaign-leg1.md) | proposed |
+| ADR-0091 | [The x11 backend's shared Display connection, the process-wide window registry, and the CI make-track×x11 gate that forces the combination to exist](proposed/ADR-0091-x11-shared-display-registry-ci-gate.md) | proposed |
+| ADR-0092 | [The bounded de-monolithization of planex_surface.c](proposed/ADR-0092-surface-split.md) | proposed |
+| ADR-0093 | [The deprecation-cycle system — compile-time windows, named boundaries, and the retirement check](proposed/ADR-0093-deprecation-cycle-system.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

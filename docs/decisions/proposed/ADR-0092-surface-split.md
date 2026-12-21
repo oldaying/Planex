@@ -1,9 +1,8 @@
 # ADR-0092: The bounded de-monolithization of planex_surface.c
 
-- **Status**: Proposed
-- **Date**: 2026-12-20
-- **Supersedes**: none (executes the audit roadmap's phase 2)
-- **Related**: ADR-0055 (the v6-backed surface, whose port created the monolith), ADR-0056 (the tape kernel), ADR-0061a (the MANIFEST discipline), the repository audit's §7.2 (the split order)
+## Status
+
+Proposed (2026-12-20)
 
 ## Context
 
@@ -101,6 +100,83 @@ check-build-sync gate holds throughout.
   the banner IS now this file. The banners stay verbatim as
   port-of-origin citations; a future cleanup may retitle them.
 
+## Alternatives Considered
+
+**Alternative 1: split by mechanical line count (ten ~290-line
+files) instead of by the section banners.** Equal chunks would be
+easier to script. Rejected: the monolith's own §1–§9 banners were
+already the subsystem boundaries WITH their port-of-origin
+citations — cutting anywhere else would have severed the
+banner-carries-the-citation discipline and produced files with no
+historical identity.
+
+**Alternative 2: keep the monolith, add section-folders** — the
+SQLite amalgamation route (one translation unit forever, generated
+from fragments). Rejected for the split direction itself: the
+audit's phase-2 goal was human navigation of the tree (the
+2,891-line file was the tree's largest); an amalgamation mode can
+be ADDED later if the performance question (SQLite's 5-10%
+single-file claim) ever measures nonzero here — the family files
+remain the sources of truth either way.
+
+**Alternative 3: one commit for the whole split.** Rejected: the
+audit's own risk control ("any step that fails reverts THAT step,
+not the chain") requires per-leg commits, each independently
+green — five legs, five verifications, five revert points.
+
+## Refutation Criteria
+
+1. Any leg's nm-diff shows a public symbol changed or lost (the
+   split was supposed to be invisible) — refuted, revert that leg.
+2. Any manifest suite / tape-battery / fuzz leg fails after a leg
+   — refuted at that leg's boundary.
+3. The 18-warning baseline moves (new warnings from the split
+   files) — the "pure physical reorganization" claim is false.
+4. A consumer's link breaks because a family file is missing from
+   a build list (the baseline classic_arm find proved this class
+   is real; check-build-sync + the full cmake rebuild are the
+   standing guards).
+
+## Regression Clause
+
+Reverting this ADR restores the pre-split monolith from git
+history (8985d9f^); the family files, surface_internal.h, both
+build-list edits, and the baseline Makefile's CLASSIC_SRCS
+extension revert together. The revert itself must keep
+check-build-sync green and the 29-suite manifest green — the same
+bar the split had to clear.
+
+## CAVEATS
+
+- `px__band` is a new external symbol (the monolith's `band()` was
+  static); internal to the surface family, absent from planex.h —
+  registered in Known issues.
+- The family files carry the monolith's banners verbatim, which
+  speak of "ports src/relation.c" in the historical sense — the
+  file named in each banner IS now that file. A future cleanup
+  may retitle them; verbatim-carriage was the split's own rule.
+- The compile-time effect (single-file edit no longer recompiles
+  eight subsystems) is observed but unbenchmarked; the SQLite
+  5-10% performance question remains untested and unclaimed.
+
 ## HISTORY
 
 - 2026-12-20: Proposed (legs 1–5 landed same day, one commit each).
+
+## References
+
+- `src/surface_internal.h` + the nine family files + the 43-line
+  glue file (this ADR's artifact)
+- The five leg commits (92cd1c6, 2ab1dfd, 8ac9d61, 5dbc657,
+  4708a67) — each with its own verification record
+- The repository audit (2026-12-20) §7.2 — the split order
+
+## Paradigm Check
+
+### P1. No layer moved: physical file reorganization inside src/; public API (planex.h) untouched, symbol set proven identical.
+### P2. No new platform escape: plain C17 files, no new dependencies, no build-system dialects.
+### P3. Every rung identical: both build tracks (make, cmake) carry the family; check-build-sync holds at every leg.
+### P4. The invariants each have a leg: nm-diff per leg; 29-suite + battery + fuzz per leg; warning-count parity against the 8985d9f baseline build.
+### P5. The trade-off is named: banner-cut vs line-count (Alt 1); split vs amalgamation (Alt 2); five legs vs one commit (Alt 3).
+### P6. Falsifiable: the refutation criteria name the symbol-diff, the suite failure, and the warning drift — each with its revert point.
+### P7. Claims exactly what shipped: 2891→43+9 files, symbols identical, warnings 18=18; the px__band addition and the unbenchmarked performance effect are both stated, not buried.

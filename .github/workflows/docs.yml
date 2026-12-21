@@ -16,14 +16,18 @@ name: Docs
 #
 # Gate 15 (scripts/check_adoption_quarantine.sh, ADR-0054's
 # machine surface) landed 2026-12-10 in the adoption-quarantine job.
-# The 13 gates are: 9 shell scripts (check_doc_sections,
+# Gate 16 (scripts/check_deprecation_registry.sh, ADR-0093's
+# retirement check) landed 2026-12-21 in the deprecation-registry
+# job — the hook deprecation-registry.md promised as "planned".
+# The 14 doc gates are: 10 shell scripts (check_doc_sections,
 # check_doc_freshness, check_adr_lifecycle, gen_adr_index,
 # check_links, find_orphans, check_terms,
 # check_stale_abstraction_count,
-# check_limitations_freshness) + 4 make targets
-# (check-completeness, check-compression, check-examples,
-# check-essence). All 13 are wired across 5 jobs. Each gate is its own
-# step so the GitHub UI shows which contract broke.
+# check_limitations_freshness, check_deprecation_registry) +
+# 4 make targets (check-completeness, check-compression,
+# check-examples, check-essence). All 14 are wired across 6 jobs.
+# Each gate is its own step so the GitHub UI shows which contract
+# broke.
 #
 # Gate 13 (scripts/check_build_sync.sh, `make check-build-sync`) lives
 # in ci.yml's linux-make + strict-warnings jobs instead of here: it
@@ -258,6 +262,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: check_adoption_quarantine (quarantine enforced + Stage-0 reported)
         run: scripts/check_adoption_quarantine.sh --check
+
+  deprecation-registry:
+    # The 14th gate: ADR-0093's retirement check — the hook the
+    # deprecation-registry.md document promised as "planned"
+    # since its first draft, now landed. Three invariants:
+    #   1. every public symbol removed from planex.h between
+    #      commits has a registry row (the retire discipline),
+    #   2. every registry 'deprecated' row carries a
+    #      PX_DEPRECATED compile-time marking in planex.h
+    #      (the window's two faces agree),
+    #   3. every 'deprecated' row names its removal boundary
+    #      (the wolfSSL discipline — no open-ended windows).
+    # --selftest proves invariant 1 fires on a synthetic
+    # unregistered retirement (same shape as the essence gate's
+    # synthetic case).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # invariant 1 diffs HEAD~1's header
+      - name: Deprecation-registry retirement check (3 invariants + selftest)
+        run: make check-deprecation
 
   essence-admission:
     # The 12th gate: ADR-0014's essence-justified admission enforcement.

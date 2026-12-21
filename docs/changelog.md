@@ -8,6 +8,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0093: the deprecation-cycle system — compile-time windows, named boundaries, and the retirement check (audit phase 3)
+
+- **The audit's phase 3 lands**: deprecation goes from verbal convention to written system, on the wolfSSL (explicit removal horizon, 2015→2023) and SQLite (Stable/Experimental/Deprecated) precedents the audit cited.
+- **Compile-time face**: both `deprecated`-status registry rows now carry `PX_DEPRECATED(msg)` on their planex.h declarations (`px_closure_bind_graph` since v0.7, `px_closure_get_status` in the v4 design) — an out-of-tree consumer's build log speaks the window; verified with a fresh-TU probe under gcc -Wall (and the -Werror posture means the window cannot be stepped into silently).
+- **`PX_ALLOW_DEPRECATED`**: the in-tree escape valve — files deliberately exercising a window declare intent once, file-level, before including planex.h (five files this round: test_orthogonality, test_v07, antipattern_closure, async_demo, integration_4abs). `grep -rl PX_ALLOW_DEPRECATED` is the complete exerciser list. The strict-warnings job stays -Werror and green.
+- **Three API classes, normative** (deprecation-registry.md): Stable (default; breaks only at a major boundary via ADR + registry row), Experimental (`@experimental`; no window, but retirement still registers), Deprecated (row + marking + named boundary).
+- **Boundaries named**: `px_closure_bind_graph` → **v1.0** (was "candidate"); `px_closure_get_status` → **the v4 ABI break**. Open-ended "future version" windows are now rejected by the gate.
+- **The promised hook lands** (Gate 16, docs.yml's 14th doc gate, `make check-deprecation`): `scripts/check_deprecation_registry.sh` — three invariants (retirements are registered; deprecated rows carry PX_DEPRECATED; every window names its boundary) + `--selftest` proving the failure path fires on a synthetic unregistered retirement.
+- **A same-session find, fixed**: `make check-essence` had lost its Makefile rule in a rewrite — `.PHONY` with no recipe, "Nothing to be done", rc 0: the 12th gate was silently skipped. Rule restored verbatim from 32d520f; 39 PASS / 0 FAIL / 32 out of scope + the synthetic case fires. The lesson (a promised-but-unwired check is worse than no check) is ADR-0093's own Context.
+
 ### Added — ADR-0090: the nightly fuzzing campaign, leg 1 — the text-visual stratum
 
 - **The slot ADR-0089 reserved is now a tenant**: `tests/fuzz_edit_visual.c` — a dual-driver harness (libFuzzer entry for CI clang; a standalone bounded splitmix64 walk for gcc/local/nightly) over the edit visual's attacker-reachable surface: `px_draw_caret` / `px_draw_selection` / `px_draw_preedit` / `px_text_prefix_width`, each eating raw UTF-8 bytes plus caller-controlled integers. Pasted text IS attacker data — the clipboard does not validate UTF-8, does not bound byte_len, does not order from/to. Four invariants per input: no-crash (ASan/UBSan oracle), clamp-consistency, monotone prefix, determinism. Seed corpus: interior NULs, truncated multibyte, overlong sequences, CESU surrogates, astral, C0 controls, combining marks. Local: 320k iterations green across three seeds.

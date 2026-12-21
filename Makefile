@@ -229,7 +229,7 @@ TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 FUZZ_EV        = $(BUILD)/fuzz_edit_visual
 FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
 
-.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
+.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
 
 all: examples test
 
@@ -738,6 +738,32 @@ $(TAPE_BENCH_BIN): $(TAPE_BENCH_SRC) $(SRC_DIR)/tape_kernel.c | $(BUILD)
 check-docs:
 	./scripts/check_doc_freshness.sh --check
 	./scripts/check_doc_freshness.sh --synthetic
+
+# ============================================================
+# Essence-justified admission (ADR-0014 Part 3, the 12th gate).
+# The rule existed at 32d520f and was lost in a later Makefile
+# rewrite: docs.yml's essence-admission job ran `make
+# check-essence`, make printed "Nothing to be done", returned 0,
+# and the gate was silently skipped (the empty-target false-PASS
+# class — same shape as the windows job's fe79822 fix). Restored
+# verbatim from 32d520f. Run: make check-essence
+# ============================================================
+
+check-essence:
+	./scripts/check_essence_admission.sh --check
+	./scripts/check_essence_admission.sh --synthetic
+
+# ============================================================
+# Deprecation-registry retirement check (ADR-0093, the 14th
+# doc gate). Three invariants: retirements are registered,
+# deprecated rows carry PX_DEPRECATED, every window names its
+# boundary. --selftest proves the gate fires. Run: make
+# check-deprecation
+# ============================================================
+
+check-deprecation:
+	./scripts/check_deprecation_registry.sh --check
+	./scripts/check_deprecation_registry.sh --selftest
 
 # ============================================================
 # Coverage (ADR-0061 Phase 1) — measure-first, NO threshold.

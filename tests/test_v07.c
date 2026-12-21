@@ -37,6 +37,10 @@
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+/* Deliberate deprecated-API exercise (ADR-0093): this file tests /
+ * demonstrates the deprecation window itself — the warning is
+ * silenced here, file-level, by declaring the intent up front. */
+#define PX_ALLOW_DEPRECATED 1
 #include "planex/planex.h"
 #include "planex/app.h"
 #include "planex/a11y.h"

@@ -32,6 +32,10 @@
  */
 
 #define _POSIX_C_SOURCE 200809L
+/* Deliberate deprecated-API exercise (ADR-0093): this file tests /
+ * demonstrates the deprecation window itself — the warning is
+ * silenced here, file-level, by declaring the intent up front. */
+#define PX_ALLOW_DEPRECATED 1
 #include "planex/planex.h"
 #include <stdio.h>
 #include <stdlib.h>

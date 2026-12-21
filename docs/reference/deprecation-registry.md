@@ -37,6 +37,41 @@ The distinction matters: a "deprecated" API will eventually be removed; a "diagn
 
 ---
 
+## API support classes (ADR-0093, the deprecation-cycle system)
+
+Every public symbol in `planex.h` belongs to exactly one of three
+classes — the SQLite three-class shape (Stable / Experimental /
+Deprecated), made normative here:
+
+| Class | Meaning | Compatibility promise |
+|-------|---------|----------------------|
+| **Stable** | The default class. Anything not otherwise marked. | Call-site compatibility across minor versions; breaking changes only at a major boundary (v1.0), with an ADR and a registry entry. |
+| **Experimental** | Marked `@experimental` in the header comment. New surfaces during their first minor version (e.g. a fresh ADR-00xx surface between two tags). | May change shape or retire WITHOUT a deprecation window — but retirement still writes a registry entry (the reader-lookup purpose holds even when no window was promised). |
+| **Deprecated** | Every registry row with status `deprecated`, mirrored by a `PX_DEPRECATED(...)` compile-time warning on the declaration (ADR-0093). | Callable through the window; removal ONLY at the row's registered boundary. |
+
+### The removal window (the wolfSSL discipline)
+
+A `deprecated` row MUST carry a named removal boundary in the
+"Deprecated / removed when" column — an open-ended "future version"
+is not acceptable (wolfSSL's CyaSSL→wolfSSL compatibility layer is
+the precedent: announced 2015, removed 5.6.4 in 2023 — an explicit
+horizon, not a vague promise). Until that boundary lands the API
+stays callable AND warning-marked; at the boundary the symbol is
+deleted, the registry row flips to `removed`, and the changelog
+entry names the migration. Boundaries already registered:
+
+- `px_closure_bind_graph` — deprecated v0.7; **removal at v1.0**
+  (the ABI-stability boundary is where the last ordering-dependent
+  call shape must die).
+- `px_closure_get_status` — deprecated in the v4 design; **removal
+  at the v4 ABI break** (when the perlocution accessor ships as the
+  replacement, in the same release).
+
+The window is enforced mechanically: the compile-time warning (in
+`planex.h` since ADR-0093) makes every out-of-tree call site speak
+up at build time, and the retirement check (below) makes the
+boundary event itself gated.
+
 ## Registry
 
 | API | Status | Deprecated / removed when | Replacement | Rationale | ADR |
@@ -53,9 +88,9 @@ The distinction matters: a "deprecated" API will eventually be removed; a "diagn
 
 When retiring an API:
 
-1. Add a row to the registry in the same PR that removes the API. The CI hook (planned, see [`doc-organization.md`](../doc-organization.md) Part VI) verifies that any `git rm` of a public symbol has a corresponding registry entry.
+1. Add a row to the registry in the same PR that removes the API. The retirement check (`scripts/check_deprecation_registry.sh`, ADR-0093 — the hook this document promised as "planned" since its first draft) verifies that any removal of a public symbol from `planex.h` has a corresponding registry row.
 2. Cross-reference the ADR that decided the retirement in the "ADR" column.
-3. If the retirement is a *deprecation* (not a removal), the entry's status is "deprecated" and the "future action" is to remove the API at the next ABI break (typically the next minor version).
+3. If the retirement is a *deprecation* (not a removal), the entry's status is "deprecated", the declaration in `planex.h` gets `PX_DEPRECATED(...)` (the compile-time face of the window, ADR-0093), and the "removed when" column names the removal boundary (the window discipline above).
 4. If the retirement is a *diagnostic seam* (API kept for testing/debugging), document the rationale explicitly. Future contributors will read this column before opening a "cleanup" PR.
 
 The registry is monotonic — entries are never deleted. A "deprecated" entry transitions to "removed" when the API is finally removed, but the entry itself persists for historical lookup. This mirrors the ADR lifecycle (`superseded/` retains the superseded ADR rather than deleting it).

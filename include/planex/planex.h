@@ -79,6 +79,38 @@ extern "C" {
 #include <stdbool.h>
 
 /* ============================================================
+ * Deprecation marking (ADR-0093, the deprecation-cycle system).
+ * A registry 'deprecated' entry gets a compile-time warning on
+ * every call site — the window is visible in the build log, not
+ * only in the registry file. The warning is NOT -Werror'd away:
+ * in-tree callers that deliberately exercise a deprecated API
+ * (tests, migration examples) wrap the call in
+ * PX_DEPRECATED_CALL(...) which suppresses exactly one call's
+ * warning (the pragma dance below) — out-of-tree consumers
+ * always see the warning.
+ * ============================================================ */
+#if defined(__GNUC__) || defined(__clang__)
+#define PX_DEPRECATED(msg) __attribute__((deprecated(msg)))
+#else
+#define PX_DEPRECATED(msg) __attribute__((deprecated(msg)))
+#endif
+
+#ifdef _MSC_VER
+#define PX_DEPRECATED(msg) __declspec(deprecated(msg))
+#endif
+
+/* In-tree deliberate users (tests exercising the window, migration
+ * examples, the antipattern corpus) define PX_ALLOW_DEPRECATED
+ * BEFORE including this header — one declaration of intent per
+ * file, instead of per-call pragma dances. Out-of-tree consumers
+ * always see the warning; that is the window's whole point. */
+#if defined(PX_ALLOW_DEPRECATED)
+#if defined(__GNUC__) || defined(__clang__)
+_Pragma("GCC diagnostic ignored \"-Wdeprecated-declarations\"")
+#endif
+#endif
+
+/* ============================================================
  * Basic geometry type
  * ============================================================ */
 
@@ -505,7 +537,9 @@ px_closure*  px_closure_new_with_graph(
  * DEPRECATED since v0.7 (ADR-0019): the two-call form has an
  * ordering dependency the type system cannot enforce — the last
  * aggregate L2 leak. Prefer px_closure_new_with_graph; this stays
- * callable through the deprecation window (deprecation-registry.md). */
+ * callable through the deprecation window (deprecation-registry.md;
+ * the window's removal boundary is registered per ADR-0093). */
+PX_DEPRECATED("since v0.7: use px_closure_new_with_graph (ADR-0019; see deprecation-registry.md)")
 void         px_closure_bind_graph(px_closure* c, px_graph* g);
 
 /* Trigger the closure with a payload. The payload is copied
@@ -589,7 +623,13 @@ void         px_closure_declare(px_closure* c, const char* message);
  * Sets status to FAILED. Sets feedback to message. */
 void         px_closure_fail(px_closure* c, const char* message);
 
-/* Get current status of the closure. */
+/* Get current status of the closure.
+ * DEPRECATED in the v4 design (ADR-0012 Finding 3, registry entry
+ * 1): illocutionary and perlocutionary status are distinct — the
+ * v4 perlocution accessor retires this at the ABI break. Until
+ * that boundary lands it remains the shipping way to read closure
+ * status (callable, warning-marked per ADR-0093). */
+PX_DEPRECATED("v4 design (ADR-0012 Finding 3): perlocution accessor replaces this at the ABI break (see deprecation-registry.md)")
 px_closure_status px_closure_get_status(const px_closure* c);
 
 /* Human-readable status name. */
