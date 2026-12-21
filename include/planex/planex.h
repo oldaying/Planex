@@ -89,14 +89,15 @@ extern "C" {
  * warning (the pragma dance below) — out-of-tree consumers
  * always see the warning.
  * ============================================================ */
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(_MSC_VER) && !defined(__clang__)
+#define PX_DEPRECATED(msg) __declspec(deprecated(msg))
+#elif defined(__GNUC__) || defined(__clang__)
 #define PX_DEPRECATED(msg) __attribute__((deprecated(msg)))
 #else
-#define PX_DEPRECATED(msg) __attribute__((deprecated(msg)))
-#endif
-
-#ifdef _MSC_VER
-#define PX_DEPRECATED(msg) __declspec(deprecated(msg))
+/* Unknown compiler: the marking degrades to nothing rather than
+ * breaking the build — the registry row remains the source of
+ * truth for the window (ADR-0093). */
+#define PX_DEPRECATED(msg)
 #endif
 
 /* In-tree deliberate users (tests exercising the window, migration

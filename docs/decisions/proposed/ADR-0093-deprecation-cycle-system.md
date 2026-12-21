@@ -219,6 +219,17 @@ check is the exact failure mode this ADR exists to prevent).
 
 ## HISTORY
 
+- 2026-12-21 (same-day fix round): CI's first real run (post
+  billing-recovery) caught three landing defects — the
+  retirement-check script's executable bit never entered git
+  (100644 → Permission denied on the runner), PX_DEPRECATED's
+  macro ladder redefined itself under MSVC (C4005 + C2220 under
+  /WX; the ladder is now mutually exclusive: _MSC_VER →
+  __declspec, GNUC/clang → __attribute__, unknown → the registry
+  row alone), and ADR-0056's retirement checker fired on ADR-0092's
+  family files (the nine names' sanctioned homecoming — see
+  ADR-0092's Known issues for the marker-based resolution).
+
 - 2026-12-21: Proposed (compile-time markings, API classes, named
   boundaries, the retirement check, and the check-essence rule
   restoration — all landed in this round).

@@ -90,6 +90,16 @@ check-build-sync gate holds throughout.
 
 ## Known issues
 
+- **ADR-0056's retirement checker vs. this split (resolved on the
+  split's own landing day, by CI)**: check_adoption_quarantine's
+  LEG 1c forbade the nine retired FILE NAMES from reappearing in
+  src/ — and this ADR deliberately reused all nine. The checker
+  was upgraded (same round): a family file is identified by its
+  two markers (`#include "surface_internal.h"` + the ADR-0092
+  citation in the header comment); a name-squatter without both
+  still fires the RETIREMENT VIOLATION (drill-verified both
+  ways). The names came home; the tombstones stay legible.
+
 - `px__band` is a new external symbol (was file-static). It is not in
   `planex.h` and not part of the consumer surface; the static library
   makes no visibility promise either way. If a future consumer links

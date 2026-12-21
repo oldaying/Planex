@@ -84,14 +84,34 @@ for f in src/tape_kernel.c include/planex/tape_kernel.h src/planex_surface.c; do
     fi
 done
 
-# 1c) The retired nine kernel files must NOT be re-added.
-for f in relation.c estimate.c closure.c perception.c undo.c \
-         feedback.c interaction.c hit.c layout.c; do
+# 1c) The retired nine kernel files must NOT be re-added — with
+#     one exception class: ADR-0092's bounded de-monolithization
+#     SPLIT planex_surface.c back into the nine family files
+#     (2026-12-20), deliberately reusing the retired names (each
+#     family file carries its section's port-of-origin banner).
+#     The distinction is machine-checkable: an ADR-0092 family
+#     file #includes "surface_internal.h" and cites ADR-0092 in
+#     its header comment; a smuggled resurrection of the RETIRED
+#     kernel implementation does neither (the retired files were
+#     standalone kernel implementations, not surface ports).
+ADR0092_FAMILY="relation.c estimate.c closure.c perception.c undo.c \
+feedback.c interaction.c hit.c layout.c"
+for f in $ADR0092_FAMILY; do
     if [ -f "$REPO_ROOT/src/$f" ]; then
-        echo "RETIREMENT VIOLATION: src/$f re-appeared — the retired kernel"
-        echo "    file was resurrected (its semantics ship through"
-        echo "    planex_surface.c; ADR-0056's Regression Clause)."
-        quarantine_violations=$((quarantine_violations+1))
+        if grep -q 'surface_internal\.h' "$REPO_ROOT/src/$f" 2>/dev/null \
+           && grep -q 'ADR-0092' "$REPO_ROOT/src/$f" 2>/dev/null; then
+            # The ADR-0092 family member (banner-carrying surface
+            # port) — the sanctioned reuse of the name.
+            :
+        else
+            echo "RETIREMENT VIOLATION: src/$f re-appeared — and is NOT an"
+            echo "    ADR-0092 family file (no surface_internal.h include,"
+            echo "    no ADR-0092 citation). Either a resurrection of the"
+            echo "    retired kernel implementation (ADR-0056's Regression"
+            echo "    Clause) or an unmarked new file squatting a retired"
+            echo "    name; both need an ADR before this name comes back."
+            quarantine_violations=$((quarantine_violations+1))
+        fi
     fi
 done
 
