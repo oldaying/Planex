@@ -76,7 +76,7 @@ if [ -d "$REPO_ROOT/v6" ]; then
 fi
 
 # 1b) The tape kernel MUST live in the shipping tree.
-for f in src/tape_kernel.c include/planex/tape_kernel.h src/planex_surface.c; do
+for f in src/act/tape_kernel.c include/planex/tape_kernel.h src/act/planex_surface.c; do
     if [ ! -f "$REPO_ROOT/$f" ]; then
         echo "RETIREMENT VIOLATION: $f is missing — the tape kernel is the"
         echo "    shipping kernel (ADR-0056); it cannot be absent."

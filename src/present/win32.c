@@ -866,4 +866,15 @@ bool px_window_primary_is_owner(const px_window* w) {
 }
 
 
+
+/* Non-win32 hosts: this TU reduces to nothing by design (the whole body
+ * is the win32 implementation). ISO C forbids an empty translation unit
+ * under -Wpedantic; one external declaration keeps the TU non-empty
+ * without introducing any symbol. */
 #endif /* _WIN32 */
+
+/* Non-win32 hosts: the whole body above is the Windows implementation,
+ * so this TU reduces to nothing on other hosts. ISO C forbids an empty
+ * translation unit under -Wpedantic; this external declaration keeps
+ * the TU non-empty without introducing any symbol. */
+extern int px_win32_tu_placeholder;

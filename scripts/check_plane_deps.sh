@@ -7,7 +7,7 @@
 # This script enforces the first half by static inspection:
 #
 #   1. REGISTRY — docs/reference/plane-registry.md lists every src/
-#      file with its plane. A src/*.c file missing a row is an
+#      file with its plane. A src/*/*.c file missing a row is an
 #      unregistered file (the ADR-0092 lesson: unregistered things
 #      drift).
 #   2. DIRECTION — for every registered file, every internal-face
@@ -32,9 +32,14 @@ die() { echo "check_plane_deps: $*" >&2; exit 2; }
 
 # which plane does a file belong to (registry row: | `file.c` | N |)
 file_plane() {
+    # $1 is a bare basename; registry rows carry "plane/file.c". Match
+    # on the last path component so the registry can show the plane dir.
     awk -F'|' -v f="$1" '
-        { cell=$2; gsub(/`/, "", cell); gsub(/ /, "", cell) }
-        cell == f { plane=$3; gsub(/ /, "", plane); sub(/[^0-9].*/, "", plane); print plane; exit }
+        { cell=$2; gsub(/`/, "", cell); gsub(/ /, "", cell)
+          n = split(cell, parts, "/"); bare = parts[n]
+          sub(/\..*/, "", bare); bare = bare "." "c"
+        }
+        bare == f || cell == f { plane=$3; gsub(/ /, "", plane); sub(/[^0-9].*/, "", plane); print plane; exit }
     ' "$REGISTRY" 2>/dev/null
 }
 
@@ -42,8 +47,11 @@ file_plane() {
 # mention of the face is a definition, not a cross-plane call
 face_definer() {
     awk -F'|' -v s="$1" '
-        { cell=$2; gsub(/`/, "", cell); sub(/\(.*/, "", cell); gsub(/ /, "", cell) }
-        cell == s { f=$4; gsub(/`/, "", f); gsub(/ /, "", f); print f; exit }
+        { cell=$2; gsub(/`/, "", cell); sub(/\(.*/, "", cell); gsub(/ /, "", cell)
+          n = split(cell, parts, "/"); bare = parts[n]
+        }
+        bare == s || cell == s { f=$4; gsub(/`/, "", f); gsub(/ /, "", f)
+                                 m = split(f, fp, "/"); print fp[m]; exit }
     ' "$REGISTRY" 2>/dev/null
 }
 
@@ -58,7 +66,7 @@ face_plane() {
 
 check_all() {
     local failures=0 files_checked=0
-    for src in "$SRC_DIR"/*.c; do
+    for src in "$SRC_DIR"/*/*.c; do
         local f base plane
         base=$(basename "$src")
         plane=$(file_plane "$base")
@@ -97,6 +105,26 @@ check_all() {
                 failures=$((failures+1))
             fi
         done < <(echo "$faces")
+        # public-face pass: cross-plane calls through PUBLIC APIs (the
+        # v7 lesson — the biggest violation was invisible to the px__
+        # scan because it rode a public symbol). Rows come from the
+        # registry's public-face table (4 columns: api | min | defined-in).
+        while IFS='|' read -r _row api minc def; do
+            api=$(printf '%s' "$api"  | sed 's/^ *//; s/ *$//; s/^`//; s/`.*//; s/(.*//')
+            minc=$(printf '%s' "$minc" | tr -d ' ' | grep -oE '^[0-9]' || true)
+            def=$(printf '%s' "$def"  | sed 's/^ *//; s/ *$//; s/^`//; s/`.*//')
+            [ -z "$api" ] && continue
+            [ -z "$minc" ] && continue
+            case "$api" in px__*) continue ;; esac
+            if grep -qE "[^a-zA-Z0-9_]${api}\(" "$src" 2>/dev/null; then
+                if [ "$def" = "$base" ]; then continue; fi
+                if [ "$plane" -lt "$minc" ]; then
+                    echo "  VIOLATION: $base (plane $plane) calls public $api (min caller plane $minc) — upward call" >&2
+                    failures=$((failures+1))
+                fi
+            fi
+        done < <(sed -n '/^\| `px_perception_invoke_for_estimate/,/^\| `px_query/p' "$REGISTRY" \
+                 | grep -E '^\| `px_[a-z0-9_]+\(' )
     done
     echo "  files checked: $files_checked, violations: $failures"
     [ "$failures" -eq 0 ] || return 1
@@ -105,11 +133,11 @@ check_all() {
 
 selftest() {
     # fabricate: relation.c (plane 2) calls a plane-3 face
-    cp "$SRC_DIR/relation.c" /tmp/relation.c.bak
-    printf '\n/* selftest */\nvoid px__perception_clear_cache(px_perception*);\nstatic void selftest_upward(void){ px__perception_clear_cache(0); }\n' >> "$SRC_DIR/relation.c"
+    cp "$SRC_DIR/meaning/relation.c" /tmp/relation.c.bak
+    printf '\n/* selftest */\nvoid px__perception_clear_cache(px_perception*);\nstatic void selftest_upward(void){ px__perception_clear_cache(0); }\n' >> "$SRC_DIR/meaning/relation.c"
     local out rc
     out=$(check_all 2>&1); rc=$?
-    mv /tmp/relation.c.bak "$SRC_DIR/relation.c"
+    mv /tmp/relation.c.bak "$SRC_DIR/meaning/relation.c"
     if [ $rc -ne 0 ] && echo "$out" | grep -q "upward call"; then
         echo "OK: synthetic upward call correctly triggered the check"
         return 0

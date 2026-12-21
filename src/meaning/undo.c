@@ -1,7 +1,7 @@
-/* undo.c — split out of planex_surface.c (ADR-0092); PLANE 1 · ACT: this file owns intent → commitment
+/* undo.c — split out of planex_surface.c (ADR-0092); PLANE 2 · MEANING (moved from plane 1 in the v7 correction): undo decides which changes commit — its is_live consults and px_estimate_set replays are intra-plane, and the band append stays the legal downward seam
  * (ADR-0094). The section banner below is the monolith's
  * port-of-origin citation, carried over verbatim. */
-#include "act_internal.h"      /* plane 1 (ADR-0094) */
+#include "act_internal.h"      /* the band gate only (v7) */
 #include "meaning_internal.h"  /* undo consults estimate liveness */
 #include <stdlib.h>
 #include <stdio.h>
@@ -176,21 +176,20 @@ int px_undo_record(px_graph* g, px_closure* c) {
     return n;
 }
 
-int px_undo(void) {
-    if (!g_undo_stack) return 0;
-
-    px_undo_snapshot* snap = g_undo_stack;
-    g_undo_stack = snap->next;
-    g_undo_count--;
-
-    /* THE BAND RECORD: the cursor walks back — a move. */
-    v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
-
-    px_undo_snapshot* redo_snap = capture_entries_current(snap);
-    if (redo_snap) {
-        redo_snap->next = g_redo_stack;
-        g_redo_stack = redo_snap;
-        g_redo_count++;
+/* v7 quality pass: px_undo/px_redo were 34-line mirrors (capture →
+ * push opposite stack → replay live entries → free). One shared
+ * apply_snapshot carries the four steps; the two public functions
+ * keep their own band record ("undo.step" / "redo.step" — distinct
+ * moves) and their own stacks. Behavior byte-identical: the 41
+ * suites' redo 8/8 and undo paths re-verify. */
+static int apply_snapshot(px_undo_snapshot* snap,
+                          px_undo_snapshot** opposite,
+                          int* opposite_count) {
+    px_undo_snapshot* mirror = capture_entries_current(snap);
+    if (mirror) {
+        mirror->next = *opposite;
+        *opposite = mirror;
+        (*opposite_count)++;
     }
 
     int restored = 0;
@@ -209,6 +208,19 @@ int px_undo(void) {
     return restored;
 }
 
+int px_undo(void) {
+    if (!g_undo_stack) return 0;
+
+    px_undo_snapshot* snap = g_undo_stack;
+    g_undo_stack = snap->next;
+    g_undo_count--;
+
+    /* THE BAND RECORD: the cursor walks back — a move. */
+    v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+
+    return apply_snapshot(snap, &g_redo_stack, &g_redo_count);
+}
+
 int px_redo(void) {
     if (!g_redo_stack) return 0;
 
@@ -219,25 +231,5 @@ int px_redo(void) {
     /* THE BAND RECORD: the cursor walks forward — a move. */
     v6_tape_append(px__band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
 
-    px_undo_snapshot* undo_snap = capture_entries_current(snap);
-    if (undo_snap) {
-        undo_snap->next = g_undo_stack;
-        g_undo_stack = undo_snap;
-        g_undo_count++;
-    }
-
-    int restored = 0;
-    for (int i = 0; i < snap->count; i++) {
-        px_estimate* est = snap->entries[i].est;
-        if (est && px__estimate_is_live(est)) {
-            px_estimate_set(est,
-                            snap->entries[i].value,
-                            snap->entries[i].confidence);
-            restored++;
-        }
-    }
-
-    free(snap->entries);
-    free(snap);
-    return restored;
+    return apply_snapshot(snap, &g_undo_stack, &g_undo_count);
 }

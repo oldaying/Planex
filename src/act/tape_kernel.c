@@ -820,8 +820,11 @@ void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
      * seq values — no linear scan from the band head. Defensive
      * clamps keep the old out-of-range behavior (empty window fires
      * zero callbacks). */
-    size_t lo = (start < t->n) ? (size_t)start : t->n;   /* seq>start => idx>=start */
-    size_t hi = (end <= t->n) ? (size_t)end : t->n;      /* seq<=end => idx<end    */
+    /* explicit casts: Seq is signed long, t->n is size_t; both are
+     * non-negative by construction (seq starts at 1, cursor >= 0) —
+     * the cast silences -Wsign-compare without changing the clamp. */
+    size_t lo = ((size_t)start < t->n) ? (size_t)start : t->n;  /* seq>start => idx>=start */
+    size_t hi = ((size_t)end <= t->n) ? (size_t)end : t->n;     /* seq<=end => idx<end    */
     for (size_t i = lo; i < hi; i++)
         fn(acc, &t->entries[i]);
 }

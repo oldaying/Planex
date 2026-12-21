@@ -101,13 +101,13 @@ if [ -n "${ORCA_ROOT:-}" ]; then
     }
 fi
 
-SRC="$REPO_DIR/src/relation.c $REPO_DIR/src/estimate.c \
-     $REPO_DIR/src/closure.c $REPO_DIR/src/perception.c \
-     $REPO_DIR/src/undo.c $REPO_DIR/src/feedback.c \
-     $REPO_DIR/src/fb.c $REPO_DIR/src/font.c \
-     $REPO_DIR/src/a11y.c $REPO_DIR/src/a11y_bridge_atspi.c \
-     $REPO_DIR/src/layout.c $REPO_DIR/src/interaction.c \
-     $REPO_DIR/src/hit.c $REPO_DIR/src/x11.c $REPO_DIR/src/app.c"
+SRC="$REPO_DIR/src/meaning/relation.c $REPO_DIR/src/meaning/estimate.c \
+     $REPO_DIR/src/meaning/closure.c $REPO_DIR/src/present/perception.c \
+     $REPO_DIR/src/meaning/undo.c $REPO_DIR/src/present/feedback.c \
+     $REPO_DIR/src/present/fb.c $REPO_DIR/src/present/font.c \
+     $REPO_DIR/src/present/a11y.c $REPO_DIR/src/present/a11y_bridge_atspi.c \
+     $REPO_DIR/src/present/layout.c $REPO_DIR/src/act/interaction.c \
+     $REPO_DIR/src/present/hit.c $REPO_DIR/src/present/x11.c $REPO_DIR/src/present/app.c"
 APP_BIN=$RESULTS/a11y_orca_demo_atspi
 LINK_EXTRA=""
 if [ -n "${ORCA_ROOT:-}" ]; then

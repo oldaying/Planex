@@ -744,4 +744,11 @@ char* px_window_primary_get_text(px_window* w) {
 bool px_window_primary_is_owner(const px_window* w) {
     return w && w->prim_text != NULL;
 }
+
 #endif /* __APPLE__ && __MACH__ */
+
+/* Non-Apple hosts: the whole body above is the Cocoa implementation,
+ * so this TU reduces to nothing on other hosts. ISO C forbids an empty
+ * translation unit under -Wpedantic; this external declaration keeps
+ * the TU non-empty without introducing any symbol. */
+extern int px_cocoa_tu_placeholder;

@@ -63,6 +63,12 @@ typedef struct px_estimate_reg_node {
 static px_estimate_reg_node* g_estimate_reg = NULL;
 static int                   g_estimate_reg_count = 0;
 
+/* v7 (ADR-0094): plane 2's changed-listener slot. Armed by plane 3
+ * (perception.c arms it on registry join) so px_estimate_set never
+ * calls upward. NULL = nobody is listening (the old invoke was a
+ * no-op in exactly those cases). */
+static void (*g_changed_listener)(px_estimate*) = NULL;
+
 bool px__estimate_is_live(const void* p) {
     if (!p) return false;
     for (px_estimate_reg_node* n = g_estimate_reg; n; n = n->next) {
@@ -200,8 +206,27 @@ void px_estimate_set(px_estimate* e, double value, double confidence) {
     }
 
     notify(e);
-    extern int px_perception_invoke_for_estimate(px_estimate* est);
-    px_perception_invoke_for_estimate(e);
+
+    /* v7 (ADR-0094): the perception trigger is now INVERTED. Plane 2
+     * no longer calls plane 3 (px_perception_invoke_for_estimate was
+     * an upward call — the one-way rule's largest standing violation).
+     * Plane 2 exposes a listener slot; plane 3 arms it in
+     * px_perception_new. Semantics are strictly equivalent: when the
+     * registry holds no perception for this estimate, the old call
+     * was a no-op and the new notification is too. */
+    if (g_changed_listener) {
+        g_changed_listener(e);
+    }
+}
+
+/* The plane-2 listener slot (armed by plane 3's perception registry;
+ * see meaning_internal.h — the one-way rule's seam). */
+void (*px__estimate_changed_listener(void))(px_estimate*) {
+    return g_changed_listener;
+}
+
+void px__estimate_set_changed_listener(void (*fn)(px_estimate*)) {
+    g_changed_listener = fn;
 }
 
 void px_estimate_predict(px_estimate* e, double expected, double tolerance) {

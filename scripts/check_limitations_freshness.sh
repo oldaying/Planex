@@ -162,7 +162,7 @@ shopt -u nullglob
 [[ ${#ap_files[@]} -gt 0 ]] && has_antipattern_tests=1
 
 has_undo_api=0
-if [[ -f src/undo.c ]] && grep -q 'px_undo\b' include/planex/planex.h 2>/dev/null; then
+if [[ -f src/meaning/undo.c ]] && grep -q 'px_undo\b' include/planex/planex.h 2>/dev/null; then
     has_undo_api=1
 fi
 
@@ -222,11 +222,11 @@ for f in "${md_files[@]}"; do
                     next
                 }
 
-                # Pattern 1b: "no px_undo() API exists" claim + src/undo.c
+                # Pattern 1b: "no px_undo() API exists" claim + src/meaning/undo.c
                 # actually has the px_undo symbol.
                 if (has_undo_api == 1 && \
                     line ~ /no .?px_undo\(\).? API exists|no .?px_undo\(\).? or .?px_replay\(\).? API exists|no .?px_undo\(\).? exists/) {
-                    print file ":" FNR ": stale no-px_undo-API claim; include/planex/planex.h declares px_undo (src/undo.c implements it): " $0
+                    print file ":" FNR ": stale no-px_undo-API claim; include/planex/planex.h declares px_undo (src/meaning/undo.c implements it): " $0
                     next
                 }
 

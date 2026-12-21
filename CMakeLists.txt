@@ -40,28 +40,28 @@ endif()
 # history; their semantics ship as planex_surface.c (the surface
 # port) on tape_kernel.c (the band kernel). Platform faces unchanged.
 set(CORE_SOURCES
-    src/planex_surface.c   # the px_* public surface, band-native (ADR-0056);
+    src/act/planex_surface.c   # the px_* public surface, band-native (ADR-0056);
                            # §1-§5+§8 remain here, §6/§7/§9 split out (ADR-0092)
-    src/feedback.c         # §6 feedback loop (ADR-0092 split)
-    src/interaction.c      # §7 interaction phase machine (ADR-0092 split)
-    src/layout.c           # §9 layout + px_now_ms (ADR-0092 split)
-    src/hit.c              # §8 hit/region/afford (ADR-0092 split)
-    src/perception.c       # §4 perception registry (ADR-0092 split)
-    src/undo.c             # §5 undo/redo (ADR-0092 split)
-    src/estimate.c         # §2 estimate + derived (ADR-0092 split)
-    src/closure.c          # §3 closure lifecycle (ADR-0092 split)
-    src/relation.c         # §1 relation graph (ADR-0092 split)
-    src/tape_kernel.c      # the tape kernel — the shipping kernel now
-    src/fb.c
-    src/font.c
-    src/a11y.c
-    src/actor.c        # v3 prototype (essence derivation v3 / Path B)
-    src/breakdown.c    # v3 prototype (essence derivation v3 / Path B)
-    src/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
-    src/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
-    src/edit_visual.c       # v0.10 (ADR-0074): caret + selection visuals
-    src/solver.c            # v0.10.2 (ADR-0083): strength-weighted linear constraints
-    src/font_shaping.c      # v0.10.1: ALWAYS in core — its no-HB rungs are honest
+    src/present/feedback.c         # §6 feedback loop (ADR-0092 split)
+    src/act/interaction.c      # §7 interaction phase machine (ADR-0092 split)
+    src/present/layout.c           # §9 layout + px_now_ms (ADR-0092 split)
+    src/present/hit.c              # §8 hit/region/afford (ADR-0092 split)
+    src/present/perception.c       # §4 perception registry (ADR-0092 split)
+    src/meaning/undo.c             # §5 undo/redo (ADR-0092 split)
+    src/meaning/estimate.c         # §2 estimate + derived (ADR-0092 split)
+    src/meaning/closure.c          # §3 closure lifecycle (ADR-0092 split)
+    src/meaning/relation.c         # §1 relation graph (ADR-0092 split)
+    src/act/tape_kernel.c      # the tape kernel — the shipping kernel now
+    src/present/fb.c
+    src/present/font.c
+    src/present/a11y.c
+    src/act/actor.c        # v3 prototype (essence derivation v3 / Path B)
+    src/meaning/breakdown.c    # v3 prototype (essence derivation v3 / Path B)
+    src/present/a11y_bridge_atspi.c  # v0.7 L4: AT-SPI2 adapter behind the a11y query-side contract (PX_A11Y_ATSPI)
+    src/present/text_wrap.c         # v0.10 (ADR-0072): measure + UAX#14-lite wrap
+    src/present/edit_visual.c       # v0.10 (ADR-0074): caret + selection visuals
+    src/present/solver.c            # v0.10.2 (ADR-0083): strength-weighted linear constraints
+    src/present/font_shaping.c      # v0.10.1: ALWAYS in core — its no-HB rungs are honest
                            # degrades and font_ttf.c calls
                            # px_shaped_cache_clear_all unconditionally
 )
@@ -73,7 +73,7 @@ set(CORE_SOURCES
 find_package(Freetype QUIET)
 if(Freetype_FOUND)
     message(STATUS "FreeType found — CJK font support enabled")
-    list(APPEND CORE_SOURCES src/font_ttf.c)
+    list(APPEND CORE_SOURCES src/present/font_ttf.c)
     add_compile_definitions(PLANEX_HAVE_FREETYPE=1)
 else()
     message(STATUS "FreeType NOT found — using built-in 8x16 bitmap font (ASCII only)")
@@ -97,12 +97,12 @@ endif()
 # ============================================================
 
 if(WIN32)
-    set(BACKEND_SOURCES src/win32.c src/app.c)
+    set(BACKEND_SOURCES src/present/win32.c src/present/app.c)
     set(BACKEND_LIBS gdi32 user32 imm32)
     set(BACKEND_DEF PLANEX_BACKEND_WIN32)
     message(STATUS "Backend: Win32 (GDI)")
 elseif(APPLE)
-    set(BACKEND_SOURCES src/cocoa.c src/app.c)
+    set(BACKEND_SOURCES src/present/cocoa.c src/present/app.c)
     set(BACKEND_LIBS "-framework Cocoa")
     set(BACKEND_DEF PLANEX_BACKEND_COCOA)
     message(STATUS "Backend: Cocoa")
@@ -120,14 +120,14 @@ else()
         set(X11_PROBE_OK TRUE)
     endif()
     if(X11_PROBE_OK)
-        set(BACKEND_SOURCES src/x11.c src/app.c)
+        set(BACKEND_SOURCES src/present/x11.c src/present/app.c)
         find_library(X11_LIB_PATH X11)
         find_library(XEXT_LIB_PATH Xext)
         set(BACKEND_LIBS ${X11_LIB_PATH} ${XEXT_LIB_PATH})
         set(BACKEND_DEF PLANEX_BACKEND_X11)
         message(STATUS "Backend: X11 (libs: ${X11_LIB_PATH} ${XEXT_LIB_PATH})")
     else()
-        set(BACKEND_SOURCES src/headless.c src/app.c)
+        set(BACKEND_SOURCES src/present/headless.c src/present/app.c)
         set(BACKEND_DEF PLANEX_BACKEND_HEADLESS)
         message(STATUS "Backend: headless (no X11 found)")
     endif()
@@ -142,6 +142,10 @@ add_compile_definitions(${BACKEND_DEF})
 add_library(planex_lib STATIC ${CORE_SOURCES} ${BACKEND_SOURCES})
 target_include_directories(planex_lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>            # ADR-0094 plane dirs
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/act>       # flat "act_internal.h" includes
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/meaning>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/present>
     $<INSTALL_INTERFACE:include>)
 
 if(Freetype_FOUND)
@@ -500,7 +504,7 @@ add_test(NAME v3_prototype_tests COMMAND test_v3_prototype)
 # preserved in the ADR corpus and in git history (the stratum's last
 # commit: fe79822, 2026-08-31; zero activity since). The
 # Interpretant/Perlocution/Breakdown essence claims it verified
-# ship today through src/actor.c + src/breakdown.c (the v3 Path B
+# ship today through src/act/actor.c + src/meaning/breakdown.c (the v3 Path B
 # forms) and the conversation-role mapping (ADR-0048).
 
 # ============================================================

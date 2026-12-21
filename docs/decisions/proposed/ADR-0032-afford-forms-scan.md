@@ -102,7 +102,7 @@ Successors inheriting this decision must keep: (a) report order = registry order
 
 ## References
 
-- Code: [`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) (`px__edges_each`), [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (`px_afford_forms_scan`), [`src/fb.c`](../../../src/fb.c) (the scan consumer), [`include/planex/planex.h`](../../../include/planex/planex.h) (the public projection)
+- Code: [`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) (`px__edges_each`), [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (`px_afford_forms_scan`), [`src/fb.c`](../../../src/present/fb.c) (the scan consumer), [`include/planex/planex.h`](../../../include/planex/planex.h) (the public projection)
 - Tests: [`tests/test_forms_scan.c`](../../../tests/test_forms_scan.c) (s1-s9)
 - ADRs: [ADR-0030](../proposed/ADR-0030-affordance-visual-differentiation.md) (the renderer whose hot path this fixes), [ADR-0031](ADR-0031-wheel-compile-form.md) (the third color the scan classifies), [ADR-0024](../validated/ADR-0024-adr-four-column-discipline.md)
 - Evidence: V1 (16 ms budget measurement, first-principles experiments; the 7.7 ms/1000-region measurement and its re-run)

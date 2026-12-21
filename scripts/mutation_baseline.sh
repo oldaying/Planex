@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/mutation_baseline.sh — ADR-0061 Phase 2c: the five-mutation
-# baseline on src/tape_kernel.c. Each mutant is a one-line operator
+# baseline on src/act/tape_kernel.c. Each mutant is a one-line operator
 # substitution; the 108-law battery (make tape-battery) must KILL it
 # (nonzero exit or failed CHECK). A survivor is registered, not
 # hidden — printed and counted in the summary.
@@ -20,7 +20,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
 MODE="${1:---check}"
-SRC=src/tape_kernel.c
+SRC=src/act/tape_kernel.c
 BACKUP=/tmp/tape_kernel.mutbak
 
 # The five mutants: each "line-match::sed-script" pair. Matches are

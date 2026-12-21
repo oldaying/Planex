@@ -37,7 +37,7 @@ Planex hook: every Perception channel is (formally) a semiotic morphism from the
 <a id="band"></a>
 ### Band
 
-The kernel substrate since [ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every kernel operation (graph mutation, estimate writes, closure triggers, undo, replay) is expressed over. The seven-abstraction public API ([planex.h](../../include/planex/planex.h)) is the surface; the band is what the surface runs on — every `px_*` operation appends to it ([src/planex_surface.c](../../src/planex_surface.c) is the port, 20+ append sites). The kernel's own public face is [tape_kernel.h](../../include/planex/tape_kernel.h); the 108-law battery (`make tape-battery`) holds its invariants. See also: Tape.
+The kernel substrate since [ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every kernel operation (graph mutation, estimate writes, closure triggers, undo, replay) is expressed over. The seven-abstraction public API ([planex.h](../../include/planex/planex.h)) is the surface; the band is what the surface runs on — every `px_*` operation appends to it ([src/planex_surface.c](../../src/act/planex_surface.c) is the port, 20+ append sites). The kernel's own public face is [tape_kernel.h](../../include/planex/tape_kernel.h); the 108-law battery (`make tape-battery`) holds its invariants. See also: Tape.
 
 ---
 

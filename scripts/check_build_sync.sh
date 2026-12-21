@@ -26,7 +26,7 @@
 #      (no phantom declarations pointing at deleted sources).
 #   3. Every Makefile `run-*` convenience target points at a demo that
 #      exists (no run-targets for deleted demos).
-#   4. Every src/*.c is referenced by BOTH build systems (core lists,
+#   4. Every src/*/*.c is referenced by BOTH build systems (core lists,
 #      backend selections, or the conditional font_ttf.c). Found in the
 #      wild: actor.c/breakdown.c shipped in CMakeLists CORE_SOURCES but
 #      never added to the Makefile CORE_SRCS — the root cause behind
@@ -146,12 +146,12 @@ if [ -n "$dead_runs" ]; then
 fi
 
 # ---------------------------------------------------------------
-# Check 4: every src/*.c referenced by BOTH build systems
+# Check 4: every src/*/*.c referenced by BOTH build systems
 # (any list: core sources, backend selections, or the optional
 #  font_ttf.c — a plain filename mention in each file is enough;
 #  the falsifiable claim is "the file is known to this build")
 # ---------------------------------------------------------------
-for f in src/*.c; do
+for f in src/*/*.c; do
     base="$(basename "$f")"
     if ! grep -q "$base" Makefile; then
         echo "BUILD-SYNC FAIL: $f is not referenced by the Makefile (missing from CORE_SRCS / BACKEND_SRCS?)"
@@ -170,7 +170,7 @@ if [ "$fail" -eq 0 ]; then
     n_disk=$(echo "$on_disk"   | wc -l)
     n_mk=$(echo "$mk_listed"   | wc -l)
     n_cm=$(echo "$cm_listed"   | wc -l)
-    n_src=$(ls src/*.c | wc -l)
+    n_src=$(ls src/*/*.c | wc -l)
     echo "check_build_sync: PASS — ${n_disk} example(s) on disk, ${n_mk} in Makefile, ${n_cm} in CMakeLists, ${n_src} src file(s) all referenced by both build systems, all run-* targets resolve."
     exit 0
 fi

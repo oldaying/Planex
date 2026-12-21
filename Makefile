@@ -45,17 +45,17 @@ LDFLAGS += $(shell pkg-config --libs fribidi 2>/dev/null)
 # perception/undo/feedback/interaction/hit/layout) live on in git
 # history; their semantics ship as the surface port (planex_surface.c)
 # on the band kernel (tape_kernel.c). The platform faces unchanged.
-CORE_SRCS = $(SRC_DIR)/planex_surface.c $(SRC_DIR)/tape_kernel.c \
-	    $(SRC_DIR)/feedback.c $(SRC_DIR)/interaction.c $(SRC_DIR)/layout.c \
-	    $(SRC_DIR)/hit.c $(SRC_DIR)/perception.c $(SRC_DIR)/undo.c \
-	    $(SRC_DIR)/estimate.c $(SRC_DIR)/closure.c $(SRC_DIR)/relation.c \
-	    $(SRC_DIR)/fb.c $(SRC_DIR)/font.c $(SRC_DIR)/a11y.c \
-	    $(SRC_DIR)/a11y_bridge_atspi.c \
-	    $(SRC_DIR)/actor.c $(SRC_DIR)/breakdown.c \
-	    $(SRC_DIR)/text_wrap.c \
-	    $(SRC_DIR)/edit_visual.c \
-	    $(SRC_DIR)/solver.c
-CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
+CORE_SRCS = $(SRC_DIR)/act/planex_surface.c $(SRC_DIR)/act/tape_kernel.c \
+	    $(SRC_DIR)/present/feedback.c $(SRC_DIR)/act/interaction.c $(SRC_DIR)/present/layout.c \
+	    $(SRC_DIR)/present/hit.c $(SRC_DIR)/present/perception.c $(SRC_DIR)/meaning/undo.c \
+	    $(SRC_DIR)/meaning/estimate.c $(SRC_DIR)/meaning/closure.c $(SRC_DIR)/meaning/relation.c \
+	    $(SRC_DIR)/present/fb.c $(SRC_DIR)/present/font.c $(SRC_DIR)/present/a11y.c \
+	    $(SRC_DIR)/present/a11y_bridge_atspi.c \
+	    $(SRC_DIR)/act/actor.c $(SRC_DIR)/meaning/breakdown.c \
+	    $(SRC_DIR)/present/text_wrap.c \
+	    $(SRC_DIR)/present/edit_visual.c \
+	    $(SRC_DIR)/present/solver.c
+CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))  # % spans slashes: src/act/x.c -> build/act/x.o (ADR-0094 plane dirs)
 
 # ============================================================
 # Optional: FreeType (CJK font rendering)
@@ -63,7 +63,7 @@ CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 FREETYPE_FLAGS := $(shell pkg-config --cflags freetype2 2>/dev/null)
 FREETYPE_LIBS := $(shell pkg-config --libs freetype2 2>/dev/null)
 ifneq ($(FREETYPE_LIBS),)
-  CORE_SRCS += $(SRC_DIR)/font_ttf.c
+  CORE_SRCS += $(SRC_DIR)/present/font_ttf.c
   CFLAGS += $(FREETYPE_FLAGS) -DPLANEX_HAVE_FREETYPE=1
   LIBS += $(FREETYPE_LIBS)
 endif
@@ -83,7 +83,7 @@ FRIBIDI_LIBS    := $(shell pkg-config --libs   fribidi 2>/dev/null)
 # px_shaped_cache_clear_all unconditionally — the "compile only with
 # HB" gate left that reference dangling on FT-without-HB runners
 # (CI's strict-warnings leg, ADR-0075 follow-up).
-CORE_SRCS += $(SRC_DIR)/font_shaping.c
+CORE_SRCS += $(SRC_DIR)/present/font_shaping.c
 ifneq ($(HARFBUZZ_LIBS)$(FRIBIDI_LIBS),)
   CFLAGS += $(HARFBUZZ_CFLAGS) $(FRIBIDI_CFLAGS)
   ifneq ($(HARFBUZZ_LIBS),)
@@ -115,26 +115,26 @@ endif
 
 # Backend sources and libs
 ifeq ($(BACKEND),x11)
-  BACKEND_SRCS = $(SRC_DIR)/x11.c $(SRC_DIR)/app.c
-  BACKEND_OBJS = $(BUILD)/x11.o $(BUILD)/app.o
+  BACKEND_SRCS = $(SRC_DIR)/present/x11.c $(SRC_DIR)/present/app.c
+  BACKEND_OBJS = $(BUILD)/present/x11.o $(BUILD)/present/app.o
   BACKEND_LIBS = -lX11 -lXext
   BACKEND_DEFS = -DPLANEX_BACKEND_X11
 else ifeq ($(BACKEND),win32)
-  BACKEND_SRCS = $(SRC_DIR)/win32.c $(SRC_DIR)/app.c
-  BACKEND_OBJS = $(BUILD)/win32.o $(BUILD)/app.o
+  BACKEND_SRCS = $(SRC_DIR)/present/win32.c $(SRC_DIR)/present/app.c
+  BACKEND_OBJS = $(BUILD)/present/win32.o $(BUILD)/present/app.o
   BACKEND_LIBS = -lgdi32 -luser32 -limm32
   BACKEND_DEFS = -DPLANEX_BACKEND_WIN32
   EXE_SUFFIX = .exe
 else ifeq ($(BACKEND),cocoa)
-  BACKEND_SRCS = $(SRC_DIR)/cocoa.c $(SRC_DIR)/app.c
-  BACKEND_OBJS = $(BUILD)/cocoa.o $(BUILD)/app.o
+  BACKEND_SRCS = $(SRC_DIR)/present/cocoa.c $(SRC_DIR)/present/app.c
+  BACKEND_OBJS = $(BUILD)/present/cocoa.o $(BUILD)/present/app.o
   BACKEND_LIBS = -framework Cocoa -framework Foundation
   BACKEND_DEFS = -DPLANEX_BACKEND_COCOA
   # Note: cocoa.c must be compiled as Objective-C
   CC_OBJC = clang -x objective-c
 else ifeq ($(BACKEND),headless)
-  BACKEND_SRCS = $(SRC_DIR)/headless.c $(SRC_DIR)/app.c
-  BACKEND_OBJS = $(BUILD)/headless.o $(BUILD)/app.o
+  BACKEND_SRCS = $(SRC_DIR)/present/headless.c $(SRC_DIR)/present/app.c
+  BACKEND_OBJS = $(BUILD)/present/headless.o $(BUILD)/present/app.o
   BACKEND_LIBS =
   BACKEND_DEFS = -DPLANEX_BACKEND_HEADLESS
 else
@@ -142,7 +142,7 @@ else
 endif
 
 # Backend objects — ensure headless.o / x11.o / win32.o / cocoa.o comes before app.o
-BACKEND_OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(filter-out $(SRC_DIR)/app.c,$(BACKEND_SRCS))) $(BUILD)/app.o
+BACKEND_OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(filter-out $(SRC_DIR)/present/app.c,$(BACKEND_SRCS))) $(BUILD)/present/app.o
 
 # ============================================================
 # Examples
@@ -263,16 +263,16 @@ uninstall:
 	rm -f $(LIB_DIR)/libplanex.a $(PC_DIR)/planex.pc
 	rm -rf $(INC_INSTALL_DIR)/planex
 
-$(BUILD):
-	mkdir -p $(BUILD)
+$(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present:
+	mkdir -p $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present
 
 # Compile core sources
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
-	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -c $< -o $@
+	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -I$(SRC_DIR) -c $< -o $@
 
 # Special rule for cocoa.c (Objective-C)
-$(BUILD)/cocoa.o: $(SRC_DIR)/cocoa.c | $(BUILD)
-	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -x objective-c -c $< -o $@
+$(BUILD)/present/cocoa.o: $(SRC_DIR)/present/cocoa.c | $(BUILD)
+	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -I$(SRC_DIR) -x objective-c -c $< -o $@
 
 # ============================================================
 # Examples
@@ -284,14 +284,14 @@ examples: $(addprefix $(BUILD)/,$(EXAMPLES))
 # (GNU Make's stem-selection picks generic % over %_x11)
 define WINDOWED_EXAMPLE_RULE
 $(BUILD)/$(1): $(EX_DIR)/$(1).c $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) $$< $(CORE_OBJS) $(BACKEND_OBJS) -o $$@$(EXE_SUFFIX) $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $$< $(CORE_OBJS) $(BACKEND_OBJS) -o $$@$(EXE_SUFFIX) $(LDFLAGS) $(BACKEND_LIBS)
 endef
 
 $(foreach example,$(EXAMPLES_WINDOWED),$(eval $(call WINDOWED_EXAMPLE_RULE,$(example))))
 
 # Generic rule for non-windowed examples (stdout / BMP only)
 $(BUILD)/%: $(EX_DIR)/%.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $< $(CORE_OBJS) -o $@$(EXE_SUFFIX) $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $< $(CORE_OBJS) -o $@$(EXE_SUFFIX) $(LDFLAGS)
 
 # ============================================================
 # Tests
@@ -331,67 +331,67 @@ $(foreach s,perception_smoke perception_phase2 undo_via_graph antipattern_estima
 # battery exercises the six window queries, and those are per-backend
 # (headless.o under the CI battery - no display needed).
 $(TEST_BIN): $(TEST_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 test_ortho: $(TEST_ORTHO)
 	./$(TEST_ORTHO)
 
 $(TEST_ORTHO): $(TEST_ORTHO_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_ORTHO_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_ORTHO_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_feedback: $(TEST_FEEDBACK)
 	./$(TEST_FEEDBACK)
 
 $(TEST_FEEDBACK): $(TEST_FEEDBACK_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_FEEDBACK_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_FEEDBACK_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_v05: $(TEST_V05)
 	./$(TEST_V05)
 
 $(TEST_V05): $(TEST_V05_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_V05_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V05_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_v06: $(TEST_V06)
 	./$(TEST_V06)
 
 $(TEST_V06): $(TEST_V06_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_V06_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V06_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_v07: $(TEST_V07)
 	./$(TEST_V07)
 
 $(TEST_V07): $(TEST_V07_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_V07_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V07_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_v08: $(TEST_V08)
 	./$(TEST_V08)
 
 $(TEST_V08): $(TEST_V08_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_V08_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V08_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_redo: $(TEST_REDO)
 	./$(TEST_REDO)
 
 $(TEST_REDO): $(TEST_REDO_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_REDO_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_REDO_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_afford_hints: $(TEST_HINTS)
 	./$(TEST_HINTS)
 
 $(TEST_HINTS): $(TEST_HINTS_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HINTS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_HINTS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_wheel: $(TEST_WHEEL)
 	./$(TEST_WHEEL)
 
 $(TEST_WHEEL): $(TEST_WHEEL_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WHEEL_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_WHEEL_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_forms_scan: $(TEST_FORMS)
 	./$(TEST_FORMS)
 
 $(TEST_FORMS): $(TEST_FORMS_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_FORMS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_FORMS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # The lens-laws suite (ADR-0045, the T-W4 landing — the web
 # excavation's registered base/protocol-boundary arm): GetPut/
@@ -402,7 +402,7 @@ test_lens: $(TEST_LENS)
 	./$(TEST_LENS)
 
 $(TEST_LENS): $(TEST_LENS_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LENS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_LENS_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Clipboard surface suite (v0.10, ADR-0064) — set/get round-trip,
@@ -415,7 +415,7 @@ test_clipboard: $(TEST_CLIP)
 	./$(TEST_CLIP)
 
 $(TEST_CLIP): $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_CLIP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # PRIMARY-selection surface suite (v0.10.1, ADR-0076 — the successor
@@ -425,7 +425,7 @@ test_primary: $(TEST_PRIM)
 	./$(TEST_PRIM)
 
 $(TEST_PRIM): $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_PRIM_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Shape-cache surface suite (v0.10.1, ADR-0077 — ADR-0070's
@@ -435,7 +435,7 @@ test_shape_cache: $(TEST_SHCACHE)
 	./$(TEST_SHCACHE)
 
 $(TEST_SHCACHE): $(TEST_SHCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SHCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_SHCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Hit-cache surface suite (v0.10.1, ADR-0078 — ADR-0075's
@@ -445,7 +445,7 @@ test_hit_cache: $(TEST_HITCACHE)
 	./$(TEST_HITCACHE)
 
 $(TEST_HITCACHE): $(TEST_HITCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HITCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_HITCACHE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # IME-preedit surface suite (v0.10.1, ADR-0081 — ADR-0075's
@@ -455,7 +455,7 @@ test_preedit: $(TEST_PREEDIT)
 	./$(TEST_PREEDIT)
 
 $(TEST_PREEDIT): $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_PREEDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # WM-state surface suite (v0.10.1, ADR-0082). Run: make test_wm_state
@@ -464,7 +464,7 @@ test_wm_state: $(TEST_WMSTATE)
 	./$(TEST_WMSTATE)
 
 $(TEST_WMSTATE): $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_WMSTATE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Constraint-solver suite (v0.10.2, ADR-0083). Run: make test_solver
@@ -473,7 +473,7 @@ test_solver: $(TEST_SOLVER)
 	./$(TEST_SOLVER)
 
 $(TEST_SOLVER): $(TEST_SOLVER_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SOLVER_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_SOLVER_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Layout solver surface suite (v0.10, ADR-0067) — the C6 leg's
@@ -486,7 +486,7 @@ test_layout_solver: $(TEST_LYSLV)
 	./$(TEST_LYSLV)
 
 $(TEST_LYSLV): $(TEST_LYSLV_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_LYSLV_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_LYSLV_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Runtime-title surface suite (v0.10, ADR-0068 — the gap ADR-0066
@@ -499,7 +499,7 @@ test_window_title: $(TEST_TITLE)
 	./$(TEST_TITLE)
 
 $(TEST_TITLE): $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_TITLE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Touch surface suite (v0.10, ADR-0069): the three event classes
@@ -512,7 +512,7 @@ test_touch: $(TEST_TOUCH)
 	./$(TEST_TOUCH)
 
 $(TEST_TOUCH): $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_TOUCH_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Text-shaping surface suite (v0.10, ADR-0070): shaped vs
@@ -526,7 +526,7 @@ test_text_shaping: $(TEST_SHAPE)
 	./$(TEST_SHAPE)
 
 $(TEST_SHAPE): $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_SHAPE_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Line-breaking surface suite (v0.10, ADR-0072): measure==draw
@@ -540,7 +540,7 @@ test_text_wrap: $(TEST_WRAP)
 	./$(TEST_WRAP)
 
 $(TEST_WRAP): $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_WRAP_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Hit-test surface suite (v0.10, ADR-0073): boundary-to-next rule,
@@ -553,7 +553,7 @@ test_text_hit: $(TEST_HIT)
 	./$(TEST_HIT)
 
 $(TEST_HIT): $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_HIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Edit-visual surface suite (v0.10, ADR-0074): prefix-width
@@ -566,7 +566,7 @@ test_edit_visual: $(TEST_EDIT)
 	./$(TEST_EDIT)
 
 $(TEST_EDIT): $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_EDIT_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Fuzz targets (ADR-0090). The standalone driver: sanitizer-fed,
@@ -577,7 +577,7 @@ fuzz-edit-visual: $(FUZZ_EV)
 	./$(FUZZ_EV) $(if $(SEED),$(SEED),0x50616E65) $(if $(ITERS),$(ITERS),20000)
 
 $(FUZZ_EV): $(FUZZ_EV_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -fsanitize=address,undefined -I$(INC_DIR) $(FUZZ_EV_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(FUZZ_EV_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Shaped hit-test suite (v0.10, ADR-0075): LTR parity with the
@@ -591,7 +591,7 @@ test_text_hit_shaped: $(TEST_HITS)
 	./$(TEST_HITS)
 
 $(TEST_HITS): $(TEST_HITS_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_HITS_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_HITS_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test
@@ -605,7 +605,7 @@ check-completeness: $(TEST_COMP)
 	./$(TEST_COMP)
 
 $(TEST_COMP): $(TEST_COMP_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(TEST_COMP_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_COMP_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 # ============================================================
 # Backend info
@@ -645,7 +645,7 @@ run-counter_perception_window: $(BUILD)/counter_perception_window ; ./$(BUILD)/c
 MEAS_DIR = instruments/intentflow/observations/e2-tearing-leg
 
 measure-e2-tearing: $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) -o $(BUILD)/e2_tearing_leg $(LDFLAGS)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(MEAS_DIR)/e2_tearing_leg.c $(CORE_OBJS) -o $(BUILD)/e2_tearing_leg $(LDFLAGS)
 	./$(BUILD)/e2_tearing_leg > $(MEAS_DIR)/e2_tearing.csv
 	@echo "wrote $(MEAS_DIR)/e2_tearing.csv (recompute: scripts/analyze_e2_tearing.sh $(MEAS_DIR)/e2_tearing.csv)"
 
@@ -711,14 +711,14 @@ TAPE_BENCH_SRC = $(TST_DIR)/test_tape_bench.c
 tape-battery: $(TAPE_BATT_BIN)
 	./$(TAPE_BATT_BIN)
 
-$(TAPE_BATT_BIN): $(TAPE_BATT_SRC) $(SRC_DIR)/tape_kernel.c | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(SRC_DIR)/tape_kernel.c $(TAPE_BATT_SRC) $(LDFLAGS)
+$(TAPE_BATT_BIN): $(TAPE_BATT_SRC) $(SRC_DIR)/act/tape_kernel.c | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -o $@ $(SRC_DIR)/act/tape_kernel.c $(TAPE_BATT_SRC) $(LDFLAGS)
 
 tape-bench: $(TAPE_BENCH_BIN)
 	./$(TAPE_BENCH_BIN)
 
-$(TAPE_BENCH_BIN): $(TAPE_BENCH_SRC) $(SRC_DIR)/tape_kernel.c | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(SRC_DIR)/tape_kernel.c $(TAPE_BENCH_SRC) $(LDFLAGS)
+$(TAPE_BENCH_BIN): $(TAPE_BENCH_SRC) $(SRC_DIR)/act/tape_kernel.c | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -o $@ $(SRC_DIR)/act/tape_kernel.c $(TAPE_BENCH_SRC) $(LDFLAGS)
 
 .PHONY: tape-battery tape-bench
 
@@ -794,7 +794,7 @@ COV_DIR  = build-cov
 # carries font_ttf.c only when FreeType is present, and BACKEND_OBJS
 # carries headless/x11+app — test_core's const-view battery links
 # backend objects, ADR-0050). Coverage route = the make track exactly.
-COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR) $(BACKEND_DEFS)
+COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(BACKEND_DEFS)
 COV_LIBS = $(LDFLAGS) $(BACKEND_LIBS)
 COV_SRCS = $(CORE_SRCS) $(BACKEND_SRCS)
 COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(COV_SRCS))

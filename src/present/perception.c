@@ -3,6 +3,7 @@
  * port-of-origin citation, carried over verbatim. */
 #include "present_internal.h"   /* plane 3 (ADR-0094) */
 #include "act_internal.h"    /* px_strdup shim (ADR-0092) */
+#include "meaning_internal.h"  /* the changed-listener seam (v7) */
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -37,6 +38,10 @@ typedef struct px_perception_node {
 
 static px_perception_node* g_perceptions = NULL;
 static int                 g_perception_count = 0;
+
+/* v7 (ADR-0094): the seam's plane-3 callback — defined near the
+ * registry it walks; forward-declared for px_perception_new's arming. */
+static void px__on_estimate_changed(px_estimate* est);
 
 px_perception* px_perception_new(
     const char*     name,
@@ -84,7 +89,28 @@ px_perception* px_perception_new(
     g_perceptions = node;
     g_perception_count++;
 
+    /* v7 (ADR-0094): arm the plane-2 changed-listener. Plane 3 owns
+     * the trigger now: px_estimate_set notifies through the seam, and
+     * the seam fires exactly what the old upward call fired — the
+     * registry walk below. Arming on join (not on first estimate_set)
+     * keeps the ordering identical: before any perception exists the
+     * listener is NULL, which is the old no-op case. */
+    px__estimate_set_changed_listener(px__on_estimate_changed);
+
     return p;
+}
+
+/* The seam's plane-3 side: same walk the old upward call made. */
+static void px__on_estimate_changed(px_estimate* est) {
+    (void)px_perception_invoke_for_estimate(est);
+}
+
+/* Disarm when the registry empties — free() of the last perception
+ * restores the no-op state px_estimate_set had before any existed. */
+static void sync_listener(void) {
+    if (g_perception_count == 0) {
+        px__estimate_set_changed_listener(NULL);
+    }
 }
 
 void px_perception_free(px_perception* p) {
@@ -105,6 +131,7 @@ void px_perception_free(px_perception* p) {
         }
         pp = &((*pp)->next);
     }
+    sync_listener();
 
     free(p->inputs);
     free(p->intended_interpretant);

@@ -529,8 +529,8 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
   tests — Breakdown provides a new anti-pattern: "Planex can
   detect semantic breakdown + record recovery; React/Solid cannot
   model breakdown at all")
-- New files: [src/actor.c](../../../src/actor.c),
-  [src/breakdown.c](../../../src/breakdown.c)
+- New files: [src/actor.c](../../../src/act/actor.c),
+  [src/breakdown.c](../../../src/meaning/breakdown.c)
 - Augmented files: [src/relation.c ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c),
   [src/closure.c ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/closure.c),
   [src/perception.c ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/perception.c),

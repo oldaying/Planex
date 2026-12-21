@@ -491,8 +491,16 @@ px_window* px_window_new(int width, int height, const char* title) {
      * a standard system library every X app already shares. */
     w->xi_lib = dlopen("libXi.so.6", RTLD_LAZY | RTLD_GLOBAL);
     if (w->xi_lib) {
-        w->xi_query_version = (pxfn_XIQueryVersion)dlsym(w->xi_lib, "XIQueryVersion");
-        w->xi_select_events = (pxfn_XISelectEvents)dlsym(w->xi_lib, "XISelectEvents");
+        /* dlsym returns void*; converting object->function pointer is
+         * the one conversion ISO C forbids but POSIX requires. Bridge it
+         * through a union (the standard-C type-pun for this exact case)
+         * so -Wpedantic stays silent without hiding the conversion. */
+        union { void* o; pxfn_XIQueryVersion f; } qv;
+        union { void* o; pxfn_XISelectEvents f; } se;
+        qv.o = dlsym(w->xi_lib, "XIQueryVersion");
+        se.o = dlsym(w->xi_lib, "XISelectEvents");
+        w->xi_query_version = qv.f;
+        w->xi_select_events = se.f;
         if (w->xi_query_version && w->xi_select_events) {
             int major = 2, minor = 2;
             if (w->xi_query_version(w->display, &major, &minor) != Success) {

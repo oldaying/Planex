@@ -146,7 +146,7 @@ enum_universe() {
         grep -ohE '\-D(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$1"/Makefile 2>/dev/null | sed 's/^-D//'
         grep -ohE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*' "$1"/CMakeLists.txt 2>/dev/null
         grep -hoE 'defined\(?(PX|PLANEX)_[A-Z][A-Z0-9_]*|#if(def|ndef) +(PX|PLANEX)_[A-Z][A-Z0-9_]*' \
-            "$1"/src/*.c 2>/dev/null | grep -oE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*'
+            "$1"/src/*/*.c "$1"/src/*.c 2>/dev/null | grep -oE '\b(PX|PLANEX)_[A-Z][A-Z0-9_]*'
     } | sort -u
 }
 
@@ -326,7 +326,7 @@ case "$mode" in
     # planted copy exactly as it does on the real tree.
     cp "$REPO_ROOT"/include/planex/*.h "$TMP/include/planex/"
     cp "$REPO_ROOT/Makefile" "$REPO_ROOT/CMakeLists.txt" "$TMP/"
-    cp "$REPO_ROOT"/src/*.c "$TMP/src/"
+    cp "$REPO_ROOT"/src/*/*.c "$REPO_ROOT"/src/*.c "$TMP/src/" 2>/dev/null || true
     cp "$REPO_ROOT/tests/test_completeness.c" "$TMP/tests/test_completeness.c"
     cp "$REPO_ROOT/docs/reference/glossary.md" "$TMP/docs/reference/glossary.md"
     cp "$REPO_ROOT/docs/reference/ui-pattern-corpus.md" "$TMP/docs/reference/ui-pattern-corpus.md"
