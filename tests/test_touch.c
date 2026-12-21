@@ -108,8 +108,12 @@ int main(int argc, char** argv) {
         char lines[64][256];
         while (fgets(buf, sizeof(buf), out)) {
             if (strncmp(buf, "EV ", 3) == 0) {
-                strncpy(lines[n_events], buf, 255);
-                lines[n_events][255] = 0;
+                /* fgets NUL-terminates buf; copy with explicit bounds
+                 * so -Wstringop-truncation has nothing to warn about. */
+                size_t bl = strlen(buf);
+                if (bl > 255) bl = 255;
+                memcpy(lines[n_events], buf, bl);
+                lines[n_events][bl] = 0;
                 n_events++;
             }
         }

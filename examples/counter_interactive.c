@@ -251,6 +251,7 @@ static void test_render_returns_correct_hit_regions(void) {
     /* Hit test inside inc button should return inc closure */
     px_closure* hit = hit_test(&r, 50, 64);
     assert(hit == app.inc);
+    (void)hit;  /* Release: assert() compiles away (NDEBUG) */
 
     /* Hit test inside dec button should return dec closure */
     hit = hit_test(&r, 130, 64);

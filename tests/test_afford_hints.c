@@ -163,7 +163,7 @@ static void test_h1_closure_region_gets_closure_hint(void) {
     hint4_new(&f);
     px_fb* fb = fresh_fb();
 
-    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF }; /* magenta / blue */
+    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF, 0 };  /* magenta / blue; wheel zeroed — the same implicit value, stated so -Wmissing-field-initializers is honest */
     int hinted = px_afford_draw_hints(f.g, fb, &style);
     assert(hinted == 3);  /* button + slider + chip; label affords nothing */
 
@@ -187,7 +187,7 @@ static void test_h2_unaffording_region_gets_no_hint(void) {
     hint4_new(&f);
     px_fb* fb = fresh_fb();
 
-    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF };
+    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF, 0 }; /* magenta / blue; wheel zeroed — same implicit value, stated so -Wmissing-field-initializers is honest */
     px_afford_draw_hints(f.g, fb, &style);
 
     /* The label's border AND interior stay background. */
@@ -208,7 +208,7 @@ static void test_h3_process_region_gets_process_hint(void) {
     hint4_new(&f);
     px_fb* fb = fresh_fb();
 
-    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF };
+    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF, 0 }; /* magenta / blue; wheel zeroed — same implicit value, stated so -Wmissing-field-initializers is honest */
     px_afford_draw_hints(f.g, fb, &style);
 
     /* The slider affords ONLY a process: blue outline, no magenta. */
@@ -229,7 +229,7 @@ static void test_h4_dual_form_region_shows_process_hint(void) {
     hint4_new(&f);
     px_fb* fb = fresh_fb();
 
-    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF };
+    px_afford_hint_style style = { 0xFF00FF00, 0xFF0000FF, 0 }; /* magenta / blue; wheel zeroed — same implicit value, stated so -Wmissing-field-initializers is honest */
     px_afford_draw_hints(f.g, fb, &style);
 
     /* The chip affords BOTH, but a press compiles to the process
@@ -260,7 +260,7 @@ static void test_h5_default_style_is_accent_success(void) {
     px_fb_free(fb);
 
     px_fb* fb2 = fresh_fb();
-    px_afford_hint_style defaults = { PX_ACCENT, PX_SUCCESS };
+    px_afford_hint_style defaults = { PX_ACCENT, PX_SUCCESS, PX_WARNING };  /* wheel stated — same implicit value, -Wmissing-field-initializers honest */
     px_afford_draw_hints(f.g, fb2, &defaults);
     assert(outline_pixels(fb2, px_region_rect(f.button), PX_ACCENT)
            == 2 * (20 + 10) - 4);

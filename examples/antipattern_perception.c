@@ -191,6 +191,8 @@ int main(void) {
     /* Invoke remaining perceptions */
     int invoked = px_perception_invoke_all();
     assert(invoked == 3);  /* only 3 left */
+    (void)invoked;  /* Release builds compile assert() away (NDEBUG);
+                     * this keeps the variable observably used. */
     assert(visual_calls == 2);  /* was 1, now 2 */
     assert(a11y_calls == 1);   /* UNCHANGED — freed */
     assert(json_calls == 2);

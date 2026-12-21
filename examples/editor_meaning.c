@@ -27,7 +27,7 @@
  *
  * What this prototype deliberately does NOT do:
  *
- *   - Does NOT add new types to include/planex/*.h
+ *   - Does NOT add new types to the public headers
  *   - Does NOT change Planex's core abstractions
  *   - Does NOT claim this is the "right" way — only that it's possible
  *

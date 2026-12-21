@@ -20,7 +20,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int failures = 0;
+#if defined(PLANEX_HAVE_FREETYPE) && defined(PLANEX_HAVE_HB)
+static int failures = 0;  /* only the full rung reads it; the degraded
+                             build's #else main never touches it */
+#endif /* re-opened below alongside the test body */
 
 #define CHECK(cond, name) do { \
     if (cond) printf("  PASS %s\n", name); \

@@ -28,7 +28,7 @@
  *
  * What this prototype deliberately does NOT do:
  *
- *   - Does NOT modify include/planex/*.h
+ *   - Does NOT modify the public headers (include/planex/...)
  *   - Does NOT add a new "px_perception" type
  *   - Does NOT change px_closure_new's signature
  *   - Does NOT touch the other 24 demos
@@ -47,12 +47,17 @@
  *
  * ================================================================== */
 
+
 #define _POSIX_C_SOURCE 200809L
 #include "planex/planex.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+
+static bool pixel_is_color(px_fb* fb, int x, int y, uint32_t expected) {
+    return px_fb_get_pixel(fb, x, y) == expected;
+}
 
 /* =================================================================
  * THE PURE FUNCTION — render is denotation of Estimate
@@ -157,10 +162,6 @@ static void render_to_log(px_estimate* count, FILE* out) {
  * on the resulting pixels. This is impossible in the callback
  * version (counter_x11.c) because on_render returns void.
  * ================================================================= */
-
-static bool pixel_is_color(px_fb* fb, int x, int y, uint32_t expected) {
-    return px_fb_get_pixel(fb, x, y) == expected;
-}
 
 static void test_count_zero_renders_zero(void) {
     printf("  [test] count=0 renders background + surface ... ");
@@ -311,6 +312,7 @@ static bool eval_nonneg(void* user) {
  * ================================================================= */
 
 int main(void) {
+    (void)pixel_is_color;  /* Release: the asserts that call it compile away (NDEBUG) */
     printf("Planex counter_denotative — (c) route prototype\n");
     printf("================================================\n");
     printf("Validates: render is a pure function of Estimate.\n");

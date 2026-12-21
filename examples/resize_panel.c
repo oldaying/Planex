@@ -79,8 +79,6 @@ typedef struct {
     int              n_cancels;  /* cancels observed              */
 } App;
 
-static bool eval_true(void* u) { (void)u; return true; }
-
 /* The text projection — Perception is a pure function of the
  * width estimate. */
 static void* project_width(px_estimate* const* in, int n, void* u) {

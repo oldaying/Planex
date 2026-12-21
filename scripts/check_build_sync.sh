@@ -164,6 +164,48 @@ for f in src/*/*.c; do
 done
 
 # ---------------------------------------------------------------
+# Check 5: every PATH literal in both build lists resolves on disk.
+#
+# The v7 plane move (7dd274c) rewrote every src/<file>.c literal to
+# src/<plane>/<file>.c. Check 4's filename-only grep could not see a
+# stale pre-move literal (the filename still appears — inside the OLD
+# path string), which is exactly how a whole CMake track could break
+# while the gate stayed green. This check walks each build list's
+# src/... literals and fails on any that do not exist — the
+# falsifiable claim is "every path the build declares is real".
+#
+# Scope limits learned from its own first run (the false-positive
+# class a naive grep produces):
+#   - only REPO-ROOT-relative src/... literals: paths under other
+#     directories (instruments/intentflow/.../src/if5_*.c) match the
+#     'src/' tail and were truncated mid-path; anchor the start;
+#   - only LIST CONTEXTS, not comments: Makefile:58's explanatory
+#     comment mentions src/act/x.c as a patsubst illustration; strip
+#     comment-only lines and '#' tails before extracting literals;
+#   - $(SRC_DIR) expands to src before matching.
+# ---------------------------------------------------------------
+for src_file in Makefile CMakeLists.txt; do
+    # Extraction: comment-free lines only (Makefile:58's patsubst
+    # illustration in a # tail must not count); $(SRC_DIR) expands to
+    # src. Anchored to a preceding delimiter (whitespace, '(', '=',
+    # line start) so a deep literal like instruments/.../src/if5_x.c
+    # never yields a truncated repo-root-looking stub; a candidate
+    # that misses on disk gets one more chance as the tail of a longer
+    # declared path before it is called stale.
+    for lit in $(grep -vE '^\s*#' "$src_file" \
+                 | sed 's/\s#.*$//' \
+                 | grep -oE '(^|[[:space:](=;{])((src|\$\(SRC_DIR\))/[A-Za-z0-9_./$()]+\.[ch])' \
+                 | grep -oE '(src|\$\(SRC_DIR\))/[A-Za-z0-9_./$()]+\.[ch]$' \
+                 | sed 's|\$(SRC_DIR)|src|g' | sort -u); do
+        if [ ! -e "$lit" ]; then
+            grep -qE "[A-Za-z0-9_/.-]+/$lit" "$src_file" && continue
+            echo "BUILD-SYNC FAIL: $src_file declares $lit but the path does not exist (stale pre-move literal?)"
+            fail=1
+        fi
+    done
+done
+
+# ---------------------------------------------------------------
 # Verdict
 # ---------------------------------------------------------------
 if [ "$fail" -eq 0 ]; then

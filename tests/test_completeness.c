@@ -4,7 +4,7 @@
  * Verifies that the 68-pattern UI pattern corpus in
  *   docs/reference/ui-pattern-corpus.md
  * is consistent with:
- *   1. The implementation examples in examples/*.c (for ✅ patterns
+ *   1. The implementation examples (examples/ directory, for ✅ patterns
  *      grounded to EXAMPLE <file>).
  *   2. The limitations in docs/concepts/state/limitations.md (for ⚠️
  *      and ❌ patterns grounded to LIMITATION <L#>).

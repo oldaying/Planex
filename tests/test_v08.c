@@ -848,6 +848,7 @@ static void test_f2_dual_form_process_owns_the_down(void) {
     px_interaction* active = NULL;   /* the loop-local state */
     px_interaction* kb_active = NULL;   /* v0.9 (ADR-0034): the */
     int             kb_key     = 0;     /* keyboard loop state  */
+    (void)kb_key;  /* Release: the macro asserts on it compile away (NDEBUG) */
 
     /* The v0.7 control FIRST: the button affords only a closure —
      * the down triggers it immediately, no process ever begins. */
@@ -1024,6 +1025,7 @@ static void test_g2_app_routing_down_move_up(void) {
     px_interaction* active = NULL;
     px_interaction* kb_active = NULL;   /* v0.9: the */
     int             kb_key     = 0;    /* loop state */
+    (void)kb_key;  /* Release: the macro asserts on it compile away (NDEBUG) */
 
     /* The press on the slider compiles to the process: reset +
      * begin + the press is the first trajectory sample. */
@@ -1068,6 +1070,7 @@ static void test_g3_superseded_press_cancels_active(void) {
     px_interaction* active = NULL;
     px_interaction* kb_active = NULL;   /* v0.9: the */
     int             kb_key     = 0;    /* loop state */
+    (void)kb_key;  /* Release: the macro asserts on it compile away (NDEBUG) */
 
     /* A drag begins on the slider... */
     APP_PTR_DOWN(&d, 30, 52, 1);
@@ -1099,6 +1102,7 @@ static void test_g4_app_cancel_releases_the_stream(void) {
     px_interaction* active = NULL;
     px_interaction* kb_active = NULL;   /* v0.9: the */
     int             kb_key     = 0;    /* loop state */
+    (void)kb_key;  /* Release: the macro asserts on it compile away (NDEBUG) */
 
     /* The app owns the process object: it may cancel from its own
      * key handler, its timer, wherever. The framework's contract:

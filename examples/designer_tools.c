@@ -613,6 +613,7 @@ int main(void) {
     printf("[3] TAP chip-blue (135,22) — no movement...\n");
     {
         int writes0 = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         script_drag(&app, 135, 22, 135, 22, 1, 1);   /* displacement 0 */
         assert(px_estimate_value(app.sel_color) == 2.0);
         assert(px_estimate_value(app.n_dots) == 2.0); /* no dot: tap */
@@ -637,6 +638,7 @@ int main(void) {
     printf("[5] click swatch (290,22) — closure-only region...\n");
     {
         int begins0 = app.routed_begins;
+        (void)begins0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         route_down(&app, 290, 22, 1);   /* a press, not a drag */
         assert(px_estimate_value(app.sel_color) == 0.0);  /* "red" via
             the label path — the swatch is chip-shaped to on_select */
@@ -649,6 +651,7 @@ int main(void) {
     printf("[6] drag slider 14 -> 78...\n");
     {
         int writes0 = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         int reads0  = app.live_preview_reads;
         script_drag(&app, 14, 56, 244, 56, 40, 1);
         assert(px_estimate_value(app.brightness) > 77.0);
@@ -664,6 +667,7 @@ int main(void) {
     printf("[7] drag slider 250 -> 70 (the SECOND drag)...\n");
     {
         int writes0 = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         script_drag(&app, 250, 56, 220, 56, 10, 1);
         assert(px_estimate_value(app.brightness) > 69.0);
         assert(px_estimate_value(app.brightness) < 71.0);
@@ -678,6 +682,7 @@ int main(void) {
     printf("[8] press empty space (5,200)...\n");
     {
         double dots0 = px_estimate_value(app.n_dots);
+        (void)dots0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         route_down(&app, 5, 200, 1);
         route_up(&app, 5, 200, 401.0);
         assert(px_estimate_value(app.n_dots) == dots0);
@@ -689,6 +694,7 @@ int main(void) {
     printf("[9] drag chip-red -> empty space (5,200)...\n");
     {
         double dots0 = px_estimate_value(app.n_dots);
+        (void)dots0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         script_drag(&app, 30, 22, 5, 200, 20, 1);
         assert(px_estimate_value(app.n_dots) == dots0);
         printf("    gesture committed, no dot — the drop query in the\n");
@@ -699,7 +705,9 @@ int main(void) {
     printf("[10] mid-drag cancel (app-side, e.g. an ESC handler)...\n");
     {
         double dots0 = px_estimate_value(app.n_dots);
+        (void)dots0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         int writes0  = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         route_down(&app, 30, 22, 1);          /* chip-red        */
         route_move(&app, 60, 40, 410.0);      /* mid-flight      */
         px_interaction_cancel(app.chip_drag, "app escape");
@@ -725,6 +733,7 @@ int main(void) {
         const char* expect[5] = { APP_L_CHIP_RED, APP_L_CHIP_GREEN,
                                   APP_L_CHIP_BLUE, APP_L_BRIGHTNESS,
                                   APP_L_SWATCH };
+        (void)expect;  /* Release: the assert loop below compiles away (NDEBUG) */
         for (int i = 0; i < 5; i++) {
             route_key_down(&app, '\t');
             assert(app.focus && strcmp(px_region_label(app.focus),
@@ -744,6 +753,7 @@ int main(void) {
         assert(strcmp(px_region_label(app.focus), APP_L_BRIGHTNESS) == 0);
 
         int writes0 = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         route_key_down(&app, PX_KEY_RIGHT);
         route_key_up(&app, PX_KEY_RIGHT);
         assert(px_estimate_value(app.brightness) == 75.0);  /* 70 + 5 */
@@ -760,6 +770,7 @@ int main(void) {
     printf("[13] arrow HOLD: press + 2 repeats + release...\n");
     {
         int writes0  = app.estimate_writes;
+        (void)writes0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         int reads0   = app.live_preview_reads;
         route_key_down(&app, PX_KEY_UP);
         (void)slider_preview(&app);          /* 75 + 5  = 80 */
@@ -812,6 +823,7 @@ int main(void) {
         /* A pointer press on the SAME region: the keyboard's hold
          * is cancelled, the pointer drag routes normally. */
         int cancels0 = app.kb_cancels;
+        (void)cancels0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         script_drag(&app, 30, 56, 220, 56, 10, 1);
         assert(px_interaction_phase(app.slider_drag) == PX_INT_COMMITTED);
         assert(app.kb_active == NULL);
@@ -838,7 +850,9 @@ int main(void) {
 
         /* Enter compiles the CLOSURE — the key-class separation. */
         double sel0 = px_estimate_value(app.sel_color);
+        (void)sel0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         int raw_keys0 = app.kb_raw_keys;
+        (void)raw_keys0;  /* Release: the assert below this baseline compiles away (NDEBUG) */
         route_key_down(&app, '\r');
         assert(px_estimate_value(app.sel_color) == 0.0);   /* red, the
                                               swatch's select      */

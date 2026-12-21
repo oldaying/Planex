@@ -22,7 +22,7 @@
  *
  *   - Does NOT use on_render callback (replaced by pure render_to_pixels)
  *   - Does NOT make render a Closure (it's a plain C function)
- *   - Does NOT modify Planex core (include/planex/*.h unchanged)
+ *   - Does NOT modify Planex core (public headers unchanged)
  *
  * Build:
  *   cc -std=c17 -I include examples/calculator_denotative.c \
@@ -34,12 +34,17 @@
  *
  * ================================================================== */
 
+
 #define _POSIX_C_SOURCE 200809L
 #include "planex/planex.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+
+static bool pixel_is_color(px_fb* fb, int x, int y, uint32_t expected) {
+    return px_fb_get_pixel(fb, x, y) == expected;
+}
 #include <math.h>
 
 #define CALC_DISPLAY_MAX 32
@@ -390,10 +395,6 @@ static char* render_calculator_a11y(px_estimate* display_value,
  * They directly assert on pixels produced by the pure function.
  * ============================================================ */
 
-static bool pixel_is_color(px_fb* fb, int x, int y, uint32_t expected) {
-    return px_fb_get_pixel(fb, x, y) == expected;
-}
-
 static void test_initial_state_renders_zero(void) {
     printf("  [test] initial state renders \"= 0\" in display ... ");
     CalculatorApp app = {0};
@@ -578,6 +579,7 @@ static digit_fn_t digit_fns[10] = {
  * ============================================================ */
 
 int main(void) {
+    (void)pixel_is_color;  /* Release: the asserts that call it compile away (NDEBUG) */
     printf("Planex calculator_denotative — (c) route validation\n");
     printf("===================================================\n");
     printf("Validates: render is a pure function of multiple Estimates.\n");

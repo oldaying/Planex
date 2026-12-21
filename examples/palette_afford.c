@@ -444,6 +444,7 @@ int main(void) {
     }
     assert(slider_preview(&app) > 74.0 && slider_preview(&app) < 76.0);
     int writes_before = app.estimate_writes;
+    (void)writes_before;  /* Release: the assert on this baseline compiles away (NDEBUG) */
     px_interaction_commit(app.slider_drag);
     assert(px_estimate_value(app.brightness) > 74.0);
     assert(px_estimate_value(app.brightness) < 76.0);
@@ -471,6 +472,7 @@ int main(void) {
     /* ---- 8. empty space: no affordance, no handler -------------- */
     printf("[8] click empty space (40, 5)...\n");
     double sel0 = px_estimate_value(app.sel_color);
+    (void)sel0;  /* Release: the assert below compiles away (NDEBUG) */
     route_pointer(&app, 40, 5, 1);
     assert(px_estimate_value(app.sel_color) == sel0);
     assert(px_undo_count() >= 0);

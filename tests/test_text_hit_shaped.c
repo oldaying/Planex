@@ -114,6 +114,7 @@ int main(void) {
         px_fb_draw_text_shaped(fb, 4, 90, mixed, font, 0xFFFFFFFF);
         int wm = px_text_measure(mixed, font);
         int m_safe = 1, last = 0, mono = 1;
+        (void)mono;  /* Release: the asserts on it compile away (NDEBUG) */
         for (int x = 0; x <= wm; x++) {
             int off = px_text_hit_shaped(mixed, font, x);
             if (!seq_start(mixed, off)) m_safe = 0;
