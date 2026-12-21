@@ -228,7 +228,14 @@ check is the exact failure mode this ADR exists to prevent).
   __declspec, GNUC/clang → __attribute__, unknown → the registry
   row alone), and ADR-0056's retirement checker fired on ADR-0092's
   family files (the nine names' sanctioned homecoming — see
-  ADR-0092's Known issues for the marker-based resolution).
+  ADR-0092's Known issues for the marker-based resolution), and
+  PX_ALLOW_DEPRECATED's escape valve was GCC-only (MSVC's C4996
+  needs __pragma(warning(disable:4996)) — the /WX job caught the
+  five files' unsilenced calls; the allow-branch now covers both
+  dialects). Four defects, four same-day fixes; the run also
+  verified the ADR-0091 gate, the ADR-0092 split, and the
+  strict-warnings/linux-cmake/a11y/CodeQL/static-analysis jobs
+  green on their first real execution.
 
 - 2026-12-21: Proposed (compile-time markings, API classes, named
   boundaries, the retirement check, and the check-essence rule

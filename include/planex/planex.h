@@ -108,6 +108,11 @@ extern "C" {
 #if defined(PX_ALLOW_DEPRECATED)
 #if defined(__GNUC__) || defined(__clang__)
 _Pragma("GCC diagnostic ignored \"-Wdeprecated-declarations\"")
+#elif defined(_MSC_VER)
+/* MSVC's deprecation diagnostic is C4996; __pragma composes inside
+ * a macro expansion where #pragma cannot go (the /WX windows job
+ * errors on any unsilenced C4996 — the 83e0190 lesson). */
+__pragma(warning(disable : 4996))
 #endif
 #endif
 
