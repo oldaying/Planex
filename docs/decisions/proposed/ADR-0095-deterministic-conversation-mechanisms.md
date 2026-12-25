@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-25). Leg A (M1 tick semantics + M2 undo unification) lands in this same batch series with its law-battery legs green; Legs B and C are registered direction, not shipped fact.
+Proposed (2026-12-25). Leg A (M1 tick semantics + M2 undo unification + M8 anchored constants) and the follow-up Legs B (M4 trace readouts) and C (M5 typed-presentation pilot) land in this same batch series with their law-battery legs green; the M7 transitions-are-entries leg landed after Leg C. M3/M6 and the full M5 channel-serializer unification remain registered direction, not shipped fact.
 
 ## Context
 
@@ -52,11 +52,27 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 
 **Neutral but real.** M3 (behavior/event typing), M6 (interactor mounting beyond the existing ADR-0018 discipline), and M7's full protocol machine remain vocabulary on paper; nothing in this ADR licenses claiming they shipped beyond what the verification boxes record. The unverified loads (Reenskaug primary, Buxton, Beaudouin-Lafon, Friston, TeaTime) stay barred from load-bearing positions.
 
-## Known Issues
+## Known issues
 
-- M3 (behavior/event typing), M6 (interactor mounting), and the full M5 channel-serializer unification are follow-up legs, each with its own battery gate; M7's transitions-are-entries leg landed after Leg C (protocol.promise/declare/fail band entries, the [M7] suite leg 20/20).
-- The `undo_via_graph` example demonstrates the graph-driven path; its expectation file updates with Leg A's semantics.
-- The public face gained one read-only accessor (`px_closure_goal`) in Leg C — a deliberate baseline extension, not drift; the nm baseline re-audit must fold it in.
+- **Issue**: the design note's M3 (behavior/event typing), M6 (interactor
+  mounting), and the full M5 channel-serializer unification are still
+  unimplemented. **Why accepted**: each is a registered follow-up leg with
+  its own battery gate — shipping them ungated would violate the
+  differential-baseline discipline. **Tracking**: the design note's
+  migration order (§4); M7's transitions-are-entries leg already landed
+  (protocol.promise/declare/fail band entries, the [M7] suite leg 20/20).
+  **Mitigation**: the shipped legs are independently verified; the
+  unshipped mechanisms are claimed nowhere.
+- **Issue**: the `undo_via_graph` example demonstrates the graph-driven
+  path; its expectation file still reflects the pre-Leg-A semantics.
+  **Why accepted**: cosmetic example drift; check-examples fails fast if
+  it bites. **Tracking**: deferred to the next docs revision pass.
+  **Mitigation**: none needed — the gate catches drift.
+- **Issue**: the public face gained one read-only accessor
+  (`px_closure_goal`) in Leg C — a baseline extension. **Why accepted**:
+  deliberate, not drift; the typed-command record needs to name the
+  invoked closure. **Tracking**: the nm baseline re-audit folds it in.
+  **Mitigation**: none — read-only, additive.
 
 ## Alternatives Considered
 
@@ -82,18 +98,53 @@ Any later change that reintroduces a second undo path or a second causal time so
 
 ## Paradigm Check
 
-- **P1**: no layer moved; public baseline re-audited, untouched.
-- **P2**: plain C17; no new deps; the checks are battery legs, same shape as existing gates.
-- **P3**: both build tracks carry Leg A; check-build-sync holds.
-- **P4**: the nm baseline, the 41/41 suite, the MANIFEST battery, and the tape battery each re-verified.
-- **P5**: three-undos→one and wall-clock→tick are the named trade-offs.
-- **P6**: refutation criteria name their observables (battery, nm baseline, redo suite).
-- **P7**: claims exactly Leg A shipped; M3–M7 stay direction.
+### P1. Where does state live?
+
+No layer moved; public baseline re-audited, untouched — state stays in
+the band (M2) and the abstractions that fold it.
+
+### P2. Who owns control flow?
+
+Plain C17; no new deps; the checks are battery legs, same shape as
+existing gates — control flow stays with the caller and the loop; the
+kernel stays passive.
+
+### P3. What is the unit of composition?
+
+Both build tracks carry Leg A; check-build-sync holds; the unit of
+composition remains the band entry, unchanged.
+
+### P4. How is time modeled?
+
+The tick (M1) is the single causal order; `wall_ms` demoted to
+display-only metadata — determinism means one time source.
+
+### P5. Who may change what? (the permission model)
+
+Within ADR-0094's planes; the one-way rule untouched — M1/M2/M8 are
+plane-1 properties, M4 rides the plane-2 fold, M5/M7 record through
+the legal downward seams.
+
+### P6. How does the system perceive itself?
+
+The refutation criteria name their observables (battery, nm baseline,
+redo suite); the ADR is refuted if any observable moves.
+
+### P7. Through what channel does a human perceive change?
+
+Claims exactly what shipped — Leg A, Legs B/C, and the M7 leg; M3/M6
+and the full M5 unification stay direction (the Known issues list).
 
 ## CAVEATS
 
 - The verification boxes marked [x] were checked against the runs recorded in this batch's commits; the battery ran green before this ADR was committed.
 - TeaTime/Reenskaug-primary loads remain unverified; their exclusion is itself a verified claim (the excavation's ledger).
+
+## HISTORY
+
+- 2026-12-25: Proposed (Leg A ships with this ADR; battery green).
+- 2026-12-25: Legs B and C landed in the same batch series (verification boxes checked).
+- 2026-12-25: M7 follow-up leg landed (transitions are entries).
 
 ## References
 

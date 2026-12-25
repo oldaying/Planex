@@ -159,13 +159,19 @@ milestones that promote it from direction to architecture, and until
 they land the current structure remains the shipping truth. Nothing in
 this ADR licenses pretending the relabeling has happened.
 
-## Known Issues
+## Known issues
 
-- The perception cache *policy* declarations (rule 3) are specified but
-  not yet written; they block the plane-2 header split, not the CI gate.
-- The docs' seven-abstraction framing appears in `README.md`, the
-  tutorials, and three concept files; the revision pass is scheduled as
-  follow-up work with its own checklist, not smuggled into this ADR.
+- **Issue**: the perception cache *policy* declarations (rule 3) are
+  specified but not yet written. **Why accepted**: they block the
+  plane-2 header split, not the CI gate — the dependency rule itself is
+  already checkable. **Tracking**: scheduled follow-up work.
+  **Mitigation**: none needed for callers; the gate does not depend on
+  the policy layer.
+- **Issue**: the docs' seven-abstraction framing appears in `README.md`,
+  the tutorials, and three concept files. **Why accepted**: the revision
+  pass is scheduled as follow-up work with its own checklist, not
+  smuggled into this ADR. **Tracking**: the docs revision checklist.
+  **Mitigation**: docs that need the current frame cite this ADR.
 
 ## Alternatives Considered
 
@@ -228,25 +234,46 @@ binds exactly like ADR-0092's regression clause bound the split.
 
 ## Paradigm Check
 
-- **P1 (No layer moved)**: headers relabeled inside src/; public API
-  (planex.h) untouched; the 157-symbol baseline is re-audited, not
-  redefined. If it breaks, the ADR is refuted (see criteria).
-- **P2 (No new platform escape)**: plain C17, no new dependencies, no
-  new build dialects; the plane check is a shell script + CI job, same
-  shape as existing gates.
-- **P3 (Every rung identical)**: both build tracks (make, cmake) carry
-  the relabeled files; check-build-sync holds at every step.
-- **P4 (Invariants each have a leg)**: the nm baseline, the 41/41 suite,
-  the 108-law battery, and the new plane-dep check each get their own
-  verification milestone above.
-- **P5 (Trade-off named)**: seven-as-architecture vs three-planes is the
-  P5 trade-off, argued in Decision and Alternatives — not buried.
-- **P6 (Falsifiable)**: the three refutation criteria each name their
-  observable (special-case count, baseline break, weakened tests) and
-  their revert point.
-- **P7 (Claims exactly what shipped)**: this ADR claims a *direction*
-  with milestones; it explicitly does not claim the relabeling has
-  happened. The Known Issues section carries the honest gaps.
+### P1. Where does state live?
+
+Headers relabeled inside src/ — state lives in the same seven
+abstractions it always did; public API (planex.h) untouched; the
+157-symbol baseline is re-audited, not redefined. If it breaks, the
+ADR is refuted (see criteria).
+
+### P2. Who owns control flow?
+
+Plain C17, no new dependencies, no new build dialects; the plane check
+is a shell script + CI job, same shape as existing gates.
+
+### P3. What is the unit of composition?
+
+Both build tracks (make, cmake) carry the relabeled files;
+check-build-sync holds at every step.
+
+### P4. How is time modeled?
+
+Unchanged by this ADR — the planes relabel ownership, not time. The
+nm baseline, the 41/41 suite, the 108-law battery, and the new
+plane-dep check each get their own verification milestone above.
+
+### P5. Who may change what? (the permission model)
+
+The one-way rule IS the permission model, now checkable: plane N may
+call plane <N, never upward. The trade-off (seven-as-architecture vs
+three-planes) is argued in Decision and Alternatives — not buried.
+
+### P6. How does the system perceive itself?
+
+The three refutation criteria each name their observable
+(special-case count, baseline break, weakened tests) and their revert
+point.
+
+### P7. Through what channel does a human perceive change?
+
+This ADR claims a *direction* with milestones; it explicitly does not
+claim the relabeling has happened. The Known issues section carries
+the honest gaps.
 
 ## CAVEATS
 
@@ -273,7 +300,9 @@ binds exactly like ADR-0092's regression clause bound the split.
 - Evans, E. *Domain-Driven Design*. Addison-Wesley, 2003. Ch. 14.
 - Internal: [ui-essence-layers.md](../../concepts/background/ui-essence-layers.md);
   [architecture-canon.md](../../concepts/background/architecture-canon.md)
-  (companion, same date); ADR-0055, ADR-0092, ADR-0093.
+  (companion, same date); the machine-checkable plane registry backing
+  the plane-deps check: [plane-registry.md](../../reference/plane-registry.md);
+  ADR-0055, ADR-0092, ADR-0093.
 
 ## HISTORY
 

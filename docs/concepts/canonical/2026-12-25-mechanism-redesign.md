@@ -1,6 +1,6 @@
 # The mechanism redesign — the eight mechanisms the buried lineages fund
 
-> **Status**: Canonical design note, dated 2026-12-25. This is the design pass consuming [2026-12-25-buried-lineage-excavation.md](../research/2026-12-25-buried-lineage-excavation.md); the shipping decision it proposes is [ADR-0095](../../decisions/proposed/ADR-0095-deterministic-conversation-mechanisms.md). It sits *inside* the ADR-0094 three-plane frame — every mechanism below is assigned to a plane — and amends no plane boundary. It follows the repo's honesty rules: every load-bearing citation below was opened in the excavation pass; unverified loads are named and barred from carrying weight.
+> **Status**: Canonical design note, dated 2026-12-25. This is the design pass consuming [2026-12-25-buried-lineage-excavation.md](../../research/2026-12-25-buried-lineage-excavation.md); the shipping decision it proposes is [ADR-0095](../../decisions/proposed/ADR-0095-deterministic-conversation-mechanisms.md). It sits *inside* the ADR-0094 three-plane frame — every mechanism below is assigned to a plane — and amends no plane boundary. It follows the repo's honesty rules: every load-bearing citation below was opened in the excavation pass; unverified loads are named and barred from carrying weight.
 
 ---
 
@@ -12,12 +12,12 @@ The excavation pass returned ten buried mechanism ideas with verified sources. C
 
 From this sentence, four kernel requirements fall out, each anchored to an opened source (excavation §3–4):
 
-- **R1 — the history is attestable**: every step of the coupling must be nameable, replayable, and foldable to the visible state. Anchors: the conversation-for-action loop (Winograd & Flores 1986, [opened] secondary); the band's own 108-law practice.
+- **R1 — the history is attestable**: every step of the coupling must be nameable, replayable, and foldable to the visible state. Anchors: the conversation-for-action loop (Winograd & Flores 1986, [opened] secondary); the [band](../../reference/glossary.md#band)'s own 108-law practice.
 - **R2 — the machine side must present a continuous-time view of state**: animation, dragging, inertia are continuous phenomena and cannot honestly be assembled from discrete events. Anchor: Fran's behavior semantics (Elliott & Hudak ICFP 1997, [opened]).
 - **R3 — propagation must be deterministic and incremental**: the slow side's "why did it become this" must have one answer, and the repair must touch only the affected part. Anchors: the synchronous languages' logical instant (Lustre/Esterel, [opened]); self-adjusting computation's change propagation (Acar et al. POPL 2002, [opened]).
 - **R4 — presentation must be typed**: a click is a command to *a typed object*, not a coordinate. Anchor: Genera's presentation types and output recording (Symbolics, [opened]).
 
-The six mainstream kernel strata checked (React, Flutter, SwiftUI, Qt, Dear ImGui, Elm) allocate their mechanism budget to diff caches, signal graphs, or message loops — engineering compensations for R1–R4, not the requirements themselves. Planex's current seven-abstraction surface covers R1 fully (the band), R2 partially (Estimate has trajectories but no continuous sampling semantics), R3 not at all (propagation is unformalized), R4 on the query side only (AFFORDS in, presentations out). This note redesigns the mechanism layer to close those gaps *without* moving plane boundaries.
+The six mainstream kernel strata checked (React, Flutter, SwiftUI, Qt, Dear ImGui, Elm) allocate their mechanism budget to diff caches, signal graphs, or message loops — engineering compensations for R1–R4, not the requirements themselves. Planex's current seven-abstraction surface covers R1 fully (the band), R2 partially ([Estimate](../../reference/glossary.md#estimate) has trajectories but no continuous sampling semantics), R3 not at all (propagation is unformalized), R4 on the query side only ([AFFORDS](../../reference/glossary.md#affords) in, presentations out). This note redesigns the mechanism layer to close those gaps *without* moving plane boundaries.
 
 ## 2. The eight mechanisms (M1–M8), each with its alternatives table
 
@@ -35,7 +35,7 @@ A monotone logical instant replaces wall-clock as the order of everything: entri
 
 ### M2 — Attestable ledger (declarative undo as cursor motion)
 
-All change is append-only; state ≡ fold(ledger[0..cursor]); undo is cursor-left, redo cursor-right, reproject is re-fold. Zero inverse operations, zero compensation logic. *This is the band, restated as the single undo mechanism.*
+All change is append-only; state ≡ [fold](../../reference/glossary.md#fold)(ledger[0..cursor]); undo is [cursor](../../reference/glossary.md#cursor)-left, redo cursor-right, reproject is re-fold. Zero inverse operations, zero compensation logic. *This is the band, restated as the single undo mechanism.*
 
 | Alternative | Provenance | Why rejected |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ All change is append-only; state ≡ fold(ledger[0..cursor]); undo is cursor-lef
 
 ### M3 — Continuous-time state (behavior / event typing)
 
-State splits into two types: **behavior** (a function of tick or sample time — animation paths, drag intermediates, scroll positions) and **event** (discrete committed entries). Behavior evaluation writes no entry; it is sampled into frames. Events are always appended. *Plane 2, on plane-1 ticks.*
+State splits into two types: **behavior** (a function of tick or sample time — animation paths, drag intermediates, scroll positions) and **event** (discrete committed entries). Behavior evaluation writes no [entry](../../reference/glossary.md#entry); it is sampled into frames. Events are always appended. *Plane 2, on plane-1 ticks.*
 
 | Alternative | Provenance | Why rejected |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Presentation output is a typed, identified, hittable presentation tree, not a pi
 | --- | --- | --- |
 | Component tree + diff | React/Flutter | identity by key patches; a11y as a bolt-on channel |
 | Immediate redraw | ImGui | no cross-frame object identity |
-| Parallel channel functions | current Perception | channels share no identity; drift by construction |
+| Parallel channel functions | current [Perception](../../reference/glossary.md#perception) | channels share no identity; drift by construction |
 
 **Links**: reads M2/M3, is hit by M6's machines, commands through M7. **Essence**: R4; Peirce's triad gives the checking structure (contract / state / interpreted understanding — three separately testable sides, [opened] SEP). **Sources**: Genera [opened].
 
@@ -122,7 +122,7 @@ The verified constants — MHP's 100/70/70 ms cycles, 7 s decay; Cowan's 4±1; Z
 | M5 presentations, M6 interactors | 3 (PRESENT) | rebuildable from 1+2 |
 | M8 constants | kernel-wide config | consulted by all, owned by none |
 
-No mechanism crosses a plane boundary upward; the redesign is *within-plane machinery*, so ADR-0094's one-way rule is strengthened, not amended. The seven-abstraction doc surface inherits the mapping: Relation→M5's graph, Estimate→M3's container, Closure→M7's acts, Perception→M5's channels, px_loop→M4's audit, intent compilation→M5's hit path, px_interaction→M6.
+No mechanism crosses a plane boundary upward; the redesign is *within-plane machinery*, so ADR-0094's one-way rule is strengthened, not amended. The seven-abstraction doc surface inherits the mapping (the machine-checkable registry lives at [plane-registry.md](../../reference/plane-registry.md)): [Relation](../../reference/glossary.md#relation)→M5's graph, [Estimate](../../reference/glossary.md#estimate)→M3's container, [Closure](../../reference/glossary.md#closure)→M7's acts, [Perception](../../reference/glossary.md#perception)→M5's channels, px_loop→M4's audit, intent compilation→M5's hit path, px_interaction→M6.
 
 ## 4. Migration order (three legs, each battery-gated)
 

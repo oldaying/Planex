@@ -84,6 +84,8 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0091 | [The x11 backend's shared Display connection, the process-wide window registry, and the CI make-track×x11 gate that forces the combination to exist](proposed/ADR-0091-x11-shared-display-registry-ci-gate.md) | proposed |
 | ADR-0092 | [The bounded de-monolithization of planex_surface.c](proposed/ADR-0092-surface-split.md) | proposed |
 | ADR-0093 | [The deprecation-cycle system — compile-time windows, named boundaries, and the retirement check](proposed/ADR-0093-deprecation-cycle-system.md) | proposed |
+| ADR-0094 | [The first-principles re-derivation — a three-plane architecture (v7)](proposed/ADR-0094-first-principles-three-plane-v7.md) | proposed |
+| ADR-0095 | [Deterministic conversation mechanisms — the eight-mechanism kernel redesign (Leg A ships now)](proposed/ADR-0095-deterministic-conversation-mechanisms.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
