@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - **M8 (Leg A)**: `V6_PHYSICS` values anchored to opened sources — MHP 1983 (70/100ms, 7s decay), Cowan 2001 (4 chunks over Miller's 7±2), Zheng & Meister Neuron 113(2):192-204 (10 bits/s).
 - **M4 (Leg B)**: the `loop.step` band entry carries the propagation trace in its payload (`{edges, depth, iter}`) — the trace's shape is foldable ledger data; test_feedback gains the [M4] leg (19/19).
 - **M5 (Leg C)**: `px_afford_compile` writes the hit as a typed command record (`hit.afford` entry: region label + closure goal + coordinates — the Genera presentation discipline, kernel-graded); new read-only accessor `px_closure_goal()`.
+- **M7 (follow-up leg)**: the promise/declare/fail triad promoted to the commitment protocol machine — every transition appends a band entry (`protocol.promise/declare/fail`, phase open/complete/cancel, actor MACHINE); test_feedback gains the [M7] leg (20/20).
 - New law battery leg **C11** (tick exclusivity + anchor ping-pong) — the tape battery is now 113 laws, all green.
 - Research record [2026-12-25-buried-lineage-excavation.md](research/2026-12-25-buried-lineage-excavation.md) and design note [2026-12-25-mechanism-redesign.md](concepts/canonical/2026-12-25-mechanism-redesign.md) filed with per-source verification levels; unverified loads barred from load-bearing positions.
 

@@ -54,7 +54,7 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 
 ## Known Issues
 
-- M3/M6/M7 and the full M5 channel-serializer unification are follow-up legs, each with its own battery gate; the known-issue boxes track them.
+- M3 (behavior/event typing), M6 (interactor mounting), and the full M5 channel-serializer unification are follow-up legs, each with its own battery gate; M7's transitions-are-entries leg landed after Leg C (protocol.promise/declare/fail band entries, the [M7] suite leg 20/20).
 - The `undo_via_graph` example demonstrates the graph-driven path; its expectation file updates with Leg A's semantics.
 - The public face gained one read-only accessor (`px_closure_goal`) in Leg C — a deliberate baseline extension, not drift; the nm baseline re-audit must fold it in.
 
