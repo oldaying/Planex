@@ -14,12 +14,30 @@
 extern "C" {
 #endif
 
-typedef long Seq;                 /* strictly monotone, never reused */
+typedef long Seq;                 /* M1 (ADR-0095): the logical instant —
+                                  * the single causal order of everything
+                                  * (entries, samples, propagation, frames).
+                                  * Strictly monotone, never reused. The
+                                  * synchronous-languages lesson (Lustre/
+                                  * Esterel, opened sources): order
+                                  * suffices; a second time source
+                                  * corrupts. wall_ms below is display
+                                  * metadata, never causal order. */
 typedef enum { V6_ACTOR_HUMAN, V6_ACTOR_MACHINE, V6_ACTOR_MERGE } V6Actor;
 
 #define V6_GAP_KIND "__gap__"
 
-/* Physical constants (E1–E3; MHP 1983 / Nielsen 1993 / Zheng & Meister 2025) */
+/* Physical constants — the M8 human-constants contract (ADR-0095): every
+ * value anchored to a source the 2026-12-25 excavation opened. cycle_ms=70
+ * (cognitive processor cycle), direct_ms=100 (perceptual), attention_ms
+ * (WM decay ≈7s): Card, Moran & Newell 1983 (MHP). working_memory_chunks=4
+ * is Cowan's correction (BBS 24(1):97-185, 2001) over Miller's 7±2
+ * (Psychological Review 63(2), 1956) — the modern value, deliberately
+ * conservative. human_bits_per_sec=10: Zheng & Meister, Neuron
+ * 113(2):192-204, 2025. The coupling's physical asymmetry, priced in
+ * one place: frame budgets, LOD thresholds, attention accounting all
+ * derive from here, not from scattered magic numbers. (E1–E3 heritage
+ * note: MHP 1983 / Nielsen 1993 / Zheng & Meister 2025.) */
 typedef struct {
     int cycle_ms; double direct_ms, flow_ms, attention_ms;
     int human_bits_per_sec, working_memory_chunks;
@@ -34,7 +52,12 @@ typedef struct {
     Seq *just;               /* justification pointer array (self-owned copy) */
     int njust;
     V6Actor actor;
-    double wall_ms;
+    double wall_ms;         /* M1 (ADR-0095): DISPLAY-ONLY metadata — the
+                             * physical clock records when the entry was
+                             * minted for human-readable logs; it is NEVER
+                             * causal order (the tick/Seq above is), never
+                             * a fold input, and never a law's premise.
+                             * Determinism = one time source, the tick. */
 } V6Entry;
 
 /* ---- check()'s two-valued result ---- */

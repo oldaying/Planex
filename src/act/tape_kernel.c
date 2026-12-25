@@ -48,6 +48,11 @@ static double fabs_v6(double x) { return x < 0 ? -x : x; }
 /* ---------------------------------------------------------------- */
 
 const V6Physics V6_PHYSICS = {
+    /* M8 (ADR-0095): sources opened by the 2026-12-25 excavation —
+     * cycle 70ms / perceptual 100ms / WM decay ~7s (Card, Moran &
+     * Newell 1983, MHP); 4 chunks is Cowan's correction (BBS 2001,
+     * 24(1):97-185) over Miller's 7±2; 10 bits/s is Zheng & Meister,
+     * Neuron 113(2):192-204, 2025. Do not tune without a source. */
     .cycle_ms = 70,
     .direct_ms = 100.0,
     .flow_ms = 1000.0,
@@ -578,7 +583,9 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
     if (!e.just) abort();
     for (int i = 0; i < njust; i++) e.just[i] = just[i];
     e.actor = actor;
-    e.wall_ms = now_ms();
+    e.wall_ms = now_ms();   /* M1 (ADR-0095): display metadata only — the
+                             * tick (e.seq) is the causal order. wall_ms
+                             * never feeds a fold, a law, or a seek. */
 
     ensure_just(t, just, njust);
 

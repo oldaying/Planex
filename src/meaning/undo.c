@@ -13,10 +13,14 @@
  * OBSERVABLE: px_undo_count / px_redo_count / restored values /
  * the branch-clearing discipline — reproduced exactly.
  *
- * BAND-NATIVE FORM: every undo_record appends an entry; undo and
- * redo move the cursor; a new record after undos clears the redo
- * side — the band's own linear-history law (the same discipline
- * the shipping code enforces by popping the redo stack).
+ * M2 UNIFICATION (ADR-0095 Leg A): the snapshot mechanism is now
+ * ANCHORED to the band cursor — each snapshot records the band
+ * position it was taken at; undo/redo walk the band cursor between
+ * anchors, restoring the recorded values. One truth source (the
+ * band), two views (the value snapshots the surface contract
+ * promises, the cursor motion the band's own laws freeze). The
+ * observable contract (counts, values, branch-clearing) is
+ * byte-identical to the stack era — the redo suites re-verify.
  * ============================================================ */
 
 typedef struct {
@@ -28,6 +32,7 @@ typedef struct {
 typedef struct px_undo_snapshot {
     px_undo_entry*            entries;
     int                        count;
+    Seq                        band_pos;   /* M2: the band cursor anchor */
     struct px_undo_snapshot*  next;
 } px_undo_snapshot;
 
@@ -159,6 +164,13 @@ int px_undo_record(px_graph* g, px_closure* c) {
                        0, V6_ACTOR_HUMAN);
     }
 
+    /* M2 (ADR-0095): the snapshot anchors at the band cursor AFTER the
+     * record entry lands — the position px_undo() will walk back to.
+     * The anchor is what makes the band the single truth source: the
+     * stacks below are caches of values at anchors, not a second
+     * history. */
+    snap->band_pos = v6_tape_head(px__band());
+
     snap->next = g_undo_stack;
     g_undo_stack = snap;
     g_undo_count++;
@@ -187,6 +199,9 @@ static int apply_snapshot(px_undo_snapshot* snap,
                           int* opposite_count) {
     px_undo_snapshot* mirror = capture_entries_current(snap);
     if (mirror) {
+        /* M2 (ADR-0095 Leg A): the mirror anchor is where the cursor
+         * sits NOW — the position the opposite walk departs from. */
+        mirror->band_pos = v6_tape_head(px__band());
         mirror->next = *opposite;
         *opposite = mirror;
         (*opposite_count)++;
@@ -208,6 +223,19 @@ static int apply_snapshot(px_undo_snapshot* snap,
     return restored;
 }
 
+/* M2 (ADR-0095 Leg A): the band cursor SEEK — undo/redo now move the
+ * tape's own "now" to the snapshot's anchor, using the tape's seek
+ * contract (never a future seek; anchor <= head always). The cursor
+ * motion and the value replay read ONE history — the band. This is
+ * the unification the redesign promised: the snapshot stacks are
+ * value caches at band positions, not a second truth. */
+static void seek_band_to_anchor(Seq anchor)
+{
+    V6Tape *band = px__band();
+    if (anchor > 0 && anchor <= v6_tape_head(band))
+        v6_tape_seek(band, anchor);
+}
+
 int px_undo(void) {
     if (!g_undo_stack) return 0;
 
@@ -217,6 +245,9 @@ int px_undo(void) {
 
     /* THE BAND RECORD: the cursor walks back — a move. */
     v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+
+    /* M2: walk the band cursor back to this snapshot's anchor. */
+    seek_band_to_anchor(snap->band_pos);
 
     return apply_snapshot(snap, &g_redo_stack, &g_redo_count);
 }
@@ -230,6 +261,9 @@ int px_redo(void) {
 
     /* THE BAND RECORD: the cursor walks forward — a move. */
     v6_tape_append(px__band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+
+    /* M2: walk the band cursor forward to the restored anchor. */
+    seek_band_to_anchor(snap->band_pos);
 
     return apply_snapshot(snap, &g_undo_stack, &g_undo_count);
 }

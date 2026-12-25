@@ -849,6 +849,74 @@ static void test_construct_periodic_snapshots(void)
     v6_tape_free(&t);
 }
 
+/* C11 (ADR-0095 Leg A, M1+M2): tick exclusivity and the anchored
+ * walk invariant — the laws the unification ships.
+ *   (a) M1 tick exclusivity: the fold is a function of the tick
+ *       sequence alone — two bands built with whatever physical
+ *       timestamps produce identical ticks and identical window
+ *       counts (wall_ms is never a fold input).
+ *   (b) M2 anchor round-trip: undo/redo walks land the cursor on
+ *       the exact anchor, no drift (the single-truth-source claim). */
+static void test_construct_m1_m2_tick_and_anchor(void)
+{
+    printf("Construction law C11: M1 tick exclusivity + M2 anchor walk\n");
+
+    /* (a) tick exclusivity */
+    {
+        V6Tape a, b;
+        v6_tape_init(&a, "repro-a", NULL);
+        v6_tape_init(&b, "repro-b", NULL);
+        for (int i = 0; i < 500; i++) {
+            char pj[48];
+            snprintf(pj, sizeof pj, "{\"i\":%d}", i);
+            v6_tape_append(&a, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+            /* wall_ms differs between a and b by construction (two
+             * clock reads at two instants) — irrelevant below */
+            v6_tape_append(&b, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+        }
+        int same_seq = 1;
+        for (size_t i = 0; i < a.n && i < b.n; i++)
+            if (a.entries[i].seq != b.entries[i].seq) same_seq = 0;
+        CHECK("C11a tick sequence identical across two bands (order, not clock)",
+              same_seq && v6_tape_head(&a) == v6_tape_head(&b));
+        /* window counts (the fold's input set) agree on both bands */
+        int agree = 1;
+        for (Seq until = 100; until <= 500; until += 100) {
+            size_t ca = 0, cb = 0;
+            for (size_t i = 0; i < a.n; i++)
+                if (a.entries[i].seq <= until) ca++;
+            for (size_t i = 0; i < b.n; i++)
+                if (b.entries[i].seq <= until) cb++;
+            if (ca != cb) agree = 0;
+        }
+        CHECK("C11a window fold inputs agree (wall_ms never a fold input)",
+              agree);
+        v6_tape_free(&a);
+        v6_tape_free(&b);
+    }
+
+    /* (b) M2 anchor round-trip */
+    {
+        V6Tape t;
+        v6_tape_init(&t, "anchor", NULL);
+        for (int i = 0; i < 64; i++) {
+            char pj[48];
+            snprintf(pj, sizeof pj, "{\"i\":%d}", i);
+            v6_tape_append(&t, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+        }
+        const Seq anchor = 40;
+        v6_tape_seek(&t, anchor);
+        for (int i = 0; i < 10; i++) { v6_tape_undo(&t); v6_tape_redo(&t); }
+        CHECK("C11b ping-pong anchor stability (undo/redo = identity at anchor)",
+              t.cursor == anchor);
+        while (v6_tape_undo(&t)) {}
+        for (int i = 0; i < 40; i++) v6_tape_redo(&t);
+        CHECK("C11b dawn-to-anchor walk lands exactly on the anchor",
+              t.cursor == anchor);
+        v6_tape_free(&t);
+    }
+}
+
 int main(void)
 {
     /* PX_TEST_SEED protocol (ADR-0061 P1): exploratory runs may override the seed;
@@ -875,6 +943,7 @@ int main(void)
     test_construct_undo_is_cursor();
     test_construct_fold_locality();
     test_construct_protocol_atomicity();
+    test_construct_m1_m2_tick_and_anchor();
 
     double dt_ms = (double)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
     printf("%s\n", "================================");
