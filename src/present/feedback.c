@@ -175,8 +175,22 @@ int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
     }
 
     /* THE BAND RECORD: one loop iteration = one move (the loop's own
-     * boundary — the coherence cadence). */
-    v6_tape_append(px__band(), "loop.step", NULL, NULL, 0, V6_ACTOR_MACHINE);
+     * boundary — the coherence cadence). M4 (ADR-0095 Leg B): the
+     * propagation readouts travel IN the entry — the trace's shape
+     * (edges walked, deepest derive chain) is ledger-referable data,
+     * not a ring-buffer decoration. A propagation audit is now a fold
+     * over "loop.step" payloads, not a side-channel read. */
+    {
+        char trace_payload[96];
+        snprintf(trace_payload, sizeof trace_payload,
+                 "{\"edges\":%llu,\"depth\":%d,\"iter\":%.3f}",
+                 px_relation_edges_walked() - edges0,
+                 px_derive_depth_peak(),
+                 px_now_ms() - t0);
+        v6_tape_append(px__band(), "loop.step", trace_payload, NULL, 0,
+                       V6_ACTOR_MACHINE);
+        px_derive_depth_reset();
+    }
 
     audit_push(loop, closure_triggered, perception_invoked,
                interpretant_constructed, perlocution_kind,

@@ -27,10 +27,16 @@
 #undef NDEBUG
 #endif
 #include "planex/planex.h"
+#include "planex/tape_kernel.h"  /* M4 leg: v6_tape faces (kernel assertion) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+
+/* M4 leg: the band accessor is an internal face (src/act/act_internal.h,
+ * not on the public include path); this suite declares the one extern it
+ * needs — the same shape the internal headers carry. */
+extern V6Tape* px__band(void);
 
 static int g_tests_run  = 0;
 static int g_tests_pass = 0;
@@ -71,6 +77,53 @@ static void* perceive_count(px_estimate* const* in, int n, void* u) {
     (void)in; (void)n; (void)u;
     g_perception_count++;
     return NULL;
+}
+
+/* ============================================================
+ * M4 (ADR-0095 Leg B): trace readouts are ledger-first-class
+ * ============================================================ */
+
+typedef struct { Seq floor; int found; } m4_acc;
+
+static void m4_fold_fn(void* acc, const V6Entry* e) {
+    m4_acc* a = (m4_acc*)acc;
+    if (strcmp(e->kind, "loop.step") == 0 && e->seq > a->floor) {
+        assert(strstr(e->payload, "\"edges\"") != NULL);
+        assert(strstr(e->payload, "\"depth\"") != NULL);
+        a->found++;
+    }
+}
+
+static void test_m4_trace_in_band(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_closure* c = px_closure_new("inc", PX_INTENT_REQUEST,
+        on_inc, eval_true, e);
+    px_estimate* srcs[] = { e };
+    px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
+    px_loop* loop = px_loop_new(c, p);
+
+    size_t before = v6_tape_len(px__band());
+    px_loop_step(loop, NULL, 0);
+    px_loop_step(loop, NULL, 0);
+    size_t after = v6_tape_len(px__band());
+
+    /* a step lands its own loop.step entry (the band also collects the
+     * closure's own trigger/set entries — the step's trace rides only
+     * the loop.step move) */
+    assert(after > before);
+
+    /* the trace payload folds: every post-floor loop.step entry carries
+     * the edges/depth readouts (the M4 contract: propagation shape is
+     * ledger data, not a ring-buffer decoration). The floor isolates
+     * THIS test's steps from any earlier suite traffic on the band. */
+    m4_acc a = { (Seq)before, 0 };
+    v6_tape_fold(px__band(), m4_fold_fn, &a, 0, 0);
+    assert(a.found == 2);
+
+    px_loop_free(loop);
+    px_perception_free(p);
+    px_closure_free(c);
+    px_estimate_free(e);
 }
 
 /* ============================================================
@@ -606,7 +659,10 @@ int main(void) {
     printf("Tests the 5th essence category: closed-loop coupling.\n");
     printf("Per essence-derivation-v2.md and ADR-0008.\n\n");
 
-    printf("[A] Lifecycle\n");
+    printf("[M4] Trace readouts are ledger-first-class (ADR-0095 Leg B)\n");
+    TEST(m4_trace_in_band);
+
+    printf("\n[A] Lifecycle\n");
     TEST(a1_loop_new_free);
     TEST(a2_loop_new_null_args);
 
