@@ -127,6 +127,51 @@ static void test_m4_trace_in_band(void) {
 }
 
 /* ============================================================
+ * M7 (ADR-0095): the commitment protocol — transitions are entries
+ * ============================================================ */
+
+static void m7_nop(px_intent i, void* u) { (void)i; (void)u; }
+
+typedef struct { Seq floor; int found; } m7_acc;
+
+static void m7_fold_fn(void* acc, const V6Entry* e) {
+    m7_acc* a = (m7_acc*)acc;
+    if (e->seq <= a->floor) return;
+    if (strcmp(e->kind, "protocol.promise") == 0 ||
+        strcmp(e->kind, "protocol.declare") == 0 ||
+        strcmp(e->kind, "protocol.fail") == 0) {
+        assert(e->actor == V6_ACTOR_MACHINE);
+        assert(strstr(e->payload, "\"goal\":\"async-job\"") != NULL);
+        a->found++;
+    }
+}
+
+static void test_m7_protocol_transitions_in_band(void) {
+    px_closure* c = px_closure_new("async-job", PX_INTENT_REQUEST,
+        m7_nop, eval_true, NULL);
+
+    size_t before = v6_tape_len(px__band());
+
+    /* the machine's commitment cycle: open → complete, then open →
+     * cancel — each transition is an attested entry (the protocol
+     * position lives ON the ledger, not in scattered booleans) */
+    px_closure_promise(c, "starting");
+    assert(px_closure_get_status(c) == PX_CLOSURE_RUNNING);
+    px_closure_declare(c, "done");
+    assert(px_closure_get_status(c) == PX_CLOSURE_DONE);
+    px_closure_promise(c, "retrying");
+    px_closure_fail(c, "gave up");
+    assert(px_closure_get_status(c) == PX_CLOSURE_FAILED);
+
+    /* the transitions fold out of the band */
+    m7_acc a = { (Seq)before, 0 };
+    v6_tape_fold(px__band(), m7_fold_fn, &a, 0, 0);
+    assert(a.found == 4);
+
+    px_closure_free(c);
+}
+
+/* ============================================================
  * A. Lifecycle
  * ============================================================ */
 
@@ -661,6 +706,9 @@ int main(void) {
 
     printf("[M4] Trace readouts are ledger-first-class (ADR-0095 Leg B)\n");
     TEST(m4_trace_in_band);
+
+    printf("\n[M7] Commitment protocol — transitions are entries (ADR-0095)\n");
+    TEST(m7_protocol_transitions_in_band);
 
     printf("\n[A] Lifecycle\n");
     TEST(a1_loop_new_free);

@@ -247,6 +247,21 @@ void px_closure_promise(px_closure* c, const char* message) {
         strncpy(c->feedback, message, sizeof(c->feedback) - 1);
         c->feedback[sizeof(c->feedback) - 1] = 0;
     }
+
+    /* M7 (ADR-0095): the commitment protocol's transitions are entries —
+     * the machine's protocol position is ledger-referable state, not a
+     * scattered boolean (the conversation-for-action loop: open →
+     * complete/cancel, each move attested). Machine actor: the
+     * commitment is the machine's act. */
+    {
+        char payload[128];
+        snprintf(payload, sizeof payload,
+                 "{\"goal\":\"%.32s\",\"phase\":\"open\",\"msg\":\"%.48s\"}",
+                 c->goal ? c->goal : "",
+                 message ? message : "");
+        v6_tape_append(px__band(), "protocol.promise", payload, NULL, 0,
+                       V6_ACTOR_MACHINE);
+    }
 }
 
 void px_closure_declare(px_closure* c, const char* message) {
@@ -256,6 +271,17 @@ void px_closure_declare(px_closure* c, const char* message) {
         strncpy(c->feedback, message, sizeof(c->feedback) - 1);
         c->feedback[sizeof(c->feedback) - 1] = 0;
     }
+
+    /* M7: the complete transition (see px_closure_promise). */
+    {
+        char payload[128];
+        snprintf(payload, sizeof payload,
+                 "{\"goal\":\"%.32s\",\"phase\":\"complete\",\"msg\":\"%.48s\"}",
+                 c->goal ? c->goal : "",
+                 message ? message : "");
+        v6_tape_append(px__band(), "protocol.declare", payload, NULL, 0,
+                       V6_ACTOR_MACHINE);
+    }
 }
 
 void px_closure_fail(px_closure* c, const char* message) {
@@ -264,6 +290,17 @@ void px_closure_fail(px_closure* c, const char* message) {
     if (message) {
         strncpy(c->feedback, message, sizeof(c->feedback) - 1);
         c->feedback[sizeof(c->feedback) - 1] = 0;
+    }
+
+    /* M7: the cancel transition (see px_closure_promise). */
+    {
+        char payload[128];
+        snprintf(payload, sizeof payload,
+                 "{\"goal\":\"%.32s\",\"phase\":\"cancel\",\"msg\":\"%.48s\"}",
+                 c->goal ? c->goal : "",
+                 message ? message : "");
+        v6_tape_append(px__band(), "protocol.fail", payload, NULL, 0,
+                       V6_ACTOR_MACHINE);
     }
 }
 
