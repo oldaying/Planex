@@ -8,6 +8,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0095: deterministic conversation mechanisms (Legs A/B/C) — the kernel redesign from the buried-lineage research
+
+- **M1 (Leg A)**: `Seq` is the named logical instant — the single causal order; `wall_ms` demoted to display-only metadata (never a fold input or law premise). Sources: Lustre/Esterel (opened).
+- **M2 (Leg A)**: undo unified — the surface snapshot stacks now anchor to the band cursor; `px_undo`/`px_redo` seek the tape to each anchor. One truth source; the observable contract is byte-identical (redo 8/8, orthogonality, undo_via_graph re-verify).
+- **M8 (Leg A)**: `V6_PHYSICS` values anchored to opened sources — MHP 1983 (70/100ms, 7s decay), Cowan 2001 (4 chunks over Miller's 7±2), Zheng & Meister Neuron 113(2):192-204 (10 bits/s).
+- **M4 (Leg B)**: the `loop.step` band entry carries the propagation trace in its payload (`{edges, depth, iter}`) — the trace's shape is foldable ledger data; test_feedback gains the [M4] leg (19/19).
+- **M5 (Leg C)**: `px_afford_compile` writes the hit as a typed command record (`hit.afford` entry: region label + closure goal + coordinates — the Genera presentation discipline, kernel-graded); new read-only accessor `px_closure_goal()`.
+- New law battery leg **C11** (tick exclusivity + anchor ping-pong) — the tape battery is now 113 laws, all green.
+- Research record [2026-12-25-buried-lineage-excavation.md](research/2026-12-25-buried-lineage-excavation.md) and design note [2026-12-25-mechanism-redesign.md](concepts/canonical/2026-12-25-mechanism-redesign.md) filed with per-source verification levels; unverified loads barred from load-bearing positions.
+
 ### Added — ADR-0093: the deprecation-cycle system — compile-time windows, named boundaries, and the retirement check (audit phase 3)
 
 - **The audit's phase 3 lands**: deprecation goes from verbal convention to written system, on the wolfSSL (explicit removal horizon, 2015→2023) and SQLite (Stable/Experimental/Deprecated) precedents the audit cited.

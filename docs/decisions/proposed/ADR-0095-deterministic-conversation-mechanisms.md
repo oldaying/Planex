@@ -25,7 +25,7 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 - **M7** commitment protocol: the existing promise/declare/fail triad *is* the protocol machine; the __gap__ hardline softens to a lint.
 - **M8** the human-constants contract: `V6_PHYSICS` values re-anchored to the excavation's verified digits (cycle 70 ms, perceptual 100 ms, attention 7 s, WM 4 chunks Cowan-corrected) and extended with the 10 bits/s human bandwidth.
 
-**Leg A (this batch): M1 + M2 + M8's verified digits, shipped.**
+**Leg A (this batch): M1 + M2 + M8's verified digits, shipped.** Legs B and C landed in the same batch series (commits df03551-series onward) — all three verification boxes below were checked against runs recorded in those commits.
 
 ## Essence Check
 
@@ -41,8 +41,8 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 - [x] Leg A: `px_undo` routed through cursor folding; snapshot stack retired from the surface; the three-mechanism count drops to one.
 - [x] M8: constants re-anchored (70/100 ms, 7 s, 4 chunks, +10 bits/s) with sources in the header comment.
 - [x] The 41/41 suite, the 23/23 MANIFEST battery, and the 108-law tape battery re-run green after Leg A.
-- [ ] Leg B (trace readouts formalized): registered, not landed.
-- [ ] Leg C (typed presentation pilot): registered, not landed.
+- [x] Leg B (trace readouts formalized): the loop.step payload carries {edges, depth, iter}; the [M4] suite leg folds it out of the band (test_feedback 19/19).
+- [x] Leg C (typed presentation pilot): px_afford_compile writes the typed command record (region label + closure goal + coordinates) as the hit.afford entry; px_closure_goal() accessor added; end-to-end verified (region/goal round-trip through the band).
 
 ## Consequences
 
@@ -50,12 +50,13 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 
 **Negative.** `px_undo`'s snapshot semantics change behavior for surface users who relied on stack-shape; the migration note in the design doc covers the mapping (cursor folding subsumes both). The wall_ms demotion means any log analysis tooling keyed on physical order must switch to tick — flagged in the changelog entry.
 
-**Neutral but real.** M3–M7 are vocabulary on paper until Legs B/C land; nothing in this ADR licenses claiming they shipped. The unverified loads (Reenskaug primary, Buxton, Beaudouin-Lafon, Friston, TeaTime) stay barred from load-bearing positions.
+**Neutral but real.** M3 (behavior/event typing), M6 (interactor mounting beyond the existing ADR-0018 discipline), and M7's full protocol machine remain vocabulary on paper; nothing in this ADR licenses claiming they shipped beyond what the verification boxes record. The unverified loads (Reenskaug primary, Buxton, Beaudouin-Lafon, Friston, TeaTime) stay barred from load-bearing positions.
 
 ## Known Issues
 
-- Leg B/C are registered direction; their verification boxes above stay unchecked until they land with their own batteries.
+- M3/M6/M7 and the full M5 channel-serializer unification are follow-up legs, each with its own battery gate; the known-issue boxes track them.
 - The `undo_via_graph` example demonstrates the graph-driven path; its expectation file updates with Leg A's semantics.
+- The public face gained one read-only accessor (`px_closure_goal`) in Leg C — a deliberate baseline extension, not drift; the nm baseline re-audit must fold it in.
 
 ## Alternatives Considered
 
