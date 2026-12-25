@@ -320,6 +320,44 @@ void         px_estimate_observe(px_estimate* e, px_estimate_observer fn, void* 
  * outlived whichever of the two died first. */
 bool         px_estimate_unobserve(px_estimate* e, px_estimate_observer fn, void* user);
 
+/* ============================================================
+ * M3 — behavior/event typing (ADR-0095, the mechanism redesign).
+ * State splits into two types: BEHAVIOR — a function of tick
+ * (animation paths, drag intermediates; sampled, ledger-free) —
+ * and EVENT — a discrete committed entry. Behavior evaluation
+ * writes no band entry; it is sampled into frames. Events always
+ * append exactly one entry. The Estimate family is the behavior
+ * container (plane 2, on plane-1 ticks).
+ * ============================================================ */
+typedef enum px_state_kind {
+    PX_STATE_EVENT           = 0,  /* discrete committed entry */
+    PX_STATE_BEHAVIOR_SAMPLE = 1   /* sampled, ledger-free     */
+} px_state_kind;
+
+typedef struct px_state_record {
+    px_state_kind kind;            /* which face of state this is */
+    long long     tick;            /* the M1 causal order         */
+    double        value;
+    double        confidence;
+} px_state_record;
+
+/* M3 behavior face: sample the estimate's current behavior value at
+ * the caller's logical instant `tick` into *out (kind =
+ * PX_STATE_BEHAVIOR_SAMPLE). Ledger-free by construction — sampling
+ * writes no band entry; the record carries tick-only causality
+ * (no wall clock). Returns 0, or -1 on null args. (Name: distinct
+ * from the internal px_estimate_sample(e, t_ms) animation evaluator
+ * above — the behavior face is a typed record, not a raw value. */
+int px_estimate_sample_behavior(const px_estimate* e, long long tick,
+                                px_state_record* out);
+
+/* M3 event face: commit a discrete state event — delegates to
+ * px_estimate_set (the value-setting move, which appends exactly
+ * one band entry) and fills *out as a PX_STATE_EVENT record
+ * carrying the entry's tick. Returns 0, or -1 on null args. */
+int px_estimate_commit_event(px_estimate* e, double value,
+                             double confidence, px_state_record* out);
+
 /* v0.6: predictive-coding loop — confidence gains a framework-side
  * consumer (Friston: "state as posterior estimate").
  *
@@ -1365,6 +1403,40 @@ void            px_interaction_on_cancel(px_interaction* it, px_closure* c);
  * keeps "process" from being conflated with "state". The estimate's
  * lifetime is the caller's responsibility. */
 void            px_interaction_publish_phase(px_interaction* it, px_estimate* est);
+
+/* ============================================================
+ * M6 — the mounting model (ADR-0095, the mechanism redesign):
+ * interactors are behavior machines mounted on presentation
+ * objects. One machine may serve many objects; one object may
+ * accept many machines. Dispatch is TRANSITION-ONLY — begin/commit
+ * drive the machine only through a mounted object; an unmounted
+ * object drives nothing (zero work: no phase move, no entry).
+ * Sampling stays inside the machine and consults no registry
+ * (zero work on the sample hot path). Mount bindings survive
+ * rearm (they are bindings, not cycle state).
+ * ============================================================ */
+/* Mount the machine on `object` (idempotent: re-mounting is a
+ * no-op that keeps the count). Returns 0 on success, -1 on null
+ * args. */
+int px_interaction_mount(px_interaction* it, const char* object);
+
+/* Remove the binding. Returns 0 if it was mounted, 1 if the
+ * object was not mounted, -1 on null args. */
+int px_interaction_unmount(px_interaction* it, const char* object);
+
+/* How many objects currently mount this machine. */
+int px_interaction_mount_count(const px_interaction* it);
+
+/* Is `object` mounted on this machine? 1/0. */
+int px_interaction_mounted(const px_interaction* it, const char* object);
+
+/* Transition-only dispatch: drive the machine's begin/commit
+ * THROUGH `object`. Returns 1 if dispatched (the machine moved —
+ * its own transition entry, per the ADR-0018 discipline), 0 if the
+ * object is not mounted (no phase move, no entry — zero work),
+ * -1 on null args. */
+int px_interaction_dispatch_begin(px_interaction* it, const char* object);
+int px_interaction_dispatch_commit(px_interaction* it, const char* object);
 
 /* ============================================================
  * Intent compilation — the 6th canonical abstraction (promoted v0.7

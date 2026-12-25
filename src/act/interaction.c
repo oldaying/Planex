@@ -17,6 +17,16 @@
 #define PX_INT_DEFAULT_CAPACITY 32
 #define PX_INT_REASON_MAX 96
 
+/* M6 (ADR-0095): the mount graph — bindings from objects to this
+ * machine. One machine serves many objects; one object may accept
+ * many machines (each machine keeps its own list). Transitions are
+ * dispatched THROUGH mounted objects; sampling never consults the
+ * graph (zero work on the hot path). */
+typedef struct px_mount_node {
+    char*                object;
+    struct px_mount_node* next;
+} px_mount_node;
+
 struct px_interaction {
     char*           name;
     px_int_sample*  samples;
@@ -33,6 +43,7 @@ struct px_interaction {
     size_t          commit_payload_size;
     px_closure*      cancel_closure;
     px_estimate*     phase_estimate;
+    px_mount_node*   mounts;
 };
 
 typedef struct px_int_node {
@@ -111,6 +122,12 @@ void px_interaction_free(px_interaction* it) {
         pp = &((*pp)->next);
     }
     free(it->samples);
+    while (it->mounts) {
+        px_mount_node* dead = it->mounts;
+        it->mounts = dead->next;
+        free(dead->object);
+        free(dead);
+    }
     free(it->commit_payload);
     free(it->name);
     free(it);
@@ -310,4 +327,74 @@ void px_interaction_on_cancel(px_interaction* it, px_closure* c) {
 void px_interaction_publish_phase(px_interaction* it, px_estimate* est) {
     if (!it) return;
     it->phase_estimate = est;
+}
+
+/* ============================================================
+ * M6 (ADR-0095): the mounting model — machines route transitions
+ * through mounted objects. Mount/unmount are pure binding edits;
+ * dispatch is a guard + delegate (the transition's own entry is
+ * the machine's existing phase move, nothing extra); an unmounted
+ * object costs nothing (no phase move, no entry).
+ * ============================================================ */
+
+int px_interaction_mount(px_interaction* it, const char* object) {
+    if (!it || !object || !object[0]) return -1;
+    if (px_interaction_mounted(it, object)) return 0;   /* idempotent */
+    px_mount_node* n = (px_mount_node*)malloc(sizeof *n);
+    if (!n) return -1;
+    n->object = px_strdup(object);
+    if (!n->object) {
+        free(n);
+        return -1;
+    }
+    n->next = it->mounts;
+    it->mounts = n;
+    return 0;
+}
+
+int px_interaction_unmount(px_interaction* it, const char* object) {
+    if (!it || !object) return -1;
+    for (px_mount_node** pp = &it->mounts; *pp; pp = &(*pp)->next) {
+        if (strcmp((*pp)->object, object) == 0) {
+            px_mount_node* dead = *pp;
+            *pp = dead->next;
+            free(dead->object);
+            free(dead);
+            return 0;
+        }
+    }
+    return 1;   /* was not mounted */
+}
+
+int px_interaction_mount_count(const px_interaction* it) {
+    if (!it) return 0;
+    int n = 0;
+    for (px_mount_node* p = it->mounts; p; p = p->next) n++;
+    return n;
+}
+
+int px_interaction_mounted(const px_interaction* it, const char* object) {
+    if (!it || !object) return 0;
+    for (px_mount_node* p = it->mounts; p; p = p->next)
+        if (strcmp(p->object, object) == 0) return 1;
+    return 0;
+}
+
+static int px_int_dispatch_guard(const px_interaction* it, const char* object) {
+    if (!it || !object) return -1;
+    return px_interaction_mounted(it, object);
+}
+
+int px_interaction_dispatch_begin(px_interaction* it, const char* object) {
+    int g = px_int_dispatch_guard(it, object);
+    if (g != 1) return g;
+    px_interaction_begin(it);   /* the transition — its own entry */
+    return 1;
+}
+
+int px_interaction_dispatch_commit(px_interaction* it, const char* object) {
+    int g = px_int_dispatch_guard(it, object);
+    if (g != 1) return g;
+    px_interaction_commit(it);
+    return 1;
 }

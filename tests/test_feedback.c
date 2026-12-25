@@ -698,6 +698,150 @@ static void test_f3_replay_for_testing(void) {
  * Main
  * ============================================================ */
 
+/* ============================================================
+ * M3 (ADR-0095): behavior/event typing — samples are ledger-free,
+ * events append exactly one entry
+ * ============================================================ */
+
+typedef struct { Seq floor; int found; } m3_acc;
+
+static void m3_fold_fn(void* acc, const V6Entry* e) {
+    m3_acc* a = (m3_acc*)acc;
+    if (e->seq <= a->floor) return;
+    if (strcmp(e->kind, "estimate.set") == 0) a->found++;
+}
+
+static void test_m3_sample_ledger_free(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    size_t floor = v6_tape_len(px__band());
+    px_state_record r;
+    for (long long t = 1; t <= 1000; t++) {
+        assert(px_estimate_sample_behavior(e, t, &r) == 0);
+        assert(r.kind == PX_STATE_BEHAVIOR_SAMPLE);
+        assert(r.tick == t);
+        assert(r.value == 0.0);
+        assert(r.confidence == 1.0);
+    }
+    assert(v6_tape_len(px__band()) == floor);   /* no entries written */
+    px_estimate_free(e);
+}
+
+static void test_m3_event_appends_one(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    size_t before = v6_tape_len(px__band());
+    px_state_record r;
+    assert(px_estimate_commit_event(e, 42.0, 0.9, &r) == 0);
+    assert(v6_tape_len(px__band()) == before + 1);   /* exactly one */
+    assert(r.kind == PX_STATE_EVENT);
+    assert(r.value == 42.0);
+    assert(r.confidence == 0.9);
+    /* the entry is the typed set move, above the floor */
+    m3_acc a = { (Seq)before, 0 };
+    v6_tape_fold(px__band(), m3_fold_fn, &a, 0, 0);
+    assert(a.found == 1);
+    px_estimate_free(e);
+}
+
+static void test_m3_sample_deterministic(void) {
+    px_estimate* e = px_estimate_new(3.5, 0.8);
+    px_state_record a, b;
+    assert(px_estimate_sample_behavior(e, 7, &a) == 0);
+    assert(px_estimate_sample_behavior(e, 7, &b) == 0);
+    assert(a.value == b.value);
+    assert(a.confidence == b.confidence);
+    assert(a.tick == b.tick);
+    px_estimate_free(e);
+}
+
+static void test_m3_ticks_monotone(void) {
+    px_estimate* e = px_estimate_new(0, 1.0);
+    px_state_record r;
+    /* two scales, each monotone in itself: the sample's tick is the
+     * caller's logical instant; the event's tick is the band Seq of
+     * the entry just appended (the M1 causal order). */
+    assert(px_estimate_sample_behavior(e, 10, &r) == 0);
+    assert(px_estimate_sample_behavior(e, 20, &r) == 0);
+    assert(r.tick == 20);
+    assert(px_estimate_commit_event(e, 1.0, 1.0, &r) == 0);
+    Seq first_event = (Seq)r.tick;
+    assert(px_estimate_commit_event(e, 2.0, 1.0, &r) == 0);
+    assert((Seq)r.tick > first_event);
+    px_estimate_free(e);
+}
+
+/* ============================================================
+ * M6 (ADR-0095): the mounting model — transition-only dispatch,
+ * many-to-many, zero work for unmounted objects
+ * ============================================================ */
+
+static void test_m6_mount_unmount(void) {
+    px_interaction* it = px_interaction_new("m6a", 8);
+    assert(px_interaction_mount(it, "button.ok") == 0);
+    assert(px_interaction_mount(it, "button.ok") == 0);   /* idempotent */
+    assert(px_interaction_mount_count(it) == 1);
+    assert(px_interaction_mounted(it, "button.ok") == 1);
+    assert(px_interaction_unmount(it, "button.ok") == 0);
+    assert(px_interaction_mount_count(it) == 0);
+    assert(px_interaction_unmount(it, "button.ok") == 1); /* wasn't mounted */
+    px_interaction_free(it);
+}
+
+static void test_m6_many_to_many(void) {
+    px_interaction* drag = px_interaction_new("m6drag", 8);
+    px_interaction* hover = px_interaction_new("m6hover", 8);
+    /* one machine serves many objects */
+    assert(px_interaction_mount(drag, "o1") == 0);
+    assert(px_interaction_mount(drag, "o2") == 0);
+    assert(px_interaction_mount(drag, "o3") == 0);
+    /* one object accepts many machines */
+    assert(px_interaction_mount(hover, "o3") == 0);
+    assert(px_interaction_mount_count(drag) == 3);
+    assert(px_interaction_mount_count(hover) == 1);
+    px_interaction_free(drag);
+    px_interaction_free(hover);
+}
+
+static void test_m6_dispatch_transition_only(void) {
+    px_interaction* it = px_interaction_new("m6d", 8);
+    size_t before = v6_tape_len(px__band());
+    /* unmounted object drives nothing: no phase move, no entry */
+    assert(px_interaction_dispatch_begin(it, "ghost") == 0);
+    assert(px_interaction_phase(it) == PX_INT_IDLE);
+    assert(px_interaction_dispatch_commit(it, "ghost") == 0);
+    assert(v6_tape_len(px__band()) == before);
+    /* mounted object drives the ADR-0018 cycle; transitions land */
+    assert(px_interaction_mount(it, "pad") == 0);
+    assert(px_interaction_dispatch_begin(it, "pad") == 1);
+    assert(px_interaction_phase(it) == PX_INT_BEGAN);
+    assert(v6_tape_len(px__band()) > before);
+    px_int_sample s;
+    memset(&s, 0, sizeof s);
+    s.t_ms = 1.0; s.x = 2.0; s.y = 3.0;
+    px_interaction_sample(it, &s);
+    assert(px_interaction_phase(it) == PX_INT_ACTIVE);
+    assert(px_interaction_dispatch_commit(it, "pad") == 1);
+    assert(px_interaction_phase(it) == PX_INT_COMMITTED);
+    px_interaction_free(it);
+}
+
+static void test_m6_sample_hot_path(void) {
+    px_interaction* it = px_interaction_new("m6s", 8);
+    assert(px_interaction_mount(it, "o1") == 0);
+    assert(px_interaction_mount(it, "o2") == 0);
+    px_interaction_begin(it);
+    /* the sample hot path consults no registry: sampling works and
+     * appends its own interaction.sample entry regardless of mounts */
+    size_t before = v6_tape_len(px__band());
+    px_int_sample s;
+    memset(&s, 0, sizeof s);
+    s.t_ms = 1.0; s.x = 5.0; s.y = 5.0;
+    px_interaction_sample(it, &s);
+    assert(px_interaction_phase(it) == PX_INT_ACTIVE);
+    assert(px_interaction_stored(it) == 1);
+    assert(v6_tape_len(px__band()) == before + 1);
+    px_interaction_free(it);
+}
+
 int main(void) {
     printf("Planex Feedback (px_loop) test suite — v0.4\n");
     printf("=============================================\n");
@@ -709,6 +853,18 @@ int main(void) {
 
     printf("\n[M7] Commitment protocol — transitions are entries (ADR-0095)\n");
     TEST(m7_protocol_transitions_in_band);
+
+    printf("\n[M3] Behavior/event typing (ADR-0095)\n");
+    TEST(m3_sample_ledger_free);
+    TEST(m3_event_appends_one);
+    TEST(m3_sample_deterministic);
+    TEST(m3_ticks_monotone);
+
+    printf("\n[M6] The mounting model — interactors on objects (ADR-0095)\n");
+    TEST(m6_mount_unmount);
+    TEST(m6_many_to_many);
+    TEST(m6_dispatch_transition_only);
+    TEST(m6_sample_hot_path);
 
     printf("\n[A] Lifecycle\n");
     TEST(a1_loop_new_free);

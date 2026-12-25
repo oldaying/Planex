@@ -539,3 +539,32 @@ int px_derived_source_count(const px_estimate* derived) {
     if (!derived || !derived->derived) return 0;
     return derived->derived->n_sources;
 }
+
+/* ============================================================
+ * M3 (ADR-0095): behavior/event typing — the Estimate family is
+ * the behavior container. The sample face is ledger-free (no band
+ * entry, tick-only causality); the event face is the value-setting
+ * move typed as a record (px_estimate_set appends exactly one
+ * entry; the record carries that entry's seq as its tick).
+ * ============================================================ */
+
+int px_estimate_sample_behavior(const px_estimate* e, long long tick,
+                                px_state_record* out) {
+    if (!e || !out) return -1;
+    out->kind = PX_STATE_BEHAVIOR_SAMPLE;
+    out->tick = tick;
+    out->value = e->value;
+    out->confidence = e->confidence;
+    return 0;
+}
+
+int px_estimate_commit_event(px_estimate* e, double value, double confidence,
+                             px_state_record* out) {
+    if (!e || !out) return -1;
+    px_estimate_set(e, value, confidence);   /* appends estimate.set */
+    out->kind = PX_STATE_EVENT;
+    out->tick = (long long)v6_tape_head(px__band());   /* seq of the entry just appended */
+    out->value = e->value;
+    out->confidence = e->confidence;
+    return 0;
+}
