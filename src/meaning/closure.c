@@ -206,6 +206,13 @@ px_intent px_closure_last_intent(const px_closure* c) {
     return c->last_intent;
 }
 
+/* M5 pilot (ADR-0095 Leg C): the typed-command record needs to name
+ * what was invoked — the goal is the closure's human-readable identity.
+ * Read-only accessor, no state. */
+const char* px_closure_goal(const px_closure* c) {
+    return c ? c->goal : NULL;
+}
+
 void px_closure_replay(px_closure* c, px_intent intent) {
     if (!c) return;
     void* payload_copy = NULL;

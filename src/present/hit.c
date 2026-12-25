@@ -5,6 +5,7 @@
 #include "meaning_internal.h"  /* hit walks relation's afford edges */
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 /* ============================================================
  * §8 Hit / region / afford — ports src/hit.c (gate 8's Q1–Q5
@@ -124,6 +125,24 @@ px_closure* px_afford_compile(px_graph* g, double x, double y,
     out->button = button;
     strncpy(out->region, px_region_label(top), PX_REGION_LABEL_MAX - 1);
     out->region[PX_REGION_LABEL_MAX - 1] = 0;
+
+    /* M5 pilot (ADR-0095 Leg C): the click is a typed command request —
+     * the Genera presentation discipline, kernel-graded. The hit lands
+     * on the band as an entry carrying WHAT was hit (the region label,
+     * the afforded closure's goal) alongside the coordinates: a click
+     * on a typed object, not a bare coordinate. The entry is the
+     * auditability half of typed presentations — the afford compiler
+     * already routes the interaction; now the record says what it hit. */
+    {
+        char payload[160];
+        snprintf(payload, sizeof payload,
+                 "{\"region\":\"%.48s\",\"goal\":\"%.48s\",\"x\":%.1f,\"y\":%.1f,\"btn\":%d}",
+                 px_region_label(top),
+                 px_closure_goal(c) ? px_closure_goal(c) : "",
+                 x, y, button);
+        v6_tape_append(px__band(), "hit.afford", payload, NULL, 0,
+                       V6_ACTOR_HUMAN);
+    }
     return c;
 }
 

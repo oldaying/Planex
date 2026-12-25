@@ -582,6 +582,10 @@ void         px_closure_replay(px_closure* c, px_intent intent);
 /* Get the last triggered intent (for replay, logging, undo/redo). */
 px_intent    px_closure_last_intent(const px_closure* c);
 
+/* Get the closure's goal string (read-only; the M5 pilot's typed-command
+ * record names WHAT was invoked). NULL for a null closure. */
+const char*  px_closure_goal(const px_closure* c);
+
 /* Has the goal been evaluated as achieved? */
 bool         px_closure_evaluated(const px_closure* c);
 
