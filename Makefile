@@ -267,11 +267,19 @@ $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present:
 	mkdir -p $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present
 
 # Compile core sources
+# The @mkdir -p ($(@D)) is the cmake-then-make lesson (CI #410's
+# window-render smoke): when cmake created a flat build/ first, the
+# $(BUILD) directory rule was already up-to-date and never created
+# build/act|meaning|present — the compiler then died on the missing
+# output directory. Creating the output dir per-target makes the
+# make track independent of who created build/.
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -I$(SRC_DIR) -c $< -o $@
 
 # Special rule for cocoa.c (Objective-C)
 $(BUILD)/present/cocoa.o: $(SRC_DIR)/present/cocoa.c | $(BUILD)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(BACKEND_DEFS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present -I$(SRC_DIR) -x objective-c -c $< -o $@
 
 # ============================================================
@@ -738,6 +746,23 @@ $(TAPE_BENCH_BIN): $(TAPE_BENCH_SRC) $(SRC_DIR)/act/tape_kernel.c | $(BUILD)
 check-docs:
 	./scripts/check_doc_freshness.sh --check
 	./scripts/check_doc_freshness.sh --synthetic
+
+# ============================================================
+# Build-system sync (Gate 13): scripts/check_build_sync.sh —
+# every run-* target names an on-disk example; every src/*.c is
+# referenced by BOTH build systems (make + CMakeLists.txt); all
+# run-* targets resolve. The rule existed at 32d520f and was lost
+# in a later Makefile rewrite: CI's strict-warnings job ran `make
+# check-build-sync`, make printed "Nothing to be done", returned
+# 0, and the gate was silently skipped (the empty-target
+# false-PASS class — the same shape as check-essence's restore,
+# whose comment below documents the precedent). Restored; the
+# script's --check mode passes on the current tree.
+# Run: make check-build-sync
+# ============================================================
+
+check-build-sync:
+	./scripts/check_build_sync.sh --check
 
 # ============================================================
 # Essence-justified admission (ADR-0014 Part 3, the 12th gate).

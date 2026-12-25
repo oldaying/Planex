@@ -389,6 +389,12 @@ jobs:
             exit 0
           fi
           echo "probing bridge against real atk headers: $(pkg-config --cflags atk atk-bridge-2.0)"
+          # v7 (ADR-0094) moved the families into plane subdirectories —
+          # the stale src/a11y_bridge_atspi.c path failed the probe with
+          # "cc1: fatal error: No such file or directory" (the file lives
+          # at src/present/ now). Public-include-only compile: the bridge
+          # includes planex/a11y.h, atk/atk.h, atk-bridge.h — no internal
+          # headers, so -I include + the pkg-config cflags suffice.
           cc -std=c17 -Wall -Wextra -I include $(pkg-config --cflags atk atk-bridge-2.0) -DPX_A11Y_ATSPI \
-             -c src/a11y_bridge_atspi.c -o /tmp/a11y_bridge_atspi.o
+             -c src/present/a11y_bridge_atspi.c -o /tmp/a11y_bridge_atspi.o
           echo "bridge compile probe: PASS"

@@ -79,19 +79,27 @@ jobs:
       - name: cppcheck (bug patterns, blocking + style report)
         run: |
           set -e
-          FILES=$(ls src/*.c | grep -vE 'src/(win32|cocoa|x11|font_ttf)\.c')
+          # v7 (ADR-0094) moved the families into src/act|meaning|present —
+          # the flat `ls src/*.c` matched nothing since then and cppcheck
+          # exited 1 on an empty file list. find across the plane dirs;
+          # exclusions keep the original intent (platform faces + the
+          # freetype-gated face).
+          FILES=$(find src -name '*.c' | grep -vE 'src/present/(win32|cocoa|x11|font_ttf)\.c$')
+          echo "cppcheck files: $(echo "$FILES" | wc -l)"
           # Blocking layer: error + warning level
           cppcheck --std=c17 --enable=warning \
             --inline-suppr --error-exitcode=1 \
             --suppress=missingIncludeSystem \
             --suppress=normalCheckLevelMaxBranches \
-            -I include --relative-paths $FILES
+            -I include -I src -I src/act -I src/meaning -I src/present \
+            --relative-paths $FILES
           # Tracked layer: style findings (reported, not blocking)
           STYLE_COUNT=$(cppcheck --std=c17 --enable=style \
             --inline-suppr \
             --suppress=missingIncludeSystem \
             --suppress=normalCheckLevelMaxBranches \
-            -I include --relative-paths $FILES 2>&1 | \
+            -I include -I src -I src/act -I src/meaning -I src/present \
+            --relative-paths $FILES 2>&1 | \
             grep -cE 'style:|performance:' || true)
           echo "cppcheck style findings (tracked, non-blocking): $STYLE_COUNT"
 
@@ -104,11 +112,14 @@ jobs:
       - name: clang-tidy (curated bugprone/analyzer set)
         run: |
           set -e
-          FILES=$(ls src/*.c | grep -vE 'src/(win32|cocoa|x11)\.c')
+          # Same v7 plane-dir fix as the cppcheck step above: find across
+          # src/act|meaning|present; win32/cocoa/x11 excluded as before.
+          FILES=$(find src -name '*.c' | grep -vE 'src/present/(win32|cocoa|x11)\.c$')
+          echo "clang-tidy files: $(echo "$FILES" | wc -l)"
           clang-tidy \
             --checks='-*,bugprone-*,clang-analyzer-*,performance-*,-bugprone-reserved-identifier,-clang-analyzer-security.insecureAPI.*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-multi-level-implicit-pointer-conversion,-bugprone-implicit-widening-of-multiplication-result' \
             --warnings-as-errors='*' \
-            $FILES -- -std=c17 -Iinclude -I/usr/include/freetype2 -DPLANEX_BACKEND_HEADLESS
+            $FILES -- -std=c17 -Iinclude -Isrc -Isrc/act -Isrc/meaning -Isrc/present -I/usr/include/freetype2 -DPLANEX_BACKEND_HEADLESS
 
       # ----------------------------------------------------------------
       # Gate 3: UBSan over the full suite + ALL examples, strict mode:

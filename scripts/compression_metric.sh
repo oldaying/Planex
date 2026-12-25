@@ -107,7 +107,7 @@ mapfile -t APP_FILES < <(find "$EXAMPLES_DIR" -maxdepth 1 -name '*.c' -type f | 
 # Abstraction layer = src/*/*.c EXCLUDING backend adapters
 # (x11.c, win32.c, cocoa.c, headless.c, app.c are platform glue)
 BACKEND_RE='(x11|win32|cocoa|headless|app)\.c$'
-mapfile -t LIB_FILES < <(find "$SRC_DIR" -maxdepth 1 -name '*.c' -type f | grep -vE "$BACKEND_RE" | sort)
+mapfile -t LIB_FILES < <(find "$SRC_DIR" -maxdepth 2 -name '*.c' -type f | grep -vE "$BACKEND_RE" | sort)
 
 # ---------------------------------------------------------------------------
 # Compute per-example AEL

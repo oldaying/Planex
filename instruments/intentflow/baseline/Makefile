@@ -29,16 +29,28 @@ IFL_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(IFL_SRCS))
 # (the tape-kernel surface, the same px_* API the classic_arm.c
 # source has always called; the nine old kernel files it linked
 # at 32d520f are retired). No backend: the arms are headless.
-# ADR-0092: the surface monolith became ten family files — the
-# classic arm links them all (the same set the root Makefile's
-# CORE_SRCS carries, minus the platform faces the arms never
-# used and the optional-probe strata behind their own flags).
-CLASSIC_SRCS = ../../../src/planex_surface.c ../../../src/tape_kernel.c \
-               ../../../src/relation.c ../../../src/estimate.c \
-               ../../../src/closure.c ../../../src/perception.c \
-               ../../../src/undo.c ../../../src/feedback.c \
-               ../../../src/interaction.c ../../../src/hit.c \
-               ../../../src/layout.c
+# ADR-0092: the surface monolith became ten family files; ADR-0094:
+# the families moved into plane subdirectories (src/act|meaning|present)
+# — the stale flat src/*.c paths broke this Makefile at the slice
+# step (CI's strict-warnings "No rule to make target
+# 'build/classic_planex_surface.o'"). The list below is the same
+# portable set the root Makefile's CORE_SRCS carries, with the root
+# compile's plane include paths. Platform faces (win32/cocoa/x11/
+# headless) stay out; font_ttf stays out (root-gated behind
+# PLANEX_HAVE_FREETYPE, which the arms do not define); font_shaping
+# stays in (its no-FT/no-HB rungs are honest degrades, and
+# planex_surface.c references the shaped-cache clear unconditionally).
+CLASSIC_SRCS = ../../../src/act/planex_surface.c ../../../src/act/tape_kernel.c \
+               ../../../src/present/feedback.c ../../../src/act/interaction.c \
+               ../../../src/present/layout.c ../../../src/present/hit.c \
+               ../../../src/present/perception.c ../../../src/meaning/undo.c \
+               ../../../src/meaning/estimate.c ../../../src/meaning/closure.c \
+               ../../../src/meaning/relation.c ../../../src/present/fb.c \
+               ../../../src/present/font.c ../../../src/present/a11y.c \
+               ../../../src/present/a11y_bridge_atspi.c \
+               ../../../src/act/actor.c ../../../src/meaning/breakdown.c \
+               ../../../src/present/text_wrap.c ../../../src/present/edit_visual.c \
+               ../../../src/present/solver.c ../../../src/present/font_shaping.c
 CLASSIC_OBJS = $(patsubst ../../../src/%.c,$(BUILD)/classic_%.o,$(CLASSIC_SRCS))
 
 APPS = slice_app classic_arm e2_engineering_leg
@@ -54,8 +66,13 @@ $(BUILD):
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -c $< -o $@
 
+# The classic objects live in plane-named subdirs of build/ (the %
+# in a pattern rule spans slashes: act/planex_surface.c ->
+# build/classic_act/planex_surface.o) — create the output dir
+# per-target (the cmake-then-make lesson, CI #410).
 $(BUILD)/classic_%.o: ../../../src/%.c | $(BUILD)
-	$(CC) $(CFLAGS) -I../../../include -c $< -o $@
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -I../../../include -I../../../src -I../../../src/act -I../../../src/meaning -I../../../src/present -c $< -o $@
 
 # --- apps ------------------------------------------------------
 
