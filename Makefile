@@ -837,6 +837,7 @@ $(COV_DIR):
 	mkdir -p $(COV_DIR)
 
 $(COV_DIR)/%.o: $(SRC_DIR)/%.c | $(COV_DIR)
+	@mkdir -p $(@D)   # same flat-build/ lesson as $(BUILD)/%.o: % spans slashes -> build-cov/act/*.o
 	$(COV_CC) -c $< -o $@
 
 coverage: $(COV_DIR)/coverage-run

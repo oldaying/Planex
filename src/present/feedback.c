@@ -189,12 +189,20 @@ int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
                  px_now_ms() - t0);
         v6_tape_append(px__band(), "loop.step", trace_payload, NULL, 0,
                        V6_ACTOR_MACHINE);
-        px_derive_depth_reset();
     }
 
     audit_push(loop, closure_triggered, perception_invoked,
                interpretant_constructed, perlocution_kind,
                breakdown_transition, t0, edges0);
+
+    /* The depth-peak reset moves to the LAST consumer: audit_push
+     * (second reader) previously ran AFTER this reset cleared the
+     * peak, so audit entries always recorded propagation_depth == 0
+     * — masked in the main suite by earlier tests' un-reset peaks
+     * (pollution), exposed by an isolated run (the b4 repro and the
+     * coverage build's fresh-process suites). One peak, two
+     * readers: band entry first, audit second, reset after both. */
+    px_derive_depth_reset();
 
     return perception_invoked ? 1 : 0;
 }
