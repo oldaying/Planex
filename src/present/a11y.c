@@ -289,7 +289,7 @@ size_t px_a11y_serialize(const px_a11y* a, char* buf, size_t len) {
             if (sw >= sizeof st) { sw = sizeof st - 1; break; }
         }
     }
-    if (!sw) { st[0] = 0; snprintf(st, sizeof st, "none"); sw = 4; }
+    if (!sw) { st[0] = 0; snprintf(st, sizeof st, "none"); }
 
     /* Measure pass first (buf NULL or short): snprintf's own count. */
     size_t need = (size_t)snprintf(NULL, 0,
