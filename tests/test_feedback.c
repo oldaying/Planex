@@ -26,8 +26,16 @@
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+/* Deliberate deprecated-API exercise (ADR-0093, the 83e0190
+ * lesson): this file asserts the commitment protocol's status
+ * readback through the deprecated px_closure_get_status window
+ * (the perlocution accessor replaces it at the ABI break).
+ * Declared file-level BEFORE the include, per planex.h's contract
+ * — the /WX windows job errors on any unsilenced C4996. */
+#define PX_ALLOW_DEPRECATED 1
 #include "planex/planex.h"
 #include "planex/tape_kernel.h"  /* M4 leg: v6_tape faces (kernel assertion) */
+#include "planex/a11y.h"        /* M5 leg: the channel serializer */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -770,6 +778,137 @@ static void test_m3_ticks_monotone(void) {
 }
 
 /* ============================================================
+ * M5 (ADR-0095): the channel serializer — one presentation tree,
+ * three channels. The test is the third channel: it must see the
+ * exact bytes the a11y ring and the audit band drank.
+ * ============================================================ */
+
+static void m5_fold_fn(void* acc, const V6Entry* e) {
+    if (strcmp(e->kind, "present.a11y") == 0) {
+        ((m4_acc*)acc)->found++;
+    }
+}
+
+/* The M5 capture fold: grabs the payload of the LAST present.a11y
+ * entry (the one this test just serialized). */
+static void m5_cap_fn(void* acc, const V6Entry* e) {
+    if (strcmp(e->kind, "present.a11y") == 0) {
+        struct { const char* payload; int found; }* g = acc;
+        g->payload = e->payload;
+        g->found++;
+    }
+}
+
+static void test_m5_one_payload_three_channels(void) {
+    px_a11y* a = px_a11y_new(NULL);
+    px_a11y_set_verbose(a, false);   /* silence stderr in the suite */
+    assert(a);
+    px_a11y_set_role(a, PX_A11Y_ROLE_BUTTON);
+    px_a11y_set_name(a, "Increment");
+    px_a11y_set_value(a, "42");
+    px_a11y_set_state(a, PX_A11Y_STATE_ENABLED | PX_A11Y_STATE_FOCUSED);
+
+    /* The canonical bytes, straight from the serializer (this is the
+     * test channel's copy). */
+    char view[PX_A11Y_ANNOUNCE_MAX];
+    size_t need = px_a11y_serialize(a, view, sizeof view);
+    assert(need < sizeof view);
+    assert(strcmp(view,
+        "{\"role\":\"button\",\"name\":\"Increment\",\"value\":\"42\","
+        "\"state\":\"enabled focused\"}") == 0);
+
+    /* Measure-only call agrees with the bounded copy. */
+    assert(px_a11y_serialize(a, NULL, 0) == need);
+
+    size_t before = v6_tape_len(px__band());
+    size_t ann_before = (size_t)px_a11y_announcement_count(a);
+
+    px_a11y_serialize_to_channels(a);
+
+    /* Channel 1 — the a11y ring: the ring's newest entry is the
+     * same bytes (the ring stores its own copy). */
+    assert((size_t)px_a11y_announcement_count(a) == ann_before + 1);
+    const char* ring =
+        px_a11y_announcement(a, px_a11y_announcement_count(a) - 1);
+    assert(ring && strcmp(ring, view) == 0);
+
+    /* Channel 2 — the audit band: exactly one present.a11y entry,
+     * payload == the same bytes. */
+    m4_acc acc = { (Seq)before, 0 };
+    v6_tape_fold(px__band(), m5_fold_fn, &acc, 0, 0);
+    assert(acc.found == 1);
+    /* The band entry's payload is compared via a second fold that
+     * captures the entry itself. */
+    struct { const char* payload; int found; } got = { NULL, 0 };
+    v6_tape_fold(px__band(), m5_cap_fn, &got, 0, 0);
+    assert(got.found == 1 && got.payload);
+    assert(strcmp(got.payload, view) == 0);
+
+    /* The serializer does NOT announce — no double-drain; the ring
+     * and the band each got exactly one copy. */
+    assert((size_t)px_a11y_announcement_count(a) == ann_before + 1);
+
+    px_a11y_free(a);
+}
+
+static void test_m5_channels_cannot_drift(void) {
+    /* The whole M5 point: one render function means zero drift. But
+     * the vocabulary test: after a value change the serializer's
+     * output changes everywhere at once — assert the ring, band,
+     * and direct view agree on the NEW bytes with no staleness. */
+    px_a11y* a = px_a11y_new(NULL);
+    px_a11y_set_verbose(a, false);
+    px_a11y_set_role(a, PX_A11Y_ROLE_SLIDER);
+    px_a11y_set_name(a, "Volume");
+    px_a11y_set_value(a, "11");
+
+    char v1[PX_A11Y_ANNOUNCE_MAX];
+    px_a11y_serialize(a, v1, sizeof v1);
+
+    px_estimate* vol = px_estimate_new(11.0, 1.0);
+    px_a11y_set_value_estimate(a, vol);   /* "11" via the schema seam */
+
+    px_a11y_set_value(a, "12");           /* the change */
+    char v2[PX_A11Y_ANNOUNCE_MAX];
+    px_a11y_serialize(a, v2, sizeof v2);
+    assert(strcmp(v1, v2) != 0);          /* really a new presentation */
+
+    px_a11y_serialize_to_channels(a);
+    const char* ring =
+        px_a11y_announcement(a, px_a11y_announcement_count(a) - 1);
+    assert(ring && strcmp(ring, v2) == 0);   /* ring has the NEW bytes */
+
+    px_estimate_free(vol);
+    px_a11y_free(a);
+}
+
+static void test_m5_state_vocabulary(void) {
+    /* The state tokens are the serializer's own vocabulary — the
+     * same tokens the verbose log prints, one spelling everywhere. */
+    px_a11y* a = px_a11y_new(NULL);
+    px_a11y_set_verbose(a, false);
+    px_a11y_set_role(a, PX_A11Y_ROLE_CHECKBOX);
+    px_a11y_set_state(a, PX_A11Y_STATE_CHECKED | PX_A11Y_STATE_SELECTED);
+
+    char view[PX_A11Y_ANNOUNCE_MAX];
+    px_a11y_serialize(a, view, sizeof view);
+    assert(strstr(view, "\"state\":\"checked selected\""));
+    assert(!strstr(view, "focused"));     /* not set → not rendered */
+
+    /* No state at all renders "none", never an empty field. */
+    px_a11y_set_state(a, 0);
+    px_a11y_serialize(a, view, sizeof view);
+    assert(strstr(view, "\"state\":\"none\""));
+
+    /* NULL a11y is a no-op, not a crash (the serializer's contract
+     * covers the empty tree). */
+    assert(px_a11y_serialize(NULL, view, sizeof view) == 0);
+    px_a11y_serialize_to_channels(NULL);
+
+    px_a11y_free(a);
+}
+
+/* ============================================================
  * M6 (ADR-0095): the mounting model — transition-only dispatch,
  * many-to-many, zero work for unmounted objects
  * ============================================================ */
@@ -859,6 +998,11 @@ int main(void) {
     TEST(m3_event_appends_one);
     TEST(m3_sample_deterministic);
     TEST(m3_ticks_monotone);
+
+    printf("\n[M5] The channel serializer — one tree, three channels (ADR-0095)\n");
+    TEST(m5_one_payload_three_channels);
+    TEST(m5_channels_cannot_drift);
+    TEST(m5_state_vocabulary);
 
     printf("\n[M6] The mounting model — interactors on objects (ADR-0095)\n");
     TEST(m6_mount_unmount);

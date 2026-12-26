@@ -21,6 +21,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "planex/a11y.h"
+#include "present_internal.h"   /* plane 3 (ADR-0094): px__band for the M5 serializer */
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -246,6 +247,91 @@ void px_a11y_focus(px_a11y* a) {
 
     /* Platform-specific focus implementations would go here,
      * similar to px_a11y_announce above. */
+}
+
+/* ============================================================
+ * M5 (ADR-0095): the channel serializer — one presentation tree,
+ * three channels
+ *
+ * One render function for the a11y node's typed presentation. The
+ * a11y ring, the audit band, and the test view all drink the SAME
+ * bytes, so the channels cannot drift. (The a11y channel is also
+ * a presentation channel: the screen reader reads the same tree
+ * the framebuffer renders.)
+ * ============================================================ */
+
+size_t px_a11y_serialize(const px_a11y* a, char* buf, size_t len) {
+    if (!a) {
+        if (buf && len) buf[0] = 0;
+        return 0;
+    }
+
+    /* State flags render as the same space-separated token list the
+     * verbose log prints — one vocabulary, two outputs. */
+    char st[128];
+    size_t sw = 0;
+    static const struct { unsigned bit; const char* tok; } k_states[] = {
+        { PX_A11Y_STATE_ENABLED,  "enabled"  },
+        { PX_A11Y_STATE_FOCUSED,  "focused"  },
+        { PX_A11Y_STATE_CHECKED,  "checked"  },
+        { PX_A11Y_STATE_PRESSED,  "pressed"  },
+        { PX_A11Y_STATE_EXPANDED, "expanded" },
+        { PX_A11Y_STATE_SELECTED, "selected" },
+        { PX_A11Y_STATE_DRAGGABLE,"draggable"},
+        { PX_A11Y_STATE_SCROLLABLE,"scrollable"},
+    };
+    for (size_t i = 0; i < sizeof k_states / sizeof k_states[0]; i++) {
+        if (a->state & k_states[i].bit) {
+            int n = snprintf(st + sw, sizeof st - sw, "%s%s",
+                             sw ? " " : "", k_states[i].tok);
+            if (n < 0) break;
+            sw += (size_t)n;
+            if (sw >= sizeof st) { sw = sizeof st - 1; break; }
+        }
+    }
+    if (!sw) { st[0] = 0; snprintf(st, sizeof st, "none"); sw = 4; }
+
+    /* Measure pass first (buf NULL or short): snprintf's own count. */
+    size_t need = (size_t)snprintf(NULL, 0,
+        "{\"role\":\"%s\",\"name\":\"%s\",\"value\":\"%s\",\"state\":\"%s\"}",
+        px_a11y_role_str(a->role),
+        a->name[0] ? a->name : "",
+        a->value[0] ? a->value : "",
+        st);
+    if (buf && len) {
+        snprintf(buf, len,
+            "{\"role\":\"%s\",\"name\":\"%s\",\"value\":\"%s\",\"state\":\"%s\"}",
+            px_a11y_role_str(a->role),
+            a->name[0] ? a->name : "",
+            a->value[0] ? a->value : "",
+            st);
+    }
+    return need;
+}
+
+void px_a11y_serialize_to_channels(px_a11y* a) {
+    if (!a) return;
+
+    char payload[PX_A11Y_ANNOUNCE_MAX];
+    size_t need = px_a11y_serialize(a, payload, sizeof payload);
+
+    /* Channel 1 — the a11y ring: the same bounded slot discipline
+     * as announce/focus; what a future platform bridge drains. */
+    if (need >= sizeof payload) {
+        /* Over-long presentations clamp at the slot bound (same
+         * contract as ann_push's strncpy clamp). */
+    }
+    ann_push(a, payload);
+
+    /* Channel 2 — the audit band: one present.a11y entry, the kind
+     * contract every fold already speaks. The presentation IS the
+     * entry: the a11y snapshot is not a side-channel log anymore,
+     * it is ledger-referable data. */
+    v6_tape_append(px__band(), "present.a11y", payload, NULL, 0,
+                   V6_ACTOR_MACHINE);
+    /* Channel 3 — the caller: `payload` is returned by value via
+     * px_a11y_serialize; tests assert on the exact same bytes the
+     * other two channels drank. */
 }
 
 /* ============================================================

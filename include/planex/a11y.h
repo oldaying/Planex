@@ -172,6 +172,33 @@ void     px_a11y_announce(px_a11y* a, const char* message);
 /* Notify that focus moved to the current element. */
 void     px_a11y_focus(px_a11y* a);
 
+/* ============================================================
+ * M5 (ADR-0095): the channel serializer — one presentation tree,
+ * three channels
+ *
+ * The M5 contract: a11y, audit, and test snapshots are channel
+ * serializers of the SAME typed presentation, not sibling render
+ * functions. This is that serializer. It renders the a11y node's
+ * presentation (role, name, value, state flags) ONCE, into one
+ * canonical JSON line, and drains it into:
+ *   1. the announce ring  (the a11y channel — screen readers),
+ *   2. the band           (the audit channel — one "present.a11y"
+ *      entry, kind + payload, foldable like every other entry),
+ *   3. the caller         (the test channel — the same buffer is
+ *      returned for direct assertion, so tests compare the exact
+ *      bytes the other channels drank).
+ * One serializer, one payload, three channels: the channels can
+ * never drift, because there is no second render function.
+ *
+ * buf/len: caller-provided output (NULL/0 = measure-only). Returns
+ * the bytes needed (excluding NUL). The payload shape is
+ * {"role":...,"name":...,"value":...,"state":"..."} with the state
+ * a space-separated flag list — the same tokens stderr logs.
+ * Does NOT announce; drains the ring and the band only.
+ * ============================================================ */
+size_t  px_a11y_serialize(const px_a11y* a, char* buf, size_t len);
+void    px_a11y_serialize_to_channels(px_a11y* a);
+
 /* Get human-readable role name (for debugging). */
 const char* px_a11y_role_str(px_a11y_role role);
 

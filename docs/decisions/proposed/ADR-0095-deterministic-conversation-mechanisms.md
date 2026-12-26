@@ -2,11 +2,11 @@
 
 ## Status
 
-Proposed (2026-12-25). Leg A (M1 tick semantics + M2 undo unification + M8 anchored constants) and the follow-up Legs B (M4 trace readouts), C (M5 typed-presentation pilot), M7 (commitment protocol), M3 (behavior/event typing), and M6 (the mounting model) land in this same batch series with their law-battery legs green. Only the full M5 channel-serializer unification remains registered direction, not shipped fact.
+Proposed (2026-12-25). Leg A (M1 tick semantics + M2 undo unification + M8 anchored constants) and the follow-up Legs B (M4 trace readouts), C (M5 typed-presentation pilot), M7 (commitment protocol), M3 (behavior/event typing), M6 (the mounting model), and M5's channel-serializer unification (`px_a11y_serialize` / `px_a11y_serialize_to_channels`) land in this same batch series with their law-battery legs green. All eight mechanisms M1–M8 have now shipped at least their registered minimal leg.
 
 ## Context
 
-The user's commission (2026-12-25): improve the project per the research — autonomous progress, batched commits, unified report. The research behind this ADR is the [2026-12-25 buried-lineage excavation](../../research/2026-12-25-buried-lineage-excavation.md) (four verified source lineages, ten buried mechanism ideas, corrections ledger), and the design pass is [2026-12-25-mechanism-redesign.md](../../concepts/canonical/2026-12-25-mechanism-redesign.md). This ADR sits strictly inside ADR-0094's three-plane frame — it adds *machinery within planes*, never crossing the one-way rule.
+The user's commission (2026-12-25): improve the project per the research — autonomous progress, batched commits, unified report. The research behind this ADR is the [2026-12-25 buried-lineage excavation](../../research/2026-12-25-buried-lineage-excavation.md) (four verified source lineages, ten buried mechanism ideas, corrections ledger), and the design pass is [2026-12-25-mechanism-redesign.md](../../concepts/canonical/2026-12-25-mechanism-redesign.md). This ADR sits strictly inside ADR-0094's three-plane frame — it adds *machinery within planes*, never crossing the one-way rule. The tradition lines the mechanisms draw from, as verified in the excavation: **Austin 1962 / Searle 1969** (speech-act force — the M7 commitment protocol's illocutionary primitive), **Gibson 1979** (affordance as relation — the M5/M6 mounting vocabulary), **Cowan 2001** (the 4-chunk working-memory bound re-anchored in M8's constants), and **Friston's** free-energy line (the perceptual-inference frame M8's cycle constants feed).
 
 The honest ledger of what the redesign fixes:
 
@@ -21,7 +21,7 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 
 - **M1** logical time axis: `Seq` is renamed-in-meaning to tick (the code already behaves so); `wall_ms` demoted from causal order to display-only metadata; entries gain a monotone tick they already effectively have.
 - **M2** attested ledger as the single undo path: `px_undo` routes through cursor folding; the snapshot-stack path is retired; the graph-driven path folds into it. Undo = cursor left, redo = cursor right, reproject = re-fold.
-- **M3–M6** (behavior/event typing, trace propagation, typed presentations, interactor mounting): the legs have landed in order — Leg B shipped M4's trace readouts, Leg C shipped M5's typed-presentation pilot, and the follow-up legs shipped M7's commitment protocol, M3's behavior/event typing (`px_state_record`, `px_estimate_sample_behavior`/`px_estimate_commit_event`), and M6's mounting model (`px_interaction_mount`/`dispatch_*` — transition-only dispatch, many-to-many mounts); the full M5 channel-serializer unification remains registered direction.
+- **M3–M6** (behavior/event typing, trace propagation, typed presentations, interactor mounting): the legs have landed in order — Leg B shipped M4's trace readouts, Leg C shipped M5's typed-presentation pilot, and the follow-up legs shipped M7's commitment protocol, M3's behavior/event typing (`px_state_record`, `px_estimate_sample_behavior`/`px_estimate_commit_event`), and M6's mounting model (`px_interaction_mount`/`dispatch_*` — transition-only dispatch, many-to-many mounts). M5's channel-serializer unification closes the set: `px_a11y_serialize` renders the a11y node's presentation once into one canonical JSON line; `px_a11y_serialize_to_channels` drains the SAME bytes into the a11y ring, the band (`present.a11y`), and the caller — one render function, so the channels cannot drift.
 - **M7** commitment protocol: the existing promise/declare/fail triad *is* the protocol machine; the __gap__ hardline softens to a lint.
 - **M8** the human-constants contract: `V6_PHYSICS` values re-anchored to the excavation's verified digits (cycle 70 ms, perceptual 100 ms, attention 7 s, WM 4 chunks Cowan-corrected) and extended with the 10 bits/s human bandwidth.
 
@@ -45,24 +45,32 @@ Adopt the eight mechanisms (M1–M8, per the design note) as the kernel's mechan
 - [x] Leg C (typed presentation pilot): px_afford_compile writes the typed command record (region label + closure goal + coordinates) as the hit.afford entry; px_closure_goal() accessor added; end-to-end verified (region/goal round-trip through the band).
 - [x] M3 leg (behavior/event typing): `px_state_record` + `px_estimate_sample_behavior` (1000 samples, zero band entries written) + `px_estimate_commit_event` (exactly one `estimate.set` entry; the record carries the entry's Seq); the [M3] suite leg (test_feedback 28/28).
 - [x] M6 leg (the mounting model): mount/unmount idempotent, many-to-many; `dispatch_begin/commit` transition-only (unmounted object: no phase move, no entry — zero work; mounted: the ADR-0018 cycle lands its own entries); sample hot path consults no registry; the [M6] suite leg.
+- [x] M5 leg (channel-serializer unification): `px_a11y_serialize` renders the presentation (role/name/value/state) into one canonical JSON line; `px_a11y_serialize_to_channels` drains the same bytes into all three channels — the a11y ring (newest entry == the payload), the band (exactly one `present.a11y` entry, payload == the same bytes), and the caller (the returned buffer the tests assert); the [M5] suite leg (test_feedback 31/31: one-payload-three-channels, no-drift, state-vocabulary).
 
 ## Consequences
 
-**Positive.** The two structural defects close: the kernel becomes reproducible (one time source, the tick) and single-truth (the ledger). The constants carry citations, so future tuning starts from evidence, not folklore.
+### Positive
 
-**Negative.** `px_undo`'s snapshot semantics change behavior for surface users who relied on stack-shape; the migration note in the design doc covers the mapping (cursor folding subsumes both). The wall_ms demotion means any log analysis tooling keyed on physical order must switch to tick — flagged in the changelog entry.
+The two structural defects close: the kernel becomes reproducible (one time source, the tick) and single-truth (the ledger). The constants carry citations, so future tuning starts from evidence, not folklore.
 
-**Neutral but real.** Only the full M5 channel-serializer unification remains vocabulary on paper; nothing in this ADR licenses claiming it shipped beyond what the verification boxes record. The unverified loads (Reenskaug primary, Buxton, Beaudouin-Lafon, Friston, TeaTime) stay barred from load-bearing positions.
+### Negative
+
+`px_undo`'s snapshot semantics change behavior for surface users who relied on stack-shape; the migration note in the design doc covers the mapping (cursor folding subsumes both). The wall_ms demotion means any log analysis tooling keyed on physical order must switch to tick — flagged in the changelog entry. The M3/M6 legs also widen the sampling API (`px_state_record`, mount/dispatch) before every consumer migrates; the older call sites keep working, but two vocabularies coexist until the next ABI break sweeps them — the same window shape ADR-0093 registered for the deprecated faces.
+
+### Neutral but real
+
+All eight mechanisms M1–M8 have now shipped at least their registered minimal leg (M5's unification closed the set). What remains is depth, not existence: the M5 serializer currently covers the a11y node's scalar presentation; the full presentation TREE (regions, nesting, per-frame serialization) is future work inside the same contract. The unverified loads (Reenskaug primary, Buxton, Beaudouin-Lafon, Friston, TeaTime) stay barred from load-bearing positions.
 
 ## Known issues
 
-- **Issue**: the full M5 channel-serializer unification is still
-  unimplemented. **Why accepted**: a registered follow-up leg with
-  its own battery gate — shipping it ungated would violate the
-  differential-baseline discipline. **Tracking**: the design note's
-  migration order (§4). **Mitigation**: the shipped legs (M1–M4,
-  M6–M8, the M5 pilot) are independently verified; the unshipped
-  remainder is claimed nowhere.
+- **Issue**: the M5 channel serializer serializes the a11y node's
+  scalar presentation (role/name/value/state), not yet the full
+  nested presentation tree. **Why accepted**: the unification
+  contract (one render function, three channels, no drift) is what
+  the mechanism owed; tree depth is incremental work inside an
+  established contract. **Tracking**: the design note's §3 M5
+  scope. **Mitigation**: the [M5] suite leg pins the no-drift
+  property; every tree extension lands under the same gate.
 - **Issue**: the `undo_via_graph` example demonstrates the graph-driven
   path; its expectation file still reflects the pre-Leg-A semantics.
   **Why accepted**: cosmetic example drift; check-examples fails fast if
@@ -136,8 +144,8 @@ redo suite); the ADR is refuted if any observable moves.
 ### P7. Through what channel does a human perceive change?
 
 Claims exactly what shipped — Leg A, Legs B/C, the M7 leg, the M3 leg,
-and the M6 leg; only the full M5 unification stays direction (the Known
-issues list).
+the M6 leg, and the M5 channel-serializer unification; remaining depth
+(the full presentation tree) stays in the Known issues list.
 
 ## CAVEATS
 

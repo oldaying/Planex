@@ -746,6 +746,26 @@ void px_a11y_announce(px_a11y* a, const char* message);
 void px_a11y_focus(px_a11y* a);
 ```
 
+### M5 channel serializer (ADR-0095)
+
+One presentation tree, three channels — the a11y ring, the audit
+band, and the caller all drink the same bytes:
+
+```c
+size_t px_a11y_serialize(const px_a11y* a, char* buf, size_t len);
+void   px_a11y_serialize_to_channels(px_a11y* a);
+```
+
+`px_a11y_serialize` renders the node's typed presentation (role,
+name, value, state) once, into one canonical JSON line
+(`{"role":...,"name":...,"value":...,"state":"..."}` — state as the
+space-separated flag tokens). It returns the needed byte count
+(excluding NUL); `buf`/`len` may be NULL/0 for a measure-only pass.
+`px_a11y_serialize_to_channels` drains the same payload into the
+announce ring, appends it to the band as a `present.a11y` entry,
+and leaves the caller's copy as the test channel. Because there is
+exactly one render function, the channels cannot drift.
+
 ---
 
 ## Band Kernel (v6_ tape face)
