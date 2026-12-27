@@ -1,4 +1,4 @@
-/* tape_c6.c — construction law C6 appended to the battery (single-file
+/* tape_law_c6_constraint_fold.h — construction law C6 appended to the battery (single-file
  * injection, tape_tests.c includes it — keeps the battery body readable).
  *
  * The C face of construction derivation leg 1/3 (the lockstep port of tape_constraint_fold.py):
@@ -140,7 +140,7 @@ static double c6_now_ms(void)
 }
 
 /* last-writer-wins reducer: the folded arrangement = the latest entered arrangement */
-static void c6_lww(void *acc, const V6Entry *e)
+static void c6_lww(void *acc, const PXTapeEntry *e)
 {
     if (strcmp(e->kind, "layout.move") == 0)
         strcpy((char *)acc, e->payload);      /* the arrangement lives on the band */
@@ -153,8 +153,8 @@ static void test_construct_constraint_fold(void)
     char payload[512], folded[512];
 
     /* ---- S1 pre-entry assertion: violations do not enter (zero solving debt) ---- */
-    V6Tape t;
-    v6_tape_init(&t, "layout", NULL);
+    PXTape t;
+    px_tape_init(&t, "layout", NULL);
     /* two hand-made boxes (same shape as the parent's S1): separated, non-overlapping — legal */
     memset(boxes, 0, sizeof boxes);
     boxes[0] = (C6Box){0, 0, 50, 50, -1};
@@ -162,8 +162,8 @@ static void test_construct_constraint_fold(void)
     int ok = c6_rel_invariant(boxes, 2);
     CHECK("C6-S1 legal arrangement passes the pre-check", ok);
     c6_serialize(boxes, 2, payload, sizeof payload);
-    v6_tape_append(&t, "layout.move", payload, NULL, 0, V6_ACTOR_HUMAN);
-    CHECK("C6-S1 legal arrangement enters the band", v6_tape_len(&t) == 1);
+    px_tape_append(&t, "layout.move", payload, NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    CHECK("C6-S1 legal arrangement enters the band", px_tape_len(&t) == 1);
 
     C6Box bad[C6_PANELS];
     c6_make_boxes(bad, 0);
@@ -176,12 +176,12 @@ static void test_construct_constraint_fold(void)
           c6_rel_invariant(nest_ok, 2));
     CHECK("C6-S1 fixed semantics: child escaping the parent is blocked",
           !c6_rel_invariant(nest_bad, 2));
-    size_t len_before = v6_tape_len(&t);
+    size_t len_before = px_tape_len(&t);
     if (!ok_bad) {
         /* the violation is blocked by the application-layer pre-check — it never enters (machine-side rejection path) */
     }
     CHECK("C6-S1 violating arrangement blocked (not entered, band length unchanged)",
-          !ok_bad && v6_tape_len(&t) == len_before);
+          !ok_bad && px_tape_len(&t) == len_before);
 
     /* ---- S3 arrangement is fold-derived ---- */
     /* the generator's 12-box grid arrangement (legal, no parent/child), plus one more entry:
@@ -198,8 +198,8 @@ static void test_construct_constraint_fold(void)
     CHECK("C6-S1 assertion cost O(n^2) structural check (a thousand passes < 10ms)",
           inv_us < 10.0);
     c6_serialize(grid, C6_PANELS, payload, sizeof payload);
-    v6_tape_append(&t, "layout.move", payload, NULL, 0, V6_ACTOR_HUMAN);
-    v6_tape_fold(&t, c6_lww, folded, 0, 0);
+    px_tape_append(&t, "layout.move", payload, NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    px_tape_fold(&t, c6_lww, folded, 0, 0);
     C6Box derived[C6_PANELS];
     c6_parse(folded, derived, C6_PANELS);
     int same = 1;
@@ -255,13 +255,13 @@ static void test_construct_constraint_fold(void)
         double worsts[5];
         for (int rep = 0; rep < 5; rep++) {
             double *ms = malloc((size_t)n_ent * sizeof(double));
-            V6Tape tb;
-            v6_tape_init(&tb, "cost", NULL);
+            PXTape tb;
+            px_tape_init(&tb, "cost", NULL);
             for (int k = 0; k < n_ent; k++) {
                 c6_make_boxes(boxes, k);
                 c6_serialize(boxes, C6_PANELS, payload, sizeof payload);
-                v6_tape_append(&tb, "layout.move", payload, NULL, 0,
-                               V6_ACTOR_HUMAN);
+                px_tape_append(&tb, "layout.move", payload, NULL, 0,
+                               PX_TAPE_ACTOR_HUMAN);
                 /* incremental projection: O(1) read of the latest entry (the reducer is
                  * last-writer-wins — the full-band fold is left for reconciliation).
                  * Timing decoupling: the arrangement is pulled into a local first (one parse
@@ -291,7 +291,7 @@ static void test_construct_constraint_fold(void)
                   ms[b2 + 1] = v; }
             worsts[rep] = ms[(int)(0.99 * (double)n_ent)];  /* p99 */
             free(ms);
-            v6_tape_free(&tb);
+            px_tape_free(&tb);
         }
         /* Round aggregation takes the MIN: interrupts/migrations only add latency —
          * the min round = the true cost of an uninterrupted round (the C face's
@@ -316,7 +316,7 @@ static void test_construct_constraint_fold(void)
     printf("    solve-step p99(round) median: 0.5k band %.4fms | 5k band %.4fms | "
            "growth x%.2f\n", p99_short, p99_long, grow);
 
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 #endif /* TAPE_C6_H */

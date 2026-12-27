@@ -400,7 +400,7 @@ static void test_w10_find_by_label(void) {
 
 /* ============================================================
  * W11 — the app-level routing decision (the APP_ROUTE style,
- * test_v08.c section C's precedent)
+ * test_keyboard_channel.c section C's precedent)
  * ============================================================ */
 
 /* The exact decision px_app_run runs on PX_EV_WHEEL, verbatim:

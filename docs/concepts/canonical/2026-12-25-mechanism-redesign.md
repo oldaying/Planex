@@ -105,7 +105,7 @@ Commands are typed, serializable acts with illocutionary force (request / assert
 
 ### M8 — The human-constants contract layer
 
-The verified constants — MHP's 100/70/70 ms cycles, 7 s decay; Cowan's 4±1; Zheng & Meister's 10 bits/s — become one config object the kernel consults; frame budget, attention ledger, LOD thresholds all derive from it. The current `V6_PHYSICS` is exactly this shape; the excavation verified its numbers to the digit and adds the bandwidth constant.
+The verified constants — MHP's 100/70/70 ms cycles, 7 s decay; Cowan's 4±1; Zheng & Meister's 10 bits/s — become one config object the kernel consults; frame budget, attention ledger, LOD thresholds all derive from it. The current `PX_TAPE_PHYSICS` is exactly this shape; the excavation verified its numbers to the digit and adds the bandwidth constant.
 
 | Alternative | Provenance | Why rejected |
 | --- | --- | --- |

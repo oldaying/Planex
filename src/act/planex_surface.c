@@ -21,12 +21,12 @@
 
 #include "surface_internal.h"
 
-static V6Tape g_band;
+static PXTape g_band;
 static bool   g_band_up = false;
 
-V6Tape* px__band(void) {
+PXTape* px__band(void) {
     if (!g_band_up) {
-        v6_tape_init(&g_band, "planex_surface", NULL);
+        px_tape_init(&g_band, "planex_surface", NULL);
         g_band_up = true;
     }
     return &g_band;
@@ -37,7 +37,7 @@ V6Tape* px__band(void) {
 void px__surface_shutdown(void);
 void px__surface_shutdown(void) {
     if (g_band_up) {
-        v6_tape_free(&g_band);
+        px_tape_free(&g_band);
         g_band_up = false;
     }
 }

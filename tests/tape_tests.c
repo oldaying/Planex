@@ -1,6 +1,6 @@
 /* tape_tests.c — the tape stratum's law battery (ADR-0052 Decision 3)
  * Lineage: promoted from conv/tape/c/tape_tests.c @ commit 058c77b,
- * re-badged v6_; the eight laws + fuzz assertions map one-to-one onto
+ * re-badged px_tape_; the eight laws + fuzz assertions map one-to-one onto
  * the parent, plus three construction-surface laws (ADR-0052 Decision 3,
  *   C1 undo = cursor move, O(1) semantics (the C face of tape_time_fn.py T3)
  *   C2 fold locality smoke test (the C face of tape_time_fn.py T5: a 100k-entry
@@ -31,14 +31,14 @@ static int n_failed = 0;
         printf("  FAIL %s\n", name); }                             \
 } while (0)
 
-#include "tape_c6.h"      /* construction law C6 (single-file injection) */
+#include "tape_law_c6_constraint_fold.h"      /* construction law C6 (single-file injection) */
 #define C4_SNAP_KIND "__snapshot__"   /* first-class snapshot kind (shared by
                                         * laws C4/C5 and fuzz2; originally
                                         * defined in the C4 section, but fuzz2 uses it earlier) */
-#include "tape_c7.h"      /* construction law C7 (session types, full form) */
-#include "tape_c8.h"      /* construction law C8 (LOD strict judge + anim2 boundary) */
-#include "tape_c9.h"      /* construction law C9 (Suchman three-arm control) */
-#include "tape_c10.h"     /* construction law C10 (sacred frame law, render face) */
+#include "tape_law_c7_session_types.h"      /* construction law C7 (session types, full form) */
+#include "tape_law_c8_lod_strict.h"      /* construction law C8 (LOD strict judge + anim2 boundary) */
+#include "tape_law_c9_suchman_control.h"      /* construction law C9 (Suchman three-arm control) */
+#include "tape_law_c10_sacred_frame.h"     /* construction law C10 (sacred frame law, render face) */
 
 /* ---- simple rng (xorshift64*: deterministic fuzz-seed reproduction;
  *      PX_TEST_SEED can override — ADR-0061 P1; unset keeps the historical bitstream) ---- */
@@ -54,7 +54,7 @@ static double rng_next(void)
 
 /* ---- fold_all counterpart: kind@seq key collection ---- */
 typedef struct { char keys[128][48]; size_t n; } KeyBag;
-static void bag_fold(void *acc, const V6Entry *e)
+static void bag_fold(void *acc, const PXTapeEntry *e)
 {
     KeyBag *b = acc;
     if (b->n < 128) {
@@ -69,43 +69,43 @@ static void bag_fold(void *acc, const V6Entry *e)
 static void test_unilateral_commitment(void)
 {
     printf("Law 1: one-sided promise\n");
-    V6Tape t;
-    V6Protocol *p = v6_protocol_drag();
-    v6_tape_init(&t, "main", p);
+    PXTape t;
+    PXTapeProtocol *p = px_tape_protocol_drag();
+    px_tape_init(&t, "main", p);
 
-    const char *g1 = v6_tape_append(&t, "gesture.press", "{\"x\":10}",
-                                     NULL, 0, V6_ACTOR_HUMAN);
+    const char *g1 = px_tape_append(&t, "gesture.press", "{\"x\":10}",
+                                     NULL, 0, PX_TAPE_ACTOR_HUMAN);
     CHECK("L1 legal human action has no gap", g1 == NULL);
 
     Seq j1 = 1;
-    const char *g2 = v6_tape_append(&t, "gesture.ack", "{}",
-                                     &j1, 1, V6_ACTOR_MACHINE);
+    const char *g2 = px_tape_append(&t, "gesture.ack", "{}",
+                                     &j1, 1, PX_TAPE_ACTOR_MACHINE);
     CHECK("L1 legal machine entry enters the band", g2 == NULL);
 
     /* human commits directly (protocol expects sample) -> gap-ified */
     Seq j2 = 2;
-    const char *g3 = v6_tape_append(&t, "gesture.commit", "{\"v\":1}",
-                                     &j2, 1, V6_ACTOR_HUMAN);
+    const char *g3 = px_tape_append(&t, "gesture.commit", "{\"v\":1}",
+                                     &j2, 1, PX_TAPE_ACTOR_HUMAN);
     CHECK("L3 transgression lands as an explicit gap", g3 != NULL);
     CHECK("L1 gap entry kind=__gap__",
-          strcmp(t.entries[2].kind, V6_GAP_KIND) == 0);
+          strcmp(t.entries[2].kind, PX_TAPE_GAP_KIND) == 0);
 
     /* machine transgression: commit while ack expected -> machines may not breach (longjmp path) */
     bool machine_rejected = false;
-    if (setjmp(v6_fail_jmp) == 0) {
+    if (setjmp(px_tape_fail_jmp) == 0) {
         Seq j3 = 3;
-        v6_tape_append(&t, "gesture.commit", "{}", &j3, 1, V6_ACTOR_MACHINE);
+        px_tape_append(&t, "gesture.commit", "{}", &j3, 1, PX_TAPE_ACTOR_MACHINE);
     } else {
-        machine_rejected = true;      /* v6_tape_fail caught = exception path */
+        machine_rejected = true;      /* px_tape_fail caught = exception path */
     }
     CHECK("L1 machine breach rejected", machine_rejected);
 
     Seq gap_seqs[8];
-    size_t ng = v6_tape_gaps(&t, gap_seqs, 8);
+    size_t ng = px_tape_gaps(&t, gap_seqs, 8);
     CHECK("L1 gaps() count", ng == 1);
 
-    v6_tape_free(&t);
-    v6_protocol_free(p);
+    px_tape_free(&t);
+    px_tape_protocol_free(p);
 }
 
 /* ================================================================ */
@@ -114,20 +114,20 @@ static void test_unilateral_commitment(void)
 static void test_frame_honored(void)
 {
     printf("Law 2: sacred frame\n");
-    V6FrameBudget strict = { 100.0, V6_STRICT };
-    CHECK("L2 in-budget FULL", v6_budget_decide(&strict, 60) == V6_LOD_FULL);
-    CHECK("L2 1.2x overrun REDUCED", v6_budget_decide(&strict, 120) == V6_LOD_REDUCED);
-    CHECK("L2 2.5x overrun SKELETAL", v6_budget_decide(&strict, 250) == V6_LOD_SKELETAL);
-    CHECK("L2 5x overrun STALE", v6_budget_decide(&strict, 500) == V6_LOD_STALE);
+    PXTapeFrameBudget strict = { 100.0, PX_TAPE_STRICT };
+    CHECK("L2 in-budget FULL", px_tape_budget_decide(&strict, 60) == PX_TAPE_LOD_FULL);
+    CHECK("L2 1.2x overrun REDUCED", px_tape_budget_decide(&strict, 120) == PX_TAPE_LOD_REDUCED);
+    CHECK("L2 2.5x overrun SKELETAL", px_tape_budget_decide(&strict, 250) == PX_TAPE_LOD_SKELETAL);
+    CHECK("L2 5x overrun STALE", px_tape_budget_decide(&strict, 500) == PX_TAPE_LOD_STALE);
 
-    V6Frame f = { 1, 0.0, 250, V6_LOD_SKELETAL, 100, false };
-    CHECK("L2 degraded frame still honors the law", v6_frame_honored(&f));
+    PXTapeFrame f = { 1, 0.0, 250, PX_TAPE_LOD_SKELETAL, 100, false };
+    CHECK("L2 degraded frame still honors the law", px_tape_frame_honored(&f));
 
-    V6FrameBudget permissive = { 100.0, V6_PERMISSIVE };
+    PXTapeFrameBudget permissive = { 100.0, PX_TAPE_PERMISSIVE };
     CHECK("L2 permissive control does not degrade",
-          v6_budget_decide(&permissive, 500) == V6_LOD_FULL);
-    V6Frame f2 = { 1, 0.0, 500, V6_LOD_FULL, 100, false };
-    CHECK("L2 permissive violates the sacred frame law", !v6_frame_honored(&f2));
+          px_tape_budget_decide(&permissive, 500) == PX_TAPE_LOD_FULL);
+    PXTapeFrame f2 = { 1, 0.0, 500, PX_TAPE_LOD_FULL, 100, false };
+    CHECK("L2 permissive violates the sacred frame law", !px_tape_frame_honored(&f2));
 }
 
 /* ================================================================ */
@@ -136,31 +136,31 @@ static void test_frame_honored(void)
 static void test_state_residency(void)
 {
     printf("Law 3: state residency\n");
-    V6Tape t;
-    v6_tape_init(&t, "main", NULL);
+    PXTape t;
+    px_tape_init(&t, "main", NULL);
 
-    v6_tape_append(&t, "layout.move",
-                   "{\"name\":\"search\",\"x\":3,\"y\":7}", NULL, 0, V6_ACTOR_HUMAN);
-    v6_tape_append(&t, "layout.move",
-                   "{\"name\":\"cart\",\"x\":9,\"y\":2}", NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(&t, "layout.move",
+                   "{\"name\":\"search\",\"x\":3,\"y\":7}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    px_tape_append(&t, "layout.move",
+                   "{\"name\":\"cart\",\"x\":9,\"y\":2}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
 
-    V6PosTable pos;
-    v6_fold_positions(&t, &pos);
+    PXTapePosTable pos;
+    px_tape_fold_positions(&t, &pos);
     CHECK("L3 arrangement is band-derived state", pos.n == 2
           && strcmp(pos.rows[0].name, "search") == 0
           && pos.rows[0].x == 3.0 && pos.rows[0].y == 7.0
           && strcmp(pos.rows[1].name, "cart") == 0
           && pos.rows[1].x == 9.0 && pos.rows[1].y == 2.0);
 
-    v6_tape_undo(&t);        /* cart's move becomes the unwalked future */
-    V6PosTable pos2;
-    v6_fold_positions(&t, &pos2);
+    px_tape_undo(&t);        /* cart's move becomes the unwalked future */
+    PXTapePosTable pos2;
+    px_tape_fold_positions(&t, &pos2);
     CHECK("L3 arrangement rewinds with the cursor", pos2.n == 1
           && strcmp(pos2.rows[0].name, "search") == 0);
 
     /* transients never enter the band: the C face has no transient-append API (the shape is the guarantee) */
     CHECK("L3 kernel has no transient-append API", true);  /* statically guaranteed by the header surface */
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* ================================================================ */
@@ -169,51 +169,51 @@ static void test_state_residency(void)
 static void test_time_contract(void)
 {
     printf("Law 4: time contract\n");
-    V6Tape t;
-    v6_tape_init(&t, "main", NULL);
+    PXTape t;
+    px_tape_init(&t, "main", NULL);
 
-    v6_tape_append(&t, "cell.set", "{\"cell\":\"A1\",\"v\":1}", NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(&t, "cell.set", "{\"cell\":\"A1\",\"v\":1}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
     Seq j1 = 1;
-    v6_tape_append(&t, "cell.set", "{\"cell\":\"A2\",\"v\":2}", &j1, 1, V6_ACTOR_HUMAN);
+    px_tape_append(&t, "cell.set", "{\"cell\":\"A2\",\"v\":2}", &j1, 1, PX_TAPE_ACTOR_HUMAN);
     Seq j2 = 2;
-    v6_tape_append(&t, "cell.set", "{\"cell\":\"A3\",\"v\":3}", &j2, 1, V6_ACTOR_HUMAN);
+    px_tape_append(&t, "cell.set", "{\"cell\":\"A3\",\"v\":3}", &j2, 1, PX_TAPE_ACTOR_HUMAN);
 
-    v6_tape_seek(&t, 1);     /* the world returns to only A1=1 */
+    px_tape_seek(&t, 1);     /* the world returns to only A1=1 */
     KeyBag b1 = { 0 };
-    v6_tape_fold(&t, bag_fold, &b1, 0, 0);
+    px_tape_fold(&t, bag_fold, &b1, 0, 0);
     size_t cell_n1 = 0;
     for (size_t i = 0; i < b1.n; i++)
         if (strncmp(b1.keys[i], "cell.set", 8) == 0) cell_n1++;
     CHECK("L4 rewound world (A2/A3 invisible)", cell_n1 == 1);
 
-    v6_tape_redo(&t);
+    px_tape_redo(&t);
     KeyBag b2 = { 0 };
-    v6_tape_fold(&t, bag_fold, &b2, 0, 0);
+    px_tape_fold(&t, bag_fold, &b2, 0, 0);
     size_t cell_n2 = 0;
     for (size_t i = 0; i < b2.n; i++)
         if (strncmp(b2.keys[i], "cell.set", 8) == 0) cell_n2++;
     CHECK("L4 redo advances", cell_n2 == 2);
 
-    CHECK("L4 band body length unchanged", v6_tape_len(&t) == 3);
+    CHECK("L4 band body length unchanged", px_tape_len(&t) == 3);
 
-    v6_tape_seek(&t, 3);
-    v6_tape_undo(&t);        /* → 2 */
-    v6_tape_undo(&t);        /* → 1 */
+    px_tape_seek(&t, 3);
+    px_tape_undo(&t);        /* → 2 */
+    px_tape_undo(&t);        /* → 1 */
     CHECK("L4 continuous rewind to any past", t.cursor == 1);
 
     /* Linear band true semantics (parent-registered): append after rewind discards no old future. */
     Seq j3 = 1;
-    v6_tape_append(&t, "cell.set", "{\"cell\":\"B1\",\"v\":9}", &j3, 1, V6_ACTOR_HUMAN);
-    CHECK("L4 after rewind, a new now is written", t.cursor == 4 && v6_tape_len(&t) == 4);
+    px_tape_append(&t, "cell.set", "{\"cell\":\"B1\",\"v\":9}", &j3, 1, PX_TAPE_ACTOR_HUMAN);
+    CHECK("L4 after rewind, a new now is written", t.cursor == 4 && px_tape_len(&t) == 4);
 
     KeyBag b3 = { 0 };
-    v6_tape_fold(&t, bag_fold, &b3, 0, 0);
+    px_tape_fold(&t, bag_fold, &b3, 0, 0);
     bool has_b1 = false;
     for (size_t i = 0; i < b3.n; i++)
         if (strcmp(b3.keys[i], "cell.set@4") == 0) has_b1 = true;
     CHECK("L4 new now visible (cell.set@4 enters fold)", has_b1);
 
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* ================================================================ */
@@ -222,29 +222,29 @@ static void test_time_contract(void)
 static void test_justification(void)
 {
     printf("Law 5: game contract\n");
-    V6Tape t;
-    v6_tape_init(&t, "main", NULL);
+    PXTape t;
+    px_tape_init(&t, "main", NULL);
 
     Seq s1 = 0;
-    v6_tape_append(&t, "user.login", "{\"u\":\"z\"}", NULL, 0, V6_ACTOR_HUMAN);
-    s1 = v6_tape_head(&t);
+    px_tape_append(&t, "user.login", "{\"u\":\"z\"}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    s1 = px_tape_head(&t);
     Seq j1 = s1;
-    v6_tape_append(&t, "cart.add", "{\"item\":\"x\"}", &j1, 1, V6_ACTOR_MACHINE);
-    Seq j2 = v6_tape_head(&t);
-    v6_tape_append(&t, "order.place", "{\"n\":1}", &j2, 1, V6_ACTOR_MACHINE);
-    Seq s3 = v6_tape_head(&t);
+    px_tape_append(&t, "cart.add", "{\"item\":\"x\"}", &j1, 1, PX_TAPE_ACTOR_MACHINE);
+    Seq j2 = px_tape_head(&t);
+    px_tape_append(&t, "order.place", "{\"n\":1}", &j2, 1, PX_TAPE_ACTOR_MACHINE);
+    Seq s3 = px_tape_head(&t);
 
     Seq chain[16];
-    size_t n = v6_tape_why(&t, s3, chain, 16);
+    size_t n = px_tape_why(&t, s3, chain, 16);
     bool chain_ok = (n == 3) && chain[0] == 1 && chain[1] == 2 && chain[2] == 3;
     CHECK("L5 justification chain traces back completely", chain_ok);
     CHECK("L5 chain length 3", n == 3);
 
     /* justification pointing at the future -> rejected */
     bool future_rejected = false;
-    if (setjmp(v6_fail_jmp) == 0) {
+    if (setjmp(px_tape_fail_jmp) == 0) {
         Seq bad = 99;
-        v6_tape_append(&t, "order.place", "{\"n\":2}", &bad, 1, V6_ACTOR_MACHINE);
+        px_tape_append(&t, "order.place", "{\"n\":2}", &bad, 1, PX_TAPE_ACTOR_MACHINE);
     } else {
         future_rejected = true;
     }
@@ -252,11 +252,11 @@ static void test_justification(void)
 
     /* traceback determinism: same seq always yields the same chain */
     Seq chain2[16];
-    size_t n2 = v6_tape_why(&t, s3, chain2, 16);
+    size_t n2 = px_tape_why(&t, s3, chain2, 16);
     CHECK("L5 traceback determinism",
           n == n2 && memcmp(chain, chain2, n * sizeof(Seq)) == 0);
 
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* ================================================================ */
@@ -265,22 +265,22 @@ static void test_justification(void)
 static void test_attention_ledger(void)
 {
     printf("Law 6: attention ledger\n");
-    V6AttentionLedger l;
-    v6_ledger_init(&l, 4.0);
+    PXTapeAttentionLedger l;
+    px_tape_ledger_init(&l, 4.0);
 
-    v6_ledger_bill(&l, 1, "autosave-toast", 2.0, true);   /* at boundary: legal */
-    v6_ledger_bill(&l, 2, "promo-modal", 1.5, false);     /* mid-phrase: theft */
+    px_tape_ledger_bill(&l, 1, "autosave-toast", 2.0, true);   /* at boundary: legal */
+    px_tape_ledger_bill(&l, 2, "promo-modal", 1.5, false);     /* mid-phrase: theft */
 
     CHECK("L6 ledger records both bills", l.n == 2);
 
-    const V6AttentionEvent *od[8];
-    size_t no = v6_ledger_overdrafts(&l, od, 8);
+    const PXTapeAttentionEvent *od[8];
+    size_t no = px_tape_ledger_overdrafts(&l, od, 8);
     CHECK("L6 theft is queryable", no == 1 && strcmp(od[0]->label, "promo-modal") == 0);
 
-    CHECK("L6 legal occupation counted", v6_ledger_outstanding(&l) == 2.0);
-    CHECK("L6 within budget, no overdraft", v6_ledger_outstanding(&l) <= 4.0);
+    CHECK("L6 legal occupation counted", px_tape_ledger_outstanding(&l) == 2.0);
+    CHECK("L6 within budget, no overdraft", px_tape_ledger_outstanding(&l) <= 4.0);
 
-    v6_ledger_free(&l);
+    px_tape_ledger_free(&l);
 }
 
 /* ================================================================ */
@@ -289,19 +289,19 @@ static void test_attention_ledger(void)
 static void test_physical_contract(void)
 {
     printf("Law 7: physical contract\n");
-    V6Tape t;
-    v6_tape_init(&t, "main", NULL);
-    v6_tape_append(&t, "cell.set", "{\"cell\":\"A1\",\"v\":1}", NULL, 0, V6_ACTOR_HUMAN);
+    PXTape t;
+    px_tape_init(&t, "main", NULL);
+    px_tape_append(&t, "cell.set", "{\"cell\":\"A1\",\"v\":1}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
 
-    V6FrameBudget b = { 100.0, V6_STRICT };
-    V6Frame f = v6_physical_contract(&t, 42.0, &b);
-    CHECK("L7 in-budget frame FULL and on_time", f.lod == V6_LOD_FULL && f.on_time);
+    PXTapeFrameBudget b = { 100.0, PX_TAPE_STRICT };
+    PXTapeFrame f = px_tape_physical_contract(&t, 42.0, &b);
+    CHECK("L7 in-budget frame FULL and on_time", f.lod == PX_TAPE_LOD_FULL && f.on_time);
 
-    V6Frame f2 = v6_physical_contract(&t, 300.0, &b);
+    PXTapeFrame f2 = px_tape_physical_contract(&t, 300.0, &b);
     CHECK("L7 overrun frame degrades to SKELETAL and honors the law",
-          f2.lod == V6_LOD_SKELETAL && v6_frame_honored(&f2));
+          f2.lod == PX_TAPE_LOD_SKELETAL && px_tape_frame_honored(&f2));
 
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* ================================================================ */
@@ -314,15 +314,15 @@ static void test_ontology(void)
      * statically guaranteed by the header: no component/signal/layout/intent structs. */
     CHECK("L8 the kernel has exactly one core object", true);  /* API-surface shape assertion */
 
-    V6Tape t2;
-    v6_tape_init(&t2, "main", NULL);
+    PXTape t2;
+    px_tape_init(&t2, "main", NULL);
     for (int i = 0; i < 1000; i++) {
         char pj[48];
         snprintf(pj, sizeof pj, "{\"i\":%d}", i);
-        v6_tape_append(&t2, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t2, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
     CHECK("L8 append preserves order", t2.entries[t2.n - 1].seq == 1000);
-    v6_tape_free(&t2);
+    px_tape_free(&t2);
 }
 
 /* ================================================================ */
@@ -333,26 +333,26 @@ static void fuzz_invariants(void)
     printf("fuzz 1000 random bands\n");
     long invariant_violations = 0, ops = 0;
     for (int it = 0; it < 1000; it++) {
-        V6Tape t;
-        v6_tape_init(&t, "f", NULL);
+        PXTape t;
+        px_tape_init(&t, "f", NULL);
         int steps = (int)(rng_next() * 36) + 5;
         for (int s = 0; s < steps; s++) {
             double r = rng_next();
             if (r < 0.55) {
                 char pj[48];
                 snprintf(pj, sizeof pj, "{\"i\":%ld}", ops++);
-                v6_tape_append(&t, "a", pj, NULL, 0, V6_ACTOR_HUMAN);
+                px_tape_append(&t, "a", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
             } else if (r < 0.70 && t.n > 0) {
-                v6_tape_undo(&t);
+                px_tape_undo(&t);
             } else if (r < 0.85 && t.n > 0) {
-                v6_tape_redo(&t);
+                px_tape_redo(&t);
             } else {
                 Seq valid[64];
                 size_t nv = 0;
                 for (size_t i = 0; i < t.n && nv < 63; i++)
                     valid[nv++] = t.entries[i].seq;
                 valid[nv++] = 0;
-                v6_tape_seek(&t, valid[(size_t)(rng_next() * nv)]);
+                px_tape_seek(&t, valid[(size_t)(rng_next() * nv)]);
             }
         }
         /* invariant 1: seq strictly monotone, no holes */
@@ -361,17 +361,17 @@ static void fuzz_invariants(void)
             if (t.entries[i].seq != (Seq)(i + 1)) { mono = false; break; }
         if (!mono) invariant_violations++;
         /* invariant 2: the cursor never points at the future */
-        if (t.cursor > v6_tape_head(&t)) invariant_violations++;
+        if (t.cursor > px_tape_head(&t)) invariant_violations++;
         /* invariant 3: fold is deterministic (same cursor folds the same key set twice) */
         KeyBag a = { 0 }, b = { 0 };
-        v6_tape_fold(&t, bag_fold, &a, 0, 0);
-        v6_tape_fold(&t, bag_fold, &b, 0, 0);
+        px_tape_fold(&t, bag_fold, &a, 0, 0);
+        px_tape_fold(&t, bag_fold, &b, 0, 0);
         if (a.n != b.n || memcmp(a.keys, b.keys, a.n * 48) != 0)
             invariant_violations++;
         /* invariant 4: continuous undo returns to dawn (cursor 0) */
-        while (v6_tape_undo(&t) != 0 && t.cursor > 0) { /* walk to dawn */ }
+        while (px_tape_undo(&t) != 0 && t.cursor > 0) { /* walk to dawn */ }
         if (t.cursor != 0 && t.n > 0) invariant_violations++;
-        v6_tape_free(&t);
+        px_tape_free(&t);
     }
     CHECK("Fuzz 1000-band invariants (seq monotone / cursor legal / fold deterministic / rewind to dawn)",
           invariant_violations == 0);
@@ -386,8 +386,8 @@ static void fuzz_construct_invariants(void)
     printf("fuzz2 400 random bands x compaction/snapshot interleaving\n");
     long violations = 0;
     for (int it = 0; it < 400; it++) {
-        V6Tape t;
-        v6_tape_init(&t, "f2", NULL);
+        PXTape t;
+        px_tape_init(&t, "f2", NULL);
         int steps = (int)(rng_next() * 24) + 6;
         for (int s = 0; s < steps; s++) {
             double r = rng_next();
@@ -395,30 +395,30 @@ static void fuzz_construct_invariants(void)
                 char pj[48];
                 snprintf(pj, sizeof pj, "{\"k\":%d,\"v\":%d}",
                          it, (int)(rng_next() * 100));
-                v6_tape_append(&t, "estimate.chips", pj,
-                               NULL, 0, V6_ACTOR_HUMAN);
+                px_tape_append(&t, "estimate.chips", pj,
+                               NULL, 0, PX_TAPE_ACTOR_HUMAN);
             } else if (r < 0.55 && t.n > 0) {
-                v6_tape_undo(&t);
+                px_tape_undo(&t);
             } else if (r < 0.70 && t.n > 0) {
-                v6_tape_redo(&t);
+                px_tape_redo(&t);
             } else if (r < 0.85) {
                 /* snapshot checkpoint interleaving (first-class, in the band) */
                 char pj[48];
                 snprintf(pj, sizeof pj, "{\"at\":%ld}",
-                         (long)v6_tape_head(&t));
-                v6_tape_append(&t, C4_SNAP_KIND, pj,
-                               NULL, 0, V6_ACTOR_HUMAN);
+                         (long)px_tape_head(&t));
+                px_tape_append(&t, C4_SNAP_KIND, pj,
+                               NULL, 0, PX_TAPE_ACTOR_HUMAN);
             } else {
                 /* compaction attempt: the contract requires cursor==head — a cursor
                  * left in the past gets rejected (the fail path goes longjmp; seek to tail first) */
-                v6_tape_seek(&t, v6_tape_head(&t));
-                v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":1}");
+                px_tape_seek(&t, px_tape_head(&t));
+                px_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":1}");
             }
         }
         /* interleaving done: back to tail, one final compaction (long bands only) */
-        v6_tape_seek(&t, v6_tape_head(&t));
+        px_tape_seek(&t, px_tape_head(&t));
         if (t.n > 6)
-            v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":2}");
+            px_tape_compact(&t, 3, C4_SNAP_KIND, "{\"f\":2}");
 
         /* invariant A: seq strictly monotone, no holes (still holds after compaction renumbering) */
         bool mono = true;
@@ -427,23 +427,23 @@ static void fuzz_construct_invariants(void)
         if (!mono) violations++;
 
         /* invariant B: cursor legal (after final compaction cursor==head==n) */
-        if (t.cursor != v6_tape_head(&t)) violations++;
+        if (t.cursor != px_tape_head(&t)) violations++;
 
         /* invariant C: fold determinism (still byte-deterministic on compacted bands) */
         KeyBag fa = { 0 }, fb = { 0 };
-        v6_tape_fold(&t, bag_fold, &fa, 0, 0);
-        v6_tape_fold(&t, bag_fold, &fb, 0, 0);
+        px_tape_fold(&t, bag_fold, &fa, 0, 0);
+        px_tape_fold(&t, bag_fold, &fb, 0, 0);
         if (fa.n != fb.n || memcmp(fa.keys, fb.keys, fa.n * 48) != 0)
             violations++;
 
         /* invariant D: snapshot-anchored query monotone (any probe -> anchor seq <= probe,
          * and descending probes never raise the anchor — the binary-search shape holds on random bands) */
-        Seq last_anchor = v6_tape_head(&t);
+        Seq last_anchor = px_tape_head(&t);
         for (int pi = 0; pi < 5; pi++) {
-            Seq probe = (Seq)(v6_tape_head(&t)
-                        - (pi * (long)v6_tape_head(&t)) / 5);
+            Seq probe = (Seq)(px_tape_head(&t)
+                        - (pi * (long)px_tape_head(&t)) / 5);
             if (probe < 1) probe = 1;
-            const V6Entry *a = v6_tape_snapshot_before(&t, probe,
+            const PXTapeEntry *a = px_tape_snapshot_before(&t, probe,
                                                         C4_SNAP_KIND);
             if (a) {
                 if (a->seq > probe) violations++;
@@ -453,10 +453,10 @@ static void fuzz_construct_invariants(void)
         }
 
         /* invariant E: undo across compacted bands to dawn (compacted bands still rewind) */
-        while (v6_tape_undo(&t) != 0 && t.cursor > 0) { }
+        while (px_tape_undo(&t) != 0 && t.cursor > 0) { }
         if (t.cursor != 0 && t.n > 0) violations++;
 
-        v6_tape_free(&t);
+        px_tape_free(&t);
     }
     CHECK("Fuzz2 400-band x compaction/snapshot invariants (renumbering / cursor / fold determinism"
           " / anchor monotone / rewind to dawn)", violations == 0);
@@ -471,24 +471,24 @@ static void fuzz_construct_invariants(void)
 static void test_construct_undo_is_cursor(void)
 {
     printf("Construction law C1: undo = cursor move (O(1) semantics)\n");
-    V6Tape t;
-    v6_tape_init(&t, "big", NULL);
+    PXTape t;
+    px_tape_init(&t, "big", NULL);
     for (int i = 0; i < 100000; i++) {
         char pj[48];
         snprintf(pj, sizeof pj, "{\"i\":%d}", i);
-        v6_tape_append(&t, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
-    CHECK("C1 band of 100k entries", v6_tape_len(&t) == 100000);
+    CHECK("C1 band of 100k entries", px_tape_len(&t) == 100000);
 
     clock_t t0 = clock();
     const int UNDOS = 10000;
-    for (int i = 0; i < UNDOS; i++) v6_tape_undo(&t);
-    for (int i = 0; i < UNDOS; i++) v6_tape_redo(&t);
+    for (int i = 0; i < UNDOS; i++) px_tape_undo(&t);
+    for (int i = 0; i < UNDOS; i++) px_tape_redo(&t);
     double dt_ms = (double)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
     double per_us = dt_ms * 1000.0 / (2.0 * UNDOS);
     CHECK("C1 undo/redo < 5us/step on a 100k-entry band (pure cursor move)", per_us < 5.0);
     CHECK("C1 cursor returns to top", t.cursor == 100000);
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* C2 fold locality smoke test (the C face of tape_time_fn.py T5): 100k anchors in band,
@@ -497,14 +497,14 @@ static void test_construct_undo_is_cursor(void)
 static void test_construct_fold_locality(void)
 {
     printf("Construction law C2: fold locality smoke test\n");
-    V6Tape t;
-    v6_tape_init(&t, "anchors", NULL);
+    PXTape t;
+    px_tape_init(&t, "anchors", NULL);
     char pj[48];
     /* anchors: t=v, v squared (any monotone payload) */
     for (int i = 0; i < 100000; i++) {
         double v = i / 1000.0;
         snprintf(pj, sizeof pj, "{\"t\":%.3f,\"v\":%.3f}", v, v * v);
-        v6_tape_append(&t, "signal.anchor", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "signal.anchor", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
 
     /* window fold: since=cursor-2 (two nearby anchors), until=cursor */
@@ -512,9 +512,9 @@ static void test_construct_fold_locality(void)
     const int RUNS = 20000;
     double acc = 0;
     for (int i = 0; i < RUNS; i++) {
-        v6_tape_seek(&t, 100000);
-        v6_tape_undo(&t);
-        v6_tape_undo(&t);
+        px_tape_seek(&t, 100000);
+        px_tape_undo(&t);
+        px_tape_undo(&t);
         acc += 1.0;
     }
     (void)acc;
@@ -523,88 +523,88 @@ static void test_construct_fold_locality(void)
     CHECK("C2 near-window read < 5us/op (100k-entry band)", seek_us < 5.0);
 
     /* direction-decoupling smoke: the near-window cost ratio across two band lengths stays bounded */
-    V6Tape small;
-    v6_tape_init(&small, "small", NULL);
+    PXTape small;
+    px_tape_init(&small, "small", NULL);
     for (int i = 0; i < 1000; i++) {
         double v = i / 10.0;
         snprintf(pj, sizeof pj, "{\"t\":%.2f,\"v\":%.4f}", v, v * v);
-        v6_tape_append(&small, "signal.anchor", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&small, "signal.anchor", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
     clock_t t1 = clock();
     for (int i = 0; i < RUNS; i++) {
-        v6_tape_seek(&small, 1000);
-        v6_tape_undo(&small);
-        v6_tape_undo(&small);
+        px_tape_seek(&small, 1000);
+        px_tape_undo(&small);
+        px_tape_undo(&small);
     }
     double small_us = (double)(clock() - t1) * 1e6 / CLOCKS_PER_SEC / RUNS;
     double ratio = (seek_us + 1e-9) / (small_us + 1e-9);
     CHECK("C2 100k vs 1k near-window cost ratio < 3x", ratio < 3.0);
 
-    v6_tape_free(&t);
-    v6_tape_free(&small);
+    px_tape_free(&t);
+    px_tape_free(&small);
 }
 
 /* C3 protocol gap atomicity (the C face of tape_typed_intent.py U3):
  * a script that fails the offline whole-segment check -> 0 entries in the band
- * (caller shape: walk v6_session_step first, append only if everything passes). */
+ * (caller shape: walk px_tape_session_step first, append only if everything passes). */
 static void test_construct_protocol_atomicity(void)
 {
     printf("Construction law C3: protocol gap atomicity\n");
-    V6Protocol *p = v6_protocol_drag();
+    PXTapeProtocol *p = px_tape_protocol_drag();
     const char *bad[] = { "gesture.press", "gesture.commit", "gesture.ack" };
     bool all_legal = true;
     for (int i = 0; i < 3; i++) {
         bool human = (i % 2 == 0);
-        V6Outcome o = v6_session_step(p, human, bad[i]);
+        PXTapeOutcome o = px_tape_session_step(p, human, bad[i]);
         if (!o.ok) all_legal = false;
     }
     CHECK("C3 step-skipping script rejected offline (whole-segment check)", !all_legal);
 
     /* atomicity shape: failure -> nothing enters the band */
-    V6Tape t;
-    V6Protocol *p2 = v6_protocol_drag();
-    v6_tape_init(&t, "atomic", p2);
+    PXTape t;
+    PXTapeProtocol *p2 = px_tape_protocol_drag();
+    px_tape_init(&t, "atomic", p2);
     if (!all_legal) {
         /* append only when all pass: the bad script leaves 0 entries */
     }
-    CHECK("C3 failed script leaves 0 entries", v6_tape_len(&t) == 0);
+    CHECK("C3 failed script leaves 0 entries", px_tape_len(&t) == 0);
 
     /* legal script: the whole segment enters after all pass (each step through the protocol) */
     const char *good[] = { "gesture.press", "gesture.ack",
                            "gesture.sample", "gesture.ack",
                            "gesture.commit", "gesture.ack" };
-    V6Protocol *p3 = v6_protocol_drag();
+    PXTapeProtocol *p3 = px_tape_protocol_drag();
     bool g_legal = true;
     for (int i = 0; i < 6; i++) {
         bool human = (i % 2 == 0);
-        if (!v6_session_step(p3, human, good[i]).ok) g_legal = false;
+        if (!px_tape_session_step(p3, human, good[i]).ok) g_legal = false;
     }
     CHECK("C3 legal script passes offline", g_legal);
     if (g_legal) {
         for (int i = 0; i < 6; i++) {
             bool human = (i % 2 == 0);
             Seq j = i ? i : 0;
-            v6_tape_append(&t, good[i], "{}", i ? &j : NULL,
-                           i ? 1 : 0, human ? V6_ACTOR_HUMAN : V6_ACTOR_MACHINE);
+            px_tape_append(&t, good[i], "{}", i ? &j : NULL,
+                           i ? 1 : 0, human ? PX_TAPE_ACTOR_HUMAN : PX_TAPE_ACTOR_MACHINE);
         }
     }
     CHECK("C3 legal script enters whole, 6/6 (each step through the protocol)",
-          v6_tape_len(&t) == 6 && v6_tape_gaps(&t, NULL, 0) == 0);
+          px_tape_len(&t) == 6 && px_tape_gaps(&t, NULL, 0) == 0);
 
-    v6_protocol_free(p);
-    v6_protocol_free(p2);
-    v6_protocol_free(p3);
-    v6_tape_free(&t);
+    px_tape_protocol_free(p);
+    px_tape_protocol_free(p2);
+    px_tape_protocol_free(p3);
+    px_tape_free(&t);
 }
 
 /* ================================================================ */
 /* Construction law C4: band-tail compaction (the C face of Python laws 9a-9e +
  * the appearance-invariance contract — tape_compaction.py core assertion) */
 /* ================================================================ */
-typedef struct { long chips, tools; } V6World4;
-static void c4_fold(void *acc, const V6Entry *e)
+typedef struct { long chips, tools; } PXTapeWorld4;
+static void c4_fold(void *acc, const PXTapeEntry *e)
 {
-    V6World4 *w = acc;
+    PXTapeWorld4 *w = acc;
     if (strcmp(e->kind, "estimate.chips") == 0)
         w->chips = strtol(e->payload, NULL, 10);
     else if (strcmp(e->kind, "estimate.tools") == 0)
@@ -618,18 +618,18 @@ static void test_construct_compaction(void)
     printf("Construction law C4: band-tail compaction\n");
 
     /* 9a basic shape + appearance invariance (the core assertion) */
-    V6Tape t;
-    v6_tape_init(&t, "cmp", NULL);
+    PXTape t;
+    px_tape_init(&t, "cmp", NULL);
     for (long i = 0; i < 10; i++) {
         char pj[32];
         snprintf(pj, sizeof pj, "%ld", i);
-        v6_tape_append(&t, "estimate.chips", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "estimate.chips", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
-    V6World4 before;
+    PXTapeWorld4 before;
     memset(&before, 0, sizeof before);
-    v6_tape_fold(&t, c4_fold, &before, 0, 0);
+    px_tape_fold(&t, c4_fold, &before, 0, 0);
 
-    long cut = v6_tape_compact(&t, 3, C4_SNAP_KIND, "{\"chips\":9}");
+    long cut = px_tape_compact(&t, 3, C4_SNAP_KIND, "{\"chips\":9}");
     CHECK("C4-9a returns 7 folded", cut == 7);
     CHECK("C4-9a snapshot occupies seq=1", t.entries[0].seq == 1
           && strcmp(t.entries[0].kind, C4_SNAP_KIND) == 0
@@ -638,82 +638,82 @@ static void test_construct_compaction(void)
     for (size_t i = 0; i < t.n; i++)
         if (t.entries[i].seq != (Seq)(i + 1)) renumbered = false;
     CHECK("C4-9a renumbering continuous 1..4", renumbered && t.n == 4);
-    CHECK("C4-9a cursor lands at the tail", t.cursor == 4 && v6_tape_head(&t) == 4);
+    CHECK("C4-9a cursor lands at the tail", t.cursor == 4 && px_tape_head(&t) == 4);
 
-    V6World4 after;
+    PXTapeWorld4 after;
     memset(&after, 0, sizeof after);
-    v6_tape_fold(&t, c4_fold, &after, 0, 0);
+    px_tape_fold(&t, c4_fold, &after, 0, 0);
     CHECK("C4 appearance invariant (fold equal before/after compaction — the core assertion)",
           before.chips == after.chips && before.tools == after.tools);
 
     /* 9b cursor safety: rejected when suspended in the past (longjmp path), band unchanged */
-    V6Tape t2;
-    v6_tape_init(&t2, "safe", NULL);
+    PXTape t2;
+    px_tape_init(&t2, "safe", NULL);
     for (long i = 0; i < 10; i++)
-        v6_tape_append(&t2, "n", "{}", NULL, 0, V6_ACTOR_HUMAN);
-    v6_tape_seek(&t2, 3);
+        px_tape_append(&t2, "n", "{}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    px_tape_seek(&t2, 3);
     bool rejected = false;
-    if (setjmp(v6_fail_jmp) == 0) {
-        v6_tape_compact(&t2, 3, C4_SNAP_KIND, "{}");
+    if (setjmp(px_tape_fail_jmp) == 0) {
+        px_tape_compact(&t2, 3, C4_SNAP_KIND, "{}");
     } else {
         rejected = true;
     }
     CHECK("C4-9b cursor-safety rejection", rejected);
-    CHECK("C4-9b band unchanged after rejection", v6_tape_len(&t2) == 10
-          && v6_tape_head(&t2) == 10);
+    CHECK("C4-9b band unchanged after rejection", px_tape_len(&t2) == 10
+          && px_tape_head(&t2) == 10);
 
     /* 9c just re-aiming: cross-segment -> snapshot(1); intra-window mutual pointers keep structure; why stops at the snapshot */
-    V6Tape t3;
-    v6_tape_init(&t3, "just", NULL);
-    v6_tape_append(&t3, "a", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    PXTape t3;
+    px_tape_init(&t3, "just", NULL);
+    px_tape_append(&t3, "a", "{}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
     Seq j1 = 1;
-    v6_tape_append(&t3, "b", "{}", &j1, 1, V6_ACTOR_HUMAN);
+    px_tape_append(&t3, "b", "{}", &j1, 1, PX_TAPE_ACTOR_HUMAN);
     Seq j2 = 2;
-    v6_tape_append(&t3, "c", "{}", &j2, 1, V6_ACTOR_HUMAN);
+    px_tape_append(&t3, "c", "{}", &j2, 1, PX_TAPE_ACTOR_HUMAN);
     Seq j3 = 3;
-    v6_tape_append(&t3, "d", "{}", &j3, 1, V6_ACTOR_HUMAN);
-    v6_tape_compact(&t3, 2, C4_SNAP_KIND, "{}");   /* folds 1..2 */
+    px_tape_append(&t3, "d", "{}", &j3, 1, PX_TAPE_ACTOR_HUMAN);
+    px_tape_compact(&t3, 2, C4_SNAP_KIND, "{}");   /* folds 1..2 */
     CHECK("C4-9c cross-segment just re-aimed at the snapshot",
           t3.entries[1].seq == 2 && t3.entries[1].just[0] == 1);
     CHECK("C4-9c intra-window mutual pointers keep structure",
           t3.entries[2].seq == 3 && t3.entries[2].just[0] == 2);
     Seq chain[16];
-    size_t n = v6_tape_why(&t3, 3, chain, 16);
+    size_t n = px_tape_why(&t3, 3, chain, 16);
     CHECK("C4-9c why stops at the snapshot", n == 3
           && chain[0] == 1 && chain[1] == 2 && chain[2] == 3);
 
     /* 9d undo/redo still hold on compacted bands */
-    v6_tape_undo(&t3); v6_tape_undo(&t3);
-    CHECK("C4-9d undo only moves the cursor", t3.cursor == 1 && v6_tape_len(&t3) == 3);
-    v6_tape_redo(&t3); v6_tape_redo(&t3);
+    px_tape_undo(&t3); px_tape_undo(&t3);
+    CHECK("C4-9d undo only moves the cursor", t3.cursor == 1 && px_tape_len(&t3) == 3);
+    px_tape_redo(&t3); px_tape_redo(&t3);
     CHECK("C4-9d redo returns to the tail", t3.cursor == 3);
-    v6_tape_seek(&t3, 1);
+    px_tape_seek(&t3, 1);
     CHECK("C4-9d seeking to the snapshot is legal", t3.cursor == 1);
 
     /* 9e head<=keep idempotent */
-    V6Tape t4;
-    v6_tape_init(&t4, "idem", NULL);
-    v6_tape_append(&t4, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    PXTape t4;
+    px_tape_init(&t4, "idem", NULL);
+    px_tape_append(&t4, "x", "{}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
     CHECK("C4-9e head<=keep idempotent",
-          v6_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
-          && v6_tape_len(&t4) == 1);
+          px_tape_compact(&t4, 5, C4_SNAP_KIND, "{}") == 0
+          && px_tape_len(&t4) == 1);
     /* 9e-boundary (the mutation baseline M1 kill: ADR-0061 P2c, 2026-12-12) —
      * head==keep sits exactly on the <= closed endpoint. If the guard
      * folds the band — the length assertion fails and M1 dies. The original
      * 9e used only head<keep and head>keep; the closed endpoint was never pinned. */
-    V6Tape t4b;
-    v6_tape_init(&t4b, "idemb", NULL);
-    v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
-    v6_tape_append(&t4b, "x", "{}", NULL, 0, V6_ACTOR_HUMAN);
+    PXTape t4b;
+    px_tape_init(&t4b, "idemb", NULL);
+    px_tape_append(&t4b, "x", "{}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
+    px_tape_append(&t4b, "x", "{}", NULL, 0, PX_TAPE_ACTOR_HUMAN);
     CHECK("C4-9e boundary head==keep idempotent (closed endpoint pinned)",
-          v6_tape_compact(&t4b, 2, C4_SNAP_KIND, "{}") == 0
-          && v6_tape_len(&t4b) == 2);
+          px_tape_compact(&t4b, 2, C4_SNAP_KIND, "{}") == 0
+          && px_tape_len(&t4b) == 2);
 
-        v6_tape_free(&t);
-        v6_tape_free(&t2);
-        v6_tape_free(&t3);
-        v6_tape_free(&t4);
-        v6_tape_free(&t4b);
+        px_tape_free(&t);
+        px_tape_free(&t2);
+        px_tape_free(&t3);
+        px_tape_free(&t4);
+        px_tape_free(&t4b);
     }
 
 /* ================================================================ */
@@ -725,8 +725,8 @@ static void test_construct_compaction(void)
 static void test_construct_periodic_snapshots(void)
 {
     printf("Construction law C5: periodic snapshots\n");
-    V6Tape t;
-    v6_tape_init(&t, "per", NULL);
+    PXTape t;
+    px_tape_init(&t, "per", NULL);
     long v = 0, chips = 0, tools = 0, snaps = 0;
     char pj[48];
 
@@ -736,12 +736,12 @@ static void test_construct_periodic_snapshots(void)
         v = (v * 31 + 7) % 100000 + 1;
         if (i % 2 == 0) chips = v; else tools = v;
         snprintf(pj, sizeof pj, "%ld", v);
-        v6_tape_append(&t, kind, pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, kind, pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         if ((i + 1) % C5_EVERY == 0) {
             snprintf(pj, sizeof pj,
                      "{\"chips\":%ld,\"tools\":%ld,\"at_seq\":%ld}",
-                     chips, tools, (long)v6_tape_head(&t));
-            v6_tape_append(&t, C4_SNAP_KIND, pj, NULL, 0, V6_ACTOR_HUMAN);
+                     chips, tools, (long)px_tape_head(&t));
+            px_tape_append(&t, C4_SNAP_KIND, pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
             snaps++;
         }
     }
@@ -753,7 +753,7 @@ static void test_construct_periodic_snapshots(void)
         /* the in-band index of snapshot si: preceded by 1000*(si+1)
          * vocabulary entries and si earlier snapshot entries */
         size_t idx = (size_t)(C5_EVERY * (si + 1) + si);
-        const V6Entry *s = &t.entries[idx];
+        const PXTapeEntry *s = &t.entries[idx];
         /* payload parsing (chips/tools) */
         long pchips = 0, ptools = 0, at_seq = 0;
         {
@@ -765,9 +765,9 @@ static void test_construct_periodic_snapshots(void)
             if (q3) at_seq = strtol(strchr(q3 + 8, ':') + 1, NULL, 10);
         }
         /* full fold at that seq (vocabulary) */
-        V6World4 w;
+        PXTapeWorld4 w;
         memset(&w, 0, sizeof w);
-        v6_tape_fold(&t, c4_fold, &w, (Seq)at_seq, 0);
+        px_tape_fold(&t, c4_fold, &w, (Seq)at_seq, 0);
         verified += (pchips == w.chips && ptools == w.tools);
     }
     CHECK("C5 snapshot correctness (recomputed vs recorded, 5 samples)", verified == 4);
@@ -776,10 +776,10 @@ static void test_construct_periodic_snapshots(void)
     int anchored_ok = 0;
     for (long k = 0; k < 10; k++) {
         Seq probe = (Seq)(20000 / 10 * (k + 1));
-        if (probe < 1 || probe > v6_tape_head(&t)) continue;
+        if (probe < 1 || probe > px_tape_head(&t)) continue;
         /* anchoring: nearest snapshot + entries after it (inside the window) */
-        const V6Entry *snap = v6_tape_snapshot_before(&t, probe, C4_SNAP_KIND);
-        V6World4 aw;
+        const PXTapeEntry *snap = px_tape_snapshot_before(&t, probe, C4_SNAP_KIND);
+        PXTapeWorld4 aw;
         memset(&aw, 0, sizeof aw);
         if (snap) {
             const char *q = strstr(snap->payload, "\"chips\"");
@@ -802,9 +802,9 @@ static void test_construct_periodic_snapshots(void)
                     aw.tools = strtol(t.entries[i].payload, NULL, 10);
             }
         }
-        V6World4 fw;
+        PXTapeWorld4 fw;
         memset(&fw, 0, sizeof fw);
-        v6_tape_fold(&t, c4_fold, &fw, probe, 0);
+        px_tape_fold(&t, c4_fold, &fw, probe, 0);
         anchored_ok += (aw.chips == fw.chips && aw.tools == fw.tools);
     }
     CHECK("C5 anchored rebuild == full fold (10 probes, item by item)", anchored_ok == 10);
@@ -821,7 +821,7 @@ static void test_construct_periodic_snapshots(void)
     long probes = 0;
     clock_t t0 = clock();
     for (int r = 0; r < 200; r++) {
-        (void)v6_tape_snapshot_before(&t, 20000, C4_SNAP_KIND);
+        (void)px_tape_snapshot_before(&t, 20000, C4_SNAP_KIND);
         probes++;
     }
     double anchor_us = (double)(clock() - t0) * 1e6
@@ -834,7 +834,7 @@ static void test_construct_periodic_snapshots(void)
     Seq seen[5];
     for (int pi = 0; pi < 5; pi++) {
         Seq probe = (Seq)(20000 - 3000 * pi);
-        const V6Entry *s = v6_tape_snapshot_before(&t, probe,
+        const PXTapeEntry *s = px_tape_snapshot_before(&t, probe,
                                                     C4_SNAP_KIND);
         seen[pi] = s ? s->seq : 0;
     }
@@ -846,7 +846,7 @@ static void test_construct_periodic_snapshots(void)
     CHECK("C5 anchor latency backstop < 50us (catches only O(n) degeneration)",
           anchor_us < 50.0);
 
-    v6_tape_free(&t);
+    px_tape_free(&t);
 }
 
 /* C11 (ADR-0095 Leg A, M1+M2): tick exclusivity and the anchored
@@ -863,22 +863,22 @@ static void test_construct_m1_m2_tick_and_anchor(void)
 
     /* (a) tick exclusivity */
     {
-        V6Tape a, b;
-        v6_tape_init(&a, "repro-a", NULL);
-        v6_tape_init(&b, "repro-b", NULL);
+        PXTape a, b;
+        px_tape_init(&a, "repro-a", NULL);
+        px_tape_init(&b, "repro-b", NULL);
         for (int i = 0; i < 500; i++) {
             char pj[48];
             snprintf(pj, sizeof pj, "{\"i\":%d}", i);
-            v6_tape_append(&a, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+            px_tape_append(&a, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
             /* wall_ms differs between a and b by construction (two
              * clock reads at two instants) — irrelevant below */
-            v6_tape_append(&b, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+            px_tape_append(&b, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         }
         int same_seq = 1;
         for (size_t i = 0; i < a.n && i < b.n; i++)
             if (a.entries[i].seq != b.entries[i].seq) same_seq = 0;
         CHECK("C11a tick sequence identical across two bands (order, not clock)",
-              same_seq && v6_tape_head(&a) == v6_tape_head(&b));
+              same_seq && px_tape_head(&a) == px_tape_head(&b));
         /* window counts (the fold's input set) agree on both bands */
         int agree = 1;
         for (Seq until = 100; until <= 500; until += 100) {
@@ -891,29 +891,29 @@ static void test_construct_m1_m2_tick_and_anchor(void)
         }
         CHECK("C11a window fold inputs agree (wall_ms never a fold input)",
               agree);
-        v6_tape_free(&a);
-        v6_tape_free(&b);
+        px_tape_free(&a);
+        px_tape_free(&b);
     }
 
     /* (b) M2 anchor round-trip */
     {
-        V6Tape t;
-        v6_tape_init(&t, "anchor", NULL);
+        PXTape t;
+        px_tape_init(&t, "anchor", NULL);
         for (int i = 0; i < 64; i++) {
             char pj[48];
             snprintf(pj, sizeof pj, "{\"i\":%d}", i);
-            v6_tape_append(&t, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+            px_tape_append(&t, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         }
         const Seq anchor = 40;
-        v6_tape_seek(&t, anchor);
-        for (int i = 0; i < 10; i++) { v6_tape_undo(&t); v6_tape_redo(&t); }
+        px_tape_seek(&t, anchor);
+        for (int i = 0; i < 10; i++) { px_tape_undo(&t); px_tape_redo(&t); }
         CHECK("C11b ping-pong anchor stability (undo/redo = identity at anchor)",
               t.cursor == anchor);
-        while (v6_tape_undo(&t)) {}
-        for (int i = 0; i < 40; i++) v6_tape_redo(&t);
+        while (px_tape_undo(&t)) {}
+        for (int i = 0; i < 40; i++) px_tape_redo(&t);
         CHECK("C11b dawn-to-anchor walk lands exactly on the anchor",
               t.cursor == anchor);
-        v6_tape_free(&t);
+        px_tape_free(&t);
     }
 }
 
@@ -950,8 +950,8 @@ int main(void)
     printf("Law tests: %d passed / %d failed   (fuzz includes 1000 random bands + construction laws C1-C3)\n",
            PASS, FAIL);
     printf("Physical constants: cycle=%dms direct=%.0fms wm=%d chunks\n",
-           V6_PHYSICS.cycle_ms, V6_PHYSICS.direct_ms,
-           V6_PHYSICS.working_memory_chunks);
+           PX_TAPE_PHYSICS.cycle_ms, PX_TAPE_PHYSICS.direct_ms,
+           PX_TAPE_PHYSICS.working_memory_chunks);
     printf("Total time %.1fms\n", dt_ms);
     if (FAIL) {
         for (int i = 0; i < n_failed; i++) printf("%s\n", failed_lines[i]);

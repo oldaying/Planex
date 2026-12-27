@@ -1,6 +1,8 @@
 /* tape_kernel.h — the public face of the tape stratum (ADR-0052 Decision 1)
- * v6_ prefix: coexists with the quarantine leg (conv/tape/c, tape_ prefix)
- * in the same differential binary with zero symbol collision. The
+ * px_tape_ prefix: the planex tape-kernel face namespace (ADR-0096). Born as
+ * v6_ — a temporary collision-avoidance prefix against the quarantined
+ * conv/tape/c leg — it outlived its reason when ADR-0058 retired that leg,
+ * and renamed to name the thing, not its birth generation. The
  * shipping kernel (px_) is the differential reference arm: linked only,
  * never modified.
  */
@@ -23,9 +25,9 @@ typedef long Seq;                 /* M1 (ADR-0095): the logical instant —
                                   * suffices; a second time source
                                   * corrupts. wall_ms below is display
                                   * metadata, never causal order. */
-typedef enum { V6_ACTOR_HUMAN, V6_ACTOR_MACHINE, V6_ACTOR_MERGE } V6Actor;
+typedef enum { PX_TAPE_ACTOR_HUMAN, PX_TAPE_ACTOR_MACHINE, PX_TAPE_ACTOR_MERGE } PXTapeActor;
 
-#define V6_GAP_KIND "__gap__"
+#define PX_TAPE_GAP_KIND "__gap__"
 
 /* Physical constants — the M8 human-constants contract (ADR-0095): every
  * value anchored to a source the 2026-12-25 excavation opened. cycle_ms=70
@@ -41,8 +43,8 @@ typedef enum { V6_ACTOR_HUMAN, V6_ACTOR_MACHINE, V6_ACTOR_MERGE } V6Actor;
 typedef struct {
     int cycle_ms; double direct_ms, flow_ms, attention_ms;
     int human_bits_per_sec, working_memory_chunks;
-} V6Physics;
-extern const V6Physics V6_PHYSICS;
+} PXTapePhysics;
+extern const PXTapePhysics PX_TAPE_PHYSICS;
 
 /* ---- Entry: the framework's single bedrock object ---- */
 typedef struct {
@@ -51,17 +53,17 @@ typedef struct {
     const char *payload;     /* compact JSON text */
     Seq *just;               /* justification pointer array (self-owned copy) */
     int njust;
-    V6Actor actor;
+    PXTapeActor actor;
     double wall_ms;         /* M1 (ADR-0095): DISPLAY-ONLY metadata — the
                              * physical clock records when the entry was
                              * minted for human-readable logs; it is NEVER
                              * causal order (the tick/Seq above is), never
                              * a fold input, and never a law's premise.
                              * Determinism = one time source, the tick. */
-} V6Entry;
+} PXTapeEntry;
 
 /* ---- check()'s two-valued result ---- */
-typedef struct { bool ok; const char *reason; } V6Outcome;
+typedef struct { bool ok; const char *reason; } PXTapeOutcome;
 
 /* ---- Session types (Honda 1993 lineage, educational full form: branch + recursion) ----
  * Protocol algebra  P ::= eps | !a.P | ?a.P | P+P (choice) | P&P (offer) | mu X.P | X
@@ -70,9 +72,9 @@ typedef struct { bool ok; const char *reason; } V6Outcome;
  *   <end>/<loop L> sentinel steps + loops[i] -> backjump targets (branch re-pick / tail-recursion cycle)
  * The kernel type is unchanged (linear steps array); the stepper upgrades
  * to branch-aware — the tape's gap-ification path is untouched (the one-sided promise law stands). */
-typedef struct { char guard; const char *kind; } V6Step;
+typedef struct { char guard; const char *kind; } PXTapeStep;
 typedef struct {
-    V6Step *steps; int nsteps; int i;
+    PXTapeStep *steps; int nsteps; int i;
     /* extended state for branch/recursive compilation (0/NULL for linear protocols) */
     int  *choice_at;        /* [sentinel step idx] -> branch start (nested expansion) */
     int  nchoice;           /* number of <choice> sentinel steps (extended-state length) */
@@ -81,90 +83,90 @@ typedef struct {
     bool owned_kinds;        /* drag ctor owns its dup'd kind (true);
                              * the compile product borrows the AST's strings
                              * (false — the AST must outlive the protocol; the borrow is legal) */
-} V6Protocol;
+} PXTapeProtocol;
 
 /* Protocol-algebra AST (C side: node tag + child fields) */
 typedef enum {
-    V6_P_NIL, V6_P_SEND, V6_P_RECV,
-    V6_P_CHOOSE, V6_P_OFFER, V6_P_REC, V6_P_VAR
-} V6ProtoTag;
-typedef struct V6Proto V6Proto;
-struct V6Proto {
-    V6ProtoTag tag;
+    PX_TAPE_P_NIL, PX_TAPE_P_SEND, PX_TAPE_P_RECV,
+    PX_TAPE_P_CHOOSE, PX_TAPE_P_OFFER, PX_TAPE_P_REC, PX_TAPE_P_VAR
+} PXTapeProtoTag;
+typedef struct PXTapeProto PXTapeProto;
+struct PXTapeProto {
+    PXTapeProtoTag tag;
     const char *kind;        /* the SEND/RECV action kind */
     const char *var;         /* REC binding name / VAR reference name */
-    V6Proto *cont;           /* SEND/RECV/REC continuation */
-    V6Proto *left, *right;   /* CHOOSE/OFFER's two branches */
+    PXTapeProto *cont;           /* SEND/RECV/REC continuation */
+    PXTapeProto *left, *right;   /* CHOOSE/OFFER's two branches */
 };
 
-/* AST constructors (zero-dependency factories; freed by v6_proto_free) */
-V6Proto *v6_p_nil(void);
-V6Proto *v6_p_send(const char *kind, V6Proto *cont);
-V6Proto *v6_p_recv(const char *kind, V6Proto *cont);
-V6Proto *v6_p_choose(V6Proto *l, V6Proto *r);
-V6Proto *v6_p_offer(V6Proto *l, V6Proto *r);
-V6Proto *v6_p_rec(const char *var, V6Proto *body);
-V6Proto *v6_p_var(const char *name);
-void      v6_proto_free(V6Proto *p);
+/* AST constructors (zero-dependency factories; freed by px_tape_proto_free) */
+PXTapeProto *px_tape_proto_nil(void);
+PXTapeProto *px_tape_proto_send(const char *kind, PXTapeProto *cont);
+PXTapeProto *px_tape_proto_recv(const char *kind, PXTapeProto *cont);
+PXTapeProto *px_tape_proto_choose(PXTapeProto *l, PXTapeProto *r);
+PXTapeProto *px_tape_proto_offer(PXTapeProto *l, PXTapeProto *r);
+PXTapeProto *px_tape_proto_rec(const char *var, PXTapeProto *body);
+PXTapeProto *px_tape_proto_var(const char *name);
+void      px_tape_proto_free(PXTapeProto *p);
 
 /* Duality: send<->recv, choice<->offer — the same dialogue from the responder's view */
-V6Proto *v6_proto_dual(V6Proto *p);
+PXTapeProto *px_tape_proto_dual(PXTapeProto *p);
 
-/* Compile: AST -> branch-aware linear V6Protocol (sentinels + backjump table) */
-V6Protocol *v6_proto_compile(const V6Proto *p);
-void v6_protocol_free(V6Protocol *p);          /* original API retained */
+/* Compile: AST -> branch-aware linear PXTapeProtocol (sentinels + backjump table) */
+PXTapeProtocol *px_tape_proto_compile(const PXTapeProto *p);
+void px_tape_protocol_free(PXTapeProtocol *p);          /* original API retained */
 
-V6Protocol *v6_protocol_drag(void);            /* linear drag (legacy example retained) */
-V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind);
-void v6_protocol_free(V6Protocol *p);
+PXTapeProtocol *px_tape_protocol_drag(void);            /* linear drag (legacy example retained) */
+PXTapeOutcome px_tape_session_step(PXTapeProtocol *p, bool human, const char *kind);
+void px_tape_protocol_free(PXTapeProtocol *p);
 
 /* Branch-aware protocol stepping (the C face of tape_st.step_ext): <choice> branch pick
  * + sentinel backjumps (<loop> -> body start / <end> -> choice point) + nested-choice
  * descent; 64-hop cap (so a pathological protocol cannot hang the stepper). */
-V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
+PXTapeOutcome px_tape_session_step_ext(PXTapeProtocol *p, bool human,
                               const char *kind);
 
 
 /* ---- the Tape proper ---- */
 typedef struct {
     const char *name;
-    V6Entry *entries;
+    PXTapeEntry *entries;
     size_t n, cap;
     Seq cursor;              /* "now" */
     double clock_ms;         /* projection clock */
-    V6Protocol *proto;       /* may be NULL */
-} V6Tape;
+    PXTapeProtocol *proto;       /* may be NULL */
+} PXTape;
 
-void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto);
-void v6_tape_free(V6Tape *t);
-Seq v6_tape_head(const V6Tape *t);
-size_t v6_tape_len(const V6Tape *t);
+void px_tape_init(PXTape *t, const char *name, PXTapeProtocol *proto);
+void px_tape_free(PXTape *t);
+Seq px_tape_head(const PXTape *t);
+size_t px_tape_len(const PXTape *t);
 
 /* Machine breach = internal error: longjmp out (the closest C shape to a Python exception) */
 #include <setjmp.h>
-extern jmp_buf v6_fail_jmp;
-extern const char *v6_fail_msg;
-void v6_tape_fail(const char *msg);
+extern jmp_buf px_tape_fail_jmp;
+extern const char *px_tape_fail_msg;
+void px_tape_fail(const char *msg);
 
 /* The single entry point into the band. A human entry without protocol
- * leave -> kind=__gap__; returns gap_reason (NULL = no gap). An illegal machine entry -> v6_tape_fail. */
-const char *v6_tape_append(V6Tape *t, const char *kind,
+ * leave -> kind=__gap__; returns gap_reason (NULL = no gap). An illegal machine entry -> px_tape_fail. */
+const char *px_tape_append(PXTape *t, const char *kind,
                             const char *payload_json,
-                            const Seq *just, int njust, V6Actor actor);
+                            const Seq *just, int njust, PXTapeActor actor);
 
-void v6_tape_seek(V6Tape *t, Seq seq);
-Seq v6_tape_undo(V6Tape *t);
-Seq v6_tape_redo(V6Tape *t);
-size_t v6_tape_gaps(const V6Tape *t, Seq *out, size_t max_out);
-size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n);
+void px_tape_seek(PXTape *t, Seq seq);
+Seq px_tape_undo(PXTape *t);
+Seq px_tape_redo(PXTape *t);
+size_t px_tape_gaps(const PXTape *t, Seq *out, size_t max_out);
+size_t px_tape_why(const PXTape *t, Seq seq, Seq *chain, size_t max_n);
 
-typedef void (*V6FoldFn)(void *acc, const V6Entry *e);
-void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
+typedef void (*PXTapeFoldFn)(void *acc, const PXTapeEntry *e);
+void px_tape_fold(const PXTape *t, PXTapeFoldFn fn, void *acc,
                   Seq until, Seq since);
 
 /* ---- Band-tail compaction (ADR-0051 falsification criterion 4's mechanism; C face of Python law 9) ----
  * Contract: runs only when cursor == head (compaction over a cursor left in
- * the past = spacetime tear, v6_tape_fail); the snapshot entry seq=1 is a
+ * the past = spacetime tear, px_tape_fail); the snapshot entry seq=1 is a
  * first-class citizen (payload supplied by the caller, the kernel guesses
  * no reducer), just=(cut,) records the folded segment's end; the retained
  * window renumbers seq 2..N with just re-aimed (justification pointing
@@ -172,61 +174,61 @@ void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
  * keep relative structure); head<=keep is idempotent, returns 0; atomicity:
  * any unsatisfied constraint fails with the band unchanged. Returns the
  * number of original entries folded.
- * Protocol alignment: the V6Tape protocol is a single active step (proto->i)
+ * Protocol alignment: the PXTape protocol is a single active step (proto->i)
  * with no per-seq snapshot state — the Python parent's _protocol_at
  * alignment is held by the caller on the C side (the C kernel has no such
  * dict); the contract is registered here. */
-long v6_tape_compact(V6Tape *t, long keep,
+long px_tape_compact(PXTape *t, long keep,
                      const char *snapshot_kind,
                      const char *snapshot_payload_json);
 
 /* ---- Periodic-snapshot anchored queries (the C face of tape_periodic.py) ----
  * The nearest snapshot_kind entry at or before seq (binary locate + look
  * back, scanning inside the true window). Returns NULL = no anchor. */
-const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
+const PXTapeEntry *px_tape_snapshot_before(const PXTape *t, Seq seq,
                                         const char *snapshot_kind);
 
 /* ---- LOD ladder + frame budget ---- */
-typedef enum { V6_LOD_STALE = 0, V6_LOD_SKELETAL = 1, V6_LOD_REDUCED = 2,
-               V6_LOD_FULL = 3 } V6Lod;
-typedef enum { V6_STRICT, V6_PERMISSIVE } V6Policy;
-typedef struct { double budget_ms; V6Policy policy; } V6FrameBudget;
+typedef enum { PX_TAPE_LOD_STALE = 0, PX_TAPE_LOD_SKELETAL = 1, PX_TAPE_LOD_REDUCED = 2,
+               PX_TAPE_LOD_FULL = 3 } PXTapeLod;
+typedef enum { PX_TAPE_STRICT, PX_TAPE_PERMISSIVE } PXTapePolicy;
+typedef struct { double budget_ms; PXTapePolicy policy; } PXTapeFrameBudget;
 typedef struct {
-    Seq seq; double wall_ms, cost_ms; V6Lod lod;
+    Seq seq; double wall_ms, cost_ms; PXTapeLod lod;
     double budget_ms; bool on_time;
-} V6Frame;
+} PXTapeFrame;
 
-V6Lod v6_budget_decide(const V6FrameBudget *b, double cost_ms);
-bool v6_frame_honored(const V6Frame *f);
-V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
-                              const V6FrameBudget *b);
+PXTapeLod px_tape_budget_decide(const PXTapeFrameBudget *b, double cost_ms);
+bool px_tape_frame_honored(const PXTapeFrame *f);
+PXTapeFrame px_tape_physical_contract(const PXTape *t, double cost_ms,
+                              const PXTapeFrameBudget *b);
 
 /* ---- the attention ledger ---- */
 typedef struct { Seq seq; const char *label; double cost_chunks; bool legal; }
-    V6AttentionEvent;
-typedef struct { V6AttentionEvent *log; size_t n, cap; double budget_chunks; }
-    V6AttentionLedger;
+    PXTapeAttentionEvent;
+typedef struct { PXTapeAttentionEvent *log; size_t n, cap; double budget_chunks; }
+    PXTapeAttentionLedger;
 
-void v6_ledger_init(V6AttentionLedger *l, double budget_chunks);
-V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
+void px_tape_ledger_init(PXTapeAttentionLedger *l, double budget_chunks);
+PXTapeAttentionEvent *px_tape_ledger_bill(PXTapeAttentionLedger *l, Seq seq,
                                  const char *label, double cost_chunks,
                                  bool at_boundary);
-size_t v6_ledger_overdrafts(const V6AttentionLedger *l,
-                            const V6AttentionEvent **out, size_t max_out);
-double v6_ledger_outstanding(const V6AttentionLedger *l);
-void v6_ledger_free(V6AttentionLedger *l);
+size_t px_tape_ledger_overdrafts(const PXTapeAttentionLedger *l,
+                            const PXTapeAttentionEvent **out, size_t max_out);
+double px_tape_ledger_outstanding(const PXTapeAttentionLedger *l);
+void px_tape_ledger_free(PXTapeAttentionLedger *l);
 
 /* ---- arrangement (the dwelling contract) ---- */
-typedef struct { char name[32]; double x, y; bool set; } V6PosRow;
-typedef struct { V6PosRow rows[16]; size_t n; } V6PosTable;
-typedef struct { const char *a, *b; } V6PosPair;
+typedef struct { char name[32]; double x, y; bool set; } PXTapePosRow;
+typedef struct { PXTapePosRow rows[16]; size_t n; } PXTapePosTable;
+typedef struct { const char *a, *b; } PXTapePosPair;
 
-void v6_fold_positions(const V6Tape *t, V6PosTable *out);
-bool v6_arrangement_invariant(const V6Tape *t, const V6PosTable *manual,
-                               V6PosPair *overlaps, size_t max_ov,
+void px_tape_fold_positions(const PXTape *t, PXTapePosTable *out);
+bool px_tape_arrangement_invariant(const PXTape *t, const PXTapePosTable *manual,
+                               PXTapePosPair *overlaps, size_t max_ov,
                                size_t *n_ov);
 
 #ifdef __cplusplus
 }
 #endif
-#endif /* V6_TAPE_KERNEL_H */
+#endif /* PX_TAPE_KERNEL_H */

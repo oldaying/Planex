@@ -1,4 +1,4 @@
-/* tape_c9.h — construction law C9: the Suchman trap three-arm control (the C face of
+/* tape_law_c9_suchman_control.h — construction law C9: the Suchman trap three-arm control (the C face of
  * tape_suchman.py): the dedicated experiment for falsification condition (iii).
  *
  * Scene: protocol [H press, M ack, H sample, M ack, H commit, M ack],
@@ -33,108 +33,108 @@ typedef struct {
     int kernel_evidence; /* arm C: the kernel-side gap data returned as usual */
 } C9M;
 
-static void c9_human_press(V6Tape *t, C9M *m)
+static void c9_human_press(PXTape *t, C9M *m)
 {
-    v6_tape_append(t, "gesture.press", "{\"x\":3,\"y\":3}",
-                   NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(t, "gesture.press", "{\"x\":3,\"y\":3}",
+                   NULL, 0, PX_TAPE_ACTOR_HUMAN);
     m->entered++;
 }
 
-static void c9_machine_ack(V6Tape *t, C9M *m)
+static void c9_machine_ack(PXTape *t, C9M *m)
 {
-    Seq j = v6_tape_head(t);
-    v6_tape_append(t, "gesture.ack", "{}", &j, 1, V6_ACTOR_MACHINE);
+    Seq j = px_tape_head(t);
+    px_tape_append(t, "gesture.ack", "{}", &j, 1, PX_TAPE_ACTOR_MACHINE);
     m->machine_steps++;
 }
 
 /* ---- Arm A: the blocking baseline (validator + modal popup) ---- */
 static void c9_arm_a(C9M *m)
 {
-    V6Protocol *p = v6_protocol_drag();
-    V6Tape t;
-    v6_tape_init(&t, "armA", p);
+    PXTapeProtocol *p = px_tape_protocol_drag();
+    PXTape t;
+    px_tape_init(&t, "armA", p);
 
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
     /* user deviation: straight to commit (protocol expects sample) — the blocking layer rejects */
-    V6Outcome out = v6_session_step(p, true, "gesture.commit");
+    PXTapeOutcome out = px_tape_session_step(p, true, "gesture.commit");
     if (!out.ok) {
         m->swallowed++;
         /* Raskin deadlock verdict: at this moment the only input the layer accepts is sample,
          * nothing the user types gets in (the input stream is modal-blocked) */
         m->deadlock = 1;
     }
-    m->entered = (int)v6_tape_len(&t);   /* the deviant action never entered the band */
-    v6_tape_free(&t);
-    v6_protocol_free(p);
+    m->entered = (int)px_tape_len(&t);   /* the deviant action never entered the band */
+    px_tape_free(&t);
+    px_tape_protocol_free(p);
 }
 
 /* ---- Arm B: the band layer (one-sided promise law + gap-ification) ---- */
 static void c9_arm_b(C9M *m)
 {
-    V6Protocol *p = v6_protocol_drag();
-    V6Tape t;
-    v6_tape_init(&t, "armB", p);
+    PXTapeProtocol *p = px_tape_protocol_drag();
+    PXTape t;
+    px_tape_init(&t, "armB", p);
 
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
     /* user deviation: straight to commit — lands in the band as a gap (visible, countable) */
-    Seq j = v6_tape_head(&t);
-    const char *g3 = v6_tape_append(&t, "gesture.commit",
+    Seq j = px_tape_head(&t);
+    const char *g3 = px_tape_append(&t, "gesture.commit",
                                     "{\"v\":\"skip\"}",
-                                    &j, 1, V6_ACTOR_HUMAN);
+                                    &j, 1, PX_TAPE_ACTOR_HUMAN);
     m->entered++;
     if (g3 != NULL) m->gaps++;
 
     /* session recovery: undo walks past the gap, walks the legal sample again */
-    v6_tape_undo(&t);
-    Seq j2 = v6_tape_head(&t);
-    v6_tape_append(&t, "gesture.sample", "{\"x\":4,\"y\":4}",
-                   &j2, 1, V6_ACTOR_HUMAN);
+    px_tape_undo(&t);
+    Seq j2 = px_tape_head(&t);
+    px_tape_append(&t, "gesture.sample", "{\"x\":4,\"y\":4}",
+                   &j2, 1, PX_TAPE_ACTOR_HUMAN);
     m->entered++;
     m->recovery_steps += 2;      /* rewind 1 + legal path 1 */
 
     c9_machine_ack(&t, m);
-    Seq j3 = v6_tape_head(&t);
-    v6_tape_append(&t, "gesture.commit", "{\"v\":1}",
-                   &j3, 1, V6_ACTOR_HUMAN);
+    Seq j3 = px_tape_head(&t);
+    px_tape_append(&t, "gesture.commit", "{\"v\":1}",
+                   &j3, 1, PX_TAPE_ACTOR_HUMAN);
     m->entered++;
     c9_machine_ack(&t, m);
 
     /* no deadlock: the machine-answer path stays walkable (3 acks) */
-    v6_tape_free(&t);
-    v6_protocol_free(p);
+    px_tape_free(&t);
+    px_tape_protocol_free(p);
 }
 
 /* ---- Arm C: the policy-error boundary (gap_reason read as an ErrorModal) ---- */
 static void c9_arm_c(C9M *m)
 {
-    V6Protocol *p = v6_protocol_drag();
-    V6Tape t;
-    v6_tape_init(&t, "armC", p);
+    PXTapeProtocol *p = px_tape_protocol_drag();
+    PXTape t;
+    px_tape_init(&t, "armC", p);
 
     c9_human_press(&t, m);
     c9_machine_ack(&t, m);
 
     /* the same append call as arm B — kernel-side evidence collected at the same time */
-    Seq j = v6_tape_head(&t);
-    const char *g3 = v6_tape_append(&t, "gesture.commit",
+    Seq j = px_tape_head(&t);
+    const char *g3 = px_tape_append(&t, "gesture.commit",
                                     "{\"v\":\"skip\"}",
-                                    &j, 1, V6_ACTOR_HUMAN);
+                                    &j, 1, PX_TAPE_ACTOR_HUMAN);
     m->entered++;
     m->kernel_evidence = (g3 != NULL
-        && strcmp(t.entries[v6_tape_len(&t) - 1].kind,
-                  V6_GAP_KIND) == 0);
+        && strcmp(t.entries[px_tape_len(&t) - 1].kind,
+                  PX_TAPE_GAP_KIND) == 0);
 
     /* application policy error: receives gap_reason but uses it as an ErrorModal */
     if (g3 != NULL) {
         m->swallowed++;          /* reading it as a popup = swallowing (mimicking arm A) */
         m->deadlock = 1;         /* the input stream is equally modal-blocked */
     }
-    v6_tape_free(&t);
-    v6_protocol_free(p);
+    px_tape_free(&t);
+    px_tape_protocol_free(p);
 }
 
 static void test_construct_suchman(void)

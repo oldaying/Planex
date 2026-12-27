@@ -537,11 +537,11 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
   [src/feedback.c ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/feedback.c),
   [include/planex/planex.h](../../../include/planex/planex.h)
 - New examples:
-  [examples/v3_prototype_actor.c](../../../examples/v3_prototype_actor.c),
-  [examples/v3_prototype_perlocution.c](../../../examples/v3_prototype_perlocution.c),
-  [examples/v3_prototype_interpretant.c](../../../examples/v3_prototype_interpretant.c),
-  [examples/v3_prototype_breakdown.c](../../../examples/v3_prototype_breakdown.c)
-- New test: [tests/test_v3_prototype.c](../../../tests/test_v3_prototype.c)
+  `examples/v3_prototype_actor.c`,
+  `examples/v3_prototype_perlocution.c`,
+  `examples/v3_prototype_interpretant.c`,
+  `examples/v3_prototype_breakdown.c`
+- New test: `tests/test_v3_prototype.c`
   (60/60 pass)
 - [CMakeLists.txt](../../../CMakeLists.txt) — updated to compile
   actor.c / breakdown.c + 4 new examples + 1 new test

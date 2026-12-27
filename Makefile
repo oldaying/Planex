@@ -152,8 +152,8 @@ EXAMPLES_NO_X11 = counter_4abs multi_perception perception_smoke perception_phas
 	          undo_via_graph afford_hints_demo antipattern_estimate antipattern_closure antipattern_perception \
 	          counter_denotative calculator_denotative editor_meaning hover_drag_interaction \
 	          palette_afford designer_tools animation_demo async_demo confidence_demo \
-	          integration_4abs semantic_drift_probe v3_prototype_actor v3_prototype_perlocution \
-	          v3_prototype_interpretant v3_prototype_breakdown scroll_list resize_panel flex_grid knob
+	          integration_4abs semantic_drift_probe relation_three_place closure_perlocution \
+	          perception_interpretant meaning_breakdown scroll_list resize_panel flex_grid knob
 
 # All X11 demos work on all backends (public API is identical)
 EXAMPLES_WINDOWED = counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo dock_struts
@@ -170,14 +170,16 @@ TEST_ORTHO     = $(BUILD)/test_orthogonality
 TEST_ORTHO_SRC = $(TST_DIR)/test_orthogonality.c
 TEST_FEEDBACK  = $(BUILD)/test_feedback
 TEST_FEEDBACK_SRC = $(TST_DIR)/test_feedback.c
-TEST_V05       = $(BUILD)/test_v05_retire
-TEST_V05_SRC   = $(TST_DIR)/test_v05_retire.c
-TEST_V06       = $(BUILD)/test_v06_interaction
-TEST_V06_SRC   = $(TST_DIR)/test_v06_interaction.c
-TEST_V07       = $(BUILD)/test_v07
-TEST_V07_SRC   = $(TST_DIR)/test_v07.c
-TEST_V08       = $(BUILD)/test_v08
-TEST_V08_SRC   = $(TST_DIR)/test_v08.c
+TEST_LEAK      = $(BUILD)/test_leak_retirement
+TEST_LEAK_SRC   = $(TST_DIR)/test_leak_retirement.c
+TEST_INTERACT    = $(BUILD)/test_interaction_process
+TEST_INTERACT_SRC   = $(TST_DIR)/test_interaction_process.c
+TEST_COMPILE     = $(BUILD)/test_intent_compilation
+TEST_COMPILE_SRC   = $(TST_DIR)/test_intent_compilation.c
+TEST_KEYBOARD    = $(BUILD)/test_keyboard_channel
+TEST_KEYBOARD_SRC   = $(TST_DIR)/test_keyboard_channel.c
+TEST_MEANING     = $(BUILD)/test_meaning_extensions
+TEST_MEANING_SRC = $(TST_DIR)/test_meaning_extensions.c
 TEST_REDO      = $(BUILD)/test_redo
 TEST_REDO_SRC  = $(TST_DIR)/test_redo.c
 TEST_HINTS     = $(BUILD)/test_afford_hints
@@ -229,7 +231,7 @@ TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 FUZZ_EV        = $(BUILD)/fuzz_edit_visual
 FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
 
-.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-plane-deps check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
+.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel test_meaning_extensions test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-plane-deps check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
 
 all: examples test
 
@@ -353,29 +355,37 @@ test_feedback: $(TEST_FEEDBACK)
 $(TEST_FEEDBACK): $(TEST_FEEDBACK_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_FEEDBACK_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
-test_v05: $(TEST_V05)
-	./$(TEST_V05)
+test_leak_retirement: $(TEST_LEAK)
+	./$(TEST_LEAK)
 
-$(TEST_V05): $(TEST_V05_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V05_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+$(TEST_LEAK): $(TEST_LEAK_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_LEAK_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
-test_v06: $(TEST_V06)
-	./$(TEST_V06)
+test_interaction_process: $(TEST_INTERACT)
+	./$(TEST_INTERACT)
 
-$(TEST_V06): $(TEST_V06_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V06_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+$(TEST_INTERACT): $(TEST_INTERACT_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_INTERACT_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
-test_v07: $(TEST_V07)
-	./$(TEST_V07)
+test_intent_compilation: $(TEST_COMPILE)
+	./$(TEST_COMPILE)
 
-$(TEST_V07): $(TEST_V07_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V07_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+$(TEST_COMPILE): $(TEST_COMPILE_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_COMPILE_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
-test_v08: $(TEST_V08)
-	./$(TEST_V08)
+test_keyboard_channel: $(TEST_KEYBOARD)
+	./$(TEST_KEYBOARD)
 
-$(TEST_V08): $(TEST_V08_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_V08_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+$(TEST_KEYBOARD): $(TEST_KEYBOARD_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_KEYBOARD_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
+
+# Meaning-extensions suite (was test_v3_prototype — CMake-only until
+# ADR-0096; the make target lands with the CI re-admission so both tracks run it)
+test_meaning_extensions: $(TEST_MEANING)
+	./$(TEST_MEANING)
+
+$(TEST_MEANING): $(TEST_MEANING_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_MEANING_SRC) $(CORE_OBJS) -o $@ $(LDFLAGS)
 
 test_redo: $(TEST_REDO)
 	./$(TEST_REDO)
@@ -823,8 +833,8 @@ COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR) -I$(SRC_DIR
 COV_LIBS = $(LDFLAGS) $(BACKEND_LIBS)
 COV_SRCS = $(CORE_SRCS) $(BACKEND_SRCS)
 COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(COV_SRCS))
-COV_SUITES = test_core test_orthogonality test_feedback test_v05_retire \
-             test_v06_interaction test_v07 test_v08 test_redo \
+COV_SUITES = test_core test_orthogonality test_feedback test_leak_retirement \
+             test_interaction_process test_intent_compilation test_keyboard_channel test_redo \
              test_afford_hints test_wheel test_forms_scan test_lens \
              test_completeness tape_tests
 

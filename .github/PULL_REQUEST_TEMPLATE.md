@@ -74,7 +74,7 @@ fires on the synthetic violation case). -->
 ### Code contract (only if src/, include/, or tests/ touched)
 
 - [ ] `make BACKEND=headless` builds clean with `-Werror`?
-- [ ] `make test`, `make test_ortho`, `make test_feedback`, `make test_v05` all pass?
+- [ ] `make test`, `make test_ortho`, `make test_feedback`, `make test_leak_retirement` all pass?
 - [ ] New abstraction added? If yes, essence-justified criteria met (ADR-0011 three-criterion: tradition-cite + orthogonality-test + denotational-semantics)?
 
 ### Platform parity (CONTRIBUTING.md rule 7)

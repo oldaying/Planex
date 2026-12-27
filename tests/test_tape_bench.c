@@ -1,7 +1,7 @@
-/* v6_bench.c — the tape stratum's physical-contract p99 numbers (ADR-0052 Decision 3's
+/* px_tape_bench.c — the tape stratum's physical-contract p99 numbers (ADR-0052 Decision 3's
  * instrument face; the v6 shape of the quarantine leg conv/tape/c/tape_bench.c, plus
  * the compaction/snapshot mechanism arms).
- * Run: ./v6_bench  (the verdict passes with exit 0)
+ * Run: ./px_tape_bench  (the verdict passes with exit 0)
  * Pre-registered verdict: append p99, incremental fold p99, post-compaction fold p99
  * must all sit far below the 100ms direct-manipulation tier, or falsification condition (ii) holds here.
  */
@@ -39,7 +39,7 @@ static double now_ms(void)
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
 }
 
-static void bench_fold(void *acc, const V6Entry *e) { (void)acc; (void)e; }
+static void bench_fold(void *acc, const PXTapeEntry *e) { (void)acc; (void)e; }
 
 #define SNAP_KIND "__snapshot__"
 
@@ -62,14 +62,14 @@ int main(void)
     anchor_rng_state = px_test_seed("test_tape_bench", anchor_rng_state);
 
     /* ---- 1. append p99 (100k entries, roughly a full day of heavy interaction) ---- */
-    V6Tape t;
-    v6_tape_init(&t, "bench", NULL);
+    PXTape t;
+    px_tape_init(&t, "bench", NULL);
     double *ap = malloc(N_APPEND * sizeof(double));
     char pj[32];
     for (int i = 0; i < N_APPEND; i++) {
         snprintf(pj, sizeof pj, "{\"i\":%d}", i);
         double t0 = now_ms();
-        v6_tape_append(&t, "n", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "n", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         ap[i] = now_ms() - t0;
     }
     double append_p99 = p99(ap, N_APPEND) * 1000.0;   /* µs */
@@ -78,10 +78,10 @@ int main(void)
     /* ---- 2. incremental fold p99 (near window, 500 samples) ---- */
     double *fs = malloc(N_FOLD_SAMPLES * sizeof(double));
     for (int s = 0; s < N_FOLD_SAMPLES; s++) {
-        v6_tape_seek(&t, N_APPEND);
-        v6_tape_undo(&t); v6_tape_undo(&t); v6_tape_undo(&t);
+        px_tape_seek(&t, N_APPEND);
+        px_tape_undo(&t); px_tape_undo(&t); px_tape_undo(&t);
         double t0 = now_ms();
-        v6_tape_fold(&t, bench_fold, NULL, 0, 0);
+        px_tape_fold(&t, bench_fold, NULL, 0, 0);
         fs[s] = now_ms() - t0;
     }
     double fold_p99 = p99(fs, N_FOLD_SAMPLES);
@@ -89,40 +89,40 @@ int main(void)
 
     /* ---- 3. compaction mechanism ---- */
     /* after sampling the cursor hangs near the tail: the contract requires cursor==head to compact */
-    v6_tape_seek(&t, v6_tape_head(&t));
+    px_tape_seek(&t, px_tape_head(&t));
     char snap_payload[48];
     snprintf(snap_payload, sizeof snap_payload,
              "{\"folded\":%d}", N_APPEND - 1000);
     double tc0 = now_ms();
-    long cut = v6_tape_compact(&t, 1000, SNAP_KIND, snap_payload);
+    long cut = px_tape_compact(&t, 1000, SNAP_KIND, snap_payload);
     double compact_ms = now_ms() - tc0;
 
     double *fs2 = malloc(N_FOLD_SAMPLES * sizeof(double));
     for (int s = 0; s < N_FOLD_SAMPLES; s++) {
         double t0 = now_ms();
-        v6_tape_fold(&t, bench_fold, NULL, 0, 0);
+        px_tape_fold(&t, bench_fold, NULL, 0, 0);
         fs2[s] = now_ms() - t0;
     }
     double fold2_p99 = p99(fs2, N_FOLD_SAMPLES);
     free(fs2);
 
     /* ---- 4. periodic snapshots ---- */
-    V6Tape p;
-    v6_tape_init(&p, "periodic", NULL);
+    PXTape p;
+    px_tape_init(&p, "periodic", NULL);
     for (int i = 0; i < 10000; i++) {
         snprintf(pj, sizeof pj, "%d", i);
-        v6_tape_append(&p, "estimate.chips", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&p, "estimate.chips", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         if ((i + 1) % 1000 == 0) {
             snprintf(pj, sizeof pj, "{\"v\":%d,\"at\":%ld}", i,
-                     (long)v6_tape_head(&p));
-            v6_tape_append(&p, SNAP_KIND, pj, NULL, 0, V6_ACTOR_HUMAN);
+                     (long)px_tape_head(&p));
+            px_tape_append(&p, SNAP_KIND, pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         }
     }
     double *as_ = malloc(N_FOLD_SAMPLES * sizeof(double));
     for (int s = 0; s < N_FOLD_SAMPLES; s++) {
-        Seq probe = 1 + (Seq)(e2_probe() % (Seq)v6_tape_head(&p));
+        Seq probe = 1 + (Seq)(e2_probe() % (Seq)px_tape_head(&p));
         double t0 = now_ms();
-        v6_tape_snapshot_before(&p, probe, SNAP_KIND);
+        px_tape_snapshot_before(&p, probe, SNAP_KIND);
         as_[s] = now_ms() - t0;
     }
     double anchor_p99 = p99(as_, N_FOLD_SAMPLES);
@@ -141,8 +141,8 @@ int main(void)
     if (anchor_p99 > 100.0) { printf("FAIL anchor p99\n"); fail = 1; }
     if (cut != N_APPEND - 1000) { printf("FAIL cut=%ld\n", cut); fail = 1; }
 
-    v6_tape_free(&t);
-    v6_tape_free(&p);
+    px_tape_free(&t);
+    px_tape_free(&p);
 
     if (fail) {
         px_test_seed_print("test_tape_bench", anchor_rng_state);

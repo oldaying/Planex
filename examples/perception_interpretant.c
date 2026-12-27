@@ -1,5 +1,5 @@
 /*
- * v3_prototype_interpretant.c — Perception interpretant sub-API
+ * perception_interpretant.c — Perception interpretant sub-API
  *
  * Validates that the v3 prototype's interpretant sub-API is
  * expressible in Planex's C17 zero-dependency API surface, and
@@ -36,7 +36,7 @@
  *
  * Build (via CMakeLists.txt STDOUT_DEMOS):
  *   cmake -B build && cmake --build build
- *   ./build/v3_prototype_interpretant
+ *   ./build/perception_interpretant
  *
  * ================================================================== */
 
@@ -108,7 +108,7 @@ static px_loop_audit_entry latest_audit(px_loop* loop) {
 }
 
 int main(void) {
-    printf("=== v3_prototype_interpretant ===\n");
+    printf("=== perception_interpretant ===\n");
     printf("Perception interpretant sub-API (essence-derivation-v3 § II-3)\n\n");
 
     App app = {0};

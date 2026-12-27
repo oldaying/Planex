@@ -98,6 +98,19 @@ through ADR-0034 for the decisions.
 
 #### `++ API changes:`
 
+- **The tape-kernel face renames `v6_` → `px_tape_`** (ADR-0096):
+  - Before: `v6_tape_init`, `v6_tape_fold`, `v6_p_send`, `V6Tape`, `V6Entry`, `V6_PHYSICS`, …
+  - After: `px_tape_init`, `px_tape_fold`, `px_tape_proto_send`, `PXTape`, `PXTapeEntry`, `PX_TAPE_PHYSICS`, …
+  - Why: the `v6_` prefix was a temporary collision-avoidance measure against the quarantined `conv/tape/c` differential leg; ADR-0058 retired that leg and the prefix outlived its reason (a public face named after an internal prototype generation)
+  - Migration (one sed, in this order):
+    ```sh
+    sed -i -e 's/\bv6_p_/px_tape_proto_/g' -e 's/\bv6_/px_tape_/g' \
+           -e 's/\bV6Tape\b/PXTape/g' -e 's/\bV6\([A-Z]\)/PXTape\1/g' \
+           -e 's/\bV6_/PX_TAPE_/g' -e 's/\bpx_tape_tape_/px_tape_/g' YOUR_SOURCES
+    ```
+  - Scope: consumers of `include/planex/tape_kernel.h` only — `planex.h` (the seven-abstraction Stable surface) is byte-identical
+  - ADR: [ADR-0096](docs/decisions/proposed/ADR-0096-functional-names-retire-version-stamped-identifiers.md)
+
 - **The focus ring widens — process-only regions become Tab stops** (ADR-0034):
   - Before: a region joined the derived focus ring only if it afforded at
     least one closure — a process-only region (an AFFORDS edge to a

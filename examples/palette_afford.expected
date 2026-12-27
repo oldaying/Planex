@@ -58,10 +58,10 @@ Focus moves (keyboard session): 12
 ADR-0017 admission bar (ADR-0011) — what this app shows:
   1. Routing: 5 affordances, 1 rule, 0 coordinate branches
   2. Value: px_pointer_intent survives capture + replay
-     (label embedded — see tests/test_v07.c a3)
+     (label embedded — see tests/test_intent_compilation.c a3)
   3. Real-app shape: acts are closures, undo through the
      graph, drag is a process with derived live preview
   4. TWO channels, one graph (v0.8 Line 1): pointer and
      keyboard compile through the same AFFORDS edges to
      the same closures — the channel is a projection
-     (see tests/test_v08.c d1)
+     (see tests/test_keyboard_channel.c d1)

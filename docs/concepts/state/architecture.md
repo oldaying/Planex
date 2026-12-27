@@ -171,7 +171,7 @@ ADR-0002's proof that Relation is necessary: snapshots only the Estimates reacha
 
 ### `src/actor.c` / `src/breakdown.c` — v3 prototype (Path B)
 
-Proposal-stage essence candidates from essence-derivation v3 (ADR-0009 Proposed): the actor parameter of the 3-place Relation, and Zuhandenheit/breakdown. Compiled and tested (`tests/test_v3_prototype.c`) but **not promoted** — they are not part of the 7 canonical abstractions.
+Proposal-stage essence candidates from essence-derivation v3 (ADR-0009 Proposed): the actor parameter of the 3-place Relation, and Zuhandenheit/breakdown. Compiled and tested (`tests/test_meaning_extensions.c`) but **not promoted** — they are not part of the 7 canonical abstractions.
 
 **Size:** ~2.4 KB + ~7.3 KB
 **See:** [ADR-0009](../../decisions/accepted/ADR-0009-essence-rederivation-v3.md)
@@ -288,11 +288,11 @@ Nine suites, all wired into CI (`ci.yml` build jobs + `static-analysis.yml` UBSa
 | `tests/test_core.c` | Relation graph operations, Estimate derivation/animation, Closure status transitions, font fallback, undo safety (35 tests) |
 | `tests/test_orthogonality.c` | The 4-shipping-abstraction orthogonality pressure test (20 tests, 1 skipped) |
 | `tests/test_feedback.c` | The v0.4 Feedback API (13 tests) |
-| `tests/test_v05_retire.c` | The 7 v0.5 L2 leak retires stay closed (12 tests) |
-| `tests/test_v06_interaction.c` | `px_interaction` invariants + v0.6 retires (27 tests) |
-| `tests/test_v07.c` | v0.7 line-by-line verification (21 tests) |
-| `tests/test_v08.c` | v0.8 keyboard channel (31 tests) |
-| `tests/test_v3_prototype.c` | v3 essence candidates expressible without breaking shipping API |
+| `tests/test_leak_retirement.c` | The 7 v0.5 L2 leak retires stay closed (12 tests) |
+| `tests/test_interaction_process.c` | `px_interaction` invariants + v0.6 retires (27 tests) |
+| `tests/test_intent_compilation.c` | v0.7 line-by-line verification (21 tests) |
+| `tests/test_keyboard_channel.c` | v0.8 keyboard channel (31 tests) |
+| `tests/test_meaning_extensions.c` | v3 essence candidates expressible without breaking shipping API |
 | `tests/test_v4_orthogonality.c` | v4 clean-room pressure test (CMake-built, not CI-enforced — proposal-stage) |
 
 `tests/test_completeness.c` (the 68-pattern corpus check, 75 checks) is built by both systems and run via `make check-completeness`.

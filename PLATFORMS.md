@@ -70,10 +70,10 @@ These exercise the abstraction API without a window (text on stdout), so they bu
 | `async_demo` | PROMISE/DECLARE/FAIL intent lifecycle |
 | `confidence_demo` | The confidence field in real use |
 | `integration_4abs` | All abstractions working simultaneously |
-| `v3_prototype_actor` | v3: 3-place Relation (actor parameter) |
-| `v3_prototype_perlocution` | v3: Searle level-3 effect-of-utterance |
-| `v3_prototype_interpretant` | v3: Peirce interpretant gap |
-| `v3_prototype_breakdown` | v3: Zuhandenheit/breakdown (prototype, not admitted) |
+| `relation_three_place` | v3: 3-place Relation (actor parameter) |
+| `closure_perlocution` | v3: Searle level-3 effect-of-utterance |
+| `perception_interpretant` | v3: Peirce interpretant gap |
+| `meaning_breakdown` | v3: Zuhandenheit/breakdown (prototype, not admitted) |
 
 ### Windowed demos (4) — need a real backend
 

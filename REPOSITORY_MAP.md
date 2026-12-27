@@ -45,10 +45,10 @@ ladder, attention ledger, arrangement) with the seven-abstraction public
 surface ported onto it (`src/planex_surface.c` — Relation/Estimate/
 Closure/Perception/px_loop/intent compilation/px_interaction), C17, zero
 dependencies, stdout-only demos. `Makefile` and `CMakeLists.txt` govern
-this layer (+ examples). Namespace `px_*` for the surface, `v6_*` for the
+this layer (+ examples). Namespace `px_*` for the surface, `px_tape_*` for the
 kernel face. **This is the current user surface.**
 
-> The kernel's hot path is already optimized per ADR-0059: `v6_tape_fold`
+> The kernel's hot path is already optimized per ADR-0059: `px_tape_fold`
 > went from an O(n) head scan to an O(window) direct slice (incremental
 > fold p99 median 0.41ms → 0.25ms, −38.9%); the identity proof (108 laws
 > + 41 core laws + 17 contract examples green) is on file in ADR-0059.

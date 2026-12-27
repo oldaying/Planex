@@ -102,8 +102,8 @@ px_estimate* px_estimate_new(double value, double confidence) {
     char payload[64];
     snprintf(payload, sizeof payload, "{\"new\":%g,\"conf\":%g}",
                      value, confidence);
-    v6_tape_append(px__band(), "estimate.new",
-                    payload, NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "estimate.new",
+                    payload, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     return e;
 }
 
@@ -140,7 +140,7 @@ void px_estimate_free(px_estimate* e) {
         free(st);
     }
     /* THE BAND RECORD: leaving the world is a move too. */
-    v6_tape_append(px__band(), "estimate.free", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "estimate.free", NULL, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     free(e);
 }
 
@@ -172,8 +172,8 @@ void px_estimate_advance(px_estimate* e, double t_ms) {
         char payload[64];
         snprintf(payload, sizeof payload, "{\"landed\":%g}",
                          e->to_value);
-        v6_tape_append(px__band(), "estimate.finalize", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "estimate.finalize", payload, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     } else if (elapsed >= 0) {
         e->value = px_estimate_sample(e, elapsed);
     }
@@ -201,8 +201,8 @@ void px_estimate_set(px_estimate* e, double value, double confidence) {
         char payload[80];
         snprintf(payload, sizeof payload,
                          "{\"v\":%.17g,\"conf\":%.17g}", value, confidence);
-        v6_tape_append(px__band(), "estimate.set", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "estimate.set", payload, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     }
 
     notify(e);
@@ -344,8 +344,8 @@ void px_estimate_animate(px_estimate* e, double target, double duration_ms) {
     snprintf(payload, sizeof payload,
                      "{\"from\":%.17g,\"to\":%.17g,\"dur\":%.17g}",
                      e->from_value, target, duration_ms);
-    v6_tape_append(px__band(), "estimate.animate", payload, NULL,
-                   0, V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "estimate.animate", payload, NULL,
+                   0, PX_TAPE_ACTOR_HUMAN);
 }
 
 double px_estimate_sample(const px_estimate* e, double t_ms) {
@@ -563,7 +563,7 @@ int px_estimate_commit_event(px_estimate* e, double value, double confidence,
     if (!e || !out) return -1;
     px_estimate_set(e, value, confidence);   /* appends estimate.set */
     out->kind = PX_STATE_EVENT;
-    out->tick = (long long)v6_tape_head(px__band());   /* seq of the entry just appended */
+    out->tick = (long long)px_tape_head(px__band());   /* seq of the entry just appended */
     out->value = e->value;
     out->confidence = e->confidence;
     return 0;

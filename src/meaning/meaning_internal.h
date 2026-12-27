@@ -17,7 +17,7 @@
 #include <stdbool.h>
 /* The single mutation gate's declaration (defined in planex_surface.c);
  * every plane appends audit entries through it - see act_internal.h. */
-V6Tape* px__band(void);
+PXTape* px__band(void);
 
 
 /* §1 relation's edge-walk face, used by §8's forms scan and any

@@ -72,6 +72,33 @@ To make the "applies to which release" question explicit, major concept docs inc
 
 If a concept doc does **not** have an `Applies to:` line, treat it as "applies to whatever release the repo is currently on". Check the changelog's top entry to find the current release.
 
+## Source code: no version markers at all (ADR-0096)
+
+The rules above govern DOCUMENTS. Source code — identifiers, filenames,
+build targets, test-suite names, example names — is named FUNCTIONALLY,
+never by version. A version number inside a source identifier or
+filename is a bug, for two measured reasons and one structural one:
+
+- **It survives its own reason.** The `v6_` kernel-face prefix was a
+  collision-avoidance measure against a quarantined differential leg;
+  ADR-0058 retired that leg and the prefix shipped anyway — renamed to
+  `px_tape_` by ADR-0096.
+- **It carries wrong information, and wrong information makes wrong
+  decisions.** Five suites named `test_v05…test_v08` tested the CURRENT
+  surface but read as "prototype archaeology" — and that mislabel got
+  them evicted from the CI gate while they were the only coverage of
+  the keyboard channel (ADR-0096 corrected the classification).
+- **It duplicates what git does natively.** Versions live in git tags,
+  the changelog, and package metadata — never in the tree's names. The
+  Linux kernel keeps `VERSION` in its top-level Makefile; CPython keeps
+  `Include/patchlevel.h`; neither versions a filename.
+
+Identifier systems that are NOT release versioning stay as they are:
+battery law IDs (C1–C11), ADR numbers, the document systems 1–3 above,
+and the frozen research strata under `instruments/` (whose `v5`/`v5c`
+are derivation-lineage IDs on a frozen differential baseline — "extend,
+never alter").
+
 ## Quick reference
 
 | Number system | Format | Where used | Example |
@@ -79,12 +106,14 @@ If a concept doc does **not** have an `Applies to:` line, treat it as "applies t
 | Document version | `v1`, `v2`, `v3`, `v4` | Filename + H1 title of derivation-lineage docs | `essence-derivation-v4-clean.md` |
 | Section number | `Part I`, `Part II`, `Part IX` | H2 headings inside long-form docs | `## Part VII — What a truly first-principles derivation would require` |
 | Software release | `v0.4`, `v0.4.0`, `v1.0+` | Changelog, ADRs, scope statements | `Continuous interaction deferred to v1.0+` |
+| Source identifier/filename | functional names only — never versioned | code, tests, examples, build targets | `tape_law_c8_lod_strict.h`, `test_keyboard_channel.c` |
 
 ## When in doubt
 
 - If a doc is in a derivation lineage, version it.
 - If a doc describes the current state of Planex's design, add an `Applies to: vN.N` line.
 - If a doc is purely structural (glossary, FAQ), don't version it.
+- If it is code, a test, an example, or a build target: name it by what it does, never by when it was born (ADR-0096).
 - Roman numerals are for sections only — never for documents or releases.
 - Arabic numerals without a dot are document versions (`v1`); Arabic numerals with a dot are software releases (`v0.4`). The dot is the disambiguator.
 

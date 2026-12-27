@@ -40,6 +40,6 @@ static inline char* px_strdup(const char* s) {
  * by including this header directly; the mutation gate stays
  * single (nothing else in the library writes the band).
  */
-V6Tape* px__band(void);
+PXTape* px__band(void);
 
 #endif /* PLANEX_ACT_INTERNAL_H */

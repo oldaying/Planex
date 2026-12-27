@@ -101,7 +101,7 @@ Planex hook: the public API is a notation, and the repo has run the audit — se
 <a id="cursor"></a>
 ### Cursor
 
-The band's "now": the position in the entry sequence that separates the settled past from the hypothetical future ([V6Tape](../../include/planex/tape_kernel.h)'s `Seq cursor` field). Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); [replay](#tape) re-reads from it. Compaction requires cursor == head (no mid-past compaction — the refusal is a pinned law).
+The band's "now": the position in the entry sequence that separates the settled past from the hypothetical future ([PXTape](../../include/planex/tape_kernel.h)'s `Seq cursor` field). Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); [replay](#tape) re-reads from it. Compaction requires cursor == head (no mid-past compaction — the refusal is a pinned law).
 
 ---
 
@@ -154,7 +154,7 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 <a id="entry"></a>
 ### Entry
 
-The band's single primitive: one append-only record of one operation — a kind string ("graph.new", "estimate.set", "undo.record"), a payload, and a [justification](#justification) pointing at prior entries. [V6Entry](../../include/planex/tape_kernel.h) is the machine form. Strictly monotone `Seq`, never reused — compaction renumbers but preserves the justification graph (the 108-law battery's law set pins this).
+The band's single primitive: one append-only record of one operation — a kind string ("graph.new", "estimate.set", "undo.record"), a payload, and a [justification](#justification) pointing at prior entries. [PXTapeEntry](../../include/planex/tape_kernel.h) is the machine form. Strictly monotone `Seq`, never reused — compaction renumbers but preserves the justification graph (the 108-law battery's law set pins this).
 
 ---
 
@@ -204,7 +204,7 @@ See also: Promise, Declare.
 <a id="fold"></a>
 ### Fold
 
-The band's read side: a reduction over the entry sequence (`v6_tape_fold`), the shape every kernel read takes — the signal projection (attention), the ledger (what happened), the arrangement (where things are). Folds are the mechanism behind [Perception](#perception) projections and [replay](#tape): a projection is a fold whose output is presentation. Fold-locality is a pinned law (100k-entry fold at bounded cost).
+The band's read side: a reduction over the entry sequence (`px_tape_fold`), the shape every kernel read takes — the signal projection (attention), the ledger (what happened), the arrangement (where things are). Folds are the mechanism behind [Perception](#perception) projections and [replay](#tape): a projection is a fold whose output is presentation. Fold-locality is a pinned law (100k-entry fold at bounded cost).
 
 ---
 

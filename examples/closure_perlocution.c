@@ -1,5 +1,5 @@
 /*
- * v3_prototype_perlocution.c — Closure perlocution sub-API
+ * closure_perlocution.c — Closure perlocution sub-API
  *
  * Validates that the v3 prototype's perlocution sub-API is
  * expressible in Planex's C17 zero-dependency API surface, and
@@ -26,7 +26,7 @@
  *
  * Build (via CMakeLists.txt STDOUT_DEMOS):
  *   cmake -B build && cmake --build build
- *   ./build/v3_prototype_perlocution
+ *   ./build/closure_perlocution
  *
  * ================================================================== */
 
@@ -74,7 +74,7 @@ static px_loop_audit_entry latest_audit(px_loop* loop) {
 }
 
 int main(void) {
-    printf("=== v3_prototype_perlocution ===\n");
+    printf("=== closure_perlocution ===\n");
     printf("Closure perlocution sub-API (essence-derivation-v3 § II-4)\n\n");
 
     App app = {0};

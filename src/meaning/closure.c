@@ -157,8 +157,8 @@ void px_closure_trigger(px_closure* c, void* payload, size_t size) {
         snprintf(payload_out, sizeof payload_out,
                          "{\"goal\":\"%.32s\",\"kind\":%d,\"sz\":%zu}",
                          c->goal ? c->goal : "", (int)c->intent_kind, size);
-        v6_tape_append(px__band(), "closure.trigger", payload_out, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "closure.trigger", payload_out, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     }
 
     if (px_undo_is_enabled() && c->undo_graph) {
@@ -259,8 +259,8 @@ void px_closure_promise(px_closure* c, const char* message) {
                  "{\"goal\":\"%.32s\",\"phase\":\"open\",\"msg\":\"%.48s\"}",
                  c->goal ? c->goal : "",
                  message ? message : "");
-        v6_tape_append(px__band(), "protocol.promise", payload, NULL, 0,
-                       V6_ACTOR_MACHINE);
+        px_tape_append(px__band(), "protocol.promise", payload, NULL, 0,
+                       PX_TAPE_ACTOR_MACHINE);
     }
 }
 
@@ -279,8 +279,8 @@ void px_closure_declare(px_closure* c, const char* message) {
                  "{\"goal\":\"%.32s\",\"phase\":\"complete\",\"msg\":\"%.48s\"}",
                  c->goal ? c->goal : "",
                  message ? message : "");
-        v6_tape_append(px__band(), "protocol.declare", payload, NULL, 0,
-                       V6_ACTOR_MACHINE);
+        px_tape_append(px__band(), "protocol.declare", payload, NULL, 0,
+                       PX_TAPE_ACTOR_MACHINE);
     }
 }
 
@@ -299,8 +299,8 @@ void px_closure_fail(px_closure* c, const char* message) {
                  "{\"goal\":\"%.32s\",\"phase\":\"cancel\",\"msg\":\"%.48s\"}",
                  c->goal ? c->goal : "",
                  message ? message : "");
-        v6_tape_append(px__band(), "protocol.fail", payload, NULL, 0,
-                       V6_ACTOR_MACHINE);
+        px_tape_append(px__band(), "protocol.fail", payload, NULL, 0,
+                       PX_TAPE_ACTOR_MACHINE);
     }
 }
 

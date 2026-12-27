@@ -140,8 +140,8 @@ px_closure* px_afford_compile(px_graph* g, double x, double y,
                  px_region_label(top),
                  px_closure_goal(c) ? px_closure_goal(c) : "",
                  x, y, button);
-        v6_tape_append(px__band(), "hit.afford", payload, NULL, 0,
-                       V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "hit.afford", payload, NULL, 0,
+                       PX_TAPE_ACTOR_HUMAN);
     }
     return c;
 }

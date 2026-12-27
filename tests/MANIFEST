@@ -9,16 +9,26 @@
 # makes it stale. Removals of version-archaeology strata require the
 # archiving ADR + git tag (the ADR-0061a discipline).
 #
-# Not here BY DESIGN (archived to tag archaeology-suites-2026-12-12):
-#   test_v05_retire, test_v06_interaction, test_v07, test_v08,
-#   test_v3_prototype — the v0.x prototype stratum. Local make
-#   targets remain (make test_v05 etc.); their last CI-green state
-#   is frozen at the tag.
+# The five suites archived by ADR-0061a RETURNED at ADR-0096 under
+#   functional names (they test the CURRENT surface: the keyboard channel
+#   and the 3-place Relation have no other CI coverage). Their version-
+#   stamped names — test_v05_retire, test_v06_interaction, test_v07,
+#   test_v08, test_v3_prototype — carried the wrong "prototype" label that
+#   got them evicted; the rename corrects the classification. Tag
+#   archaeology-suites-2026-12-12 keeps the ADR-0061a record (the last
+#   state in which they stood out of the gate).
 #
 # The root battery (contemporary surface):
 test_core
 test_orthogonality
 test_feedback
+# The five ADR-0096 re-admissions (functional names; were the
+# version-stamped v0.x suite names archived by ADR-0061a):
+test_leak_retirement
+test_interaction_process
+test_intent_compilation
+test_keyboard_channel
+test_meaning_extensions
 test_redo
 test_afford_hints
 test_wheel

@@ -48,8 +48,8 @@ px_graph* px_graph_new(void) {
         char payload[32];
         snprintf(payload, sizeof payload, "{\"graph\":%ld}",
                          g->serial);
-        v6_tape_append(px__band(), "graph.new", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "graph.new", payload, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     }
     return g;
 }
@@ -93,8 +93,8 @@ px_relation* px_declare_for(px_graph* g, void* a, px_rel_kind kind,
                      "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"actor\":%ld,\"g\":%ld}",
                      (int)kind, (long)(intptr_t)a, (long)(intptr_t)b,
                      (long)(intptr_t)actor, g->serial);
-    v6_tape_append(px__band(), "relation.declare", payload, NULL, 0,
-                   V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "relation.declare", payload, NULL, 0,
+                   PX_TAPE_ACTOR_HUMAN);
     return r;
 }
 
@@ -128,8 +128,8 @@ bool px_undeclare(px_graph* g, void* a, px_rel_kind kind, void* b) {
                               "{\"kind\":%d,\"a\":%ld,\"b\":%ld,\"g\":%ld}",
                               (int)kind, (long)(intptr_t)a,
                               (long)(intptr_t)b, g->serial);
-            v6_tape_append(px__band(), "relation.retire", payload, NULL, 0,
-                           V6_ACTOR_HUMAN);
+            px_tape_append(px__band(), "relation.retire", payload, NULL, 0,
+                           PX_TAPE_ACTOR_HUMAN);
             return true;
         }
         pp = &(*pp)->next;

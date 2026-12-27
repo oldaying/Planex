@@ -160,8 +160,8 @@ int px_undo_record(px_graph* g, px_closure* c) {
     {
         char payload[48];
         snprintf(payload, sizeof payload, "{\"snapshotted\":%d}", n);
-        v6_tape_append(px__band(), "undo.record", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "undo.record", payload, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     }
 
     /* M2 (ADR-0095): the snapshot anchors at the band cursor AFTER the
@@ -169,7 +169,7 @@ int px_undo_record(px_graph* g, px_closure* c) {
      * The anchor is what makes the band the single truth source: the
      * stacks below are caches of values at anchors, not a second
      * history. */
-    snap->band_pos = v6_tape_head(px__band());
+    snap->band_pos = px_tape_head(px__band());
 
     snap->next = g_undo_stack;
     g_undo_stack = snap;
@@ -201,7 +201,7 @@ static int apply_snapshot(px_undo_snapshot* snap,
     if (mirror) {
         /* M2 (ADR-0095 Leg A): the mirror anchor is where the cursor
          * sits NOW — the position the opposite walk departs from. */
-        mirror->band_pos = v6_tape_head(px__band());
+        mirror->band_pos = px_tape_head(px__band());
         mirror->next = *opposite;
         *opposite = mirror;
         (*opposite_count)++;
@@ -231,9 +231,9 @@ static int apply_snapshot(px_undo_snapshot* snap,
  * value caches at band positions, not a second truth. */
 static void seek_band_to_anchor(Seq anchor)
 {
-    V6Tape *band = px__band();
-    if (anchor > 0 && anchor <= v6_tape_head(band))
-        v6_tape_seek(band, anchor);
+    PXTape *band = px__band();
+    if (anchor > 0 && anchor <= px_tape_head(band))
+        px_tape_seek(band, anchor);
 }
 
 int px_undo(void) {
@@ -244,7 +244,7 @@ int px_undo(void) {
     g_undo_count--;
 
     /* THE BAND RECORD: the cursor walks back — a move. */
-    v6_tape_append(px__band(), "undo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "undo.step", NULL, NULL, 0, PX_TAPE_ACTOR_HUMAN);
 
     /* M2: walk the band cursor back to this snapshot's anchor. */
     seek_band_to_anchor(snap->band_pos);
@@ -260,7 +260,7 @@ int px_redo(void) {
     g_redo_count--;
 
     /* THE BAND RECORD: the cursor walks forward — a move. */
-    v6_tape_append(px__band(), "redo.step", NULL, NULL, 0, V6_ACTOR_HUMAN);
+    px_tape_append(px__band(), "redo.step", NULL, NULL, 0, PX_TAPE_ACTOR_HUMAN);
 
     /* M2: walk the band cursor forward to the restored anchor. */
     seek_band_to_anchor(snap->band_pos);

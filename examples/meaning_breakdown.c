@@ -1,5 +1,5 @@
 /*
- * v3_prototype_breakdown.c — Breakdown (6th abstraction)
+ * meaning_breakdown.c — Breakdown (6th abstraction)
  *
  * Validates that the v3 prototype's Breakdown abstraction is
  * expressible in Planex's C17 zero-dependency API surface, and
@@ -45,7 +45,7 @@
  *
  * Build (via CMakeLists.txt STDOUT_DEMOS):
  *   cmake -B build && cmake --build build
- *   ./build/v3_prototype_breakdown
+ *   ./build/meaning_breakdown
  *
  * ================================================================== */
 
@@ -98,7 +98,7 @@ static void* render_count(px_estimate* const* inputs, int n, void* user) {
 }
 
 int main(void) {
-    printf("=== v3_prototype_breakdown ===\n");
+    printf("=== meaning_breakdown ===\n");
     printf("Breakdown abstraction (essence-derivation-v3 § II-7)\n\n");
 
     App app = {0};

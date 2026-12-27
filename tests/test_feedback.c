@@ -34,7 +34,7 @@
  * — the /WX windows job errors on any unsilenced C4996. */
 #define PX_ALLOW_DEPRECATED 1
 #include "planex/planex.h"
-#include "planex/tape_kernel.h"  /* M4 leg: v6_tape faces (kernel assertion) */
+#include "planex/tape_kernel.h"  /* M4 leg: px_tape_tape faces (kernel assertion) */
 #include "planex/a11y.h"        /* M5 leg: the channel serializer */
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,7 +44,7 @@
 /* M4 leg: the band accessor is an internal face (src/act/act_internal.h,
  * not on the public include path); this suite declares the one extern it
  * needs — the same shape the internal headers carry. */
-extern V6Tape* px__band(void);
+extern PXTape* px__band(void);
 
 static int g_tests_run  = 0;
 static int g_tests_pass = 0;
@@ -93,7 +93,7 @@ static void* perceive_count(px_estimate* const* in, int n, void* u) {
 
 typedef struct { Seq floor; int found; } m4_acc;
 
-static void m4_fold_fn(void* acc, const V6Entry* e) {
+static void m4_fold_fn(void* acc, const PXTapeEntry* e) {
     m4_acc* a = (m4_acc*)acc;
     if (strcmp(e->kind, "loop.step") == 0 && e->seq > a->floor) {
         assert(strstr(e->payload, "\"edges\"") != NULL);
@@ -110,10 +110,10 @@ static void test_m4_trace_in_band(void) {
     px_perception* p = px_perception_new("p", perceive_count, srcs, 1, NULL);
     px_loop* loop = px_loop_new(c, p);
 
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
     px_loop_step(loop, NULL, 0);
     px_loop_step(loop, NULL, 0);
-    size_t after = v6_tape_len(px__band());
+    size_t after = px_tape_len(px__band());
 
     /* a step lands its own loop.step entry (the band also collects the
      * closure's own trigger/set entries — the step's trace rides only
@@ -125,7 +125,7 @@ static void test_m4_trace_in_band(void) {
      * ledger data, not a ring-buffer decoration). The floor isolates
      * THIS test's steps from any earlier suite traffic on the band. */
     m4_acc a = { (Seq)before, 0 };
-    v6_tape_fold(px__band(), m4_fold_fn, &a, 0, 0);
+    px_tape_fold(px__band(), m4_fold_fn, &a, 0, 0);
     assert(a.found == 2);
 
     px_loop_free(loop);
@@ -142,13 +142,13 @@ static void m7_nop(px_intent i, void* u) { (void)i; (void)u; }
 
 typedef struct { Seq floor; int found; } m7_acc;
 
-static void m7_fold_fn(void* acc, const V6Entry* e) {
+static void m7_fold_fn(void* acc, const PXTapeEntry* e) {
     m7_acc* a = (m7_acc*)acc;
     if (e->seq <= a->floor) return;
     if (strcmp(e->kind, "protocol.promise") == 0 ||
         strcmp(e->kind, "protocol.declare") == 0 ||
         strcmp(e->kind, "protocol.fail") == 0) {
-        assert(e->actor == V6_ACTOR_MACHINE);
+        assert(e->actor == PX_TAPE_ACTOR_MACHINE);
         assert(strstr(e->payload, "\"goal\":\"async-job\"") != NULL);
         a->found++;
     }
@@ -158,7 +158,7 @@ static void test_m7_protocol_transitions_in_band(void) {
     px_closure* c = px_closure_new("async-job", PX_INTENT_REQUEST,
         m7_nop, eval_true, NULL);
 
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
 
     /* the machine's commitment cycle: open → complete, then open →
      * cancel — each transition is an attested entry (the protocol
@@ -173,7 +173,7 @@ static void test_m7_protocol_transitions_in_band(void) {
 
     /* the transitions fold out of the band */
     m7_acc a = { (Seq)before, 0 };
-    v6_tape_fold(px__band(), m7_fold_fn, &a, 0, 0);
+    px_tape_fold(px__band(), m7_fold_fn, &a, 0, 0);
     assert(a.found == 4);
 
     px_closure_free(c);
@@ -713,7 +713,7 @@ static void test_f3_replay_for_testing(void) {
 
 typedef struct { Seq floor; int found; } m3_acc;
 
-static void m3_fold_fn(void* acc, const V6Entry* e) {
+static void m3_fold_fn(void* acc, const PXTapeEntry* e) {
     m3_acc* a = (m3_acc*)acc;
     if (e->seq <= a->floor) return;
     if (strcmp(e->kind, "estimate.set") == 0) a->found++;
@@ -721,7 +721,7 @@ static void m3_fold_fn(void* acc, const V6Entry* e) {
 
 static void test_m3_sample_ledger_free(void) {
     px_estimate* e = px_estimate_new(0, 1.0);
-    size_t floor = v6_tape_len(px__band());
+    size_t floor = px_tape_len(px__band());
     px_state_record r;
     for (long long t = 1; t <= 1000; t++) {
         assert(px_estimate_sample_behavior(e, t, &r) == 0);
@@ -730,22 +730,22 @@ static void test_m3_sample_ledger_free(void) {
         assert(r.value == 0.0);
         assert(r.confidence == 1.0);
     }
-    assert(v6_tape_len(px__band()) == floor);   /* no entries written */
+    assert(px_tape_len(px__band()) == floor);   /* no entries written */
     px_estimate_free(e);
 }
 
 static void test_m3_event_appends_one(void) {
     px_estimate* e = px_estimate_new(0, 1.0);
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
     px_state_record r;
     assert(px_estimate_commit_event(e, 42.0, 0.9, &r) == 0);
-    assert(v6_tape_len(px__band()) == before + 1);   /* exactly one */
+    assert(px_tape_len(px__band()) == before + 1);   /* exactly one */
     assert(r.kind == PX_STATE_EVENT);
     assert(r.value == 42.0);
     assert(r.confidence == 0.9);
     /* the entry is the typed set move, above the floor */
     m3_acc a = { (Seq)before, 0 };
-    v6_tape_fold(px__band(), m3_fold_fn, &a, 0, 0);
+    px_tape_fold(px__band(), m3_fold_fn, &a, 0, 0);
     assert(a.found == 1);
     px_estimate_free(e);
 }
@@ -783,7 +783,7 @@ static void test_m3_ticks_monotone(void) {
  * exact bytes the a11y ring and the audit band drank.
  * ============================================================ */
 
-static void m5_fold_fn(void* acc, const V6Entry* e) {
+static void m5_fold_fn(void* acc, const PXTapeEntry* e) {
     if (strcmp(e->kind, "present.a11y") == 0) {
         ((m4_acc*)acc)->found++;
     }
@@ -791,7 +791,7 @@ static void m5_fold_fn(void* acc, const V6Entry* e) {
 
 /* The M5 capture fold: grabs the payload of the LAST present.a11y
  * entry (the one this test just serialized). */
-static void m5_cap_fn(void* acc, const V6Entry* e) {
+static void m5_cap_fn(void* acc, const PXTapeEntry* e) {
     if (strcmp(e->kind, "present.a11y") == 0) {
         struct { const char* payload; int found; }* g = acc;
         g->payload = e->payload;
@@ -820,7 +820,7 @@ static void test_m5_one_payload_three_channels(void) {
     /* Measure-only call agrees with the bounded copy. */
     assert(px_a11y_serialize(a, NULL, 0) == need);
 
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
     size_t ann_before = (size_t)px_a11y_announcement_count(a);
 
     px_a11y_serialize_to_channels(a);
@@ -835,12 +835,12 @@ static void test_m5_one_payload_three_channels(void) {
     /* Channel 2 — the audit band: exactly one present.a11y entry,
      * payload == the same bytes. */
     m4_acc acc = { (Seq)before, 0 };
-    v6_tape_fold(px__band(), m5_fold_fn, &acc, 0, 0);
+    px_tape_fold(px__band(), m5_fold_fn, &acc, 0, 0);
     assert(acc.found == 1);
     /* The band entry's payload is compared via a second fold that
      * captures the entry itself. */
     struct { const char* payload; int found; } got = { NULL, 0 };
-    v6_tape_fold(px__band(), m5_cap_fn, &got, 0, 0);
+    px_tape_fold(px__band(), m5_cap_fn, &got, 0, 0);
     assert(got.found == 1 && got.payload);
     assert(strcmp(got.payload, view) == 0);
 
@@ -942,17 +942,17 @@ static void test_m6_many_to_many(void) {
 
 static void test_m6_dispatch_transition_only(void) {
     px_interaction* it = px_interaction_new("m6d", 8);
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
     /* unmounted object drives nothing: no phase move, no entry */
     assert(px_interaction_dispatch_begin(it, "ghost") == 0);
     assert(px_interaction_phase(it) == PX_INT_IDLE);
     assert(px_interaction_dispatch_commit(it, "ghost") == 0);
-    assert(v6_tape_len(px__band()) == before);
+    assert(px_tape_len(px__band()) == before);
     /* mounted object drives the ADR-0018 cycle; transitions land */
     assert(px_interaction_mount(it, "pad") == 0);
     assert(px_interaction_dispatch_begin(it, "pad") == 1);
     assert(px_interaction_phase(it) == PX_INT_BEGAN);
-    assert(v6_tape_len(px__band()) > before);
+    assert(px_tape_len(px__band()) > before);
     px_int_sample s;
     memset(&s, 0, sizeof s);
     s.t_ms = 1.0; s.x = 2.0; s.y = 3.0;
@@ -970,14 +970,14 @@ static void test_m6_sample_hot_path(void) {
     px_interaction_begin(it);
     /* the sample hot path consults no registry: sampling works and
      * appends its own interaction.sample entry regardless of mounts */
-    size_t before = v6_tape_len(px__band());
+    size_t before = px_tape_len(px__band());
     px_int_sample s;
     memset(&s, 0, sizeof s);
     s.t_ms = 1.0; s.x = 5.0; s.y = 5.0;
     px_interaction_sample(it, &s);
     assert(px_interaction_phase(it) == PX_INT_ACTIVE);
     assert(px_interaction_stored(it) == 1);
-    assert(v6_tape_len(px__band()) == before + 1);
+    assert(px_tape_len(px__band()) == before + 1);
     px_interaction_free(it);
 }
 

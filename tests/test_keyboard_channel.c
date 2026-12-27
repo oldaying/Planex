@@ -1,5 +1,5 @@
 /*
- * test_v08.c — v0.8 roadmap line-by-line verification suite
+ * test_keyboard_channel.c — v0.8 roadmap line-by-line verification suite
  *
  * One suite per v0.8-roadmap.md line, accumulated as lines ship:
  *
@@ -57,11 +57,11 @@
  *      and cross-channel on ONE process object the new channel
  *      takes).
  *
- * Build (or: make test_v08):
- *   cc -std=c17 -I include tests/test_v08.c \
+ * Build (or: make test_keyboard_channel):
+ *   cc -std=c17 -I include tests/test_keyboard_channel.c \
  *      src/relation.c src/estimate.c src/closure.c src/perception.c \
  *      src/undo.c src/feedback.c src/interaction.c src/hit.c \
- *      src/a11y.c -lm -o build/test_v08
+ *      src/a11y.c -lm -o build/test_keyboard_channel
  */
 #define _POSIX_C_SOURCE 200809L
 /* Keep assert() alive in Release builds: MSVC Release defines NDEBUG
@@ -314,7 +314,7 @@ static void test_b4_multi_edge_last_declared_first(void) {
     px_declare(g, r, PX_REL_AFFORDS, first);
     px_declare(g, r, PX_REL_AFFORDS, second);   /* declared later */
 
-    /* Same rule the pointer channel pins (test_v07 a7): the LAST
+    /* Same rule the pointer channel pins (test_intent_compilation a7): the LAST
      * declaration wins — one ring, one rule, two channels. */
     px_key_intent ki;
     px_closure* c = px_afford_compile_focus(g, r, '\r', &ki);
@@ -651,7 +651,7 @@ static void test_e3_multi_edge_last_declared_first(void) {
     px_interaction* p2 = px_interaction_new("p2", 8);
 
     /* Two process edges on one region: the LAST declared wins — the
-     * same resolution rule the closure form pins (test_v07 a7);
+     * same resolution rule the closure form pins (test_intent_compilation a7);
      * one graph, one rule, two forms. */
     px_declare(g, r, PX_REL_AFFORDS, p1);
     px_declare(g, r, PX_REL_AFFORDS, p2);
@@ -671,7 +671,7 @@ static void test_e4_intent_survives_region_free(void) {
 
     /* The value contract: the label is EMBEDDED, so the compile
      * product survives the region's death — same construction as
-     * px_pointer_intent (test_v07 a3) and px_key_intent (b3). */
+     * px_pointer_intent (test_intent_compilation a3) and px_key_intent (b3). */
     px_drag_intent di;
     assert(px_afford_compile_process(f.g, 30, 52, 1, &di) == f.slider_drag);
     px_drag_intent copy = di;
@@ -1591,7 +1591,7 @@ static void test_i8_cross_channel_supersede(void) {
  * ============================================================ */
 
 int main(void) {
-    printf("test_v08 — v0.8 roadmap line verification\n");
+    printf("test_keyboard_channel — v0.8 roadmap line verification\n");
     printf("==========================================\n\n");
 
     printf("A. the focus ring (px_afford_focus_*)\n");

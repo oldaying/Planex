@@ -252,7 +252,7 @@ This is not unique to Planex. It is shared by React, Vue, SwiftUI, Flutter, Qt, 
 
 Planex's Closure uses five discrete Intent kinds (`PX_INTENT_ASSERT/REQUEST/PROMISE/DECLARE/EXPRESS`), inherited from Winograd/Flores speech-act theory. This is the same simplification — intent is treated as a discrete act, not a continuous process.
 
-**Implication (narrowed):** hover/drag processes are now unit-testable (deterministic scripts against `px_interaction`, as both demos and `test_v06_interaction.c` do). Timing-delay composites and intent-strength expressions remain test-hostile.
+**Implication (narrowed):** hover/drag processes are now unit-testable (deterministic scripts against `px_interaction`, as both demos and `test_interaction_process.c` do). Timing-delay composites and intent-strength expressions remain test-hostile.
 
 **Status:** See [continuous-intent-speculation.md](../speculation/continuous-intent-speculation.md) for the future-research marker. Planex does not currently commit to fixing this — it is documented as a known shared blind spot of all UI libraries.
 
@@ -279,7 +279,7 @@ What remains for these: touch input (NG-6), multi-process arbitration, and a ges
 
 This validates `continuous-intent-speculation.md`: intent is modeled as discrete events, but real interaction is continuous.
 
-**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c) with 27 CI assertions ([`tests/test_v06_interaction.c`](../../../tests/test_v06_interaction.c)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
+**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c) with 27 CI assertions ([`tests/test_interaction_process.c`](../../../tests/test_interaction_process.c)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
 
 **Decision:** See [ADR-0006](../../decisions/accepted/ADR-0006-continuous-interaction-deferred.md) for the v0.x deferral and [ADR-0016](../../decisions/proposed/ADR-0016-interaction-prototype-option-b.md) for the v0.6 prototype.
 

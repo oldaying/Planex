@@ -3,12 +3,12 @@
  * Lineage: promoted from conv/tape/c/tape_kernel.c @ commit 058c77b
  * (ADR-0052's promotion-copy: the quarantine original leg stays frozen as
  * an evidence instrument, untouched; this is the same kernel re-badged
- * with v6_ symbols — py cross-refs keep their PY:Lxx line numbers).
+ * with px_tape_ symbols — py cross-refs keep their PY:Lxx line numbers).
  * Any diff against the parent must be explained by the lineage statement
  *
  * Registered differences from the parent (all licensed by
- *   1. the symbol family's tape_ prefix (Tape, Entry, ...) became v6_
- *      (V6Tape, V6Entry, ...) — zero-collision requirement for the
+ *   1. the symbol family's tape_ prefix (Tape, Entry, ...) became px_tape_
+ *      (PXTape, PXTapeEntry, ...) — zero-collision requirement for the
  *   2. the file header and quarantine clauses were rewritten as
  *      stratum clauses (ADR-0052's self-contained Makefile, the
  *   3. the logic is untouched line-for-line: protocol/append/cursor/
@@ -32,13 +32,13 @@
 
 #include <setjmp.h>
 
-jmp_buf v6_fail_jmp;
-const char *v6_fail_msg = NULL;
+jmp_buf px_tape_fail_jmp;
+const char *px_tape_fail_msg = NULL;
 
-void v6_tape_fail(const char *msg)
+void px_tape_fail(const char *msg)
 {
-    v6_fail_msg = msg;
-    longjmp(v6_fail_jmp, 1);
+    px_tape_fail_msg = msg;
+    longjmp(px_tape_fail_jmp, 1);
 }
 
 static double fabs_v6(double x) { return x < 0 ? -x : x; }
@@ -47,7 +47,7 @@ static double fabs_v6(double x) { return x < 0 ? -x : x; }
 /* §0 physical constants (byte-identical to the Python PHYSICS dict) */
 /* ---------------------------------------------------------------- */
 
-const V6Physics V6_PHYSICS = {
+const PXTapePhysics PX_TAPE_PHYSICS = {
     /* M8 (ADR-0095): sources opened by the 2026-12-25 excavation —
      * cycle 70ms / perceptual 100ms / WM decay ~7s (Card, Moran &
      * Newell 1983, MHP); 4 chunks is Cowan's correction (BBS 2001,
@@ -65,7 +65,7 @@ const V6Physics V6_PHYSICS = {
 /* §1 the Tape proper: append-only array + cursor                   */
 /* ---------------------------------------------------------------- */
 
-void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto)
+void px_tape_init(PXTape *t, const char *name, PXTapeProtocol *proto)
 {
     memset(t, 0, sizeof *t);
     t->name = name ? name : "main";
@@ -75,10 +75,10 @@ void v6_tape_init(V6Tape *t, const char *name, V6Protocol *proto)
     t->proto = proto;
 }
 
-void v6_tape_free(V6Tape *t)
+void px_tape_free(PXTape *t)
 {
     for (size_t i = 0; i < t->n; i++) {
-        if (strcmp(t->entries[i].kind, V6_GAP_KIND) != 0)
+        if (strcmp(t->entries[i].kind, PX_TAPE_GAP_KIND) != 0)
             free((void *)t->entries[i].kind);   /* gap kinds are static */
         free((void *)t->entries[i].payload);
         free((void *)t->entries[i].just);
@@ -87,12 +87,12 @@ void v6_tape_free(V6Tape *t)
     t->entries = NULL; t->n = t->cap = 0;
 }
 
-Seq v6_tape_head(const V6Tape *t)
+Seq px_tape_head(const PXTape *t)
 {
     return t->n ? t->entries[t->n - 1].seq : 0;
 }
 
-size_t v6_tape_len(const V6Tape *t)
+size_t px_tape_len(const PXTape *t)
 {
     return t->n;
 }
@@ -134,16 +134,16 @@ static char *dup_str(const char *s)
 /* §2 legality: the game contract's check — the one-sided promise   */
 /* ---------------------------------------------------------------- */
 
-static V6Outcome proto_step(V6Protocol *p, bool actor_is_human,
+static PXTapeOutcome proto_step(PXTapeProtocol *p, bool actor_is_human,
                             const char *kind)
 {
-    V6Outcome o = { true, NULL };
+    PXTapeOutcome o = { true, NULL };
     if (p->i >= p->nsteps)
-        return (V6Outcome){ false, "protocol exhausted" };
-    const V6Step *st = &p->steps[p->i];
+        return (PXTapeOutcome){ false, "protocol exhausted" };
+    const PXTapeStep *st = &p->steps[p->i];
     bool mover_human = (st->guard == 'H');
     if (mover_human != actor_is_human) {
-        o = (V6Outcome){ false, "turn violation" };
+        o = (PXTapeOutcome){ false, "turn violation" };
         return o;
     }
     if (strcmp(st->kind, kind) != 0) {
@@ -155,7 +155,7 @@ static V6Outcome proto_step(V6Protocol *p, bool actor_is_human,
     return o;
 }
 
-V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind)
+PXTapeOutcome px_tape_session_step(PXTapeProtocol *p, bool human, const char *kind)
 {
     return proto_step(p, human, kind);
 }
@@ -164,89 +164,89 @@ V6Outcome v6_session_step(V6Protocol *p, bool human, const char *kind)
 /* §3b session types full form: branch + recursion — tape_st.py's C face */
 /* ================================================================ */
 
-V6Proto *v6_p_nil(void)
+PXTapeProto *px_tape_proto_nil(void)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_NIL;
+    p->tag = PX_TAPE_P_NIL;
     return p;
 }
-V6Proto *v6_p_send(const char *kind, V6Proto *cont)
+PXTapeProto *px_tape_proto_send(const char *kind, PXTapeProto *cont)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_SEND; p->kind = kind; p->cont = cont;
+    p->tag = PX_TAPE_P_SEND; p->kind = kind; p->cont = cont;
     return p;
 }
-V6Proto *v6_p_recv(const char *kind, V6Proto *cont)
+PXTapeProto *px_tape_proto_recv(const char *kind, PXTapeProto *cont)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_RECV; p->kind = kind; p->cont = cont;
+    p->tag = PX_TAPE_P_RECV; p->kind = kind; p->cont = cont;
     return p;
 }
-V6Proto *v6_p_choose(V6Proto *l, V6Proto *r)
+PXTapeProto *px_tape_proto_choose(PXTapeProto *l, PXTapeProto *r)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_CHOOSE; p->left = l; p->right = r;
+    p->tag = PX_TAPE_P_CHOOSE; p->left = l; p->right = r;
     return p;
 }
-V6Proto *v6_p_offer(V6Proto *l, V6Proto *r)
+PXTapeProto *px_tape_proto_offer(PXTapeProto *l, PXTapeProto *r)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_OFFER; p->left = l; p->right = r;
+    p->tag = PX_TAPE_P_OFFER; p->left = l; p->right = r;
     return p;
 }
-V6Proto *v6_p_rec(const char *var, V6Proto *body)
+PXTapeProto *px_tape_proto_rec(const char *var, PXTapeProto *body)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_REC; p->var = var; p->cont = body;
+    p->tag = PX_TAPE_P_REC; p->var = var; p->cont = body;
     return p;
 }
-V6Proto *v6_p_var(const char *name)
+PXTapeProto *px_tape_proto_var(const char *name)
 {
-    V6Proto *p = calloc(1, sizeof *p);
+    PXTapeProto *p = calloc(1, sizeof *p);
     if (!p) abort();
-    p->tag = V6_P_VAR; p->var = name;
+    p->tag = PX_TAPE_P_VAR; p->var = name;
     return p;
 }
-void v6_proto_free(V6Proto *p)
+void px_tape_proto_free(PXTapeProto *p)
 {
     if (!p) return;
-    v6_proto_free(p->cont); v6_proto_free(p->left); v6_proto_free(p->right);
+    px_tape_proto_free(p->cont); px_tape_proto_free(p->left); px_tape_proto_free(p->right);
     free(p);
 }
 
 /* Duality: send<->recv, choose<->offer — the same dialogue from the responder's view (Honda 1993) */
-V6Proto *v6_proto_dual(V6Proto *p)
+PXTapeProto *px_tape_proto_dual(PXTapeProto *p)
 {
     if (!p) return NULL;
     switch (p->tag) {
-    case V6_P_NIL:   return v6_p_nil();
-    case V6_P_SEND:  return v6_p_recv(p->kind, v6_proto_dual(p->cont));
-    case V6_P_RECV:  return v6_p_send(p->kind, v6_proto_dual(p->cont));
-    case V6_P_CHOOSE:
+    case PX_TAPE_P_NIL:   return px_tape_proto_nil();
+    case PX_TAPE_P_SEND:  return px_tape_proto_recv(p->kind, px_tape_proto_dual(p->cont));
+    case PX_TAPE_P_RECV:  return px_tape_proto_send(p->kind, px_tape_proto_dual(p->cont));
+    case PX_TAPE_P_CHOOSE:
         /* the dual of internal choice is external offer */
-        return v6_p_offer(v6_proto_dual(p->left), v6_proto_dual(p->right));
-    case V6_P_OFFER:
-        return v6_p_choose(v6_proto_dual(p->left), v6_proto_dual(p->right));
-    case V6_P_REC:   return v6_p_rec(p->var, v6_proto_dual(p->cont));
-    case V6_P_VAR:   return v6_p_var(p->var);
+        return px_tape_proto_offer(px_tape_proto_dual(p->left), px_tape_proto_dual(p->right));
+    case PX_TAPE_P_OFFER:
+        return px_tape_proto_choose(px_tape_proto_dual(p->left), px_tape_proto_dual(p->right));
+    case PX_TAPE_P_REC:   return px_tape_proto_rec(p->var, px_tape_proto_dual(p->cont));
+    case PX_TAPE_P_VAR:   return px_tape_proto_var(p->var);
     }
     return NULL;
 }
 
 /* ---- compile: AST -> linear steps + sentinels + backjump table -- */
 
-#define V6_MAX_UNROLL 64
+#define PX_TAPE_MAX_UNROLL 64
 
 /* Compile context: growable steps/choice_at/loops arrays; the env
  * (variable bindings) stays educationally small. */
 typedef struct {
-    V6Step *steps; int nsteps, cap;
+    PXTapeStep *steps; int nsteps, cap;
     int    *choice_at_sent, *choice_at_br0, *choice_at_br1; int nchoice, ccap;
     int    *loop_at, *loop_to; int nloops, lcap;
 } Ctx;
@@ -255,7 +255,7 @@ static void ctx_add_step(Ctx *c, char guard, const char *kind)
 {
     if (c->nsteps == c->cap) {
         c->cap = c->cap ? c->cap * 2 : 16;
-        V6Step *grown = realloc(c->steps, (size_t)c->cap * sizeof(V6Step));
+        PXTapeStep *grown = realloc(c->steps, (size_t)c->cap * sizeof(PXTapeStep));
         if (!grown) abort();
         c->steps = grown;
     }
@@ -295,23 +295,23 @@ static void ctx_add_loop(Ctx *c, int at, int to)
     c->nloops++;
 }
 
-static void linearize(Ctx *c, const V6Proto *p, int depth, int entry);
+static void linearize(Ctx *c, const PXTapeProto *p, int depth, int entry);
 static int is_sentinel(const char *k);   /* fwd decl for the compile tail */
 
-static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
+static void linearize(Ctx *c, const PXTapeProto *p, int depth, int entry)
 {
-    if (depth > V6_MAX_UNROLL) {
+    if (depth > PX_TAPE_MAX_UNROLL) {
         ctx_add_step(c, 'X', dup_str("\u00abunroll-exceeded\u00bb"));
         return;
     }
-    switch (p ? p->tag : V6_P_NIL) {
-    case V6_P_NIL:
+    switch (p ? p->tag : PX_TAPE_P_NIL) {
+    case PX_TAPE_P_NIL:
         if (entry >= 0) {
             ctx_add_step(c, 'X', dup_str("\u00abend\u00bb"));
             ctx_add_loop(c, c->nsteps - 1, entry);
         }
         return;
-    case V6_P_VAR: {
+    case PX_TAPE_P_VAR: {
         if (p->var[0] == '\0') return;
         /* Var in tail position: the <loop L> backjump sentinel (when
          * an entry exists). Sentinel strings self-own (dup'd right
@@ -331,7 +331,7 @@ static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
         }
         return;
     }
-    case V6_P_REC: {
+    case PX_TAPE_P_REC: {
         /* mu X.P: the body start is the backjump anchor. Educational
          * restriction as the parent: X only in tail position — the
          * Var linearization emits a <loop X> sentinel backjumping
@@ -342,18 +342,18 @@ static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
         linearize(c, p->cont, depth + 1, entry < 0 ? body_start : entry);
         return;
     }
-    case V6_P_SEND:
+    case PX_TAPE_P_SEND:
         ctx_add_step(c, 'H', p->kind);
         linearize(c, p->cont, depth, entry);
         return;
-    case V6_P_RECV:
+    case PX_TAPE_P_RECV:
         ctx_add_step(c, 'M', p->kind);
         linearize(c, p->cont, depth, entry);
         return;
-    case V6_P_CHOOSE:
-    case V6_P_OFFER: {
+    case PX_TAPE_P_CHOOSE:
+    case PX_TAPE_P_OFFER: {
         int i = c->nsteps;
-        ctx_add_step(c, p->tag == V6_P_CHOOSE ? 'H' : 'M',
+        ctx_add_step(c, p->tag == PX_TAPE_P_CHOOSE ? 'H' : 'M',
                      dup_str("\u00abchoice\u00bb"));
         int b0 = c->nsteps;
         linearize(c, p->left, depth, i);
@@ -362,21 +362,21 @@ static void linearize(Ctx *c, const V6Proto *p, int depth, int entry)
         ctx_add_choice(c, i, b0, b1);
         return;
     default:
-        /* The tag domain is closed (V6ProtoTag's enum) and the NIL
+        /* The tag domain is closed (PXTapeProtoTag's enum) and the NIL
          * arm covers p == NULL; the default arm makes the coverage
          * explicit for -warnings-as-errors (a corrupt tag fails the
          * kernel rather than falling through silently). */
-        v6_tape_fail("unknown protocol tag in linearize");
+        px_tape_fail("unknown protocol tag in linearize");
         return;
     }
     }
 }
 
-V6Protocol *v6_proto_compile(const V6Proto *p)
+PXTapeProtocol *px_tape_proto_compile(const PXTapeProto *p)
 {
     Ctx c = {0};
     linearize(&c, p, 0, -1);
-    V6Protocol *sp = malloc(sizeof *sp);
+    PXTapeProtocol *sp = malloc(sizeof *sp);
     if (!sp) abort();
     sp->steps = c.steps; sp->nsteps = c.nsteps; sp->i = 0;
     /* extended state xfer (sentinel idx -> branch starts / backjump targets; linear protocols: both 0) */
@@ -416,7 +416,7 @@ V6Protocol *v6_proto_compile(const V6Proto *p)
      * the pointer and dangle the original 11B string — one leak per
      * choice-bearing protocol. Fix: sentinel steps are always
      * skipped (is_sentinel), the same treatment as 'X' steps,
-     * freed by v6_protocol_free.
+     * freed by px_tape_protocol_free.
      */
     for (int i = 0; i < sp->nsteps; i++)
         if (sp->steps[i].guard != 'X' && !is_sentinel(sp->steps[i].kind))
@@ -431,20 +431,20 @@ static int is_sentinel(const char *k) {
 }
 
 /* branch-aware stepping: <choice> branch pick + sentinel backjump + nested descent */
-V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
+PXTapeOutcome px_tape_session_step_ext(PXTapeProtocol *p, bool human,
                               const char *kind)
 {
     for (int hop = 0; hop < 64; hop++) {
         int i = p->i;
         if (i >= p->nsteps)
-            return (V6Outcome){ false, "protocol exhausted" };
-        const V6Step *st = &p->steps[i];
+            return (PXTapeOutcome){ false, "protocol exhausted" };
+        const PXTapeStep *st = &p->steps[i];
         const char *expected = st->kind;
 
         if (is_sentinel(expected) && strcmp(expected, "\u00abchoice\u00bb") == 0) {
             bool mover_human = (st->guard == 'H');
             if (mover_human != human)
-                return (V6Outcome){ false, "turn violation at choice" };
+                return (PXTapeOutcome){ false, "turn violation at choice" };
             /* sentinel index -> the two branch starts */
             for (int k = 0; k < p->nchoice; k++) {
                 if (p->choice_at[3*k] != i) continue;
@@ -478,11 +478,11 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
                     if (j >= 0 && j < p->nsteps
                         && strcmp(p->steps[j].kind, kind) == 0) {
                         p->i = j + 1;              /* consume the branch head step */
-                        return (V6Outcome){ true, NULL };
+                        return (PXTapeOutcome){ true, NULL };
                     }
                 }
             }
-            return (V6Outcome){ false, "kind not offered at choice" };
+            return (PXTapeOutcome){ false, "kind not offered at choice" };
         }
 
         if (is_sentinel(expected) &&
@@ -494,7 +494,7 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
                 if (p->loops[2*k] == i) { target = p->loops[2*k+1]; break; }
             if (target < 0) {                    /* top-level Nil: natural end */
                 p->i = p->nsteps;
-                return (V6Outcome){ false, "protocol exhausted "
+                return (PXTapeOutcome){ false, "protocol exhausted "
                                             "(branch completed)" };
             }
             p->i = target;
@@ -502,27 +502,27 @@ V6Outcome v6_session_step_ext(V6Protocol *p, bool human,
         }
 
         if (is_sentinel(expected))               /* ill-formed sentinel */
-            return (V6Outcome){ false, "design sentinel (ill-formed)" };
+            return (PXTapeOutcome){ false, "design sentinel (ill-formed)" };
 
         bool mover_human = (st->guard == 'H');
         if (mover_human != human)
-            return (V6Outcome){ false, "turn violation" };
+            return (PXTapeOutcome){ false, "turn violation" };
         if (strcmp(expected, kind) != 0)
-            return (V6Outcome){ false, "kind mismatch" };
+            return (PXTapeOutcome){ false, "kind mismatch" };
         p->i++;
-        return (V6Outcome){ true, NULL };
+        return (PXTapeOutcome){ true, NULL };
     }
-    return (V6Outcome){ false, "sentinel loop exceeded 64 hops" };
+    return (PXTapeOutcome){ false, "sentinel loop exceeded 64 hops" };
 }
 
 /* drag protocol: H press, M ack, H sample, M ack, H commit, M ack */
-V6Protocol *v6_protocol_drag(void)
+PXTapeProtocol *px_tape_protocol_drag(void)
 {
-    V6Protocol *p = malloc(sizeof *p);
+    PXTapeProtocol *p = malloc(sizeof *p);
     if (!p) abort();
     p->nsteps = 6;
     p->i = 0;
-    p->steps = malloc(6 * sizeof(V6Step));
+    p->steps = malloc(6 * sizeof(PXTapeStep));
     static const char *drag[][2] = {
         { "H", "gesture.press" }, { "M", "gesture.ack" },
         { "H", "gesture.sample" }, { "M", "gesture.ack" },
@@ -538,7 +538,7 @@ V6Protocol *v6_protocol_drag(void)
     return p;
 }
 
-void v6_protocol_free(V6Protocol *p)
+void px_tape_protocol_free(PXTapeProtocol *p)
 {
     if (!p) return;
     /* Ownership rule (unified): 'X'-guard sentinel steps and all real
@@ -559,23 +559,23 @@ void v6_protocol_free(V6Protocol *p)
 /* §3 append: O(1), where the one-sided promise law lands          */
 /* ---------------------------------------------------------------- */
 
-static void ensure_just(const V6Tape *t, const Seq *just, int nj)
+static void ensure_just(const PXTape *t, const Seq *just, int nj)
 {
     for (int i = 0; i < nj; i++)
-        if (just[i] > v6_tape_head(t))
-            v6_tape_fail("justification seq out of range");
+        if (just[i] > px_tape_head(t))
+            px_tape_fail("justification seq out of range");
 }
 
 /* Human entries: appended unconditionally; without protocol leave    
  * the kind becomes __gap__ with the reason explicitly visible.     */
-const char *v6_tape_append(V6Tape *t, const char *kind,
+const char *px_tape_append(PXTape *t, const char *kind,
                            const char *payload_json,
                            const Seq *just, int njust,
-                           V6Actor actor)
+                           PXTapeActor actor)
 {
-    V6Entry e;
+    PXTapeEntry e;
     memset(&e, 0, sizeof e);
-    e.seq = v6_tape_head(t) + 1;
+    e.seq = px_tape_head(t) + 1;
     e.kind = dup_str(kind);           /* copy on entry: self-owned lifetime */
     e.payload = dup_str(payload_json ? payload_json : "{}");
     e.njust = njust;
@@ -590,9 +590,9 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
     ensure_just(t, just, njust);
 
     const char *gap_reason = NULL;
-    if (actor == V6_ACTOR_HUMAN) {
+    if (actor == PX_TAPE_ACTOR_HUMAN) {
         if (t->proto) {
-            V6Outcome out = v6_session_step_ext(t->proto, true, kind);
+            PXTapeOutcome out = px_tape_session_step_ext(t->proto, true, kind);
             if (!out.ok) {
                 gap_reason = out.reason;
                 /* gap-ification: the entry lands as __gap__, the reason
@@ -609,7 +609,7 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
                  * label — free it (the leak clang-analyzer found when
                  * this file became a shipping source). */
                 free((void *)e.kind);
-                e.kind = V6_GAP_KIND;
+                e.kind = PX_TAPE_GAP_KIND;
             }
         }
     } else {
@@ -619,7 +619,7 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
          * like proto_step; compiled products (with <choice> sentinels)
          * get their branches picked correctly. */
         if (t->proto) {
-            V6Outcome out = v6_session_step_ext(t->proto, false, kind);
+            PXTapeOutcome out = px_tape_session_step_ext(t->proto, false, kind);
             if (!out.ok) {
                 /* The entry never enters the band — its dup'd kind and
                  * payload are not the band's to own (the leak the
@@ -628,17 +628,17 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
                 free((void *)e.kind);
                 free((void *)e.payload);
                 free(e.just);
-                v6_tape_fail(out.reason ? out.reason : "illegal entry");
+                px_tape_fail(out.reason ? out.reason : "illegal entry");
             }
         }
     }
 
-    /* After gap-ification e.kind points at the V6_GAP_KIND literal —
+    /* After gap-ification e.kind points at the PX_TAPE_GAP_KIND literal —
      * not freeable. Non-gap entries hold heap copies. Gap entries
      * still enter the band: kind static, payload on the heap. */
     if (t->n == t->cap) {
         t->cap = t->cap ? t->cap * 2 : 64;
-        V6Entry *grown = realloc(t->entries, (size_t)t->cap * sizeof(V6Entry));
+        PXTapeEntry *grown = realloc(t->entries, (size_t)t->cap * sizeof(PXTapeEntry));
         if (!grown) abort();
         t->entries = grown;
     }
@@ -657,24 +657,24 @@ const char *v6_tape_append(V6Tape *t, const char *kind,
  * parent's Tape.compact / tape_periodic.latest_snapshot_before.      */
 /* ---------------------------------------------------------------- */
 
-long v6_tape_compact(V6Tape *t, long keep,
+long px_tape_compact(PXTape *t, long keep,
                      const char *snapshot_kind,
                      const char *snapshot_payload_json)
 {
-    Seq head = v6_tape_head(t);
+    Seq head = px_tape_head(t);
     if ((long)head <= keep)
         return 0;                      /* 9e idempotent: window not full, zero folded */
     if (t->cursor != head)
-        v6_tape_fail("compact requires cursor == head — "
+        px_tape_fail("compact requires cursor == head — "
                      "compaction may not cut 'now'");
     long cut = (long)head - keep;
 
     /* New body: snapshot (seq=1, just=(cut,)) + retained window renumbered 2..N */
     size_t nkept = t->n - (size_t)cut;
-    V6Entry *ne = malloc((nkept + 1) * sizeof(V6Entry));
+    PXTapeEntry *ne = malloc((nkept + 1) * sizeof(PXTapeEntry));
     if (!ne) abort();
 
-    V6Entry snap;
+    PXTapeEntry snap;
     memset(&snap, 0, sizeof snap);
     snap.seq = 1;
     snap.kind = dup_str(snapshot_kind);
@@ -683,13 +683,13 @@ long v6_tape_compact(V6Tape *t, long keep,
     snap.just = malloc(sizeof(Seq));
     if (!snap.just) abort();
     snap.just[0] = (Seq)cut;           /* end of the folded segment */
-    snap.actor = V6_ACTOR_HUMAN;
+    snap.actor = PX_TAPE_ACTOR_HUMAN;
     snap.wall_ms = 0.0;
     ne[0] = snap;
 
     for (size_t i = 0; i < nkept; i++) {
-        const V6Entry *old = &t->entries[(size_t)cut + i];
-        V6Entry e;
+        const PXTapeEntry *old = &t->entries[(size_t)cut + i];
+        PXTapeEntry e;
         memset(&e, 0, sizeof e);
         e.seq = (Seq)(i + 2);
         e.kind = dup_str(old->kind);
@@ -709,7 +709,7 @@ long v6_tape_compact(V6Tape *t, long keep,
 
     /* free the old body (snapshot/renumbered entries hold their own copies) */
     for (size_t i = 0; i < t->n; i++) {
-        if (strcmp(t->entries[i].kind, V6_GAP_KIND) != 0)
+        if (strcmp(t->entries[i].kind, PX_TAPE_GAP_KIND) != 0)
             free((void *)t->entries[i].kind);
         free((void *)t->entries[i].payload);
         free((void *)t->entries[i].just);
@@ -724,7 +724,7 @@ long v6_tape_compact(V6Tape *t, long keep,
     return cut;
 }
 
-const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
+const PXTapeEntry *px_tape_snapshot_before(const PXTape *t, Seq seq,
                                         const char *snapshot_kind)
 {
     /* Binary search: the last index with seq <= probe, then scan back
@@ -743,10 +743,10 @@ const V6Entry *v6_tape_snapshot_before(const V6Tape *t, Seq seq,
     return NULL;
 }
 
-void v6_tape_seek(V6Tape *t, Seq seq)
+void px_tape_seek(PXTape *t, Seq seq)
 {
-    if (seq > v6_tape_head(t))
-        v6_tape_fail("cannot seek future seq");
+    if (seq > px_tape_head(t))
+        px_tape_fail("cannot seek future seq");
     t->cursor = seq > 0 ? seq : 0;
 }
 
@@ -754,7 +754,7 @@ void v6_tape_seek(V6Tape *t, Seq seq)
  * band index = seq-1). Pre-dawn (cursor <= 1) -> cursor 0. The linear
  * band's true semantics (parent-registered): append after rewind does
  * NOT discard the old future — it stays in the band as visible       */
-Seq v6_tape_undo(V6Tape *t)
+Seq px_tape_undo(PXTape *t)
 {
     if (t->n == 0 || t->cursor == 0) { t->cursor = 0; return 0; }
     if (t->cursor <= 1) { t->cursor = 0; return 0; }  /* pre-dawn */
@@ -762,21 +762,21 @@ Seq v6_tape_undo(V6Tape *t)
     return t->cursor;
 }
 
-Seq v6_tape_redo(V6Tape *t)
+Seq px_tape_redo(PXTape *t)
 {
-    if (t->cursor >= v6_tape_head(t)) return 0;   /* no future to walk */
+    if (t->cursor >= px_tape_head(t)) return 0;   /* no future to walk */
     t->cursor += 1;
     return t->cursor;
 }
 
-size_t v6_tape_gaps(const V6Tape *t, Seq *out, size_t max_out)
+size_t px_tape_gaps(const PXTape *t, Seq *out, size_t max_out)
 {
     size_t g = 0;
     for (size_t i = 0; i < t->n; i++) {
         if (g == max_out) break;              /* output full: count only */
         const char *k = t->entries[i].kind;
         if (k[0] == '_' && k[1] == '_' && k[2] == 'g' &&
-            strcmp(k, V6_GAP_KIND) == 0)
+            strcmp(k, PX_TAPE_GAP_KIND) == 0)
             out[g++] = t->entries[i].seq;
     }
     return g;               /* may exceed max_out (truncated overflow) */
@@ -786,17 +786,17 @@ size_t v6_tape_gaps(const V6Tape *t, Seq *out, size_t max_out)
 /* §5 why: justification-chain traceback (the game contract)        */
 /* ---------------------------------------------------------------- */
 
-size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n)
+size_t px_tape_why(const PXTape *t, Seq seq, Seq *chain, size_t max_n)
 {
     size_t n = 0;
     Seq seen[64]; size_t nseen = 0;
     Seq cur = seq;
-    while (cur && cur <= v6_tape_head(t)) {
+    while (cur && cur <= px_tape_head(t)) {
         bool dup = false;
         for (size_t i = 0; i < nseen; i++) if (seen[i] == cur) dup = true;
         if (dup) break;
         if (nseen < 64) seen[nseen++] = cur;
-        const V6Entry *e = &t->entries[cur - 1];
+        const PXTapeEntry *e = &t->entries[cur - 1];
         if (n < max_n) chain[n] = e->seq;
         n++;
         if (e->njust == 0) break;
@@ -815,7 +815,7 @@ size_t v6_tape_why(const V6Tape *t, Seq seq, Seq *chain, size_t max_n)
 
 /* Generic entry projector: acc goes to the callback. Window         
  * semantics: until defaults to cursor; since defaults to 0; entries */
-void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
+void px_tape_fold(const PXTape *t, PXTapeFoldFn fn, void *acc,
                   Seq until, Seq since)
 {
     Seq end = (until == 0) ? t->cursor : until;
@@ -840,29 +840,29 @@ void v6_tape_fold(const V6Tape *t, V6FoldFn fn, void *acc,
 /* §7 LOD ladder + frame budget (the sacred frame law)              */
 /* ---------------------------------------------------------------- */
 
-V6Lod v6_budget_decide(const V6FrameBudget *b, double cost_ms)
+PXTapeLod px_tape_budget_decide(const PXTapeFrameBudget *b, double cost_ms)
 {
-    if (cost_ms <= b->budget_ms) return V6_LOD_FULL;
-    if (b->policy == V6_PERMISSIVE) return V6_LOD_FULL;
+    if (cost_ms <= b->budget_ms) return PX_TAPE_LOD_FULL;
+    if (b->policy == PX_TAPE_PERMISSIVE) return PX_TAPE_LOD_FULL;
     double r = cost_ms / b->budget_ms;
-    if (r <= 1.5) return V6_LOD_REDUCED;
-    if (r <= 3.0) return V6_LOD_SKELETAL;
-    return V6_LOD_STALE;
+    if (r <= 1.5) return PX_TAPE_LOD_REDUCED;
+    if (r <= 3.0) return PX_TAPE_LOD_SKELETAL;
+    return PX_TAPE_LOD_STALE;
 }
 
-bool v6_frame_honored(const V6Frame *f)
+bool px_tape_frame_honored(const PXTapeFrame *f)
 {
-    return f->cost_ms <= f->budget_ms || f->lod != V6_LOD_FULL;
+    return f->cost_ms <= f->budget_ms || f->lod != PX_TAPE_LOD_FULL;
 }
 
-V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
-                             const V6FrameBudget *b)
+PXTapeFrame px_tape_physical_contract(const PXTape *t, double cost_ms,
+                             const PXTapeFrameBudget *b)
 {
-    V6Frame f;
+    PXTapeFrame f;
     f.seq = t->cursor;
     f.wall_ms = t->clock_ms;
     f.cost_ms = cost_ms;
-    f.lod = v6_budget_decide(b, cost_ms);
+    f.lod = px_tape_budget_decide(b, cost_ms);
     f.budget_ms = b->budget_ms;
     f.on_time = (cost_ms <= b->budget_ms);
     return f;
@@ -872,26 +872,26 @@ V6Frame v6_physical_contract(const V6Tape *t, double cost_ms,
 /* §8 the attention ledger (the dwelling contract)                 */
 /* ---------------------------------------------------------------- */
 
-void v6_ledger_init(V6AttentionLedger *l, double budget_chunks)
+void px_tape_ledger_init(PXTapeAttentionLedger *l, double budget_chunks)
 {
     l->budget_chunks = budget_chunks;
     l->n = 0; l->cap = 16;
-    l->log = malloc(l->cap * sizeof(V6AttentionEvent));
+    l->log = malloc(l->cap * sizeof(PXTapeAttentionEvent));
     if (!l->log) abort();
 }
 
-V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
+PXTapeAttentionEvent *px_tape_ledger_bill(PXTapeAttentionLedger *l, Seq seq,
                                  const char *label, double cost_chunks,
                                  bool at_boundary)
 {
     if (l->n == l->cap) {
         l->cap *= 2;
-        V6AttentionEvent *grown =
-            realloc(l->log, (size_t)l->cap * sizeof(V6AttentionEvent));
+        PXTapeAttentionEvent *grown =
+            realloc(l->log, (size_t)l->cap * sizeof(PXTapeAttentionEvent));
         if (!grown) abort();
         l->log = grown;
     }
-    V6AttentionEvent *ev = &l->log[l->n++];
+    PXTapeAttentionEvent *ev = &l->log[l->n++];
     ev->seq = seq;
     ev->label = label;    /* borrows the caller's static string */
     ev->cost_chunks = cost_chunks;
@@ -899,8 +899,8 @@ V6AttentionEvent *v6_ledger_bill(V6AttentionLedger *l, Seq seq,
     return ev;
 }
 
-size_t v6_ledger_overdrafts(const V6AttentionLedger *l,
-                            const V6AttentionEvent **out, size_t max_out)
+size_t px_tape_ledger_overdrafts(const PXTapeAttentionLedger *l,
+                            const PXTapeAttentionEvent **out, size_t max_out)
 {
     size_t n = 0;
     for (size_t i = 0; i < l->n && n < max_out; i++)
@@ -908,7 +908,7 @@ size_t v6_ledger_overdrafts(const V6AttentionLedger *l,
     return n;
 }
 
-double v6_ledger_outstanding(const V6AttentionLedger *l)
+double px_tape_ledger_outstanding(const PXTapeAttentionLedger *l)
 {
     double s = 0.0;
     for (size_t i = 0; i < l->n; i++)
@@ -916,7 +916,7 @@ double v6_ledger_outstanding(const V6AttentionLedger *l)
     return s;
 }
 
-void v6_ledger_free(V6AttentionLedger *l)
+void px_tape_ledger_free(PXTapeAttentionLedger *l)
 {
     free(l->log);
     l->log = NULL; l->n = l->cap = 0;
@@ -924,9 +924,9 @@ void v6_ledger_free(V6AttentionLedger *l)
 
 /* ---- arrangement fold + invariant (dwelling) — types in header - */
 
-static void pos_fold(void *acc, const V6Entry *e)
+static void pos_fold(void *acc, const PXTapeEntry *e)
 {
-    V6PosTable *p = acc;
+    PXTapePosTable *p = acc;
     if (strcmp(e->kind, "layout.move") != 0) return;
     /* payload arrives as compact JSON: {"name":"search","x":3,"y":7} */
     const char *s = e->payload;
@@ -957,18 +957,18 @@ static void pos_fold(void *acc, const V6Entry *e)
     }
 }
 
-void v6_fold_positions(const V6Tape *t, V6PosTable *out)
+void px_tape_fold_positions(const PXTape *t, PXTapePosTable *out)
 {
     out->n = 0;
-    v6_tape_fold(t, pos_fold, out, 0, 0);
+    px_tape_fold(t, pos_fold, out, 0, 0);
 }
 
-bool v6_arrangement_invariant(const V6Tape *t, const V6PosTable *manual,
-                              V6PosPair *overlaps, size_t max_ov,
+bool px_tape_arrangement_invariant(const PXTape *t, const PXTapePosTable *manual,
+                              PXTapePosPair *overlaps, size_t max_ov,
                               size_t *n_ov)
 {
-    V6PosTable derived;
-    v6_fold_positions(t, &derived);
+    PXTapePosTable derived;
+    px_tape_fold_positions(t, &derived);
     bool consistent = (derived.n == manual->n);
     if (consistent)
         for (size_t i = 0; i < manual->n; i++)

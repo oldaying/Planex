@@ -112,7 +112,7 @@ Rejected: it would make the keyboard a second-class pointer — exactly the chan
 ## References
 
 - Code: [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (`px_afford_focus_*`, `px_afford_compile_focus`), [`src/app.c`](../../../src/present/app.c) (KEY_DOWN compile path), [`src/x11.c`](../../../src/present/x11.c) + [`src/headless.c`](../../../src/present/headless.c) (modifiers + named keys), [`include/planex/planex.h`](../../../include/planex/planex.h) (`px_key_intent`), [`include/planex/app.h`](../../../include/planex/app.h) (`on_focus`), [`include/planex/window.h`](../../../include/planex/window.h) (`px_event.modifiers`, `PX_MOD_*`)
-- Evidence: [`tests/test_v08.c`](../../../tests/test_v08.c); [`examples/palette_afford.c`](../../../examples/palette_afford.c) steps [9]–[13]
+- Evidence: `tests/test_v08.c`; [`examples/palette_afford.c`](../../../examples/palette_afford.c) steps [9]–[13]
 - ADRs: [ADR-0017](ADR-0017-intent-compilation-promotion.md) (the promotion whose gap this retires), [ADR-0018](ADR-0018-interaction-process-promotion.md) (the joint obligation; L15b remains), [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) (the admission bar's spirit, applied in the Essence Check)
 - Corpus: [ui-pattern-corpus.md](../../reference/ui-pattern-corpus.md) (P61 re-score, 39/23/6)
 - Limitations: [limitations.md](../../concepts/state/limitations.md) (L15a retired; L15b open)

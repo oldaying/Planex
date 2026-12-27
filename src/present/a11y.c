@@ -327,8 +327,8 @@ void px_a11y_serialize_to_channels(px_a11y* a) {
      * contract every fold already speaks. The presentation IS the
      * entry: the a11y snapshot is not a side-channel log anymore,
      * it is ledger-referable data. */
-    v6_tape_append(px__band(), "present.a11y", payload, NULL, 0,
-                   V6_ACTOR_MACHINE);
+    px_tape_append(px__band(), "present.a11y", payload, NULL, 0,
+                   PX_TAPE_ACTOR_MACHINE);
     /* Channel 3 — the caller: `payload` is returned by value via
      * px_a11y_serialize; tests assert on the exact same bytes the
      * other two channels drank. */

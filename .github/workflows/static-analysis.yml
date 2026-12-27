@@ -19,7 +19,7 @@ name: Static Analysis
 #           Guards regressing = every assert suite vacuous again.
 #   Gate 5  ASan strict (ADR-0061 P2a)     — address-class UB +
 #           LeakSanitizer over the full suite + examples. First
-#           run found two real defects (tape_c7.h's never-freed
+#           run found two real defects (tape_law_c7_session_types.h's never-freed
 #           `spt`; tape_kernel.c's re-dup'd «choice» sentinels) —
 #           both fixed and registered 2026-12-12.
 #
@@ -147,7 +147,7 @@ jobs:
           set -e
           UBSAN="-fsanitize=undefined -fno-sanitize-recover=undefined"
           make BACKEND=headless CFLAGS_EXTRA="$UBSAN" >/dev/null
-          for t in test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08; do
+          for t in test test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel; do
             echo "UBSan: make $t"
             make BACKEND=headless CFLAGS_EXTRA="$UBSAN" $t >/dev/null
           done
@@ -197,7 +197,7 @@ jobs:
       # Gate 5 (ADR-0061 Phase 2a): ASan over the full root-suite
       # battery, leak detection on. The first local run (2026-12-12)
       # found two REAL defects and both were fixed and registered:
-      # tests/tape_c7.h ST8's compiled protocol `spt` was never
+      # tests/tape_law_c7_session_types.h ST8's compiled protocol `spt` was never
       # freed (717B/36 objects), and src/tape_kernel.c's compile-tail
       # dup loop re-dup'd the already-owned «choice» sentinels (11B
       # each, guard 'H'/'M' not 'X' — now skipped via is_sentinel).
@@ -217,7 +217,7 @@ jobs:
           # runtime (the first CI run's ld failure class).
           make BACKEND=headless clean
           make BACKEND=headless CFLAGS_EXTRA="$ASAN" >/dev/null
-          for t in test test_ortho test_feedback test_v05 test_v06 test_v07 test_v08 \
+          for t in test test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel \
                    test_redo test_afford_hints test_wheel test_forms_scan test_lens \
                    tape-battery; do
             echo "ASan: make $t"

@@ -110,12 +110,12 @@ Leaks are categorized into two tiers because not all leaks are equally damaging 
 
 **Leak count (v0.7):** L1 = 4, L2 = **0**. **Total** = 4 / 27 = 15%. **L2** = 0 / 27 = **0%**.
 
-**v0.7 Line 3 — the void* L1 retirement path (the describable contract):** the `void* user` entries (#11–#13) were previously closed with the verdict "intrinsic to C17". That verdict is true for the *pointer* but was not true for the *contract*: rich-typed hosts give every value a type for free, and a C framework can pay for the same semantics explicitly. The v0.7 schema (`px_estimate_schema`: kind + name + optional print/equal) is that payment — opt-in, zero cost when unset. The **contract half** of the void* leak is retired: tests assert "this estimate is INT and equals 3" (test_v07 c1), values denotate kind-aware (`describe`, c2), equality is kind-aware (c3), and the a11y query side names values through the schema (`px_a11y_set_value_estimate`, c4). The **pointer half** (#11–#13 `void* user` in callbacks) remains and is now documented as **permanent host cost** — C17 has no closures to carry user state, so the callback-user pointer stays; the schema retires what the pointer *meant*, not the pointer itself.
+**v0.7 Line 3 — the void* L1 retirement path (the describable contract):** the `void* user` entries (#11–#13) were previously closed with the verdict "intrinsic to C17". That verdict is true for the *pointer* but was not true for the *contract*: rich-typed hosts give every value a type for free, and a C framework can pay for the same semantics explicitly. The v0.7 schema (`px_estimate_schema`: kind + name + optional print/equal) is that payment — opt-in, zero cost when unset. The **contract half** of the void* leak is retired: tests assert "this estimate is INT and equals 3" (test_intent_compilation c1), values denotate kind-aware (`describe`, c2), equality is kind-aware (c3), and the a11y query side names values through the schema (`px_a11y_set_value_estimate`, c4). The **pointer half** (#11–#13 `void* user` in callbacks) remains and is now documented as **permanent host cost** — C17 has no closures to carry user state, so the callback-user pointer stays; the schema retires what the pointer *meant*, not the pointer itself.
 
 **v0.4 leak count (historical):** L1 = 4, L2 = 4. Total = 8 / 17 = 47%. L2 = 4 / 17 = 24%.
 
 **Verification scenario for each L2 leak (now retired):**
-- `px_estimate_value` not-const: ~~write a program that calls `px_estimate_value(e)` twice in succession during an active animation; assert the second call returns a different value than the first even though no `px_estimate_set` was called.~~ **v0.5 verify:** call `px_estimate_value(e)` twice during active animation; assert both calls return the same (cached) value — proof that no auto-sampling happens. See `tests/test_v05_retire.c` test_a1.
+- `px_estimate_value` not-const: ~~write a program that calls `px_estimate_value(e)` twice in succession during an active animation; assert the second call returns a different value than the first even though no `px_estimate_set` was called.~~ **v0.5 verify:** call `px_estimate_value(e)` twice during active animation; assert both calls return the same (cached) value — proof that no auto-sampling happens. See `tests/test_leak_retirement.c` test_a1.
 - `px_estimate_now` same: ~~same test as `value()`.~~ **v0.5 verify:** `px_estimate_now(e) == px_estimate_value(e)` at all times. See test_a3.
 - `px_estimate_is_animating` not-const: ~~call `is_animating(e)` after animation has ended; assert that the call itself finalizes a frame.~~ **v0.5 verify:** after animation ended but before `advance`, `is_animating` returns true (the flag is unchanged); only after `advance` does it return false. See test_a2.
 - `px_derived_recompute` cycle leak: ~~register a derived estimate with a cycle (A derived from B, B derived from A); call `recompute`; assert the result is undefined behavior (stack overflow or wrong value).~~ **v0.5 verify:** register A↔B cycle, call `px_estimate_set` on a source, assert the program does not crash. See test_c1.
@@ -166,7 +166,7 @@ Leaks are categorized into two tiers because not all leaks are equally damaging 
 **v0.4 leak count (historical):** L1 = 1, L2 = 3. Total = 4 / 6 = 67%. L2 = 3 / 6 = 50%.
 
 **Verification scenario for the retired L2 leaks:**
-- ~~`px_perception_invoke_all` incompleteness: build a UI where estimates change during normal interaction; assert that perceptions are NOT auto-invoked (the user must call `invoke_all` manually).~~ **v0.5 verify:** register a perception depending on an estimate, call `px_estimate_set` (no manual invoke), assert the perception fn fired. See `tests/test_v05_retire.c` test_d1.
+- ~~`px_perception_invoke_all` incompleteness: build a UI where estimates change during normal interaction; assert that perceptions are NOT auto-invoked (the user must call `invoke_all` manually).~~ **v0.5 verify:** register a perception depending on an estimate, call `px_estimate_set` (no manual invoke), assert the perception fn fired. See `tests/test_leak_retirement.c` test_d1.
 - ~~`px_perception_invoke_for_estimate` semantic mismatch (return type): the function name implies it returns the perception results for an estimate; it returns `int` (a count).~~ **v0.5 reclassification:** the operation's name is "invoke for estimate" — it invokes perceptions that depend on an estimate. The `int` return is the count of perceptions invoked, documented in the header. The name matches the behavior; the return type is auxiliary. Not a leak.
 
 **Honest assessment:** L2 = 0% (was 50% at v0.4). All three Perception L2 leaks retired by Phase 2 auto-invocation. The invoke ops remain in the public API as diagnostic seams (testing, debugging, view-only refresh outside a `px_loop`), but their existence is no longer evidence of abstraction incompleteness — they are now optional, not required. This closes [`limitations.md`](../state/limitations.md) L1 (Perception Phase 2 pending).
@@ -238,7 +238,7 @@ Note: v0.5 has 54 operations (+1 from `px_estimate_advance`). The aggregate L2 c
 
 2. **Perception is no longer the worst offender (L2 = 0%, was 50%).** Phase 2 auto-invocation landed: `px_estimate_set` now triggers `px_perception_invoke_for_estimate` internally, closing the "manual invocation only because Phase 2 pending" gap. The three invoke ops remain in the public API as diagnostic seams; their raison d'être is no longer abstraction incompleteness. This closes [`limitations.md`](../state/limitations.md) L1.
 
-3. **Estimate is now clean (L2 = 0%, was 24%).** The four L2 leaks retired: `value`/`now`/`is_animating` are now pure `const` queries; the side-effect (animation finalization) moved to a new `px_estimate_advance(e, t_ms)` mutator. `px_derived_recompute` cycle detection landed via a per-estimate `recomputing` flag — cycles no longer stack-overflow. See `tests/test_v05_retire.c` for verification.
+3. **Estimate is now clean (L2 = 0%, was 24%).** The four L2 leaks retired: `value`/`now`/`is_animating` are now pure `const` queries; the side-effect (animation finalization) moved to a new `px_estimate_advance(e, t_ms)` mutator. `px_derived_recompute` cycle detection landed via a per-estimate `recomputing` flag — cycles no longer stack-overflow. See `tests/test_leak_retirement.c` for verification.
 
 4. **Relation has zero L2 leaks** (unchanged from v0.4). The strongest evidence in Planex's favor.
 
@@ -277,7 +277,7 @@ This section documents what was actually done in the v0.5 retire. It is referenc
 
 | # | Leak (v0.4) | Retire mechanism (v0.5) | Verification |
 |---|---|---|---|
-| 3 | `px_estimate_value` not-const (auto-samples animation) | `value` is now const; auto-sample moved to `advance(e, t_ms)` | `tests/test_v05_retire.c::test_a1_value_is_const` |
+| 3 | `px_estimate_value` not-const (auto-samples animation) | `value` is now const; auto-sample moved to `advance(e, t_ms)` | `tests/test_leak_retirement.c::test_a1_value_is_const` |
 | 8 | `px_estimate_now` not-const (same) | `now` is now const alias of `value` | `test_a3_now_is_const_alias` |
 | 10 | `px_estimate_is_animating` not-const (finalizes animation) | `is_animating` is now const; finalization moved to `advance` | `test_a2_is_animating_is_const` |
 | 17 | `px_derived_recompute` cycle undetected | per-estimate `recomputing` flag breaks cycles on re-entry | `test_c1_cycle_does_not_overflow` |
@@ -290,7 +290,7 @@ Migration: callers who relied on the old auto-sampling behavior must call `px_es
 
 | # | Leak (v0.4) | Retire mechanism (v0.5) | Verification |
 |---|---|---|---|
-| 4 | `px_perception_invoke_all` exists only because Phase 2 pending | Phase 2 auto-invocation fires perceptions on `estimate_set`; manual `invoke_all` is now diagnostic | `tests/test_v05_retire.c::test_d1_set_auto_invokes_perceptions` |
+| 4 | `px_perception_invoke_all` exists only because Phase 2 pending | Phase 2 auto-invocation fires perceptions on `estimate_set`; manual `invoke_all` is now diagnostic | `tests/test_leak_retirement.c::test_d1_set_auto_invokes_perceptions` |
 | 5 | `px_perception_invoke_single` same | Same; also caches representamen for loop's `invoke_single` to avoid double-fire | (covered by test_d3) |
 | 6 | `px_perception_invoke_for_estimate` same + return-type "mismatch" | Now auto-invoked by `estimate_set`; return type reclassified as documented count, not a mismatch | `test_d2_unrelated_estimate_does_not_invoke` |
 
@@ -329,11 +329,11 @@ External reviewers can no longer point to Estimate or Perception as "too leaky t
 
 ### 1. `px_loop` — replay/view-only scope L2 retired
 
-Both scope leaks (replay's `invoke_all` and view-only step's `invoke_all`) are retired: `px_loop_step_view_only` and `px_loop_replay`'s view-only branch now invoke ONLY the loop's bound perception via `px_perception_invoke_single`, with cache invalidation scoped to that perception. Multi-loop apps no longer cross-fire. Aggregate: `px_loop` L2 = 1/11 → **0/13** (two budget ops added). Verification: `tests/test_v06_interaction.c` section J + the unchanged 13/13 `test_feedback` suite (scope change is behavior-compatible for single-perception loops).
+Both scope leaks (replay's `invoke_all` and view-only step's `invoke_all`) are retired: `px_loop_step_view_only` and `px_loop_replay`'s view-only branch now invoke ONLY the loop's bound perception via `px_perception_invoke_single`, with cache invalidation scoped to that perception. Multi-loop apps no longer cross-fire. Aggregate: `px_loop` L2 = 1/11 → **0/13** (two budget ops added). Verification: `tests/test_interaction_process.c` section J + the unchanged 13/13 `test_feedback` suite (scope change is behavior-compatible for single-perception loops).
 
 ### 2. Perception — representamen cache leak retired (opt-in)
 
-`px_perception_set_free_fn(p, fn)` registers the denotation destructor; cache overwrites, turn-boundary clears, and `px_perception_free` now reclaim old values through it. The documented v0.5 comment ("the previous value is leaked — we don't know how to free it") is retired for perceptions that declare their denotation type. Default (no free_fn) keeps v0.5 behavior. Verification: `test_v06_interaction.c` h1 (5 fires → 5 frees, counted).
+`px_perception_set_free_fn(p, fn)` registers the denotation destructor; cache overwrites, turn-boundary clears, and `px_perception_free` now reclaim old values through it. The documented v0.5 comment ("the previous value is leaked — we don't know how to free it") is retired for perceptions that declare their denotation type. Default (no free_fn) keeps v0.5 behavior. Verification: `test_interaction_process.c` h1 (5 fires → 5 frees, counted).
 
 ### 3. Closure — `bind_graph` ordering leak made LOUD (half-retired)
 
@@ -341,7 +341,7 @@ The ordering dependency itself remains (L2 stays 1/12 pending the constructor sp
 
 ### 4. Estimate — confidence gains a framework-side consumer
 
-`px_estimate_predict` / `px_estimate_surprise` implement the predict → observe → update loop: a pending prediction decays confidence by normalized error on the resolving `px_estimate_set`. This retires the "confidence is decorative" audit finding (no framework logic consumed it). Verification: `test_v06_interaction.c` section G (4 tests).
+`px_estimate_predict` / `px_estimate_surprise` implement the predict → observe → update loop: a pending prediction decays confidence by normalized error on the resolving `px_estimate_set`. This retires the "confidence is decorative" audit finding (no framework logic consumed it). Verification: `test_interaction_process.c` section G (4 tests).
 
 ### 5. Aggregate (v0.6)
 
@@ -369,7 +369,7 @@ ADR-0017 (intent compilation) and ADR-0018 (px_interaction) promoted two prototy
 | [Region](../../reference/glossary.md#region) lifecycle + data | `px_region_new/free/rect/label/set_rect` | 1 (`label` returns borrowed `const char*` — lifetime tied to the region) | 0 |
 | Registry + graph queries | `px_region_at`, `px_afford_at`, `px_afford_compile` | 1 (afford queries return a borrowed closure pointer) | 0 |
 
-**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared [AFFORDS](../../reference/glossary.md#affords) wins) is a specified semantic pinned by `test_v07.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
+**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared [AFFORDS](../../reference/glossary.md#affords) wins) is a specified semantic pinned by `test_intent_compilation.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
 
 ### px_interaction (ADR-0018) — 22 ops
 
@@ -379,7 +379,7 @@ ADR-0017 (intent compilation) and ADR-0018 (px_interaction) promoted two prototy
 | Trajectory queries (pure) | `last/at/stored/total/duration_ms/displacement/path_length/velocity` | 1 (`last`/`at` return borrowed sample pointers — the ring owns them) | 0 |
 | Bridges (transitions-only) | `on_phase/on_commit/on_cancel/publish_phase` | 1 (`on_commit` copies the payload at bind time — documented lifetime rule) | 0 |
 
-**L2 = 0/22 = 0%.** The denotational contract (inert samples, transitions-only seams) is enforced by `test_v06_interaction.c` section D; `publish_phase` is the *named sanctioned seam* to Estimate, not an incompleteness leak. Terminal phases (re-arm required) and absent multi-process arbitration are recorded capability gaps (L12/NG-6), not op leaks.
+**L2 = 0/22 = 0%.** The denotational contract (inert samples, transitions-only seams) is enforced by `test_interaction_process.c` section D; `publish_phase` is the *named sanctioned seam* to Estimate, not an incompleteness leak. Terminal phases (re-arm required) and absent multi-process arbitration are recorded capability gaps (L12/NG-6), not op leaks.
 
 ### Aggregate (v0.7)
 
@@ -400,19 +400,19 @@ Aggregate L2 = 0/99 = **0%** — first zero. The Closure `bind_graph` ordering l
 
 - `px_loop` gains a **default budget** (`PX_LOOP_DEFAULT_BUDGET_MS` = 16ms, one 60fps frame) — a loop without a deadline is now an explicit `px_loop_set_budget(loop, 0)` decision, not a silent default. Overruns are loud: warn-once on stderr in every build; abort under `-DPX_DEBUG_BUDGET` strict mode. `px_loop_budget_overruns` counts (pure query).
 - Audit entries gain **propagation accounting**: `propagation_edges` (per-step delta of `px_relation_edges_walked`, the monotonic edge-traversal counter in `relation.c`) and `propagation_depth` (`px_derive_depth_peak` / `px_derive_depth_reset`, the derive-chain accounting pair in `estimate.c`). The accounting reads are pure; the reset is a separate explicit op — a read-and-reset single function would itself have been an L2 leak (side effect in an apparent query), so the pair is split by design.
-- Verification: `tests/test_v07.c` section B (4 tests: default-on, explicit opt-out, overrun counted + warned once, propagation edges/depth in a derive chain with undo). `test_v06_interaction.c` j1/j2 updated for the new default (j2 renamed `budget_explicit_opt_out`).
+- Verification: `tests/test_intent_compilation.c` section B (4 tests: default-on, explicit opt-out, overrun counted + warned once, propagation edges/depth in a derive chain with undo). `test_interaction_process.c` j1/j2 updated for the new default (j2 renamed `budget_explicit_opt_out`).
 
 ### Line 3 additions (Estimate schema — the describable value contract)
 
 - `px_estimate_schema` (kind + name + optional print/equal) beside the value: opt-in via `px_estimate_set_schema`, borrowed pointer (app-owned static const), zero cost when unset. `px_estimate_describe` denotates through the schema or kind defaults; `px_estimate_value_equal` compares kind-aware; `px_a11y_set_value_estimate` is the a11y seam that reads it (feeds the Line 4 bridges).
 - The void* L1 retirement path recorded above: the contract half closes, the pointer half stays as documented permanent host cost.
-- Verification: `tests/test_v07.c` section C (4 tests).
+- Verification: `tests/test_intent_compilation.c` section C (4 tests).
 
 ### Line 5 additions (Closure constructor split — aggregate L2 → 0%)
 
 - `px_closure_new_with_graph(goal, kind, action, evaluation, user, graph)` — the graph arrives with the closure; the bind-before-trigger ordering rule is deleted from the API's grammar. `px_closure_bind_graph` is deprecated (registry entry; removal candidate v1.0), still callable through the window; the v0.6 one-time warning now guards only deliberate unbound use.
 - Closure: 12 → 13 ops, L2 1 → **0**. Aggregate: **0/99 = 0%** — the retire curve 17% (v0.4) → 3.8% (v0.5) → 1.7% (v0.6) → 0% (v0.7) completes.
-- Verification: `tests/test_v07.c` section E (graph-at-birth records undo with zero bind calls; the deprecated form still works used correctly); examples migrated to the safe form (`undo_via_graph`, `palette_afford`, `integration_4abs`, `counter_perception_window`).
+- Verification: `tests/test_intent_compilation.c` section E (graph-at-birth records undo with zero bind calls; the deprecated form still works used correctly); examples migrated to the safe form (`undo_via_graph`, `palette_afford`, `integration_4abs`, `counter_perception_window`).
 
 ---
 

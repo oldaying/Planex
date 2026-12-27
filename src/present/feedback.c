@@ -187,8 +187,8 @@ int px_loop_step(px_loop* loop, void* trigger_payload, size_t trigger_size) {
                  px_relation_edges_walked() - edges0,
                  px_derive_depth_peak(),
                  px_now_ms() - t0);
-        v6_tape_append(px__band(), "loop.step", trace_payload, NULL, 0,
-                       V6_ACTOR_MACHINE);
+        px_tape_append(px__band(), "loop.step", trace_payload, NULL, 0,
+                       PX_TAPE_ACTOR_MACHINE);
     }
 
     audit_push(loop, closure_triggered, perception_invoked,
@@ -225,8 +225,8 @@ int px_loop_step_view_only(px_loop* loop) {
     int breakdown_transition = loop->pending_breakdown_transition;
     loop->pending_breakdown_transition = 0;
 
-    v6_tape_append(px__band(), "loop.step_view_only", NULL, NULL, 0,
-                   V6_ACTOR_MACHINE);
+    px_tape_append(px__band(), "loop.step_view_only", NULL, NULL, 0,
+                   PX_TAPE_ACTOR_MACHINE);
 
     /* v0.10.3: view-only entries capture nothing — and release any
      * stale capture the ring-overwrite would orphan at this slot. */
@@ -347,8 +347,8 @@ int px_loop_replay(px_loop* loop, int n) {
              * with its own payload, in chronological order. */
             /* THE BAND RECORD: a replayed step is a move (replay is
              * history walked again — the band's own idiom). */
-            v6_tape_append(px__band(), "loop.replay_step", NULL, NULL, 0,
-                           V6_ACTOR_MACHINE);
+            px_tape_append(px__band(), "loop.replay_step", NULL, NULL, 0,
+                           PX_TAPE_ACTOR_MACHINE);
             unsigned char* cap = NULL;
             size_t cap_sz = 0;
             cap_read_recent(loop, n - 1 - i, &cap, &cap_sz);

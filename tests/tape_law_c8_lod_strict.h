@@ -1,4 +1,4 @@
-/* tape_c8.h — construction law C8: the strict LOD judge + anim2 boundary (the C face of
+/* tape_law_c8_lod_strict.h — construction law C8: the strict LOD judge + anim2 boundary (the C face of
  * tape_lod_recovery.py): the bidirectionally recoverable ladder + pixel-level reproduction of the P4 extremum.
  *
  * Assertion groups (pre-registered, one-to-one with the parent's J1-J5/B1-B3):
@@ -148,7 +148,7 @@ static void c8_draw_curve(unsigned char *img, const C8Anchor *anchors,
 /* ---- render one frame: LOD-tier clipping + actual cost ---- */
 typedef struct { double anchor_frac; int catmull; double k_cost; } C8Spec;
 
-static double c8_render(const C8Anchor *anchors, int n, V6Lod lod,
+static double c8_render(const C8Anchor *anchors, int n, PXTapeLod lod,
                         unsigned char *img)
 {
     static const C8Spec spec[4] = {
@@ -158,7 +158,7 @@ static double c8_render(const C8Anchor *anchors, int n, V6Lod lod,
         { 1.0, 1, 2.0 },        /* FULL: all anchors + catmull */
     };
     const C8Spec *sp = &spec[lod];
-    if (lod == V6_LOD_STALE) return 0.0;    /* the caller reuses the previous frame */
+    if (lod == PX_TAPE_LOD_STALE) return 0.0;    /* the caller reuses the previous frame */
     int n_keep = (int)(n * sp->anchor_frac);
     if (n_keep < 2) n_keep = 2;
     int stride = n / n_keep; if (stride < 1) stride = 1;
@@ -180,7 +180,7 @@ static double c8_sad(const unsigned char *a, const unsigned char *b)
     return (double)diff / (double)total;
 }
 
-static int c8_rank(V6Lod l)
+static int c8_rank(PXTapeLod l)
 {
     return (int)l;   /* enum order STALE=0..FULL=3 */
 }
@@ -193,10 +193,10 @@ static void test_construct_lod_recovery(void)
     double truth[C8_NFRAMES + 1];
     c8_truth(120.0, 6.0, 1.0, 0.8, truth, C8_NFRAMES + 1);
 
-    V6FrameBudget up_budget = { 16.7, V6_STRICT };
+    PXTapeFrameBudget up_budget = { 16.7, PX_TAPE_STRICT };
     int supply_up[5] = { 61, 100, 150, 200, 245 };
     int r_up[5];
-    V6Lod lod_up[5];
+    PXTapeLod lod_up[5];
     unsigned char prev_img[(size_t)C8_W * C8_H];
     int have_prev = 0;
     for (int f = 0; f < 5; f++) {
@@ -205,11 +205,11 @@ static void test_construct_lod_recovery(void)
             (supply_up[f] - 1) / 2.0 < 2.0 ? 2.0
             : (supply_up[f] - 1) / 2.0, truth, an, 1024);
         unsigned char img[(size_t)C8_W * C8_H];
-        double cost = c8_render(an, n, V6_LOD_FULL, img);
-        V6Lod lod = v6_budget_decide(&up_budget, cost);
-        if (lod == V6_LOD_STALE && !have_prev)
-            lod = V6_LOD_SKELETAL;      /* force_floor: no previous frame to go stale on */
-        if (lod == V6_LOD_STALE) {
+        double cost = c8_render(an, n, PX_TAPE_LOD_FULL, img);
+        PXTapeLod lod = px_tape_budget_decide(&up_budget, cost);
+        if (lod == PX_TAPE_LOD_STALE && !have_prev)
+            lod = PX_TAPE_LOD_SKELETAL;      /* force_floor: no previous frame to go stale on */
+        if (lod == PX_TAPE_LOD_STALE) {
             /* stale-frame reuse (content not redrawn) */
         } else {
             double c2 = c8_render(an, n, lod, img);
@@ -229,17 +229,17 @@ static void test_construct_lod_recovery(void)
      * a session event — the recoverability carrier) */
     int supply_down[6] = { 245, 150, 61, 15, 10, 8 };
     int r_down[6];
-    V6Lod lod_down[6];
+    PXTapeLod lod_down[6];
     for (int f = 0; f < 6; f++) {
-        V6FrameBudget fb = { 16.7, V6_STRICT };
+        PXTapeFrameBudget fb = { 16.7, PX_TAPE_STRICT };
         C8Anchor an[1024];
         int n = c8_anchors_at_rate(
             (supply_down[f] - 1) / 2.0 < 2.0 ? 2.0
             : (supply_down[f] - 1) / 2.0, truth, an, 1024);
         unsigned char img[(size_t)C8_W * C8_H];
-        double cost = c8_render(an, n, V6_LOD_FULL, img);
-        V6Lod lod = v6_budget_decide(&fb, cost);
-        if (lod == V6_LOD_STALE && !have_prev) lod = V6_LOD_SKELETAL;
+        double cost = c8_render(an, n, PX_TAPE_LOD_FULL, img);
+        PXTapeLod lod = px_tape_budget_decide(&fb, cost);
+        if (lod == PX_TAPE_LOD_STALE && !have_prev) lod = PX_TAPE_LOD_SKELETAL;
         lod_down[f] = lod;
         r_down[f] = c8_rank(lod);
     }
@@ -254,11 +254,11 @@ static void test_construct_lod_recovery(void)
 
     /* J4 honored both directions: the sacred frame law's machine verdict — per-frame actual cost <= budget
      * OR the tier is not FULL (the machine re-check that degrading fidelity never delays a frame).
-     * v6_physical_contract needs band context (cursor/projection clock) — J4's re-check band:
+     * px_tape_physical_contract needs band context (cursor/projection clock) — J4's re-check band:
      * one phys.step entry per frame; the frame contract is judged with band seq numbers. */
     int hon = 1;
-    V6Tape j4t;
-    v6_tape_init(&j4t, "j4", NULL);
+    PXTape j4t;
+    px_tape_init(&j4t, "j4", NULL);
     for (int f = 0; f < 5; f++) {
         C8Anchor an[1024];
         int n = c8_anchors_at_rate(
@@ -267,10 +267,10 @@ static void test_construct_lod_recovery(void)
         double c_real = c8_render(an, n, lod_up[f], NULL);
         char pj[48];
         snprintf(pj, sizeof pj, "%d,%d", f, supply_up[f]);
-        v6_tape_append(&j4t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
-        V6Frame fr = v6_physical_contract(&j4t, c_real,
-                     &(V6FrameBudget){ 16.7, V6_STRICT });
-        if (lod_up[f] != V6_LOD_STALE && !v6_frame_honored(&fr)) hon = 0;
+        px_tape_append(&j4t, "phys.step", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
+        PXTapeFrame fr = px_tape_physical_contract(&j4t, c_real,
+                     &(PXTapeFrameBudget){ 16.7, PX_TAPE_STRICT });
+        if (lod_up[f] != PX_TAPE_LOD_STALE && !px_tape_frame_honored(&fr)) hon = 0;
     }
     for (int f = 0; f < 6; f++) {
         C8Anchor an[1024];
@@ -280,12 +280,12 @@ static void test_construct_lod_recovery(void)
         double c_real = c8_render(an, n, lod_down[f], NULL);
         char pj[48];
         snprintf(pj, sizeof pj, "%d,%d", f, supply_down[f]);
-        v6_tape_append(&j4t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
-        V6Frame fr = v6_physical_contract(&j4t, c_real,
-                     &(V6FrameBudget){ 16.7, V6_STRICT });
-        if (lod_down[f] != V6_LOD_STALE && !v6_frame_honored(&fr)) hon = 0;
+        px_tape_append(&j4t, "phys.step", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
+        PXTapeFrame fr = px_tape_physical_contract(&j4t, c_real,
+                     &(PXTapeFrameBudget){ 16.7, PX_TAPE_STRICT });
+        if (lod_down[f] != PX_TAPE_LOD_STALE && !px_tape_frame_honored(&fr)) hon = 0;
     }
-    v6_tape_free(&j4t);
+    px_tape_free(&j4t);
     CHECK("C8-J4 honored across both directions (the sacred frame law stands under the bidirectional ladder)",
           hon == 1);
     printf("    pressurize tiers: %d %d %d %d %d | depressurize tiers: %d %d %d %d %d %d"
@@ -302,7 +302,7 @@ static void test_construct_lod_recovery(void)
 
     unsigned char imgs[4][(size_t)C8_W * C8_H];
     for (int l = 1; l <= 3; l++)            /* SKELETAL..FULL actually rendered */
-        c8_render(an_p4, n_p4, (V6Lod)l, imgs[l]);
+        c8_render(an_p4, n_p4, (PXTapeLod)l, imgs[l]);
     memcpy(imgs[0], imgs[1], sizeof imgs[0]);   /* STALE = stale frame = the SKELETAL frame */
     double pairs_sad[4] = {
         c8_sad(imgs[3], imgs[2]),   /* FULL vs REDUCED */
@@ -325,18 +325,18 @@ static void test_construct_lod_recovery(void)
 
     /* B1 sparse tier: pixel error visible */
     unsigned char sparse[(size_t)C8_W * C8_H];
-    c8_render(an_p4, n_p4, V6_LOD_REDUCED, sparse);
+    c8_render(an_p4, n_p4, PX_TAPE_LOD_REDUCED, sparse);
     double sad_sparse = c8_sad(sparse, ref);
     CHECK("C8-B1 P4 sparse supply shows visible pixel error (SAD>=1e-4)",
           sad_sparse >= 1e-4);
 
-    /* B2 re-bucketed supply: truth entries direct-cast (one phys.step per frame on v6_tape) */
-    V6Tape t;
-    v6_tape_init(&t, "p4-rebucket", NULL);
+    /* B2 re-bucketed supply: truth entries direct-cast (one phys.step per frame on px_tape_tape) */
+    PXTape t;
+    px_tape_init(&t, "p4-rebucket", NULL);
     for (int i = 0; i <= C8_NFRAMES; i++) {
         char pj[48];
         snprintf(pj, sizeof pj, "%d,%f", i, truth_p4[i]);
-        v6_tape_append(&t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "phys.step", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
     }
     /* re-bucketed frame: dense anchors direct-cast (truth supply — pixels share the source with the reference frame) */
     unsigned char rebucket[(size_t)C8_W * C8_H];
@@ -344,16 +344,16 @@ static void test_construct_lod_recovery(void)
     double sad_rebucket = c8_sad(rebucket, ref);
     CHECK("C8-B2 re-bucketed supply pixel error zero (SAD=0)", sad_rebucket == 0.0);
     CHECK("C8-B2 the re-bucketed band holds 121 phys.step truth entries",
-          v6_tape_len(&t) == C8_NFRAMES + 1);
-    v6_tape_free(&t);
+          px_tape_len(&t) == C8_NFRAMES + 1);
+    px_tape_free(&t);
 
     /* B3 the re-bucketed arm stays FULL throughout (truth supply cost stays ~1-entry scale per frame) */
     int full_c = 0;
     for (int i = 0; i < C8_NFRAMES; i++) {
-        V6FrameBudget fb = { 16.7, V6_STRICT };
+        PXTapeFrameBudget fb = { 16.7, PX_TAPE_STRICT };
         double cost_c = 1.0 * C8_W * 480.0 / 1000.0 / C8_W;
-        V6Lod lodc = v6_budget_decide(&fb, cost_c);
-        if (lodc == V6_LOD_FULL) full_c++;
+        PXTapeLod lodc = px_tape_budget_decide(&fb, cost_c);
+        if (lodc == PX_TAPE_LOD_FULL) full_c++;
     }
     CHECK("C8-B3 re-bucketed arm FULL throughout", full_c == C8_NFRAMES);
 }

@@ -1,5 +1,5 @@
 /*
- * v3_prototype_actor.c — 3-place Relation prototype
+ * relation_three_place.c — 3-place Relation prototype
  *
  * Validates that the v3 prototype's 3-place Relation (with actor
  * parameter) is expressible in Planex's C17 zero-dependency API
@@ -27,7 +27,7 @@
  *
  * Build (via CMakeLists.txt STDOUT_DEMOS):
  *   cmake -B build && cmake --build build
- *   ./build/v3_prototype_actor
+ *   ./build/relation_three_place
  *
  * ================================================================== */
 
@@ -47,7 +47,7 @@ static int count_results(px_node_list l) {
 }
 
 int main(void) {
-    printf("=== v3_prototype_actor ===\n");
+    printf("=== relation_three_place ===\n");
     printf("3-place Relation (essence-derivation-v3 § II-5)\n\n");
 
     px_graph* g = px_graph_new();

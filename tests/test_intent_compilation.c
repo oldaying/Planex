@@ -1,5 +1,5 @@
 /*
- * test_v07.c — v0.7 roadmap line-by-line verification suite
+ * test_intent_compilation.c — v0.7 roadmap line-by-line verification suite
  *
  * One suite per v0.7-roadmap.md line, accumulated as lines ship:
  *
@@ -23,11 +23,11 @@
  *   E. Line 5 — Closure constructor split: the graph arrives with
  *      the closure; the bind_graph ordering leak is unwritable.
  *
- * Build (or: make test_v07):
- *   cc -std=c17 -I include tests/test_v07.c \
+ * Build (or: make test_intent_compilation):
+ *   cc -std=c17 -I include tests/test_intent_compilation.c \
  *      src/relation.c src/estimate.c src/closure.c src/perception.c \
  *      src/undo.c src/feedback.c src/interaction.c src/hit.c \
- *      src/a11y.c -lm -o build/test_v07
+ *      src/a11y.c -lm -o build/test_intent_compilation
  */
 #define _POSIX_C_SOURCE 200809L
 /* Keep assert() alive in Release builds: MSVC Release defines NDEBUG

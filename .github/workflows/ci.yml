@@ -17,8 +17,9 @@ jobs:
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
         # The suite list lives in tests/MANIFEST — the ONE list both
-        # jobs read. The v0.x prototype stratum left the CI gate at
-        # tag archaeology-suites-2026-12-12 (ADR-0061a).
+        # jobs read. The five suites archived by ADR-0061a returned
+        # under functional names (ADR-0096); tag
+        # archaeology-suites-2026-12-12 keeps the archive record.
         run: |
           set -e
           # Output policy: stdout+stderr visible on FAILURE only (the

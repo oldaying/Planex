@@ -425,6 +425,6 @@ int main(void) {
     printf("  - Cancel is a first-class outcome; gesture is derivable.\n");
     printf("  - Status: promoted — the 7th canonical abstraction since\n");
     printf("    v0.7 (ADR-0018). Samples stay inert; THE INVARIANT is now\n");
-    printf("    normative — test_v06_interaction.c section D enforces it.\n");
+    printf("    normative — test_interaction_process.c section D enforces it.\n");
     return 0;
 }

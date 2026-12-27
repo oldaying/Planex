@@ -24,7 +24,7 @@ if(MSVC)
     add_compile_options(/W3 /utf-8)
     # _CRT_SECURE_NO_WARNINGS: strcpy/sscanf etc. (MSVC security nag)
     # _CRT_NONSTDC_NO_WARNINGS: strdup etc. (MSVC POSIX-name nag, C4996
-    # — seen on tests/test_v3_prototype.c in the first real Windows build)
+    # — seen on tests/test_meaning_extensions.c in the first real Windows build)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
 else()
     add_compile_options(-Wall -Wextra -Wpedantic)
@@ -202,10 +202,10 @@ set(STDOUT_DEMOS
     palette_afford        # v0.7 L1: afford-routed app, zero raw-coordinate clicks
     designer_tools        # v0.8 L2: drag-begin afford — drags decided by the graph
     async_demo            # PROMISE/DECLARE/FAIL lifecycle
-    v3_prototype_actor          # v3: 3-place Relation (actor parameter)
-    v3_prototype_perlocution    # v3: Searle level 3 effect-of-utterance
-    v3_prototype_interpretant  # v3: Peirce interpretant gap
-    v3_prototype_breakdown     # v3: Zuhandenheit/breakdown (prototype, not admitted)
+    relation_three_place          # v3: 3-place Relation (actor parameter)
+    closure_perlocution    # v3: Searle level 3 effect-of-utterance
+    perception_interpretant  # v3: Peirce interpretant gap
+    meaning_breakdown     # v3: Zuhandenheit/breakdown (prototype, not admitted)
     scroll_list               # v0.9 ADR-0031: the wheel form + label defense + P34/P38
     resize_panel              # v0.10.4 (ADR-0085): P35 — declared-constraint resize
     flex_grid                # v0.10.5 (ADR-0086): P41 — flexbox/grid as solver declarations
@@ -272,12 +272,12 @@ add_test(NAME feedback_tests COMMAND test_feedback)
 # Per ADR-0013 (v0.5 leak-budget retire) + canonical/leak-budgets.md
 # §2 (Estimate) + §4 (Perception). Without this test in CI, the
 # ADR-0013 falsifiability contract is silent — the test existed in
-# the Makefile as `make test_v05` but no CI job invoked it, so a
+# the Makefile as `make test_leak_retirement` but no CI job invoked it, so a
 # regression that re-introduced an L2 leak would not break the build.
 # Wired into all 4 ci.yml jobs in the same commit.
-add_executable(test_v05_retire tests/test_v05_retire.c)
-target_link_libraries(test_v05_retire planex_lib)
-add_test(NAME v05_retire_tests COMMAND test_v05_retire)
+add_executable(test_leak_retirement tests/test_leak_retirement.c)
+target_link_libraries(test_leak_retirement planex_lib)
+add_test(NAME leak_retirement_tests COMMAND test_leak_retirement)
 
 # Interaction + leak-retire test suite — validates the 7th canonical
 # abstraction (px_interaction: inert hot path, transitions-only bridges;
@@ -285,9 +285,9 @@ add_test(NAME v05_retire_tests COMMAND test_v05_retire)
 # v0.6 retires (confidence predictive loop, representamen free_fn,
 # a11y query side, loop feedback budget).
 # Per ADR-0016 (stays proposed as protocol record) + canonical/leak-budgets.md v0.6 retire summary.
-add_executable(test_v06_interaction tests/test_v06_interaction.c)
-target_link_libraries(test_v06_interaction planex_lib)
-add_test(NAME v06_interaction_tests COMMAND test_v06_interaction)
+add_executable(test_interaction_process tests/test_interaction_process.c)
+target_link_libraries(test_interaction_process planex_lib)
+add_test(NAME interaction_process_tests COMMAND test_interaction_process)
 
 # v0.7 line-by-line verification suite — one section per v0.7-roadmap
 # line as it ships. Section A (Line 1): intent compilation routing —
@@ -295,18 +295,18 @@ add_test(NAME v06_interaction_tests COMMAND test_v06_interaction)
 # opt-in intent_graph path, the px_pointer_intent value contract
 # (embedded region label survives capture + replay), and the routing
 # semantics (afforded → closure trigger, unresolved → raw fallback).
-add_executable(test_v07 tests/test_v07.c)
-target_link_libraries(test_v07 planex_lib)
-add_test(NAME v07_line_tests COMMAND test_v07)
+add_executable(test_intent_compilation tests/test_intent_compilation.c)
+target_link_libraries(test_intent_compilation planex_lib)
+add_test(NAME intent_compilation_tests COMMAND test_intent_compilation)
 
 # v0.8 line verification suite — validates the keyboard channel:
 # the derived focus ring (regions that afford closures, in creation
 # order), px_afford_compile_focus and the px_key_intent value
 # contract, the app-level key routing decision, and channel
 # orthogonality (one graph, two channels, one closure).
-add_executable(test_v08 tests/test_v08.c)
-target_link_libraries(test_v08 planex_lib)
-add_test(NAME v08_line_tests COMMAND test_v08)
+add_executable(test_keyboard_channel tests/test_keyboard_channel.c)
+target_link_libraries(test_keyboard_channel planex_lib)
+add_test(NAME keyboard_channel_tests COMMAND test_keyboard_channel)
 
 # Redo suite — ADR-0029: the reverse stack the corpus P20 verdict
 # named. Verifies undo/redo toggle idempotence, linear-history
@@ -494,9 +494,9 @@ endif()
 # are expressible in Planex's C17 zero-dependency API surface, and
 # that the v3 prototype does not break v0.4's existing API.
 # Per essence-derivation-v3.md Part V and ADR-0009 (Proposed).
-add_executable(test_v3_prototype tests/test_v3_prototype.c)
-target_link_libraries(test_v3_prototype planex_lib)
-add_test(NAME v3_prototype_tests COMMAND test_v3_prototype)
+add_executable(test_meaning_extensions tests/test_meaning_extensions.c)
+target_link_libraries(test_meaning_extensions planex_lib)
+add_test(NAME meaning_extensions_tests COMMAND test_meaning_extensions)
 
 # RETIRED (ADR-0057): the v4/ clean-room stratum and its
 # orthogonality pressure test (test_v4_orthogonality) are deleted

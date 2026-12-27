@@ -1,5 +1,5 @@
 /*
- * test_v3_prototype.c — assertion test suite for v3 prototype
+ * test_meaning_extensions.c — assertion test suite for v3 prototype
  *
  * Validates that the 4 new essence categories from
  * essence-derivation-v3.md (Interpretant, Perlocution, Breakdown,
@@ -395,7 +395,7 @@ static void test_breakdown_abstraction(void) {
 /* ============== main ============== */
 
 int main(void) {
-    printf("=== test_v3_prototype ===\n");
+    printf("=== test_meaning_extensions ===\n");
     printf("Assertion tests for v3 prototype (essence-derivation-v3)\n\n");
 
     test_v04_backward_compat();

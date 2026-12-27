@@ -1,5 +1,5 @@
 /*
- * test_v06_interaction.c — interaction + leak-retire test suite
+ * test_interaction_process.c — interaction + leak-retire test suite
  *
  * Validates two layers of the v0.6→v0.7 cycle:
  *
@@ -20,11 +20,11 @@
  *     I. a11y query side (assertable announcements)
  *     J. loop feedback budget (iteration_ms / budget_exceeded)
  *
- * Build (or: make test_v06):
- *   cc -std=c17 -I include tests/test_v06_interaction.c \
+ * Build (or: make test_interaction_process):
+ *   cc -std=c17 -I include tests/test_interaction_process.c \
  *      src/relation.c src/estimate.c src/closure.c src/perception.c \
  *      src/undo.c src/feedback.c src/interaction.c src/hit.c \
- *      src/a11y.c -lm -o build/test_v06_interaction
+ *      src/a11y.c -lm -o build/test_interaction_process
  */
 #define _POSIX_C_SOURCE 200809L
 /* Keep assert() alive in Release builds: MSVC Release defines NDEBUG

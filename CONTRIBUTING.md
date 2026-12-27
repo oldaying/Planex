@@ -178,11 +178,11 @@ If the answer to Q1 is "none" — this is engineering, not essence. Fine, but do
 
 ## 10. Leak-budget retire verification rule
 
-**LESSON**: ADR-0013 (v0.5 leak-budget retire) made a falsifiable claim in `leak-budgets.md` — that the aggregate L2 leak rate would drop from 17% to ≤8% by v0.5. The claim was verified end-to-end by `tests/test_v05_retire.c` and recorded in the ADR. Without the explicit "claim → verification" pair, the leak budget would be just another unenforced target.
+**LESSON**: ADR-0013 (v0.5 leak-budget retire) made a falsifiable claim in `leak-budgets.md` — that the aggregate L2 leak rate would drop from 17% to ≤8% by v0.5. The claim was verified end-to-end by `tests/test_leak_retirement.c` and recorded in the ADR. Without the explicit "claim → verification" pair, the leak budget would be just another unenforced target.
 
 **Rule**: When retiring a leak or making any quantitative claim in `leak-budgets.md` / `abstraction-form.md` / `compression-metric.md`:
 1. Write the falsifiable claim in the canonical doc first (target number + threshold + deadline version).
-2. Write a test in `tests/test_v05_retire.c` (or analogous) that asserts the post-retire number is below threshold.
+2. Write a test in `tests/test_leak_retirement.c` (or analogous) that asserts the post-retire number is below threshold.
 3. Reference both the claim and the verification in the ADR's `## Consequences` section.
 4. `make check-compression` must run clean post-retire.
 

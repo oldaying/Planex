@@ -1,5 +1,5 @@
 /*
- * test_v05_retire.c — v0.5 L2 leak retire verification
+ * test_leak_retirement.c — v0.5 L2 leak retire verification
  *
  * Validates that the 7 L2 leaks retired in v0.5 (4 Estimate + 3
  * Perception) are actually closed. See docs/concepts/canonical/leak-budgets.md
@@ -15,9 +15,9 @@
  *   D. Phase 2 auto-invocation — perceptions fire on px_estimate_set
  *      without manual invoke_for_estimate call.
  *
- * Build: cc -std=c17 -I include tests/test_v05_retire.c \
+ * Build: cc -std=c17 -I include tests/test_leak_retirement.c \
  *          src/relation.c src/estimate.c src/closure.c src/perception.c \
- *          src/undo.c src/feedback.c -lm -o build/test_v05_retire
+ *          src/undo.c src/feedback.c -lm -o build/test_leak_retirement
  */
 #define _POSIX_C_SOURCE 200809L
 /* Keep assert() alive in Release builds: MSVC Release defines NDEBUG

@@ -193,7 +193,7 @@ jobs:
       # inline with <!-- fresh-allow: reason -->.
       #
       # Closes the gap surfaced by commit c39f91f (docs(ci): wire
-      # test_v05_retire into 4 ci.yml jobs + renumber docs.yml Gate 8->7
+      # test_leak_retirement into 4 ci.yml jobs + renumber docs.yml Gate 8->7
       # + sync intent.md (10->11 gates)) -- that commit fixed the
       # stale capability-claims by hand; this script makes the
       # freshness check self-enforcing instead of human-run-on-demand.

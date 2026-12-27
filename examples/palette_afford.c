@@ -370,7 +370,7 @@ int main(void) {
      * canvas affords ONE closure (canvas_act), not separate paint/
      * clear closures: a region with two AFFORDS edges resolves
      * last-declared-first (px_declare prepends; pinned in
-     * tests/test_v07.c a7), so multi-act regions route to a single
+     * tests/test_intent_compilation.c a7), so multi-act regions route to a single
      * closure that discriminates by payload — the region denotes
      * the thing, the act reads the intent. The slider affords NO
      * closure: its act is the committed drag process (continuous
@@ -555,13 +555,13 @@ int main(void) {
     printf("ADR-0017 admission bar (ADR-0011) — what this app shows:\n");
     printf("  1. Routing: 5 affordances, 1 rule, 0 coordinate branches\n");
     printf("  2. Value: px_pointer_intent survives capture + replay\n");
-    printf("     (label embedded — see tests/test_v07.c a3)\n");
+    printf("     (label embedded — see tests/test_intent_compilation.c a3)\n");
     printf("  3. Real-app shape: acts are closures, undo through the\n");
     printf("     graph, drag is a process with derived live preview\n");
     printf("  4. TWO channels, one graph (v0.8 Line 1): pointer and\n");
     printf("     keyboard compile through the same AFFORDS edges to\n");
     printf("     the same closures — the channel is a projection\n");
-    printf("     (see tests/test_v08.c d1)\n");
+    printf("     (see tests/test_keyboard_channel.c d1)\n");
 
     /* ---- cleanup ------------------------------------------------- */
     px_interaction_free(app.slider_drag);

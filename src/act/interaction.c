@@ -145,8 +145,8 @@ static void transition(px_interaction* it, px_int_phase to) {
     {
         char payload[48];
         snprintf(payload, sizeof payload, "{\"phase\":%d}", (int)to);
-        v6_tape_append(px__band(), "interaction.phase", payload, NULL,
-                       0, V6_ACTOR_MACHINE);
+        px_tape_append(px__band(), "interaction.phase", payload, NULL,
+                       0, PX_TAPE_ACTOR_MACHINE);
     }
 
     if (it->phase_estimate) {
@@ -189,8 +189,8 @@ void px_interaction_sample(px_interaction* it, const px_int_sample* s) {
         snprintf(payload, sizeof payload,
                          "{\"x\":%.17g,\"y\":%.17g,\"v\":%.17g,\"b\":%d}",
                          s->x, s->y, s->value, s->button);
-        v6_tape_append(px__band(), "interaction.sample", payload, NULL,
-                       0, V6_ACTOR_HUMAN);
+        px_tape_append(px__band(), "interaction.sample", payload, NULL,
+                       0, PX_TAPE_ACTOR_HUMAN);
     }
 
     if (was_idle) {

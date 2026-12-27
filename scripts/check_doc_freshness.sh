@@ -109,10 +109,10 @@ glossary_version() {
 # machine-surface symbol per term (tape_kernel.h) plus the glossary
 # anchor. Order: term, machine symbol, glossary anchor id.
 KERNEL_VOCAB_REQUIREMENTS=(
-    "band:V6Tape:band"
-    "entry:V6Entry:entry"
+    "band:PXTape:band"
+    "entry:PXTapeEntry:entry"
     "cursor:Seq cursor:cursor"
-    "fold:v6_tape_fold:fold"
+    "fold:px_tape_fold:fold"
     "justification:just:justification"
 )
 

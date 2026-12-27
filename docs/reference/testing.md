@@ -10,7 +10,7 @@
 | Asset class | Location | Governed by | CI consumer |
 |---|---|---|---|
 | Core + integration suites | `tests/*.c` (16 executables, each with its own `main`) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it; a suite enters CI by entering that file |
-| v0.x prototype archaeology (5 suites) | `tests/test_v0*.c`, `tests/test_v3_prototype.c` | **archived at tag `archaeology-suites-2026-12-12`** (ADR-0061a) — out of the CI gate, NOT out of existence | local `make test_v05` etc. remain; `test_core`'s assertions + doc gates are the live guards |
+| v0.x prototype archaeology (5 suites) | `tests/test_v0*.c`, `tests/test_meaning_extensions.c` | **archived at tag `archaeology-suites-2026-12-12`** (ADR-0061a) — out of the CI gate, NOT out of existence | local `make test_leak_retirement` etc. remain; `test_core`'s assertions + doc gates are the live guards |
 | Band-law battery (108 laws) | `tests/tape_tests.c` → `make tape-battery` | ADR-0056 retirement discipline | ci.yml cmake job + nightly (mutation/coverage) |
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |

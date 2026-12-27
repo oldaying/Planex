@@ -1,11 +1,11 @@
-/* tape_c10.h — construction law C10: the sacred frame law, render face (the C face of
+/* tape_law_c10_sacred_frame.h — construction law C10: the sacred frame law, render face (the C face of
  * tape_render.py): a minimal render backend — the anchor band -> real pixel frame stream, four verdicts.
  *
  * Assertion groups (pre-registered, one-to-one with the parent's R1-R4):
  *   R1 gentle budget (the 100ms direct-manipulation tier): every frame FULL, on_time 100%
  *      — the sacred frame law never even noticed.
  *   R2 frame-dropping budget (16.7ms): frames whose render cost exceeds budget degrade 100%
- *      (v6_frame_honored all true), and the LOD stream is monotone non-rising
+ *      (px_tape_frame_honored all true), and the LOD stream is monotone non-rising
  *      (cost grows with anchor supply -> the degradation ladder steps monotonically down).
  *   R3 a STALE frame's pixels are byte-identical to the previous frame (the literal
  *      cashing of stale-frame reuse — the frame is cast, the content old).
@@ -22,7 +22,7 @@
 
 /* frame stream: the LOD stream + per-frame pixels (STALE = previous frame re-cast) */
 typedef struct {
-    V6Lod lods[C8_NFRAMES];
+    PXTapeLod lods[C8_NFRAMES];
     unsigned char (*imgs)[(size_t)C8_W * C8_H];
 } C10Stream;
 
@@ -44,18 +44,18 @@ static void c10_run_stream(double budget_ms, double rate0,
         int n = c8_anchors_at_rate(rate, truth, an, 1024);
 
         unsigned char *img = out->imgs[f];
-        V6FrameBudget fb = { budget_ms, V6_STRICT };
-        double cost = c8_render(an, n, V6_LOD_FULL, img);
-        V6Lod lod = v6_budget_decide(&fb, cost);
+        PXTapeFrameBudget fb = { budget_ms, PX_TAPE_STRICT };
+        double cost = c8_render(an, n, PX_TAPE_LOD_FULL, img);
+        PXTapeLod lod = px_tape_budget_decide(&fb, cost);
 
-        if (lod == V6_LOD_STALE) {
+        if (lod == PX_TAPE_LOD_STALE) {
             /* stale re-cast: the frame stays, the content old — byte-for-byte copy of the previous frame */
             if (prev)
                 memcpy(img, prev, (size_t)C8_W * C8_H);
             else {
                 /* the first frame has nothing to go stale on -> the lowest actually-rendered tier (force floor —
                  * same shape as the parent's phase_frames: stale reuse needs a previous frame) */
-                lod = V6_LOD_SKELETAL;
+                lod = PX_TAPE_LOD_SKELETAL;
                 c8_render(an, n, lod, img);
             }
         } else {
@@ -80,9 +80,9 @@ static void test_construct_render_sacred_frames(void)
     c10_run_stream(100.0, 30.0, 0.0, &sA);
     int fullA = 0, onA = 0;
     for (int f = 0; f < C8_NFRAMES; f++) {
-        if (sA.lods[f] == V6_LOD_FULL) fullA++;
+        if (sA.lods[f] == PX_TAPE_LOD_FULL) fullA++;
         /* on_time: the FULL tier means cost <= budget (decide's contract) */
-        if (sA.lods[f] == V6_LOD_FULL) onA++;
+        if (sA.lods[f] == PX_TAPE_LOD_FULL) onA++;
     }
     CHECK("C10-R1 gentle budget (100ms): every frame FULL and on_time",
           fullA == C8_NFRAMES && onA == C8_NFRAMES);
@@ -99,13 +99,13 @@ static void test_construct_render_sacred_frames(void)
         double rate = 30.0;
         C8Anchor an[1024];
         int n = c8_anchors_at_rate(rate, truth, an, 1024);
-        V6FrameBudget fb = { 16.7, V6_STRICT };
+        PXTapeFrameBudget fb = { 16.7, PX_TAPE_STRICT };
         /* static re-check: a FULL tier must have cost <= budget (consistent with decide);
          * a non-FULL tier is always honored (fidelity-degradation honored — the machine form of the sacred frame law) */
-        V6Lod dec = v6_budget_decide(&fb, c8_render(an, n,
-                                                     V6_LOD_FULL, NULL));
+        PXTapeLod dec = px_tape_budget_decide(&fb, c8_render(an, n,
+                                                     PX_TAPE_LOD_FULL, NULL));
         int hon;
-        if (sB.lods[f] == V6_LOD_FULL) hon = (dec == V6_LOD_FULL);
+        if (sB.lods[f] == PX_TAPE_LOD_FULL) hon = (dec == PX_TAPE_LOD_FULL);
         else hon = 1;
         if (hon) honoredB++;
     }
@@ -118,7 +118,7 @@ static void test_construct_render_sacred_frames(void)
     /* ---- R3 stale frames re-cast byte-for-byte ---- */
     int stale_idx[64], n_stale = 0;
     for (int f = 1; f < C8_NFRAMES && n_stale < 64; f++)
-        if (sB.lods[f] == V6_LOD_STALE) stale_idx[n_stale++] = f;
+        if (sB.lods[f] == PX_TAPE_LOD_STALE) stale_idx[n_stale++] = f;
     int same = 1;
     for (int k = 0; k < n_stale; k++) {
         int f = stale_idx[k];
@@ -129,23 +129,23 @@ static void test_construct_render_sacred_frames(void)
           n_stale == 0 || same);
 
     /* ---- R4 true-state re-bucketed: one physical-step entry per frame -> all FULL ---- */
-    V6Tape t;
-    v6_tape_init(&t, "rebucket", NULL);
+    PXTape t;
+    px_tape_init(&t, "rebucket", NULL);
     int fullC = 0;
     for (int f = 0; f < C8_NFRAMES; f++) {
         char pj[48];
         snprintf(pj, sizeof pj, "%d,%.6f", f, truth[f]);
-        v6_tape_append(&t, "phys.step", pj, NULL, 0, V6_ACTOR_HUMAN);
+        px_tape_append(&t, "phys.step", pj, NULL, 0, PX_TAPE_ACTOR_HUMAN);
         /* re-bucketed frame: truth direct-cast cost (1-entry scale — far below budget) */
         double cost_c = 1.0 * C8_W * 480.0 / 1000.0 / C8_W;
-        V6FrameBudget fb = { 16.7, V6_STRICT };
-        V6Lod lodc = v6_budget_decide(&fb, cost_c);
-        if (lodc == V6_LOD_FULL) fullC++;
+        PXTapeFrameBudget fb = { 16.7, PX_TAPE_STRICT };
+        PXTapeLod lodc = px_tape_budget_decide(&fb, cost_c);
+        if (lodc == PX_TAPE_LOD_FULL) fullC++;
     }
     CHECK("C10-R4 re-bucketed arm: one entry/frame, every frame FULL"
           " (boundary posture reproduced at pixel level)",
-          fullC == C8_NFRAMES && v6_tape_len(&t) == C8_NFRAMES);
-    v6_tape_free(&t);
+          fullC == C8_NFRAMES && px_tape_len(&t) == C8_NFRAMES);
+    px_tape_free(&t);
 
     free(sA.imgs);
     free(sB.imgs);
