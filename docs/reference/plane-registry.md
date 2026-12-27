@@ -38,6 +38,10 @@ The three planes (one-way: a file may call its juniors, never its seniors):
 | `present/font.c` | 3 | bitmap font |
 | `present/font_ttf.c` | 3 | FreeType adapter (optional) |
 | `present/font_shaping.c` | 3 | shaping adapter (optional) |
+| `acta/core.c` | 1 | v9 (ADR-0097): the Acta kernel's ledger/tick/cursor/fold — self-contained state owner; calls no px__/v6_ face (trivially one-way) |
+| `acta/behavior.c` | 1 | Acta law L3: behaviors (registered machinery over the Acta core) |
+| `acta/present.c` | 1 | Acta laws L4/L5/L6: trace, presentation tree, act path |
+| `acta/protocol.c` | 1 | Acta law L7: the commitment protocol |
 | `present/a11y.c` | 3 | accessibility queries |
 | `present/a11y_bridge_atspi.c` | 3 | AT-SPI backend adapter |
 | `present/app.c` | 3 | event-loop convenience |

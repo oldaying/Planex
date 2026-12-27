@@ -11,7 +11,7 @@
 
 | What you want | Where |
 | --- | --- |
-| Shipping kernel (band kernel + seven-abstraction surface, since ADR-0056) | `src/` `include/` `tests/` |
+| Architecture (the Acta kernel, since ADR-0097) + legacy band kernel + seven-abstraction surface | `src/` `include/` `tests/` |
 | Demos and tutorials | `examples/` |
 | Theory docs, ADRs, concepts | `docs/` |
 | Research measurement data (append-only) | `instruments/intentflow/observations/` |
@@ -23,13 +23,13 @@
 
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
-| `src/` `include/` `tests/` | Band kernel (tape_kernel.c + planex_surface.c) with the px_* seven-abstraction surface — **shipping** | 2026-11 → now | 14 src + 7 headers + 22 test files | ✓ main suites + tape-battery | Active |
+| `src/` `include/` `tests/` | **The Acta kernel (`src/acta/`, ADR-0097) is the architecture**; the band kernel + px_* seven-abstraction surface is the legacy face (superseded, removal leg scheduled) — both ship | 2026-11 → now | 18 src + 8 headers + 23 test files | ✓ main suites + tape-battery + test_acta (53 laws) | Active |
 | `examples/` | — | through 2026-12-04 | 29 files | ✓ | Active |
 | `docs/` | — | 58+ commits | 107 files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
 | `scripts/` | — | 15 commits | ~20 files | ✓ callers + CI Gate 15 (check_adoption_quarantine — ADR-0054 quarantine) | Active |
 | ~~`conv/`~~ | **Retired whole (ADR-0058): harvest total — the tape kernel ships from `src/` since ADR-0056, role mapping in ADR-0048; 9/9 + 35 laws green before deletion; files in git history at 2ccdc65** | 2026-12-08 → 2026-12-11 | 0 files | — | Retired out of the tree |
-| ~~`v6/`~~ | **Dissolved (ADR-0056): the band kernel migrated into `src/` (tape_kernel.c + planex_surface.c + include/planex/tape_kernel.h), the law battery and bench promoted to `tests/`, the directory no longer exists** | ADR-0052→0056 | 0 files | ✓ its instruments live on as `make tape-battery` (108 laws) + ASan Gate 5 + nightly mutation baseline — **promoted into the shipping kernel** | Dissolved |
+| ~~`v6/`~~ | **Dissolved (ADR-0056): the band kernel migrated into `src/` (tape_kernel.c + planex_surface.c + include/planex/tape_kernel.h), the law battery and bench promoted to `tests/`, the directory no longer exists** | ADR-0052→0056 | 0 files | ✓ its instruments live on as `make tape-battery` (113 laws) + ASan Gate 5 + nightly mutation baseline — **promoted into the shipping kernel** | Dissolved |
 | `instruments/intentflow/baseline/` | Intent-flow (ifl_) | frozen by ADR-0025 | 12 files | ✓ **differential gate + golden** | Frozen baseline |
 | `instruments/intentflow/derivation/` | Fifth derivation (if5_) | ADR-0026..28 | 39 files | ✓ 8 suites + differential | Frozen baseline |
 | ~~`v4/`~~ | Four-abstraction clean-room re-derivation (**deleted from the tree by ADR-0057**, git history at e993588) | 1 commit | 0 files | ✗ | Retired out of the tree |
@@ -58,7 +58,7 @@ kernel face. **This is the current user surface.**
 > Retired by ADR-0058 (git history at 2ccdc65). The harvest was total:
 > the band kernel ships from `src/` (promoted by ADR-0056 from this
 > line's own C leg), the 35-law verdicts live on in the shipping
-> battery (108 laws), the derivation documents live in the ADR corpus.
+> battery (113 laws), the derivation documents live in the ADR corpus.
 > Nothing in the shipping tree references anything under the old path
 > (grep-verified across Makefile/CMake/workflows/src/tests).
 

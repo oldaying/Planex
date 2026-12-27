@@ -1,0 +1,37 @@
+== the Acta kernel: one counter, eight laws ==
+
+[L5] frame 1 serialized (canonical bytes):
+  {"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+[L4] frame 1 readout: nodes=4 added=4 removed=0 changed=0 depth=2 sampled=1
+
+[L5] hit(10,5) -> /counter/inc (identity is the path)
+[L6] command seq=2 -> increment seq=3; state after fold: "count = 1"
+[L2] the increment justifies itself by its command: why(3) -> depth=2 chain=[3, 2]
+
+[L6] press machine: begin seq=4, commit seq=5 (transitions are entries; unmounted dispatch does nothing)
+
+[L4] frame 2 readout: nodes=4 added=0 removed=0 changed=2 (the count label AND the wave meter — the projection tracks state and sampled time)
+
+[L3] wave(0.8571428571428571): two samples wrote 0 entries; the commit is seq=7
+
+[L7] promise "save" open: yes
+[L7] complete seq=9, why -> [9, 8] (the closure names its promise)
+[L7] one undo: the promise is open again: yes (protocol state is a fold, not a flag)
+[L7] one redo: the promise is closed again: no
+
+[L2] undo to the beginning: len=0, count=0 (the increment itself is gone)
+[L2] redo to the end: len=9, count=1 (every act returns, in order)
+
+[L8] constants: cycle=70ms perceptual=100ms motor=70ms attention=7000ms wm=4 chunks bandwidth=10 bits/s
+[L8] a 16.6ms frame at 12ms cost earns LOD 3 (FULL=3)
+
+== the visible ledger (wall time excluded) ==
+1|1|machine|present.frame|just=[]|{"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+2|2|human|act.command|just=[]|{"on":"/counter/inc","command":"activate","x":10,"y":5}
+3|3|human|count.inc|just=[2]|{"n":1}
+4|4|human|press.begin|just=[]|{"machine":"press","on":"/counter/inc","from":"idle","to":"pressed"}
+5|5|human|press.commit|just=[]|{"machine":"press","on":"/counter/inc","from":"pressed","to":"idle"}
+6|6|machine|present.frame|just=[1]|{"trace":{"from":1,"to":6,"nodes":4,"added":0,"removed":0,"changed":2,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 1","value":1},{"role":"meter","name":"wave","value":0.7142857142857143},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+7|7|machine|behavior.commit|just=[]|{"name":"wave","value":0.8571428571428571}
+8|8|machine|protocol.open|just=[]|{"name":"save","kind":"persist"}
+9|9|machine|protocol.complete|just=[8]|{"name":"save","payload":{"ok":true}}

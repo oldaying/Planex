@@ -14,9 +14,13 @@ build-cmake/
 *.bmp
 
 # Runtime residue: crash dumps and profiler samples never belong in the tree
-# (core dumps from failed test runs; gmon.out from gprof -pg profiling rounds)
-core
-core.*
+# (core dumps from failed test runs; gmon.out from gprof -pg profiling rounds).
+# Root-anchored since ADR-0097's landing: the bare `core.*` pattern silently
+# swallowed src/acta/core.c — the Acta kernel's L1/L2 core — from the first
+# push (git add never saw it; the battery could not build without it). Crash
+# dumps land where the tests run (the repo root), never inside src/.
+/core
+/core.*
 gmon.out
 
 # v5 snapshot-suite scratch files (relative-path CWD temporaries —
@@ -38,8 +42,9 @@ build-cov/
 # Run-time residue at repo root (audit 2026-12-12: the previous purge
 # entry in the CHANGELOG was claimed but git ls-files still tracked both;
 # this block closes the class for good — core dumps and gprof samples
-# are local artifacts of the profiling workflow, never repo content)
-core
+# are local artifacts of the profiling workflow, never repo content;
+# root-anchored for the same reason as the block above)
+/core
 gmon.out
 # pip download residue (never ship wheels)
 *.whl

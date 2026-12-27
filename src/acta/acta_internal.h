@@ -1,0 +1,108 @@
+/*
+ * acta_internal.h — the Acta kernel's internal faces (ADR-0097).
+ *
+ * The Acta kernel is self-contained BY DESIGN: it calls no px_* and
+ * no v6_tape_* face, includes no plane header, owns its own ledger.
+ * (The legacy surface keeps its three-plane registry; Acta is
+ * registered there as a state owner for the one-way check and calls
+ * nothing upward — structurally true, trivially checked.)
+ *
+ * Plane tags inside the kernel itself (the same one-way discipline,
+ * one level down):
+ *   ACTA-CORE      the ledger, tick, cursor, fold, dump   (owns state)
+ *   ACTA-DERIVED   behaviors, presentations, interactors, protocols
+ *                  (pure machinery over the core; their only mutation
+ *                  is acta_commit — the same single gate)
+ */
+#ifndef PLANEX_ACTA_INTERNAL_H
+#define PLANEX_ACTA_INTERNAL_H
+
+#include "planex/acta.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+/* ---- growable byte buffer (the kernel's only allocation shape) ---- */
+typedef struct {
+    char  *p;
+    size_t n, cap;
+} acta_buf;
+
+void  acta_buf_reserve(acta_buf *b, size_t extra);
+void  acta_buf_puts(acta_buf *b, const char *s);
+void  acta_buf_putc(acta_buf *b, char c);
+void  acta_buf_printf(acta_buf *b, const char *fmt, ...);
+void  acta_buf_free(acta_buf *b);
+
+/* string helpers (acta_strdup(NULL) is NULL, like the surface's) */
+char *acta_strdup(const char *s);
+
+/* display-only wall clock (C17 timespec_get; never causal, never
+ * dumped — the determinism contract's excluded field) */
+double acta_wall_ms(void);
+
+/* ---- the entry, internal form (owns all its strings) ---- */
+typedef struct {
+    acta_entry pub;         /* kind/payload/just/meta point at copies */
+} acta_rec;
+
+struct acta {
+    char        *name;
+    acta_rec    *entries;   /* physical array; seq = index + 1 */
+    size_t       n, cap;    /* n = physical count (head) */
+    size_t       cursor;    /* visible count: entries [1..cursor]     */
+    acta_buf     dump;      /* acta_dump's buffer                     */
+
+    /* law 3: behaviors registered on this session */
+    acta_behavior **behaviors;
+    size_t          nbeh, capbeh;
+    int             samples_this_frame;   /* law 4's trace.sampled */
+
+    /* law 5: the last committed frame */
+    acta_node **frame_nodes;   /* flat array of the LAST frame's nodes */
+    size_t      nframe, capframe;
+    acta_buf    serialized;    /* the canonical bytes (the frame entry
+                                * payload's tree section points here) */
+    acta_trace  trace;         /* the last frame's readout */
+    acta_node  *building;      /* non-NULL between begin/end */
+
+    /* law 6: mounts (machine, path) — the declared affordances */
+    struct acta_mount {
+        acta_interactor *m;
+        char            *path;
+    } *mounts;
+    size_t nmount, capmount;
+
+    acta_interactor **interactors;   /* registry for close() */
+    size_t            ninter, capinter;
+
+    acta_protocol **protocols;       /* registry for close() */
+    size_t          nproto, capproto;
+};
+
+/* ---- core.c faces (used by the derived files) ---- */
+
+/* The single gate, internal convenience: commits with meta built from
+ * explicit fields (NULLs allowed); payload_json may be NULL. */
+acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
+                      const acta_seq *just, int njust, acta_actor who,
+                      const char *machine, const char *on,
+                      const char *from, const char *to);
+
+/* The machine's visible state: fold the prefix for the last entry
+ * whose meta.machine == name; return its meta.to (or initial_state
+ * when none). Borrowed pointer into the entry array. */
+const char *acta__machine_state(const acta *a, const char *name,
+                                const char *initial_state);
+
+/* Is there, in [open_seq..cursor], a protocol.complete/cancel entry
+ * whose just[0] == open_seq? (the closure pointer walk) */
+bool acta__protocol_closed(const acta *a, acta_seq open_seq);
+
+/* close faces (called by acta_close in registration order) */
+void acta__close_present(acta *a);   /* trees, serialized, mounts,
+                                      * interactors */
+void acta__close_behavior(acta *a);  /* the behavior registry */
+void acta__close_protocol(acta *a);  /* the protocol registry */
+
+#endif /* PLANEX_ACTA_INTERNAL_H */

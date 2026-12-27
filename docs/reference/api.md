@@ -870,5 +870,5 @@ bool px_tape_arrangement_invariant(const PXTape *t, const PXTapePosTable *manual
                                size_t *n_ov);
 ```
 
-**Where its laws live**: the 108-law battery (`make tape-battery`,
+**Where its laws live**: the 113-law battery (`make tape-battery`,
 [testing.md](testing.md)) is this face's standing identity proof.

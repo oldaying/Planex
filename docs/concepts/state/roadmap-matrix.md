@@ -2,7 +2,7 @@
 
 > **Applies to**: v0.9-era (ADR-0056 forward). Replaces the flat Stage 0-19 list. Each row = one abstraction (the v0.7 seven). Each column = one maturity dimension.
 >
-> **Kernel note (ADR-0056/0059)**: the shipping kernel beneath this surface is the band kernel (`src/tape_kernel.c` + `src/planex_surface.c`); the v0.4-v0.7 promotions below shipped through the old kernel files whose semantics now live in the surface port. The 108-law band battery + physical-contract bench (`make tape-battery` / `make tape-bench`) are the kernel-level identity proof; the per-abstraction rows below describe the public-surface maturity.
+> **Kernel note (ADR-0056/0059)**: the shipping kernel beneath this surface is the band kernel (`src/tape_kernel.c` + `src/planex_surface.c`); the v0.4-v0.7 promotions below shipped through the old kernel files whose semantics now live in the surface port. The 113-law band battery + physical-contract bench (`make tape-battery` / `make tape-bench`) are the kernel-level identity proof; the per-abstraction rows below describe the public-surface maturity.
 > **v0.3: ALL GREEN for the original four. v0.4/v0.7 rows appended at promotion time.**
 
 This view is borrowed from research-grade projects that survived (seL4, Lean, Raph Levien's Xilem, Zig): track **per-abstraction completeness**, not stage count.

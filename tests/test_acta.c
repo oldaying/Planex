@@ -1,0 +1,430 @@
+/*
+ * test_acta.c — the Acta law battery (ADR-0097): one test per law
+ * claim, each named after the law it pins. The battery is the
+ * kernel's identity proof (the 108-law battery's successor shape):
+ * every law of the route doc has at least one test here, and the
+ * run prints "ALL LAWS VERIFIED" only when all pass.
+ *
+ * Build: make BACKEND=headless test_acta   (or the cmake target)
+ */
+#include "planex/acta.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int g_pass = 0, g_fail = 0;
+
+#define LAW(name, cond) do {                                      \
+    if (cond) { g_pass++; printf("ok  - %s\n", name); }           \
+    else      { g_fail++; printf("FAIL %s\n", name); }            \
+} while (0)
+
+/* ---- a deterministic behavior fn: pure in the tick ---------------- */
+static double saw(void *ctx, acta_tick t)
+{
+    (void)ctx;
+    return (double)(t % 7);
+}
+
+/* ---- fold helpers ------------------------------------------------- */
+typedef struct { const char *kind; int n; } count_ctx;
+
+static void count_kind(void *acc, const acta_entry *e)
+{
+    count_ctx *c = (count_ctx *)acc;
+    if (c->kind && strcmp(e->kind, c->kind) == 0) c->n++;
+}
+
+typedef struct { int count; acta_seq last_cmd; } counter_state;
+
+static void counter_fold(void *acc, const acta_entry *e)
+{
+    counter_state *s = (counter_state *)acc;
+    if (strcmp(e->kind, "count.inc") == 0) s->count++;
+    if (strcmp(e->kind, "act.command") == 0) s->last_cmd = e->seq;
+}
+
+/* extract the tree section of a frame payload (after the trace) */
+static const char *tree_section(const char *payload)
+{
+    return strstr(payload, "\"tree\":");
+}
+
+int main(void)
+{
+    /* ============ L2: the ledger and the cursor ============ */
+    {
+        acta *a = acta_open("t");
+        acta_seq s1, s2, s3;
+        count_ctx cc = { "count.inc", 0 };
+        counter_state st = { 0, 0 };
+
+        s1 = acta_commit(a, "count.inc", "{\"n\":1}", NULL, 0,
+                         ACTA_HUMAN, NULL);
+        s2 = acta_commit(a, "count.inc", "{\"n\":2}", NULL, 0,
+                         ACTA_HUMAN, NULL);
+        s3 = acta_commit(a, "note", "x", &s1, 1, ACTA_MACHINE, NULL);
+        LAW("L2.1 commit returns dense seqs 1,2,3",
+            s1 == 1 && s2 == 2 && s3 == 3);
+        LAW("L2.2 len == visible count", acta_len(a) == 3);
+
+        acta_fold(a, count_kind, &cc);
+        LAW("L2.3 fold sees exactly the visible prefix", cc.n == 2);
+
+        /* backward-only justification */
+        LAW("L2.4 just may not cite the future: seq 99 rejected",
+            acta_commit(a, "bad", "{}", (acta_seq[]){99}, 1,
+                        ACTA_HUMAN, NULL) == 0);
+        LAW("L2.5 rejected commit writes nothing", acta_len(a) == 3);
+
+        /* why chain (before any truncation) */
+        {
+            acta_seq chain[4];
+            size_t n = acta_why(a, s3, chain, 4);
+            LAW("L2.6 why() walks the justification chain",
+                n == 2 && chain[0] == 3 && chain[1] == 1);
+        }
+
+        /* undo / redo */
+        acta_undo(a);
+        LAW("L2.7 undo shrinks the visible present", acta_len(a) == 2);
+        LAW("L2.8 at() beyond cursor is NULL (invisible tail)",
+            acta_at(a, 3) == NULL);
+        acta_redo(a);
+        LAW("L2.9 redo restores", acta_len(a) == 3);
+
+        /* truncation: a new act after undo forks no history */
+        acta_undo(a);
+        acta_undo(a);
+        acta_commit(a, "count.inc", "{\"n\":3}", NULL, 0,
+                    ACTA_HUMAN, NULL);
+        LAW("L2.10 new act after undo truncates the tail (no redo)",
+            !acta_can_redo(a) && acta_len(a) == 2);
+
+        /* the app-state fold */
+        memset(&st, 0, sizeof(st));
+        acta_fold(a, counter_fold, &st);
+        LAW("L2.11 state ≡ fold: counter sees 2 increments",
+            st.count == 2);
+        acta_close(a);
+    }
+
+    /* ============ L1: one time source ============ */
+    {
+        acta *a = acta_open("t");
+        acta_seq s;
+        LAW("L1.1 empty session: now == 0", acta_now(a) == 0);
+        s = acta_commit(a, "a", "{}", NULL, 0, ACTA_HUMAN, NULL);
+        LAW("L1.2 the entry's identity IS its tick (now == seq)",
+            acta_now(a) == s && s == 1);
+        acta_commit(a, "b", "{}", NULL, 0, ACTA_HUMAN, NULL);
+        LAW("L1.3 now advances with the visible present",
+            acta_now(a) == 2);
+        acta_undo(a);
+        LAW("L1.4 undo moves now back (one clock, cursor-scoped)",
+            acta_now(a) == 1);
+        acta_close(a);
+    }
+
+    /* ============ L3: behaviors ============ */
+    {
+        acta *a = acta_open("t");
+        acta_behavior *b = acta_behavior_new(a, "wave", saw, NULL);
+        double v1, v2;
+        size_t before = acta_len(a);
+        v1 = acta_behavior_sample(b);
+        v2 = acta_behavior_sample(b);
+        LAW("L3.1 sampling writes no entry", acta_len(a) == before);
+        LAW("L3.2 same tick, same value (purity)", v1 == v2);
+        LAW("L3.3 the value is the tick's function (t%7)",
+            v1 == (double)(acta_now(a) % 7));
+        {
+            count_ctx cc = { "behavior.commit", 0 };
+            acta_seq s = acta_behavior_commit(b, 4.0);
+            acta_fold(a, count_kind, &cc);
+            LAW("L3.4 commit writes exactly one behavior.commit",
+                s != 0 && cc.n == 1);
+            LAW("L3.5 the commit names the behavior and value",
+                strstr(acta_at(a, s)->payload, "\"name\":\"wave\"") &&
+                strstr(acta_at(a, s)->payload, "4"));
+        }
+        acta_close(a);
+    }
+
+    /* ============ L5 + L4: presentation, serialization, trace ============ */
+    {
+        acta *a = acta_open("counter");
+        acta_node *root, *label, *btn;
+        acta_seq f1;
+        const acta_trace *t;
+        const char *ser1, *ser2;
+
+        root = acta_frame_begin(a);
+        label = acta_node_child(root, "label", "count");
+        acta_node_text(label, "0");
+        acta_node_value(label, 0);
+        btn = acta_node_child(root, "button", "inc");
+        acta_node_text(btn, "+1");
+        acta_node_rect(btn, 0, 0, 20, 10);
+        f1 = acta_frame_end(a);
+
+        LAW("L5.1 frame_end commits exactly one present.frame entry",
+            acta_at(a, f1) != NULL &&
+            strcmp(acta_at(a, f1)->kind, "present.frame") == 0);
+
+        ser1 = acta_serialize(a);
+        LAW("L5.2 serialize is byte-identical to the frame entry's "
+            "payload (one render, no drift)",
+            strcmp(ser1, acta_at(a, f1)->payload) == 0);
+        LAW("L5.3 the tree carries typed identity paths",
+            strstr(ser1, "\"name\":\"inc\"") &&
+            strstr(ser1, "\"rect\""));
+
+        /* same tree again: the repair touches nothing */
+        root = acta_frame_begin(a);
+        label = acta_node_child(root, "label", "count");
+        acta_node_text(label, "0");
+        acta_node_value(label, 0);
+        btn = acta_node_child(root, "button", "inc");
+        acta_node_text(btn, "+1");
+        acta_node_rect(btn, 0, 0, 20, 10);
+        f1 = acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.1 identical frame: added == removed == changed == 0",
+            t->added == 0 && t->removed == 0 && t->changed == 0);
+        LAW("L4.2 the readout counts the nodes",
+            t->nodes == 3 && t->depth == 2);
+        ser2 = acta_serialize(a);
+        LAW("L5.4 same tree, identical tree section bytes",
+            strcmp(tree_section(ser1), tree_section(ser2)) == 0);
+        LAW("L5.5 the trace is ledger-first-class: embedded in the "
+            "frame entry's payload",
+            strstr(ser2, "\"trace\":") &&
+            strstr(ser2, "\"sampled\":0"));
+
+        /* changed frame: exactly one changed node */
+        root = acta_frame_begin(a);
+        label = acta_node_child(root, "label", "count");
+        acta_node_text(label, "1");
+        acta_node_value(label, 1);
+        btn = acta_node_child(root, "button", "inc");
+        acta_node_text(btn, "+1");
+        acta_node_rect(btn, 0, 0, 20, 10);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.3 one changed node is reported as exactly one",
+            t->changed == 1 && t->added == 0 && t->removed == 0);
+
+        /* add + remove */
+        root = acta_frame_begin(a);
+        label = acta_node_child(root, "label", "count");
+        acta_node_text(label, "1");
+        acta_node_value(label, 1);
+        btn = acta_node_child(root, "button", "inc");
+        acta_node_text(btn, "+1");
+        acta_node_rect(btn, 0, 0, 20, 10);
+        acta_node_child(root, "label", "hint");
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.4 added nodes counted",
+            t->added == 1 && t->removed == 0 && t->changed == 0);
+
+        /* hit */
+        {
+            const acta_node *h = acta_hit(a, 10, 5);
+            LAW("L5.6 typed hit: the point lands on the button",
+                h && strcmp(acta_node_path(h), "/counter/inc") == 0);
+            LAW("L5.7 miss is NULL", acta_hit(a, 50, 50) == NULL);
+        }
+
+        /* identity survives rebuild */
+        {
+            const acta_node *h;
+            root = acta_frame_begin(a);
+            label = acta_node_child(root, "label", "count");
+            acta_node_text(label, "1");
+            acta_node_value(label, 1);
+            btn = acta_node_child(root, "button", "inc");
+            acta_node_text(btn, "+1");
+            acta_node_rect(btn, 0, 0, 20, 10);
+            acta_frame_end(a);
+            h = acta_hit(a, 10, 5);
+            LAW("L5.8 identity is the path: it survives rebuilds",
+                h && strcmp(acta_node_path(h), "/counter/inc") == 0);
+        }
+
+        /* sampling within a frame feeds the trace readout */
+        {
+            acta_behavior *b = acta_behavior_new(a, "wave", saw, NULL);
+            root = acta_frame_begin(a);
+            label = acta_node_child(root, "label", "count");
+            acta_node_text(label, "1");
+            acta_node_value(label, 1);
+            btn = acta_node_child(root, "button", "inc");
+            acta_node_text(btn, "+1");
+            acta_node_rect(btn, 0, 0, 20, 10);
+            (void)acta_behavior_sample(b);
+            (void)acta_behavior_sample(b);
+            acta_frame_end(a);
+            t = acta_trace_last(a);
+            LAW("L4.5 behavior samples are counted in the readout",
+                t->sampled == 2);
+        }
+        acta_close(a);
+    }
+
+    /* ============ L6: interactors + typed commands ============ */
+    {
+        acta *a = acta_open("t");
+        static const acta_transition press_table[] = {
+            { "press",   "idle",    "press.begin",   "pressed" },
+            { "release", "pressed", "press.commit",  "idle"    },
+            { "cancel",  "pressed", "press.cancel",  "idle"    },
+        };
+        acta_interactor *m = acta_interactor_new(a, "press", "idle",
+                                                 press_table, 3);
+        acta_seq e1, e2;
+        counter_state st = { 0, 0 };
+
+        /* unmounted: zero work */
+        LAW("L6.1 dispatch on an unmounted object: no entry",
+            acta_dispatch(a, m, "press", "/t/btn") == 0);
+
+        acta_mount(a, m, "/t/btn");
+        acta_mount(a, m, "/t/btn");           /* idempotent */
+        e1 = acta_dispatch(a, m, "press", "/t/btn");
+        LAW("L6.2 mounted + transition: exactly one entry",
+            e1 != 0 && acta_at(a, e1) != NULL &&
+            strcmp(acta_at(a, e1)->kind, "press.begin") == 0);
+
+        /* the machine moved: 'press' again has no idle transition */
+        LAW("L6.3 no transition from the new state: no entry",
+            acta_dispatch(a, m, "press", "/t/btn") == 0);
+
+        /* state is a fold: undo rolls the machine back */
+        acta_undo(a);
+        e2 = acta_dispatch(a, m, "press", "/t/btn");
+        LAW("L6.4 the machine's state is a fold: undo rewound it "
+            "(idle→press fires again)",
+            e2 != 0 && strcmp(acta_at(a, e2)->kind, "press.begin") == 0);
+
+        /* unmount stops the machine */
+        acta_unmount(a, m, "/t/btn");
+        LAW("L6.5 unmounted again: zero work",
+            acta_dispatch(a, m, "press", "/t/btn") == 0);
+
+        /* typed command */
+        e1 = acta_command(a, "/t/btn", "activate", 10, 5);
+        acta_commit(a, "count.inc", "{}", &e1, 1, ACTA_HUMAN, NULL);
+        memset(&st, 0, sizeof(st));
+        acta_fold(a, counter_fold, &st);
+        LAW("L6.6 a click is a typed command on a named object",
+            e1 != 0 && st.count == 1 && st.last_cmd == e1 &&
+            strcmp(acta_at(a, e1)->kind, "act.command") == 0);
+        {
+            acta_seq chain[4];
+            size_t n = acta_why(a, (acta_seq)acta_len(a), chain, 4);
+            LAW("L6.7 the increment justifies itself by its command",
+                n == 2 && chain[1] == e1);
+        }
+        acta_close(a);
+    }
+
+    /* ============ L7: the commitment protocol ============ */
+    {
+        acta *a = acta_open("t");
+        acta_protocol *p = acta_protocol_open(a, "save", "persist");
+        acta_seq open_seq = 1, comp;
+        LAW("L7.1 open writes one entry and is visibly open",
+            acta_len(a) == 1 && acta_protocol_is_open(p));
+
+        comp = acta_protocol_complete(p, "{\"ok\":true}");
+        LAW("L7.2 complete writes one entry closing the promise",
+            comp == 2 && !acta_protocol_is_open(p));
+        {
+            acta_seq chain[4];
+            size_t n = acta_why(a, comp, chain, 4);
+            LAW("L7.3 the completion's justification names its promise",
+                n == 2 && chain[1] == open_seq);
+        }
+        LAW("L7.4 double completion: no second entry",
+            acta_protocol_complete(p, "{}") == 0);
+
+        /* undo re-opens (state is a fold) */
+        acta_undo(a);
+        LAW("L7.5 undo re-opens the promise (fold, not flag)",
+            acta_protocol_is_open(p));
+        acta_redo(a);
+        LAW("L7.6 redo re-closes it", !acta_protocol_is_open(p));
+
+        /* cancel path on a fresh promise (opens at seq 3) */
+        {
+            acta_protocol *q = acta_protocol_open(a, "load", "read");
+            acta_seq oq = 3;
+            acta_seq c = acta_protocol_cancel(q, "user");
+            LAW("L7.7 cancel closes; its justification names the open",
+                c != 0 && !acta_protocol_is_open(q) &&
+                acta_at(a, c)->njust == 1 &&
+                acta_at(a, c)->just[0] == oq);
+        }
+        acta_close(a);
+    }
+
+    /* ============ L8: the constants and the ladder ============ */
+    {
+        LAW("L8.1 constants match the cited values",
+            ACTA_CONSTANTS.cycle_ms == 70 &&
+            ACTA_CONSTANTS.perceptual_ms == 100 &&
+            ACTA_CONSTANTS.motor_ms == 70 &&
+            ACTA_CONSTANTS.attention_ms == 7000 &&
+            ACTA_CONSTANTS.wm_chunks == 4 &&
+            ACTA_CONSTANTS.human_bits_per_sec == 10);
+        LAW("L8.2 the ladder: within budget is FULL",
+            acta_budget_decide(100, 90) == ACTA_LOD_FULL);
+        LAW("L8.3 2x is REDUCED, 4x is SKELETAL",
+            acta_budget_decide(100, 150) == ACTA_LOD_REDUCED &&
+            acta_budget_decide(100, 350) == ACTA_LOD_SKELETAL);
+        LAW("L8.4 beyond 4x is STALE",
+            acta_budget_decide(100, 500) == ACTA_LOD_STALE);
+    }
+
+    /* ============ the master law: determinism ============ */
+    {
+        acta *x = acta_open("replay"), *y = acta_open("replay");
+        acta_behavior *bx, *by;
+        int s;
+        const char *dx, *dy;
+
+        bx = acta_behavior_new(x, "wave", saw, NULL);
+        by = acta_behavior_new(y, "wave", saw, NULL);
+        for (s = 0; s < 2; s++) {           /* the SAME script twice */
+            acta *t = s ? y : x;
+            acta_node *r = acta_frame_begin(t);
+            acta_node *l = acta_node_child(r, "label", "count");
+            acta_node_text(l, "0");
+            acta_node_value(l, 0);
+            (void)acta_frame_end(t);
+            acta_commit(t, "count.inc", "{}", NULL, 0,
+                        ACTA_HUMAN, NULL);
+        }
+        (void)acta_behavior_commit(bx, 3.0);
+        (void)acta_behavior_commit(by, 3.0);
+        (void)acta_command(x, "/replay/btn", "activate", 1, 2);
+        (void)acta_command(y, "/replay/btn", "activate", 1, 2);
+
+        dx = acta_dump(x);
+        dy = acta_dump(y);
+        LAW("M.1 the master law: identical canonical dumps "
+            "(wall_ms excluded by contract)",
+            strcmp(dx, dy) == 0);
+        LAW("M.2 the dump contains no wall time field",
+            strstr(dx, "wall") == NULL);
+        acta_close(x);
+        acta_close(y);
+    }
+
+    printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
+    if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
+    return g_fail == 0 ? 0 : 1;
+}

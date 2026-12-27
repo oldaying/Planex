@@ -1,8 +1,8 @@
 # Planex
 
-> **Plane + X** — what if a UI library's core were an append-only **band** (tape) of intent entries with a cursor, and every UI concept — state, undo, rendering, attention, protocols — were a fold over that band? The public API keeps the seven-abstraction surface (Relation + Estimate + Closure + Perception + px_loop + intent compilation + px_interaction); the kernel underneath is the band kernel.
+> **Plane + X** — a UI library whose kernel is **Acta**: an append-only, attested record of acts where **state ≡ fold over the record** and eight essence-derived laws ([ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md), [the Acta route](docs/concepts/canonical/2026-12-27-acta-route.md)) are the whole public face. One clock (an entry's identity is its logical instant), one mutation gate, one serializer per frame; undo is a cursor motion that behavior machines and machine promises fold back with for free.
 >
-> Since [ADR-0056](docs/decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md): **the tape kernel is the shipping kernel** — `src/tape_kernel.c` + `src/planex_surface.c` (the seven-abstraction public face ported onto the band). The nine old kernel files live in git history; their semantics ship as the surface port. See [UI Essence Layers](docs/concepts/background/ui-essence-layers.md) for the layered essence model.
+> The legacy seven-abstraction surface (the [band](docs/reference/glossary.md#band) kernel + the Path C vocabulary, v0.4–v0.10) still compiles and its suites still gate CI; it is superseded as architecture and scheduled for a removal leg. See [ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md) for the honest ledger of both faces.
 
 [![CI](https://github.com/oldaying/Planex/actions/workflows/ci.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/ci.yml)
 [![Static Analysis](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml)
@@ -19,17 +19,16 @@ git clone https://github.com/oldaying/Planex.git
 cd Planex
 cmake -B build
 cmake --build build --config Release
-./build/counter_4abs                # Linux/macOS — minimal demo through the seven-abstraction surface
-./build/multi_perception           # shows why Perception is a 4th abstraction
-./build/perception_smoke            # 9 API surface tests
+./build/acta_counter                # the Acta kernel's canonical tour — eight laws, one counter
+./build/test_acta                  # the 53-law battery
 ```
 
-That's it. Zero external dependencies. All three demos run stdout-only — no window required.
+Zero external dependencies. stdout only — no window required. The tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
-To exercise the band kernel directly (the 108-law battery + physical-contract bench):
+The legacy demos still build alongside (`./build/counter_4abs`, `./build/multi_perception`, `./build/perception_smoke`), and the band kernel's own identity proof still runs:
 
 ```bash
-make BACKEND=headless tape-battery   # 108 laws, ALL LAWS VERIFIED, ~1.2s
+make BACKEND=headless tape-battery   # 113 laws, ALL LAWS VERIFIED, ~1.2s
 make tape-bench                     # append/fold/compaction/anchor p99 numbers vs the 100ms tier
 ```
 
@@ -37,36 +36,27 @@ make tape-bench                     # append/fold/compaction/anchor p99 numbers 
 
 ## What is Planex?
 
-Planex is a UI library whose **kernel is a band** (append-only array of intent entries + a cursor — "now") and whose **public API is the seven-abstraction surface** (v0.7 set; [planex.h](include/planex/planex.h), not a line changed by the kernel swap):
+Planex is a UI library whose **architecture is the Acta kernel** (v9, [ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md)): a coupling medium between a ~10-bits/s intentional system and a GHz computational system, where the only thing the two sides share is a growing record of acts both sides have confirmed. Eight laws, each essence-derived, each with its alternatives table, each pinned by the battery:
 
-1. **Estimate** — state space (state with time + uncertainty)
-2. **Relation** — state-state relationships (queryable graph, not a tree)
-3. **Closure** — intent space, execution side (5 stages: Goal → Intent → Action → Execution → Evaluation)
-4. **Perception** — machine → user direction (pure function denoting state — pixels, a11y, log, etc.)
-5. **px_loop** — feedback / closed-loop coupling (lifecycle + audit + interruption + replay; v0.4, ADR-0008)
-6. **Intent compilation** — intent space, decode side (regions + AFFORDS graph query; v0.7, ADR-0017)
-7. **px_interaction** — intent space, process side (trajectory + phase machine; v0.7, ADR-0018)
-
-Every widget emerges from these seven. No pre-defined component types. No inheritance. No callbacks. Underneath, each abstraction lands on the band: entries are appended (humans unconditionally — protocol violations become visible `__gap__` entries; machines must obey the protocol or fail loudly), undo/redo is a cursor move, arrangement is a fold, and frames obey a physical contract (LOD ladder + budget).
+1. **Tick** — one causal order: an entry's identity is its logical instant; wall time is display metadata
+2. **Acta** — the ledger: state ≡ fold of the visible prefix; undo/redo are cursor motions; one mutation gate
+3. **Behavior** — time-varying state is a pure function of the tick; sampled per frame, an entry only on commit
+4. **Trace** — every frame's repair readout is an entry: what changed, how far, at what sampled cost
+5. **Present** — one typed, path-stable presentation tree; one canonical serialization behind every channel
+6. **Act** — a click is a typed command on a named object; behavior machines mount on paths, their state a fold
+7. **Protocol** — machine promises run open→complete/cancel; the closure names its promise; undo re-opens
+8. **Constants** — the coupling's physics in one cited config (70/100/70 ms, 4±1 chunks, 10 bits/s)
 
 ```c
-#include "planex/planex.h"
+#include "planex/acta.h"
 
-px_estimate* count = px_estimate_new(0, 1.0);
-
-px_closure* inc = px_closure_new(
-    "increment counter", PX_INTENT_REQUEST,
-    on_inc, eval_nonneg, &app);
-
-px_estimate* inputs[] = { count };
-px_perception* p = px_perception_new(
-    "counter_text", render_to_string, inputs, 1, NULL);
-
-px_declare(graph, inc, PX_REL_TRIGGERS, count);
-px_closure_trigger(inc, NULL, 0);
+acta *a = acta_open("counter");
+acta_seq cmd = acta_command(a, "/counter/inc", "activate", 10, 5);
+acta_commit(a, "count.inc", "{}", &cmd, 1, ACTA_HUMAN, NULL);
+/* undo rolls the increment, the machine phases, and the promises back — one cursor */
 ```
 
-See [examples/counter_4abs.c](examples/counter_4abs.c) for the canonical hello world, and [examples/multi_perception.c](examples/multi_perception.c) for why Perception is a 4th abstraction. The band kernel's own face is documented in [include/planex/tape_kernel.h](include/planex/tape_kernel.h) and exercised by `make tape-battery`.
+The **legacy seven-abstraction surface** (Relation, Estimate, Closure, Perception, px_loop, intent compilation, px_interaction — v0.4–v0.10, the Path C vocabulary on the band kernel) remains in the tree, green, until its removal leg; its backends (x11/win32/cocoa/headless), shaping, IME, and a11y bridges are the capability pool the Acta backend leg will absorb. New code should start from [acta.h](include/planex/acta.h); see [the multi-dimensional comparison](docs/research/2026-12-27-acta-comparison.md) for how the three generations differ.
 
 ---
 

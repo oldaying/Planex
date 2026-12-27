@@ -64,6 +64,11 @@ set(CORE_SOURCES
     src/present/font_shaping.c      # v0.10.1: ALWAYS in core — its no-HB rungs are honest
                            # degrades and font_ttf.c calls
                            # px_shaped_cache_clear_all unconditionally
+    src/acta/core.c                 # v9 (ADR-0097): the Acta kernel — the essence-first
+                           # face; self-contained (no px_/v6_ faces)
+    src/acta/behavior.c             # Acta law L3: behaviors (sampled state)
+    src/acta/present.c              # Acta laws L4/L5/L6: trace, presentations, act path
+    src/acta/protocol.c             # Acta law L7: the commitment protocol
 )
 
 # ============================================================
@@ -210,6 +215,7 @@ set(STDOUT_DEMOS
     resize_panel              # v0.10.4 (ADR-0085): P35 — declared-constraint resize
     flex_grid                # v0.10.5 (ADR-0086): P41 — flexbox/grid as solver declarations
     knob                     # v0.10.6 (ADR-0087): P37 — the rotary knob: drag process + the named angle math
+    acta_counter             # v9 (ADR-0097): the Acta kernel's canonical tour — eight laws, one counter
 )
 
 foreach(demo ${STDOUT_DEMOS})
@@ -487,6 +493,11 @@ if(Freetype_FOUND)
     add_executable(test_text_hit_shaped tests/test_text_hit_shaped.c)
     target_link_libraries(test_text_hit_shaped planex_lib)
     add_test(NAME text_hit_shaped_tests COMMAND test_text_hit_shaped)
+
+# v9 (ADR-0097): the Acta law battery — 53 laws, one per kernel claim.
+add_executable(test_acta tests/test_acta.c)
+target_link_libraries(test_acta planex_lib)
+add_test(NAME acta_law_tests COMMAND test_acta)
 endif()
 
 # v3 prototype test suite — validates that the 4 new essence

@@ -54,7 +54,7 @@ the *state* is the fold, not the reverse — the same inversion Redis
 durable artifact.
 
 **Enforcement.** The band kernel has no public mutation entry point other
-than append and cursor movement (`src/tape_kernel.c`, the 108-law battery in
+than append and cursor movement (`src/tape_kernel.c`, the 113-law battery in
 `tests/tape_battery.c` — law set frozen in ADR-0059's verification plan).
 
 ### A2. Snapshots are an optimization of the fold, never a second source of truth
@@ -92,7 +92,7 @@ combiner contract (Dean & Ghemawat, *OSDI 2008* §3.4, "the combiner must be
 associative and commutative" — required, not optional, for the shuffle merge
 to be correct).
 
-**Enforcement.** The 108-law battery's fold laws (ADR-0059 window-slice
+**Enforcement.** The 113-law battery's fold laws (ADR-0059 window-slice
 verification); `tape-bench`'s slice-merge parity check runs in CI.
 
 ---

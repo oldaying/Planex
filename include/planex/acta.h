@@ -1,0 +1,311 @@
+/*
+ * acta.h — the Acta kernel (ADR-0097): state ≡ fold over an attested
+ * history of acts.
+ *
+ * THE NAME. "Acta" is Latin for "things done" — the recorded acts. The
+ * Acta Diurna (Rome, 59 BC, established under Julius Caesar) was the
+ * first public daily record of acts in history: an ordered, shared,
+ * publicly posted account both sides of the city could read and hold
+ * each other to. That is exactly this kernel's thesis of what a UI is:
+ *
+ *   A UI is the coupling between two asymmetric systems — a slow
+ *   intentional system (~10 bits/s; Zheng & Meister, Neuron
+ *   113(2):192-204, 2025) and a fast computational system — and the
+ *   only medium the coupling has is a history of acts both sides have
+ *   confirmed. State ≡ fold over that history.
+ *
+ * The route is named, not lettered. It is not "Path D": it exits the
+ * A/B/C taxonomy (component tree / immediate mode / constraint graph)
+ * because those are answers to "how to build widgets"; Acta starts
+ * one question lower, at "what is a UI", and derives the mechanisms.
+ * See docs/concepts/canonical/2026-12-27-acta-route.md.
+ *
+ * THE EIGHT LAWS (each with its alternatives table in the route doc;
+ * each law's API group is marked [L1]..[L8] below):
+ *
+ *   L1 TICK      one causal order. Every entry's identity IS its
+ *                logical instant; there is no second time source.
+ *                (Lustre/Esterel's lesson: order suffices; a second
+ *                clock corrupts.) wall_ms is display-only.
+ *   L2 ACTA      the ledger is the single truth. Append-only; state
+ *                ≡ fold(prefix[1..cursor]); undo = cursor left, redo
+ *                = cursor right; a new act after undo truncates the
+ *                unconfirmed tail (one history, never two).
+ *   L3 BEHAVIOR  time-varying state is a pure function of the tick,
+ *                sampled per frame, writing no entry; it becomes
+ *                history only by commit. (Elliott & Hudak, ICFP 1997
+ *                — behaviors vs events.)
+ *   L4 TRACE     every propagation is auditable: frame_end commits
+ *                one present.frame entry whose payload carries the
+ *                repair readout {nodes, added, removed, changed,
+ *                depth, sampled} — the readout is ledger-first-class.
+ *   L5 PRESENT   what the human perceives is one typed presentation
+ *                tree; every channel (display, a11y, test snapshot)
+ *                serializes the SAME canonical bytes — no drift by
+ *                construction. (Genera's presentation types, 1986.)
+ *   L6 ACT       input compiles to a typed command on a presentation
+ *                object (acta_command); interaction behaviors are
+ *                state machines mounted on objects, and a machine's
+ *                state is a FOLD of its transition entries — undo
+ *                rolls behavior machines back for free.
+ *   L7 PROTOCOL  machine-side promises run an open→complete/cancel
+ *                protocol; the completion's justification pointer
+ *                names the promise it closes. (Winograd & Flores'
+ *                conversation for action, 1986.)
+ *   L8 CONSTANTS the coupling's physical parameters live in one
+ *                cited config: MHP cycles (Card, Moran & Newell
+ *                1983), Cowan's 4±1 chunks (BBS 24(1), 2001), the
+ *                10 bits/s human bandwidth (Zheng & Meister 2025).
+ *
+ * Ownership: an acta owns everything created through it (behaviors,
+ * interactors, protocols, frames, entries). acta_close frees all.
+ * Single-threaded by contract (same as the band kernel before it).
+ * Zero external dependencies. C17.
+ */
+#ifndef PLANEX_ACTA_H
+#define PLANEX_ACTA_H
+
+#include <stddef.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ---- Law 1: one time source -------------------------------------
+ * acta_seq IS the logical instant (the tick). Entries get dense
+ * 1..n identities; "now" is the cursor's entry. There is no other
+ * clock with causal meaning; wall_ms on the entry struct is display
+ * metadata only and never appears in acta_dump (the determinism
+ * contract). */
+typedef long long acta_seq;
+typedef long long acta_tick;           /* same value space, second
+                                        * name for the instant role */
+
+typedef enum { ACTA_HUMAN = 0, ACTA_MACHINE = 1 } acta_actor;
+
+/* The typed header an entry may carry (law 6/7 machinery): folds
+ * read these struct fields directly — no payload parsing anywhere.
+ * All pointers are borrowed at commit time and copied internally. */
+typedef struct {
+    const char *machine;   /* which behavior machine / protocol */
+    const char *on;        /* which presentation object (path) */
+    const char *from;      /* transition source state */
+    const char *to;        /* transition target state */
+} acta_meta;
+
+typedef struct {
+    acta_seq     seq;      /* == its tick (law 1) */
+    const char  *kind;     /* borrowed from the kernel's copy */
+    const char  *payload;  /* canonical JSON text (kernel-owned) */
+    const acta_seq *just;  /* justification pointers (kernel copy) */
+    int          njust;
+    acta_actor   actor;
+    double       wall_ms;  /* DISPLAY-ONLY (never causal, never dumped) */
+    acta_meta    meta;     /* typed header (fields may be NULL) */
+} acta_entry;
+
+typedef struct acta            acta;
+typedef struct acta_behavior   acta_behavior;
+typedef struct acta_node       acta_node;
+typedef struct acta_interactor acta_interactor;
+typedef struct acta_protocol   acta_protocol;
+
+/* ---- Law 8: the human contract ---------------------------------- */
+typedef struct {
+    int cycle_ms;            /* 70  — cognitive cycle (MHP 1983) */
+    int perceptual_ms;       /* 100 — perceptual cycle (MHP 1983) */
+    int motor_ms;            /* 70  — motor cycle (MHP 1983) */
+    int attention_ms;        /* 7000 — WM decay half-life (MHP 1983) */
+    int wm_chunks;           /* 4   — Cowan's correction (2001) */
+    int human_bits_per_sec;  /* 10  — Zheng & Meister (2025) */
+} acta_constants;
+extern const acta_constants ACTA_CONSTANTS;
+
+typedef enum {
+    ACTA_LOD_STALE = 0,      /* over 4x budget: drop the frame */
+    ACTA_LOD_SKELETAL = 1,   /* within 4x: bare structure */
+    ACTA_LOD_REDUCED = 2,    /* within 2x: degraded detail */
+    ACTA_LOD_FULL = 3        /* within budget */
+} acta_lod;
+/* The frame-budget ladder: which rung a frame of cost_ms earns under
+ * budget_ms. Frame budgets derive from ACTA_CONSTANTS, not magic. */
+acta_lod acta_budget_decide(double budget_ms, double cost_ms);
+
+/* ---- Law 4: the propagation readout ----------------------------- */
+typedef struct {
+    acta_tick from;      /* tick of the previous frame (0 if first) */
+    acta_tick to;        /* tick of this frame's entry */
+    int nodes;           /* nodes in the new tree */
+    int added;           /* paths present now, absent before */
+    int removed;         /* paths present before, absent now */
+    int changed;         /* paths present in both, content differing */
+    int depth;           /* tree depth */
+    int sampled;         /* behavior samples taken during this frame */
+} acta_trace;
+
+/* ---- Law 2: the acta (ledger + cursor + fold) -------------------- */
+
+/* Open a session. The name is display metadata (logs, dumps). */
+acta *acta_open(const char *name);
+void  acta_close(acta *a);
+
+/* THE single mutation gate of the whole kernel. Every state change —
+ * app acts, commands, behavior commits, frames, transitions, protocol
+ * steps — goes through this one function (the law the band kernel
+ * taught: one gate, everything auditable). Appends one entry; returns
+ * its seq (== its tick), or 0 on rejection:
+ *   - NULL acta/kind;
+ *   - a justification pointer outside [1, head] (justifications are
+ *     backward-only: an act may cite only what is already history).
+ * If the cursor sits left of the head (an undone present), the new
+ * act TRUNCATES the unconfirmed tail — one history, never two. */
+acta_seq acta_commit(acta *a, const char *kind, const char *payload_json,
+                     const acta_seq *just, int njust, acta_actor who,
+                     const acta_meta *meta);
+
+/* now == the cursor's seq (0 before the first act). head == the same:
+ * the visible present's last entry (the invisible physical tail is
+ * reachable only by redo). */
+acta_tick acta_now(const acta *a);
+acta_seq  acta_head(const acta *a);
+size_t    acta_len(const acta *a);          /* visible entries */
+const acta_entry *acta_at(const acta *a, acta_seq s);  /* NULL if
+                              s outside [1, cursor] — the present
+                              cannot see the unconfirmed tail */
+
+typedef void (*acta_fold_fn)(void *acc, const acta_entry *e);
+/* Fold the visible prefix [1..cursor] in causal order. This is the
+ * state definition: state ≡ acta_fold(a). */
+void acta_fold(const acta *a, acta_fold_fn fn, void *acc);
+
+/* The justification chain of s, oldest first (transitive justs).
+ * Returns the count written (capped at max). All chains stay inside
+ * the visible prefix: justifications point backward only. */
+size_t acta_why(const acta *a, acta_seq s, acta_seq *chain, size_t max);
+
+acta_seq acta_undo(acta *a);         /* cursor left; 0 if at 0 */
+acta_seq acta_redo(acta *a);         /* cursor right; 0 if at head */
+bool acta_can_undo(const acta *a);
+bool acta_can_redo(const acta *a);
+
+/* Canonical dump of the visible ledger: one line per entry
+ * ("seq|tick|actor|kind|just=[..]|payload"), wall_ms deliberately
+ * absent (the determinism contract's ground truth). Kernel-owned
+ * buffer, valid until the next acta_dump on the same acta. */
+const char *acta_dump(acta *a);
+
+/* ---- Law 3: behaviors (sampled state) ---------------------------- */
+
+/* A pure function of the tick. fn(ctx, t) must be deterministic:
+ * same tick, same value — that is the purity the law battery pins. */
+typedef double (*acta_sample_fn)(void *ctx, acta_tick t);
+
+acta_behavior *acta_behavior_new(acta *a, const char *name,
+                                 acta_sample_fn fn, void *ctx);
+/* Evaluate at "now". Writes NO entry (the sampling law: sampled
+ * state is not history). Counts toward this frame's trace.sampled. */
+double acta_behavior_sample(const acta_behavior *b);
+/* Commit a value to history: exactly one "behavior.commit" entry
+ * {"name":...,"value":...}. Returns its seq. */
+acta_seq acta_behavior_commit(acta_behavior *b, double value);
+
+/* ---- Law 4: the trace readout of the last frame ------------------ */
+const acta_trace *acta_trace_last(const acta *a);   /* NULL if none */
+
+/* ---- Law 5: the presentation tree -------------------------------- */
+
+/* Begin a frame build. Discards the previous frame's nodes (the tree
+ * is a projection, rebuildable by law; identity is the PATH, which
+ * survives rebuilds). Returns the root node ("app" role). */
+acta_node *acta_frame_begin(acta *a);
+acta_node *acta_node_child(acta_node *parent, const char *role,
+                           const char *name);
+/* Declarative content setters (each call replaces that field). */
+void acta_node_text(acta_node *n, const char *text);
+void acta_node_value(acta_node *n, double value);
+void acta_node_rect(acta_node *n, double x, double y, double w, double h);
+void acta_node_flag(acta_node *n, const char *key, const char *value);
+
+/* End the frame: compute the repair readout vs the previous frame
+ * (law 4), serialize the tree to canonical bytes, and commit exactly
+ * ONE "present.frame" entry whose payload embeds both — the frame is
+ * an act of the machine, part of the shared history (what was shown
+ * is replayable). The entry's just = (the head at frame_begin):
+ * "this frame is justified by the prefix it projected". Returns the
+ * entry's seq. */
+acta_seq acta_frame_end(acta *a);
+
+/* The canonical serialization of the last committed frame —
+ * byte-identical to that frame entry's payload tree section (the
+ * no-drift law: one render function behind every channel). */
+const char *acta_serialize(const acta *a);
+
+/* Typed hit: deepest node whose rect contains (x,y); later siblings
+ * win ties (paint order). NULL on miss. Borrowed until the next
+ * frame_begin. */
+const acta_node *acta_hit(const acta *a, double x, double y);
+/* The node's identity path, borrowed ("/app/row/btn-inc" style). */
+const char *acta_node_path(const acta_node *n);
+
+/* ---- Law 6: the act path ----------------------------------------- */
+
+/* A transition: on `event`, from state `from`, append an entry of
+ * kind `entry_kind` and move to state `to`. Tables are static const
+ * arrays; the interactor copies the strings it needs. */
+typedef struct {
+    const char *event;
+    const char *from;
+    const char *entry_kind;
+    const char *to;
+} acta_transition;
+
+acta_interactor *acta_interactor_new(acta *a, const char *name,
+                                     const char *initial_state,
+                                     const acta_transition *table,
+                                     int n);
+/* Mount / unmount a machine on a presentation object (by path).
+ * Many-to-many; both idempotent. A mount is the declared affordance:
+ * "this object offers this machine's behaviors". */
+void acta_mount(acta *a, acta_interactor *m, const char *node_path);
+void acta_unmount(acta *a, acta_interactor *m, const char *node_path);
+
+/* Dispatch an event. The machine's current state is a FOLD of its
+ * transition entries in the visible prefix (undo-correct by
+ * construction). Transition-only:
+ *   - no mount for (m, node_path)        → 0, no entry, no work;
+ *   - no transition from state on event  → 0, no entry, no work;
+ *   - transition found → exactly one entry {machine,on,from,to}.
+ * Returns the entry's seq. */
+acta_seq acta_dispatch(acta *a, acta_interactor *m, const char *event,
+                       const char *node_path);
+
+/* Compile a hit into a typed command: one "act.command" entry
+ * {"on":path,"command":...,"x":...,"y":...}. A click is a command to
+ * a typed object, never a bare coordinate (Genera's law). */
+acta_seq acta_command(acta *a, const char *node_path,
+                      const char *command, double x, double y);
+
+/* ---- Law 7: the commitment protocol ------------------------------ */
+
+/* Open a machine-side promise: one "protocol.open" entry
+ * {"name":...,"kind":expects}. The handle stays queryable for the
+ * session's life (history is never rewritten; the cursor decides
+ * what is visible). */
+acta_protocol *acta_protocol_open(acta *a, const char *name,
+                                  const char *expects);
+/* Complete the promise: one "protocol.complete" entry whose just =
+ * (the open entry's seq) — the closure pointer. Returns 0 (no entry)
+ * if the promise is not visibly open. */
+acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json);
+/* Cancel the promise: one "protocol.cancel" entry, same closure
+ * pointer discipline. */
+acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason);
+/* Is the promise open in the VISIBLE present? (A fold: undo before
+ * the completion re-opens it.) */
+bool acta_protocol_is_open(const acta_protocol *p);
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* PLANEX_ACTA_H */

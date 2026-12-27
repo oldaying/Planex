@@ -54,7 +54,9 @@ CORE_SRCS = $(SRC_DIR)/act/planex_surface.c $(SRC_DIR)/act/tape_kernel.c \
 	    $(SRC_DIR)/act/actor.c $(SRC_DIR)/meaning/breakdown.c \
 	    $(SRC_DIR)/present/text_wrap.c \
 	    $(SRC_DIR)/present/edit_visual.c \
-	    $(SRC_DIR)/present/solver.c
+	    $(SRC_DIR)/present/solver.c \
+	    $(SRC_DIR)/acta/core.c $(SRC_DIR)/acta/behavior.c \
+	    $(SRC_DIR)/acta/present.c $(SRC_DIR)/acta/protocol.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))  # % spans slashes: src/act/x.c -> build/act/x.o (ADR-0094 plane dirs)
 
 # ============================================================
@@ -153,7 +155,7 @@ EXAMPLES_NO_X11 = counter_4abs multi_perception perception_smoke perception_phas
 	          counter_denotative calculator_denotative editor_meaning hover_drag_interaction \
 	          palette_afford designer_tools animation_demo async_demo confidence_demo \
 	          integration_4abs semantic_drift_probe relation_three_place closure_perlocution \
-	          perception_interpretant meaning_breakdown scroll_list resize_panel flex_grid knob
+	          perception_interpretant meaning_breakdown scroll_list resize_panel flex_grid knob acta_counter
 
 # All X11 demos work on all backends (public API is identical)
 EXAMPLES_WINDOWED = counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo dock_struts
@@ -222,6 +224,8 @@ TEST_EDIT      = $(BUILD)/test_edit_visual
 TEST_EDIT_SRC  = $(TST_DIR)/test_edit_visual.c
 TEST_HITS      = $(BUILD)/test_text_hit_shaped
 TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
+TEST_ACTA      = $(BUILD)/test_acta
+TEST_ACTA_SRC  = $(TST_DIR)/test_acta.c
 
 # Fuzz harness (ADR-0090, the nightly campaign's first surface).
 # NOT in tests/MANIFEST by design: the manifest is the per-push
@@ -231,7 +235,7 @@ TEST_HITS_SRC  = $(TST_DIR)/test_text_hit_shaped.c
 FUZZ_EV        = $(BUILD)/fuzz_edit_visual
 FUZZ_EV_SRC    = $(TST_DIR)/fuzz_edit_visual.c
 
-.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel test_meaning_extensions test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-plane-deps check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual
+.PHONY: all clean test test_core test_orthogonality perception_smoke perception_phase2 undo_via_graph antipattern_estimate antipattern_closure antipattern_perception test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel test_meaning_extensions test_redo test_afford_hints test_wheel test_forms_scan test_lens test_clipboard test_primary test_shape_cache test_hit_cache test_preedit test_wm_state test_solver test_layout_solver test_window_title test_touch test_text_shaping test_text_wrap test_text_hit test_edit_visual test_text_hit_shaped check-completeness check-compression check-examples check-essence check-deprecation check-plane-deps check-build-sync check-docs examples backends-info lib install uninstall fuzz-edit-visual test_acta
 
 all: examples test
 
@@ -266,7 +270,7 @@ uninstall:
 	rm -rf $(INC_INSTALL_DIR)/planex
 
 $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present:
-	mkdir -p $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present
+	mkdir -p $(BUILD) $(BUILD)/act $(BUILD)/meaning $(BUILD)/present $(BUILD)/acta
 
 # Compile core sources
 # The @mkdir -p ($(@D)) is the cmake-then-make lesson (CI #410's
@@ -610,6 +614,17 @@ test_text_hit_shaped: $(TEST_HITS)
 
 $(TEST_HITS): $(TEST_HITS_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_HITS_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
+
+# ============================================================
+# test_acta — the Acta law battery (ADR-0097): 53 laws, one per
+# kernel claim; prints ALL LAWS VERIFIED on green.
+# Run: make test_acta
+# ============================================================
+test_acta: $(TEST_ACTA)
+	./$(TEST_ACTA)
+
+$(TEST_ACTA): $(TEST_ACTA_SRC) $(CORE_OBJS) $(BACKEND_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -I$(SRC_DIR) -I$(SRC_DIR)/act -I$(SRC_DIR)/meaning -I$(SRC_DIR)/present $(TEST_ACTA_SRC) $(CORE_OBJS) $(BACKEND_OBJS) -o $@ $(LDFLAGS) $(BACKEND_LIBS)
 
 # ============================================================
 # Completeness check — closed-corpus falsifiability test
