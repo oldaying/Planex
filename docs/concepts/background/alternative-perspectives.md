@@ -99,7 +99,7 @@ UI is a **mathematical denotation**. Every UI type has a mathematical meaning; e
 
 - **Estimate** is Conal's `Behavior = Time → α` (plus Friston's confidence — see school 4)
 - **Closure's Intent kinds** are directly Winograd/Flores speech acts
-  - `PX_INTENT_ASSERT / REQUEST / PROMISE / DECLARE / EXPRESS`
+  - `PX_INTENT_ASSERT / REQUEST / PROMISE / DECLARE / EXPRESS` <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 - **Relation** is Sketchpad's constraint graph + Alexander's semilattice
   - See Alexander, *A City is Not a Tree* (1965): https://www.patternlanguage.com/archive/cityisnotatree.html
 
@@ -240,7 +240,7 @@ Planex's current scope (screen UIs, discrete abstractions) is incompatible with 
 
 ### If Planex ever extends to creative/exploratory UIs
 
-It will need to absorb parts of the Phenomenological school. The four phenomenological abstractions (Context, Visibility, Trace, Affordance) are not current Planex abstractions, but Planex's `PX_REL_AFFORDS` relation is a seed of Affordance. See `meaning-formation-speculation.md` (if it exists) for details.
+It will need to absorb parts of the Phenomenological school. The four phenomenological abstractions (Context, Visibility, Trace, Affordance) are not current Planex abstractions, but Planex's `PX_REL_AFFORDS` relation is a seed of Affordance. See `meaning-formation-speculation.md` (if it exists) for details. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 
 ### If Planex ever implements predictive state
 
@@ -258,7 +258,7 @@ That's also fine. Planex's current scope (discrete state-manipulation UIs for em
 |---|---|---|---|
 | Cognitive | ✅ | Closure (7 stages), essence statements 1+3 | Structural model: 7 stages, two gulfs |
 | Mathematical/Linguistic | ✅ | Estimate (FRP), Closure Intent (speech acts), Relation (constraint graph) | Formal model: denotations, typed intent, semilattice |
-| Phenomenological | ❌ | (none, but `PX_REL_AFFORDS` is a seed) | Meaning formation: Context, Visibility, Trace, Affordance |
+| Phenomenological | ❌ | (none, but `PX_REL_AFFORDS` is a seed) | Meaning formation: Context, Visibility, Trace, Affordance | <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 | Neural/Predictive | ⚠️ partial | Estimate.confidence field only | Prediction loop, free energy minimization |
 
 ---

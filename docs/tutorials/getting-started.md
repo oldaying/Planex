@@ -1,180 +1,104 @@
 # Getting Started
 
-> From zero to your first Planex window in 10 minutes.
+> From zero to your first Acta program in 10 minutes.
 
 ---
 
 ## 1. Install
 
-### Windows (Visual Studio)
+Any platform with a C17 compiler and CMake ≥ 3.16 — the Acta kernel has zero external dependencies (libc only, not even `-lm`).
 
-```bat
+```bash
 git clone https://github.com/oldaying/Planex.git
 cd Planex
 cmake -B build
 cmake --build build --config Release
+./build/test_acta       # the 53-law battery — ALL LAWS VERIFIED
+./build/acta_counter    # the canonical tour
 ```
 
-Requires: Visual Studio 2022+ (CMake support included).
-
-### Linux (GCC/Clang)
-
-```bash
-git clone https://github.com/oldaying/Planex.git
-cd Planex
-sudo apt install libx11-dev libxext-dev    # X11 backend
-cmake -B build
-cmake --build build
-```
-
-### macOS (Clang)
-
-```bash
-git clone https://github.com/oldaying/Planex.git
-cd Planex
-cmake -B build
-cmake --build build
-```
+Prefer make? `make test` runs the battery from the make track.
 
 ---
 
-## 2. Run your first app
+## 2. Read the tour
 
-```bash
-./build/counter_4abs     # Linux/macOS
-.\build\Release\counter_4abs.exe   # Windows
-```
-
-A window opens with a working todo application:
-- Type text + Enter to add a todo
-- Click a todo to toggle done
-- Click [x] to delete
-- Click All/Active/Completed to filter
+[`examples/acta_counter.c`](../../examples/acta_counter.c) is the canonical tour ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): one counter, one button, every law exercised once. Run it and read its output — every frame, command, machine transition, and promise lands in the printed ledger, wall time excluded (the determinism contract: two runs are byte-identical).
 
 ---
 
-## 3. Write your own app
+## 3. Your first program
 
-Create `myapp.c`:
+[A Planex program is a loop over an acta](../reference/glossary.md#acta) — an append-only, attested ledger of acts. State is not stored; it is **folded** from the visible prefix of the ledger on every read:
 
 ```c
-#include "planex/planex.h"
-#include "planex/app.h"
+#include "planex/acta.h"
+#include <stdio.h>
+#include <string.h>
 
-/* State */
-typedef struct {
-    px_estimate* count;
-} App;
+typedef struct { int count; } app_state;
 
-/* Action: increment count */
-static void on_inc(px_intent intent, void* user) {
-    (void)intent;
-    App* a = user;
-    double v = px_estimate_value(a->count);
-    px_estimate_set(a->count, v + 1, 1.0);
+static void fold_state(void *acc, const acta_entry *e)
+{
+    app_state *s = acc;
+    if (strcmp(e->kind, "count.inc") == 0) s->count++;
 }
 
-/* Render: draw to framebuffer */
-static void on_render(px_fb* fb, void* user) {
-    App* a = user;
-    int W = px_fb_width(fb);
+int main(void)
+{
+    acta *a = acta_open("hello");
 
-    px_fb_clear(fb, PX_BG);
-    px_fb_draw_rect(fb, 4, 4, W - 8, 100, PX_BORDER);
+    /* a human act: a typed command on a named object, then its effect */
+    acta_seq cmd = acta_command(a, "/hello/inc", "activate", 10, 5);
+    acta_commit(a, "count.inc", "{}", &cmd, 1, ACTA_HUMAN, NULL);
 
-    /* Title */
-    px_fb_fill_rect(fb, 4, 4, W - 8, 20, PX_SURFACE);
-    px_fb_draw_text(fb, 12, 8, "My First Planex App", PX_TEXT);
+    /* state ≡ fold — read it by folding the visible prefix */
+    app_state st = { 0 };
+    acta_fold(a, fold_state, &st);
+    printf("count = %d\n", st.count);
 
-    /* Count display */
-    char buf[32];
-    snprintf(buf, sizeof(buf), "Count: %.0f", px_estimate_value(a->count));
-    px_fb_draw_text(fb, 12, 32, buf, PX_TEXT);
+    /* undo is a cursor motion: the fold just stops seeing the act */
+    acta_undo(a);
+    app_state st2 = { 0 };
+    acta_fold(a, fold_state, &st2);
+    printf("after undo, count = %d\n", st2.count);
 
-    /* Button */
-    px_fb_fill_rect(fb, 12, 56, 80, 24, PX_ACCENT);
-    px_fb_draw_text(fb, 28, 60, "+ Inc", PX_TEXT);
-}
-
-/* Handle clicks */
-static bool on_click(int x, int y, void* user) {
-    App* a = user;
-    if (y >= 56 && y < 80 && x >= 12 && x < 92) {
-        double v = px_estimate_value(a->count);
-        px_estimate_set(a->count, v + 1, 1.0);
-        return true;
-    }
-    return false;
-}
-
-static bool on_key(char key, void* user) {
-    (void)user;
-    if (key == 'q' || key == 27) return false;
-    return false;
-}
-
-int main(void) {
-    App app = {0};
-    app.count = px_estimate_new(0, 1.0);
-
-    px_app_desc desc = {
-        .width = 256,
-        .height = 128,
-        .title = "My First Planex App",
-        .render = on_render,
-        .on_click = on_click,
-        .on_key = on_key,
-        .user = &app,
-    };
-
-    int rc = px_app_run(&desc);
-    px_estimate_free(app.count);
-    return rc;
+    acta_close(a);
+    return 0;
 }
 ```
 
-Compile:
+Build it against the library:
 
 ```bash
-cmake -B build    # if not already done
-cmake --build build --config Release
-
-# Or manually (Linux):
-cc -std=c17 -Iinclude myapp.c -Lbuild -lplanex_lib -o myapp -lX11 -lXext -lm
-```
-
-Run:
-
-```bash
-./myapp
+cc -std=c17 -Iinclude hello.c build/libplanex.a -o hello   # or: link your cmake target against planex::planex_lib
+./hello
 ```
 
 ---
 
-## 4. What just happened
+## 4. The eight laws
 
-You used all 3 abstractions:
+Everything the kernel does is one of eight laws, each marked in [acta.h](../../include/planex/acta.h) as `[L1]..[L8]`:
 
-| Abstraction | Where in the code | What it did |
-|---|---|---|
-| **Estimate** | `px_estimate_new(0, 1.0)` | Held the count value |
-| **Closure** | `px_app_run(&desc)` | Ran the interaction loop (render + input) |
-| **Relation** | `px_fb_draw_rect / draw_text` | Spatial relations between elements |
+| Law | One sentence |
+|---|---|
+| L1 Tick | an entry's identity IS its logical instant — no second time source |
+| L2 Acta | state ≡ fold of the visible prefix; undo/redo are cursor motions |
+| L3 Behavior | time-varying values are pure functions of the tick, sampled per frame |
+| L4 Trace | every frame's repair readout is an entry — auditable propagation |
+| L5 Present | one typed presentation tree, one canonical serialization per frame |
+| L6 Act | input is a typed command on a named object; machines are folds |
+| L7 Protocol | machine promises run open→complete/cancel; undo re-opens them |
+| L8 Constants | the coupling's physics in one cited config (70/100/70 ms, 4±1, 10 bits/s) |
 
-When you clicked the button:
-1. `on_click` detected the click
-2. `px_estimate_set` changed the count
-3. `px_app_run` saw the change → called `on_render`
-4. `on_render` drew the new count
-
-No manual re-render. No state machine. No callback registration. The app loop handles it.
+The tour exercises all eight; the battery pins each one to a law test.
 
 ---
 
-## 5. Next steps
+## 5. Where to go next
 
-- [Why four abstractions?](../concepts/canonical/why-four-abstractions.md) — understand the design philosophy
-- [API Reference](../reference/api.md) — every function documented
-- [How-to: create a button](../how-to/create-a-button.md) — common patterns
-- [How-to: use derived estimates](../how-to/derived-estimates.md) — auto-tracking state
-- [FAQ](../faq.md) — common questions
+- [API Reference](../reference/api.md) — every function, per law group
+- [How-to: create a button](../how-to/create-a-button.md) — the canonical interaction end to end
+- [The Acta route](../concepts/canonical/2026-12-27-acta-route.md) — the derivation, with each law's alternatives table
+- [Limitations](../concepts/state/limitations.md) — what the kernel does NOT do yet (windows, fonts, compaction)

@@ -1,37 +1,35 @@
 #!/usr/bin/env bash
-# scripts/check_adoption_quarantine.sh — CI Gate 15: the adoption
-# POST-RETIREMENT state checker (ADR-0056's machine surface; the
-# ADR-0054/0055 forms are its history).
+# scripts/check_adoption_quarantine.sh — CI Gate 15: the retirement
+# post-state checker, inverted by ADR-0098.
 #
 # Two independent legs, both must hold for exit 0:
 #
-#   LEG 1 (retirement state — ADR-0056 Stage 4's clauses, machine-
-#         enforced): the retirement is IRREVERSIBLE in tree shape —
-#         the v6/ stratum directory must NOT exist (its files
-#         either migrated into the shipping tree or are gone),
-#         the tape kernel MUST live in src/ (tape_kernel.c) with
-#         its public header at include/planex/tape_kernel.h, and
-#         the retired nine kernel files must NOT be re-added.
-#         A reappearing v6/ directory, a missing kernel file, or
-#         a resurrected retired file each fail the build — the
-#         machine form of ADR-0056's Regression Clause.
+#   LEG 1 (retirement state — ADR-0098's clauses, machine-enforced;
+#         the ADR-0056 form this gate carried before v0.11 REQUIRED
+#         the band kernel's presence — the exact inverse, because it
+#         was that era's retirement state): the legacy-line removal
+#         is IRREVERSIBLE in tree shape — the retired files must NOT
+#         exist (include/planex/tape_kernel.h, include/planex/planex.h,
+#         the src/act|meaning|present plane tree, the classic arm),
+#         no root-build/public surface may reference the dissolved
+#         paths, and the shipping include face is acta.h alone. A
+#         reappearing file or a smuggled reference fails the build —
+#         the machine form of ADR-0098's Regression Clause. The
+#         archive tag legacy-band-kernel-2026-12-28 is the only
+#         sanctioned resurrection path.
 #
-#   ADR-0055 AMENDMENT (the window-leg): the Makefile's SURFACE=v6
-#         flag block IS allowed to reference the v6 stratum, but
-#         ONLY while ADR-0055 (the Stage-2 window's ADR) exists.
-#         The default path (no flag) must remain v6-free; delete
-#         ADR-0055 and the flag path itself becomes a violation —
-#         the machine form of ADR-0055's Regression Clause.
-#
-#   LEG 2 (Stage-0 precondition — ADR-0054 Decision 1): the
-#         ecosystem precondition is MET iff the marker file
+#   LEG 2 (Stage-0 precondition — ADR-0054 Decision 1): unchanged.
+#         The ecosystem precondition is MET iff the marker file
 #         docs/decisions/adoption/STAGE0.md exists AND cites a
 #         merged PR URL authored by a second contributor (or a
 #         second-repo consumer's build evidence). Absent marker =
 #         UNMET. In a single-author sandbox this is permanently
 #         UNMET — by design; the checker reports it honestly on
 #         every run, and that standing UNMET line is the ADR's
-#         central honesty, machine-witnessed.
+#         central honesty, machine-witnessed (and since ADR-0098 it
+#         is also the no-consumers evidence that made the compressed
+#         whole-face removal honest: a window system protects
+#         consumers, and there are none).
 #
 # IMPORTANT — read this before "fixing" the exit code: LEG 2's
 # UNMET is NOT a build failure. The gate's design (ADR-0054
@@ -39,8 +37,8 @@
 # the precondition being unmet (LEG 2) is a REPORTED fact, not a
 # failure — Stage 0 blocks the SWAP, not the CI. Exit 1 only on
 # LEG 1 violations or marker-corruption (a STAGE0.md that exists
-# without a PR/consumer citation is corrupted evidence, which IS
-# a failure).
+# without a PR/consumer citation is corrupted evidence, which IS a
+# failure).
 #
 # Modes:
 #   --check   (default) scan + report; exit 1 on LEG 1 violation
@@ -63,67 +61,62 @@ case "${1:---check}" in
 esac
 
 # ------------------------------------------------------------------
-# LEG 1 — the retirement-state assertions (ADR-0056 Stage 4)
+# LEG 1 — the retirement-state assertions (ADR-0098; the ADR-0056
+#         form this gate carried through v0.10 enforced the band
+#         kernel's PRESENCE — the inverse state, kept in history)
 # ------------------------------------------------------------------
 quarantine_violations=0
 
-# 1a) The v6/ stratum directory must NOT exist.
+# 1a) The dissolved strata must NOT exist (v6/ from ADR-0056's era;
+#     kept — a resurrected stratum directory is the smuggle shape).
 if [ -d "$REPO_ROOT/v6" ]; then
     echo "RETIREMENT VIOLATION: the v6/ stratum directory still exists —"
-    echo "    ADR-0056 dissolved it (files migrated to src/, include/planex/,"
-    echo "    tests/). A reappearing v6/ is the smuggled-stratum shape."
+    echo "    ADR-0056 dissolved it; ADR-0098 dissolved its successor too."
     quarantine_violations=$((quarantine_violations+1))
 fi
 
-# 1b) The tape kernel MUST live in the shipping tree.
-for f in src/act/tape_kernel.c include/planex/tape_kernel.h src/act/planex_surface.c; do
-    if [ ! -f "$REPO_ROOT/$f" ]; then
-        echo "RETIREMENT VIOLATION: $f is missing — the tape kernel is the"
-        echo "    shipping kernel (ADR-0056); it cannot be absent."
+# 1b) The retired legacy-line files must NOT exist (ADR-0098): the
+#     band kernel, its public face, and the classic arm.
+for f in include/planex/tape_kernel.h include/planex/planex.h \
+         instruments/intentflow/baseline/app/classic_arm.c; do
+    if [ -f "$REPO_ROOT/$f" ]; then
+        echo "RETIREMENT VIOLATION: $f exists — ADR-0098 removed the whole"
+        echo "    legacy line; the archive tag legacy-band-kernel-2026-12-28"
+        echo "    is the sanctioned resurrection path, not the tree."
         quarantine_violations=$((quarantine_violations+1))
     fi
 done
 
-# 1c) The retired nine kernel files must NOT be re-added — with
-#     one exception class: ADR-0092's bounded de-monolithization
-#     SPLIT planex_surface.c back into the nine family files
-#     (2026-12-20), deliberately reusing the retired names (each
-#     family file carries its section's port-of-origin banner).
-#     The distinction is machine-checkable: an ADR-0092 family
-#     file #includes "surface_internal.h" and cites ADR-0092 in
-#     its header comment; a smuggled resurrection of the RETIRED
-#     kernel implementation does neither (the retired files were
-#     standalone kernel implementations, not surface ports).
-ADR0092_FAMILY="relation.c estimate.c closure.c perception.c undo.c \
-feedback.c interaction.c hit.c layout.c"
-for f in $ADR0092_FAMILY; do
-    if [ -f "$REPO_ROOT/src/$f" ]; then
-        if grep -q 'surface_internal\.h' "$REPO_ROOT/src/$f" 2>/dev/null \
-           && grep -q 'ADR-0092' "$REPO_ROOT/src/$f" 2>/dev/null; then
-            # The ADR-0092 family member (banner-carrying surface
-            # port) — the sanctioned reuse of the name.
-            :
-        else
-            echo "RETIREMENT VIOLATION: src/$f re-appeared — and is NOT an"
-            echo "    ADR-0092 family file (no surface_internal.h include,"
-            echo "    no ADR-0092 citation). Either a resurrection of the"
-            echo "    retired kernel implementation (ADR-0056's Regression"
-            echo "    Clause) or an unmarked new file squatting a retired"
-            echo "    name; both need an ADR before this name comes back."
-            quarantine_violations=$((quarantine_violations+1))
-        fi
+# 1c) The plane directories that served the retired face must NOT
+#     exist; the shipping include face is acta.h alone.
+for d in src/act src/meaning src/present; do
+    if [ -d "$REPO_ROOT/$d" ]; then
+        echo "RETIREMENT VIOLATION: the $d/ plane directory exists — ADR-0098"
+        echo "    removed the plane tree with the face it served."
+        quarantine_violations=$((quarantine_violations+1))
+    fi
+done
+for h in "$REPO_ROOT"/include/planex/*.h; do
+    bn=$(basename "$h")
+    if [ "$bn" != "acta.h" ]; then
+        echo "RETIREMENT VIOLATION: include/planex/$bn — the shipping face is"
+        echo "    acta.h alone (ADR-0097/0098); a second public kernel header"
+        echo "    needs a superseding ADR before it exists."
+        quarantine_violations=$((quarantine_violations+1))
     fi
 done
 
-# 1d) No root-build or public-header surface may reference the
-#     dissolved stratum's old paths (v6/src, v6/include, -Iv6).
+# 1d) No root-build or public surface may reference the dissolved
+#     legacy paths (the old v6 patterns kept; the plane paths and
+#     the retired headers added — a build line that reaches into a
+#     deleted tree is a smuggled dependency).
 scan_file() { # scan_file <path> <description>
     local f="$1" desc="$2"
     [ -f "$REPO_ROOT/$f" ] || return 0
-    if grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6)' \
+    if grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6|src/act/|src/meaning/|src/present/|planex/planex\.h|planex/tape_kernel\.h)' \
         "$REPO_ROOT/$f" >/dev/null 2>&1; then
-        echo "RETIREMENT VIOLATION: $desc references the dissolved v6 stratum:"
-        grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6)' \
+        echo "RETIREMENT VIOLATION: $desc references a dissolved legacy path:"
+        grep -nE '(v6/src|v6/include|v6/tests|-I.*v6|make -C v6|src/act/|src/meaning/|src/present/|planex/planex\.h|planex/tape_kernel\.h)' \
             "$REPO_ROOT/$f" | head -5 | sed 's/^/    /'
         quarantine_violations=$((quarantine_violations+1))
     fi
@@ -131,7 +124,7 @@ scan_file() { # scan_file <path> <description>
 
 scan_file "Makefile"        "root Makefile (the shipping build)"
 scan_file "CMakeLists.txt"  "root CMakeLists (the shipping build)"
-scan_file "include/planex/planex.h" "the public API header"
+scan_file "include/planex/acta.h" "the public API header"
 
 # examples/ — each file individually (the shipping examples)
 while IFS= read -r -d '' ex; do
@@ -164,9 +157,9 @@ fi
 # Report + exit
 # ------------------------------------------------------------------
 if [ "$quarantine_violations" -gt 0 ]; then
-    echo "LEG 1 (quarantine): VIOLATED — $quarantine_violations surface(s) reference the v6 stratum"
+    echo "LEG 1 (quarantine): VIOLATED — $quarantine_violations surface(s) resurrect or reference the retired legacy line"
 else
-    echo "LEG 1 (quarantine): INTACT — no shipping surface references the v6 stratum"
+    echo "LEG 1 (quarantine): INTACT — the legacy line stays retired (ADR-0098); no shipping surface resurrects it"
 fi
 
 if [ "$marker_corrupt" -eq 0 ]; then

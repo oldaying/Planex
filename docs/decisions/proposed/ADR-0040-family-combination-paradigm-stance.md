@@ -419,7 +419,7 @@ unaudited system-initiated default.
   boundaries the elimination matrix cites),
   [abstraction-form](../../concepts/canonical/abstraction-form.md) (the
   conditional thesis, untouched),
-  [the glossary's paradigm entry](../../reference/glossary.md#paradigm)
+[  the glossary's paradigm entry](../../reference/glossary.md#paradigm)
   (the HCI-twist lineage the family combination continues: paradigms
   stack, they do not succeed one another)
 - External (per the interrogation's §10 verification ledger): Maes,

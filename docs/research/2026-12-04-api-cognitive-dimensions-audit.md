@@ -5,7 +5,7 @@
 > **Status**: Reference (research output, not a decision; a dated, frozen snapshot)
 > **Applies to**: v0.8.0 shipping + the Unreleased v0.9 kernel line (HEAD at authoring), `include/planex/planex.h` public surface
 > **Scope**: One read of the public API as a **notation**, audited with Thomas Green & Marian Petre's cognitive dimensions framework ("Cognitive Dimensions of Notations", in *People and Computers V*, Cambridge University Press, 1989; the framework paper: Green & Petre, *Journal of Visual Languages & Computing* 7(2), 1996, 131–174). The dimensions are discussion tools for auditing, not measurements — this audit names which dimension each existing mechanism already governs, and which dimensions stay open. Per the framework's own rule, a dimension is not a defect; it is a question the notation answers somewhere.
-> **Companion document**: This is the R4 landing of the 2026-12-04 systems-level research pass (paradigm / ontology / theory layers); the glossary entry is [`cognitive dimensions`](../reference/glossary.md#cognitive-dimensions). The theory-load registry is [`theory-load-registry.md`](../concepts/background/theory-load-registry.md).
+> **Companion document**: This is the R4 landing of the 2026-12-04 systems-level research pass (paradigm / ontology / theory layers); the glossary entry is `cognitive dimensions`[](../reference/glossary.md#cognitive-dimensions). The theory-load registry is [`theory-load-registry.md`](../concepts/background/theory-load-registry.md).
 
 ---
 

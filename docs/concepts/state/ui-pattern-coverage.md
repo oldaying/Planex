@@ -1,3 +1,5 @@
+
+> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s Acta section.
 # UI Pattern Coverage Matrix
 
 > **Applies to**: v0.4. **Purpose**: Before writing real application demos, systematically check which UI patterns the 4 abstractions (Relation + Estimate + Closure + Perception) can express cleanly, and which expose boundaries.

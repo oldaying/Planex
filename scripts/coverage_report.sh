@@ -13,7 +13,11 @@ set -eu
 dir="${1:-build-cov}"
 cd "$dir"
 
-gcov -l *.gcda 2>/dev/null | awk '
+# find -name: the objects live in per-source subdirs (build-cov/acta/
+# since the plane-less Acta tree; build-cov/act|meaning|present/ in the
+# archived tree) — a top-level *.gcda glob sees only the suite drivers
+# and silently reports nothing for the library itself.
+gcov -l $(find . -name '*.gcda') 2>/dev/null | awk '
     /^File / { f = $0
                sub(/^File ./, "", f); sub(/.$/, "", f) }
     /^Lines executed/ { if (f != "") { print f, $2, $3, $4; f = "" } }

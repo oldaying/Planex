@@ -36,9 +36,9 @@ Date: 2026-12-07
 
 This decision applies to the shipping API's query surface: the pure
 read-only queries declared in
-[`include/planex/planex.h`](../../../include/planex/planex.h),
-[`include/planex/fb.h`](../../../include/planex/fb.h), and
-[`include/planex/window.h`](../../../include/planex/window.h); the
+`include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag),
+`include/planex/fb.h` (`../../../include/planex/fb.h`, in the archive tag), and
+`include/planex/window.h` (`../../../include/planex/window.h`, in the archive tag); the
 graph-walk query family in
 [`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) /
 [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (the instrumented carve-out); and the
@@ -164,7 +164,7 @@ const-returning variant is ever needed (none is, today).
 ### D4. The battery — the view is a test, not a comment (the ADR-0049 H-battery pattern, mirrored)
 
 The core suite's new **[Const view]** section
-([`tests/test_core.c`](../../../tests/test_core.c), the suite's 40th
+(`tests/test_core.c` (`../../../tests/test_core.c`, in the archive tag), the suite's 40th
 and 41st tests):
 
 - **CV1 — `constview_pure_queries`**: one scene (an animating
@@ -381,6 +381,6 @@ output; only the object they read from is now promised unmutated.
 ## References
 
 - The mirror: [ADR-0049](ADR-0049-const-query-surface-review-disposition.md) — the conv/ landing whose D2 carve-out, D4 battery pattern, and D5 genre rule this ADR inherits and extends.
-- The v0.5 purity wave: the estimate-query const block in [`include/planex/planex.h`](../../../include/planex/planex.h) ("v0.5: queries are now pure") — the wave this landing completes for the sampler.
+- The v0.5 purity wave: the estimate-query const block in `include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag) ("v0.5: queries are now pure") — the wave this landing completes for the sampler.
 - The instrumentation: `px_relation_edges_walked()` and the `g_px_edges_walked` accounting in [`src/relation.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/relation.c) (v0.7 Line 2, the propagation accounting; see the leak-budgets era's ADR-0013/0019 measurement posture).
 - The genre precedent for source-level, no-flag-retreat fixes: commits f702d0a / 0bdea25 (cited by ADR-0049 D5).

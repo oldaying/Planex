@@ -32,7 +32,7 @@
 
 ## Section-by-section guidance
 
-### Title (`# ADR-NNNN: [Decision title — one short sentence]`)
+[### Title](# ADR-NNNN: [Decision title — one short sentence])
 
 The title is the only part of the ADR most readers will see in indices,
 changelogs, and grep results. Make it a declarative sentence ("Promote

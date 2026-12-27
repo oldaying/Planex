@@ -80,7 +80,7 @@ The decision here is narrowly scoped: acknowledge the gap, name the test. All do
 
 ## Resolution
 
-**Resolved on 2026-08-28** by the landing of [`examples/undo_via_graph.c`](../../../examples/undo_via_graph.c) — a 7-test example that:
+**Resolved on 2026-08-28** by the landing of `examples/undo_via_graph.c` (`../../../examples/undo_via_graph.c`, in the archive tag) — a 7-test example that:
 
 1. Binds a `Closure` to a `Relation` graph via `px_closure_bind_graph(inc, graph)`.
 2. Enables undo via `px_undo_set_enabled(true)`.

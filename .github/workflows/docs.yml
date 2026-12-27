@@ -1,57 +1,41 @@
 name: Docs
 
-# Doc-organization contract enforcers (6 gates from doc-organization.md
-# Part VI + 1 completeness gate landed in commit f7fc630 + 2 more gates
-# landed in commit 98295cc + 1 essence-admission gate landed in T7 +
-# 1 stale-abstraction-count gate landed in T8 + 1 stale-capability-claim
-# gate landed in T10). These run alongside .github/workflows/ci.yml (the
-# code build). The two workflows are independent: a green Docs check
-# does NOT imply the code builds.
+# Doc-organization contract enforcers. These run alongside
+# .github/workflows/ci.yml (the code build). The two workflows are
+# independent: a green Docs check does NOT imply the code builds.
 #
-# Closed deferrals (see doc-organization.md Part IX deferral table):
-#   - "Wire check_doc_sections.sh into CI" (Principle 11)
-#   - "Wire REVIEW-RUBRIC.md into PR template" (Principle 12) -- see
-#     .github/PULL_REQUEST_TEMPLATE.md (a separate file, not a CI gate;
-#     the rubric is human-applied at PR review time, not CI-scored).
-#
-# Gate 15 (scripts/check_adoption_quarantine.sh, ADR-0054's
-# machine surface) landed 2026-12-10 in the adoption-quarantine job.
-# Gate 16 (scripts/check_deprecation_registry.sh, ADR-0093's
-# retirement check) landed 2026-12-21 in the deprecation-registry
-# job — the hook deprecation-registry.md promised as "planned".
-# Gate 17 (scripts/check_plane_deps.sh, ADR-0094's one-way plane
-# rule) landed 2026-12-21 in the plane-deps job.
-# The 15 doc gates are: 11 shell scripts (check_doc_sections,
-# check_doc_freshness, check_adr_lifecycle, gen_adr_index,
-# check_links, find_orphans, check_terms,
-# check_stale_abstraction_count,
-# check_limitations_freshness, check_deprecation_registry,
-# check_plane_deps) + 4 make targets (check-completeness,
-# check-compression, check-examples, check-essence). All 15 are
-# wired across 7 jobs.
+# The gate census after ADR-0098 (whole-gate retirements are ADR
+# events, numbered by arrival so older citations never go stale):
+#   RETIRED with the legacy line (ADR-0098): the completeness-corpus
+#   gate (its 68-pattern test was a legacy program) and the
+#   plane-deps gate (ADR-0094's one-way rule had only legacy plane
+#   files to check). Both jobs left this workflow in the same commit
+#   that deleted their objects.
+#   STILL LIVE: 8 shell gates in doc-org-contract (check_doc_sections,
+#   check_doc_freshness --check + --synthetic, check_adr_lifecycle,
+#   gen_adr_index, check_links, find_orphans, check_terms,
+#   check_stale_abstraction_count, check_limitations_freshness) +
+#   4 make-target gates rehomed in their own jobs (check-compression,
+#   check-examples, check-deprecation, check-essence) + the inverted
+#   adoption-quarantine gate.
 # Each gate is its own step so the GitHub UI shows which contract
 # broke.
 #
 # Gate 13 (scripts/check_build_sync.sh, `make check-build-sync`) lives
-# in ci.yml's linux-make + strict-warnings jobs instead of here: it
-# guards the BUILD files (Makefile/CMakeLists/examples/), which this
-# workflow's paths filter would not reliably trigger on. Pure shell,
-# no toolchain — same constraint class as the 9 scripts above.
+# in ci.yml's jobs instead of here: it guards the BUILD files
+# (Makefile/CMakeLists/examples/), which this workflow's paths filter
+# would not reliably trigger on. Pure shell, no toolchain — same
+# constraint class as the scripts above.
 #
-# Gate 14 (scripts/check_doc_freshness.sh, `make check-docs`) is wired
-# below: it machine-checks the MARKDOWN side of the claim/reality
-# pairs the .c-only gates could not see (glossary version vs
-# PLANEX_VERSION; corpus Grand Summary vs test_completeness
-# constants; cited-ADR existence; and, since the 2026-12-04
-# cognitive-dimensions audit's open record landed, the enum-claim
-# pairing — every uppercase PX_/PLANEX_ identifier claimed in the
-# checked docs exists on the machine surface) — closing the blind
-# spot the 2026-12 essence cross-check exposed when four
-# authoritative docs drifted while every gate stayed green.
-# Numbered by arrival, not position: Gates 1-12 landed here first
-# and Gate 13 in ci.yml, so this one takes 14 and the earlier
-# numbers stay stable (an ADR or deferral-table row citing "Gate 7"
-# or "Gate 13" never goes stale).
+# Gate 14 (scripts/check_doc_freshness.sh, `make check-docs`) is
+# wired below: it machine-checks the MARKDOWN side of the
+# claim/reality pairs — glossary version vs PLANEX_VERSION (in
+# acta.h since ADR-0098); cited-ADR existence; the kernel-vocabulary
+# pairing (acta/entry/cursor/fold/justification/tick); and the
+# enum-claim pairing — every uppercase PX_/PLANEX_ identifier claimed
+# in the checked docs exists on the machine surface (the historical
+# classes are exempt; instruments/ joined them at ADR-0098 — frozen
+# research records of the archived tree).
 
 on:
   push:
@@ -60,7 +44,6 @@ on:
       - 'docs/**'
       - 'examples/**'
       - 'scripts/**'
-      - 'tests/test_completeness.c'
       - 'tests/synthetic_adr_0015.md'
       - 'Makefile'
       - 'CMakeLists.txt'
@@ -73,7 +56,6 @@ on:
       - 'docs/**'
       - 'examples/**'
       - 'scripts/**'
-      - 'tests/test_completeness.c'
       - 'tests/synthetic_adr_0015.md'
       - 'Makefile'
       - 'CMakeLists.txt'
@@ -93,136 +75,70 @@ jobs:
       # Regression Clause). Wired to --four-column when ADR-0024
       # reached Validated (2026-11-01), per that ADR's registered
       # promotion procedure.
-      # Closes the docBlame-style "is the heading present?" contract.
-      # Research basis: Mathlib's docBlame linter.
       # ------------------------------------------------------------------
       - name: check_doc_sections (ADR section completeness + ADR-0024 four-column + ADR-0036 paradigm check)
         run: scripts/check_doc_sections.sh --check --four-column --paradigm-check
 
       # ------------------------------------------------------------------
-      # Gate 14: the doc-freshness gate (the 13th gate in THIS file,
-      # numbered 14 overall — see the numbering note in the header).
-      # Four pairings since the 2026-12-04 cognitive-dimensions audit's
-      # open record landed: glossary version == PLANEX_VERSION; corpus
-      # Grand Summary == test_completeness constants; cited-ADR
-      # existence; enum-claim pairing (every uppercase PX_/PLANEX_
-      # identifier claimed in the checked docs exists on the machine
-      # surface — public headers + build-surface compile flags; the
-      # PX_REL_BELOW drift class, mechanized; --synthetic planted in
-      # the make target proves the new check fires).
+      # Gate 14: the doc-freshness gate (pairs: glossary version ==
+      # PLANEX_VERSION in acta.h; kernel vocabulary == acta.h symbols;
+      # cited-ADR existence; enum-claim pairing). --synthetic plants
+      # the drift classes in a temp copy and proves the gate fires.
       # ------------------------------------------------------------------
       - name: check_doc_freshness (markdown side of the claim/reality pairs)
-        run: scripts/check_doc_freshness.sh --check
+        run: scripts/check_doc_freshness.sh --check && scripts/check_doc_freshness.sh --synthetic
 
       # ------------------------------------------------------------------
       # Gate 2: ADR directory state matches the Status field in the file.
-      # Closes the "lifecycle is invisible in the filesystem" gap
-      # (doc-organization.md Principle 1, seL4's lifecycle-as-directory).
       # ------------------------------------------------------------------
       - name: check_adr_lifecycle (ADR dir state matches Status field)
         run: scripts/check_adr_lifecycle.sh --check
 
       # ------------------------------------------------------------------
       # Gate 3: ADR index in decisions/README.md is up to date.
-      # Closes the "hand-maintained index can drift from ADR set" gap
-      # (doc-organization.md Principle 8, Nygard's auto-generated ADR 1).
       # ------------------------------------------------------------------
       - name: gen_adr_index (auto-generated ADR index matches committed)
         run: scripts/gen_adr_index.sh --check
 
       # ------------------------------------------------------------------
       # Gate 4: All internal markdown links resolve to existing files.
-      # Closes the "broken links hide silently" gap. The script auto-strips
-      # inline code spans so links inside backticks don't false-positive.
       # ------------------------------------------------------------------
       - name: check_links (all internal markdown links resolve)
         run: scripts/check_links.sh --check
 
       # ------------------------------------------------------------------
       # Gate 5: No unreferenced doc files (staging/changelog/README
-      # whitelisted). Closes the "orphan drift" gap where a doc can
-      # be added but never linked into the docs graph.
+      # whitelisted).
       # ------------------------------------------------------------------
       - name: find_orphans (no unreferenced docs)
         run: scripts/find_orphans.sh --check
 
       # ------------------------------------------------------------------
       # Gate 6: Every glossary term used in canonical/ is linked to
-      # glossary.md. Closes the "terms float without saturation" gap
-      # (doc-organization.md Principle 3, Lean 4 module docstring rule).
+      # glossary.md.
       # ------------------------------------------------------------------
       - name: check_terms (glossary term saturation)
         run: scripts/check_terms.sh --check
 
       # ------------------------------------------------------------------
       # Gate 7: No stale 4-abstraction references in v0.5-current docs.
-      # Closes the gap surfaced in commit aa752e7 (docs(spec): refresh
-      # stale 4-abstraction references) by making CONTRIBUTING.md rule
-      # 5's manual grep self-enforcing. Post-ADR-0008 (v0.4, added
-      # px_loop as 5th abstraction), any v0.5-current doc still saying
-      # "4 abstractions" or listing "Relation + Estimate + Closure +
-      # Perception" without px_loop is stale. Historical files (ADRs,
-      # changelog, research, v0.4 snapshots) are exempt; intentional
-      # historical quotations can be marked inline with
-      # <!-- stale-allow: reason -->.
+      # Historical files (ADRs, changelog, research, v0.4 snapshots)
+      # are exempt; intentional historical quotations can be marked
+      # inline with <!-- stale-allow: reason -->.
       # ------------------------------------------------------------------
       - name: check_stale_abstraction_count (no stale 4-abstraction refs)
         run: scripts/check_stale_abstraction_count.sh --check
 
       # ------------------------------------------------------------------
       # Gate 8: No stale capability-claims in v0.5-current docs.
-      # Closes the gap surfaced when limitations.md L2 (undo-via-graph
-      # "has not been implemented") + L3 ("No anti-pattern tests for any
-      # abstraction") + L4 ("no px_undo() API exists") were all found
-      # stale in the post-v0.5 audit -- the implementations had landed
-      # in examples/ or src/ but the limitations entries had not been
-      # updated. This script makes the freshness check self-enforcing.
-      #
-      # Two detection patterns (each paired with a reality-check that
-      # verifies whether the claimed-missing capability actually exists):
-      #   1. undo-via-graph + "has not been implemented" / "not yet
-      #      implemented" -> if examples/undo_via_graph.c exists, stale.
-      #   2. "No anti-pattern tests" / "anti-pattern test column entirely
-      #      red" -> if examples/antipattern_*.c glob matches, stale.
-      #   1b. "no px_undo() API exists" -> if src/undo.c + planex.h
-      #       declare it, stale.
-      #
-      # Historical files (ADRs, changelog, research, v0.4 snapshots,
-      # why-four-abstractions.md) are exempt; intentional historical
-      # quotations (e.g., "previously red" past-tense) can be marked
-      # inline with <!-- fresh-allow: reason -->.
-      #
-      # Closes the gap surfaced by commit c39f91f (docs(ci): wire
-      # test_leak_retirement into 4 ci.yml jobs + renumber docs.yml Gate 8->7
-      # + sync intent.md (10->11 gates)) -- that commit fixed the
-      # stale capability-claims by hand; this script makes the
-      # freshness check self-enforcing instead of human-run-on-demand.
       # ------------------------------------------------------------------
       - name: check_limitations_freshness (no stale capability-claims)
         run: scripts/check_limitations_freshness.sh --check
 
-  completeness-corpus:
-    # Separate job from doc-org-contract because it needs the C toolchain
-    # to build tests/test_completeness.c. The 9 doc-org gates above are
-    # pure shell; this one compiles and runs a C test binary.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential fonts-noto-cjk
-      # ------------------------------------------------------------------
-      # Gate 9: 68-pattern UI corpus invariants hold (75 checks: count
-      # + verdict distribution + grounding). Runs in its own job because
-      # it needs the C toolchain; the 9 shell gates above are pure shell.
-      # ------------------------------------------------------------------
-      - name: Build and run completeness corpus test (68 patterns x 4 invariants)
-        run: make BACKEND=headless check-completeness
-
   compression-metric:
-    # The 10th gate: Planex Compression Metric (PCM) v0.1.
-    # Closes the last engineering-mechanism gap in abstraction-form.md
-    # Prerequisite 3. Pure shell + awk; needs no compiler, but runs in
-    # its own job for clean CI signal isolation.
+    # The Planex Compression Metric (PCM) v0.2: AEL per example
+    # (kernel_calls = acta_* since ADR-0098) + aggregate LLE. Pure
+    # shell + awk; its own job for clean CI signal isolation.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -232,34 +148,30 @@ jobs:
         run: make check-compression
 
   examples-regression:
-    # The 11th gate: Wave 4.3 from doc-organization.md (Principle 7).
     # Each examples/X.c paired with examples/X.expected; CI runs each
-    # example, diffs stdout+stderr against expected, fails on drift.
+    # example, diffs stdout against expected, fails on drift.
     # Timestamps and addresses are normalized before diffing so
-    # non-deterministic output (px_now_ms() in log perceptions) does
-    # not false-positive. Closes the "examples can drift silently" gap.
+    # non-deterministic output does not false-positive. On the Acta
+    # tree the corpus is the canonical tour (acta_counter).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential libfreetype6-dev libfontconfig1-dev
-      - name: Build examples (headless)
-        run: make BACKEND=headless examples
+        run: sudo apt-get update && sudo apt-get install -y make build-essential
+      - name: Build examples
+        run: make examples
       - name: Run examples-as-regression-tests (diff against .expected)
-        run: make BACKEND=headless check-examples
+        run: make check-examples
 
   adoption-quarantine:
-    # The 15th gate (arrival-numbered per the stable-reference rule):
-    # ADR-0054's machine surface. LEG 1 enforces the ADR-0052
-    # refutation-4 quarantine clause — while v6 is not the shipping
-    # surface, no root-build/examples/include/src surface may
-    # reference the v6 stratum (smuggling now breaks CI the moment
-    # it is attempted, not when an auditor happens to look). LEG 2
-    # reports the Stage-0 ecosystem precondition (MET only with a
-    # STAGE0.md marker citing a merged second-contributor PR or a
-    # second-repo consumer); in a single-author sandbox it is
-    # permanently UNMET — by design, reported honestly every run,
-    # and NOT a build failure (Stage 0 blocks the swap, not CI).
+    # The inverted quarantine gate (ADR-0098): LEG 1 enforces the
+    # legacy line's REMOVAL state — the retired files must not
+    # reappear, no shipping surface may reference the dissolved
+    # paths, the include face is acta.h alone. LEG 2 reports the
+    # Stage-0 ecosystem precondition (MET only with a STAGE0.md
+    # marker citing a merged second-contributor PR or a second-repo
+    # consumer); in a single-author sandbox it is permanently UNMET —
+    # by design, reported honestly every run, and NOT a build failure.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -267,19 +179,13 @@ jobs:
         run: scripts/check_adoption_quarantine.sh --check
 
   deprecation-registry:
-    # The 14th gate: ADR-0093's retirement check — the hook the
-    # deprecation-registry.md document promised as "planned"
-    # since its first draft, now landed. Three invariants:
-    #   1. every public symbol removed from planex.h between
-    #      commits has a registry row (the retire discipline),
-    #   2. every registry 'deprecated' row carries a
-    #      PX_DEPRECATED compile-time marking in planex.h
-    #      (the window's two faces agree),
-    #   3. every 'deprecated' row names its removal boundary
-    #      (the wolfSSL discipline — no open-ended windows).
-    # --selftest proves invariant 1 fires on a synthetic
-    # unregistered retirement (same shape as the essence gate's
-    # synthetic case).
+    # ADR-0093's retirement check, extended by ADR-0098 with the
+    # whole-face branch: when the header itself is removed between
+    # commits, the face-level registry row (citing the removing ADR)
+    # satisfies the retire discipline. Per-symbol retirements keep
+    # their per-row requirement; 'deprecated' rows keep the
+    # PX_DEPRECATED + named-boundary requirements. --selftest proves
+    # the per-symbol shape fires.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -288,36 +194,16 @@ jobs:
       - name: Deprecation-registry retirement check (3 invariants + selftest)
         run: make check-deprecation
 
-  plane-deps:
-    # Gate 17 (scripts/check_plane_deps.sh, ADR-0094's one-way rule):
-    # every src/*.c file has a plane-registry row; every px__ face
-    # call goes downward (caller plane >= the face's min-caller
-    # plane). --selftest proves the gate fires on an upward call.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Plane direction check (registry + one-way + selftest)
-        run: make check-plane-deps
-
   essence-admission:
-    # The 12th gate: ADR-0014's essence-justified admission enforcement.
-    # Runs scripts/check_essence_admission.sh in two modes:
-    #   --check     -> scans docs/decisions/{proposed,validated}/ for
-    #                  ADRs with `## Essence Check` sections; verifies
-    #                  each passes the 3 admission criteria (tradition
-    #                  cite + real alternatives + negative consequences).
-    #   --synthetic -> runs on tests/synthetic_adr_0015.md (the
-    #                  synthetic violation case from ADR-0014's
-    #                  `## Validation` section); expects non-zero exit
-    #                  as the falsifiability demonstration that the
-    #                  lint correctly fires on a tradition-less
-    #                  essence-justified claim.
-    # Closes the "essence-justified criterion documented but not enforced"
-    # gap from ADR-0011's Known issues + doc-organization.md Part IX.
+    # ADR-0014's essence-justified admission enforcement: every ADR
+    # with an `## Essence Check` section must pass the 3 admission
+    # criteria (tradition cite + real alternatives + negative
+    # consequences); --synthetic runs on tests/synthetic_adr_0015.md
+    # and expects non-zero exit as the falsifiability demonstration.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev make build-essential
+        run: sudo apt-get update && sudo apt-get install -y make build-essential
       - name: Essence-justified admission check (real ADRs + synthetic case)
         run: make check-essence

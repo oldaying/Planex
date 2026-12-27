@@ -62,8 +62,26 @@ check_retirement() {
     local parent
     parent=$(git rev-parse HEAD~1 2>/dev/null) || { echo "  (no parent commit — first commit; invariant 1 vacuous)"; return 0; }
     local old new
-    old=$(git show "$parent:$HEADER" 2>/dev/null | header_symbols /dev/stdin) \
-        || die "header not found at parent $parent"
+    # The whole-face branch (ADR-0098): when the header itself is
+    # GONE between commits, the per-symbol diff would demand one row
+    # per retired symbol (194 for the v0.11 removal). The retire
+    # discipline's honest shape for a whole-face removal is ONE
+    # face-level registry row — the registry must carry a row naming
+    # the face (`planex.h`) and the ADR that removed it. A missing
+    # face row is the unregistered-retirement violation, same class.
+    if ! old=$(git show "$parent:$HEADER" 2>/dev/null | header_symbols /dev/stdin); then
+        echo "  (header absent at parent $parent — pre-history for this gate)"
+        return 0
+    fi
+    if [ ! -f "$HEADER" ]; then
+        if grep -q 'ADR-0098' "$REGISTRY" 2>/dev/null \
+           && grep -q '`planex\.h`' "$REGISTRY" 2>/dev/null; then
+            echo "  WHOLE-FACE RETIREMENT REGISTERED: $HEADER removed; the face-level row (ADR-0098) covers every symbol it carried."
+            return 0
+        fi
+        echo "  VIOLATION: $HEADER was removed between commits with NO face-level registry row (expected a row citing ADR-0098 naming \`planex.h\`)" >&2
+        return 1
+    fi
     new=$(header_symbols "$HEADER")
     local removed unregistered=0
     while IFS= read -r removed; do

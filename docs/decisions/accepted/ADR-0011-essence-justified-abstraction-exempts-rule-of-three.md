@@ -153,7 +153,7 @@ This ADR only rebuts the Rule-of-Three critique. It does NOT cover:
 ## HISTORY
 
 - 2026-08-28: Accepted (closes the gap recorded as Gap 2 in `docs/research/2025-08-28-abstraction-as-form-comparative-study.md`)
-- 2026-12-04: References extended — the strong-concept citation added (Höök & Löwgren 2012). The three admission criteria are (in that paper's vocabulary) the engineering form of admitting each abstraction as **intermediate-level knowledge**: arguable (a strong concept can meet a counterexample — this ADR's criteria + every ADR-0024+ Refutation Criteria section institutionalize the arguing) and transferable (the host-separability claim in `canonical/intent.md` is the transfer commitment). No decision text changed; the citation names the methodology the decision already runs. See the [strong concept](../../reference/glossary.md#strong-concept) glossary entry and [theory-load-registry.md](../../concepts/background/theory-load-registry.md).
+- 2026-12-04: References extended — the strong-concept citation added (Höök & Löwgren 2012). The three admission criteria are (in that paper's vocabulary) the engineering form of admitting each abstraction as **intermediate-level knowledge**: arguable (a strong concept can meet a counterexample — this ADR's criteria + every ADR-0024+ Refutation Criteria section institutionalize the arguing) and transferable (the host-separability claim in `canonical/intent.md`[ is the transfer commitment). No decision text changed; the citation names the methodology the decision already runs. See the strong concept](../../reference/glossary.md#strong-concept) glossary entry and [theory-load-registry.md](../../concepts/background/theory-load-registry.md).
 
 ## References
 

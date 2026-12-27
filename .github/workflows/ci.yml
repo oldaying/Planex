@@ -1,5 +1,13 @@
 name: CI
 
+# The Acta tree (ADR-0097/0098): one kernel, one battery, one tour,
+# plus the self-contained instruments arm. The legacy-heavy steps
+# this file carried through v0.10 (the 41-suite manifest, the 108-law
+# tape battery, the Xvfb window smokes, the AT-SPI bridge probe, the
+# px_fb consumer) retired with the legacy line — ADR-0098; the
+# archive tag legacy-band-kernel-2026-12-28 carries the last tree
+# that ran them.
+
 on:
   push:
     branches: [main]
@@ -12,20 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev fonts-noto-cjk libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev cmake build-essential
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
-        # The suite list lives in tests/MANIFEST — the ONE list both
-        # jobs read. The five suites archived by ADR-0061a returned
-        # under functional names (ADR-0096); tag
-        # archaeology-suites-2026-12-12 keeps the archive record.
+        # Output policy: stdout+stderr visible on FAILURE only (the
+        # all-day red taught this — >/dev/null ate the FAIL lines).
         run: |
           set -e
-          # Output policy: stdout+stderr visible on FAILURE only (the
-          # all-day red taught this — >/dev/null ate the FAIL lines,
-          # so a suite's exit 1 had no fingerprint; diagnosis needed
-          # two extra push-and-poll rounds to re-derive it).
           for t in $(grep -vE '^#|^$' tests/MANIFEST); do
             echo "run: $t"
             if ! out=$(./build/"$t" 2>&1); then
@@ -33,26 +35,20 @@ jobs:
               exit 1
             fi
           done
-          # The 108-law band battery (make-track target, not in the
-          # manifest — see tests/MANIFEST's note): verified on every
-          # push through the make track right here.
-          sudo apt-get install -y make
-          make BACKEND=headless tape-battery >/dev/null
-      - name: Run slice suites + E2 engineering leg (ADR-0025)
-        # The calibration + property suites, both arms, and the
-        # self-judging E2 harness — C8's registered boundaries
-        # re-verify on every clean checkout.
+          echo "manifest suites green: $(grep -cvE '^#|^$' tests/MANIFEST)"
+      - name: Run instruments suites (ADR-0025/0026/0028 — the research arm)
+        # The slice calibration/property suites, the self-judging E2
+        # harness, the v5 derivation battery, the differential against
+        # the frozen slice, the v5c client suites and the calculator
+        # goldens. The CLASSIC ARM is retired (ADR-0098): it called
+        # the px_* face as the differential's control; the recorded
+        # data stays in instruments/intentflow/observations/.
         run: |
+          set -e
           ./build/test_slice_calibration
           ./build/test_slice_property
           ./build/slice_app > /dev/null
-          ./build/classic_arm > /dev/null
           ./build/e2_engineering_leg
-      - name: Run v5 suites + differential (ADR-0026 + ADR-0027 R2)
-        # The promoted core's calibration/property/cut/seats suites
-        # and the MASTER GATE: the differential against the frozen
-        # slice (V1/V9 — the rewrite may extend, never alter).
-        run: |
           ./build/test_v5_calibration
           ./build/test_v5_property
           ./build/test_v5_cut
@@ -61,21 +57,29 @@ jobs:
           ./build/test_v5_mech
           ./build/test_v5_structure
           ./build/test_v5_snapshot
-      - name: Run v5 client suites + golden (ADR-0028 R3)
-        # The presentation client's render/hit/persistence suites
-        # and the calculator demo's committed goldens — byte-
-        # identical frames, both session and undo.
-        run: |
           ./build/test_v5c_render
           ./build/test_v5c_hit
           ./build/test_v5c_persist
           cd build && ./if5c_calc && ./if5c_calc --undo && cd ..
           cmp build/if5c_calc_session.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc.golden
           cmp build/if5c_calc_undo.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc_undo.golden
-      - name: Config-file consumer test (ADR-0080)
-        # find_package(planex) from an installed prefix — the consumer
-        # pattern ADR-0065 registered. Fails on any export regression
-        # (missing targets, wrong lib name, absolute paths).
+      - name: The canonical tour vs its golden (ADR-0097)
+        run: |
+          ./build/acta_counter > /tmp/tour.out
+          sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/acta_counter.expected > /tmp/tour.exp
+          sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/tour.out > /tmp/tour.act
+          diff /tmp/tour.exp /tmp/tour.act && echo "golden: acta_counter byte-identical (normalized)"
+      - name: Determinism probe (the master law, M.1)
+        # Two runs, two dumps — identical (wall_ms excluded by
+        # contract). Cheap enough to assert on every push.
+        run: |
+          ./build/acta_counter > /tmp/run1.out
+          ./build/acta_counter > /tmp/run2.out
+          cmp /tmp/run1.out /tmp/run2.out && echo "determinism: two tours identical"
+      - name: Config-file consumer test (ADR-0080, repointed at Acta)
+        # find_package(planex) from an installed prefix — fails on any
+        # export regression (missing targets, wrong lib name, absolute
+        # paths). The consumer compiles against acta.h since ADR-0098.
         run: |
           set -e
           cmake --install build --prefix /tmp/planex-inst
@@ -86,180 +90,47 @@ jobs:
           cat > CMakeLists.txt <<'CM'
           cmake_minimum_required(VERSION 3.16)
           project(consumer C)
-          find_package(planex 0.10 REQUIRED)
+          find_package(planex 0.11 REQUIRED)
           add_executable(demo consumer.c)
           target_link_libraries(demo PRIVATE planex::planex_lib)
           CM
           cat > consumer.c <<'CM'
-          #include <planex/planex.h>
+          #include <planex/acta.h>
           #include <stdio.h>
           int main(void) {
-              px_fb* fb = px_fb_new(64, 32);
-              if (!fb) return 1;
-              int w = px_fb_draw_text_utf8(fb, 2, 2, "hi", px_font_default(), 0xFFFFFFFF);
-              printf("consumer ok: width=%d\n", w);
-              px_fb_free(fb);
-              return w > 0 ? 0 : 1;
+              acta *a = acta_open("consumer");
+              acta_seq s = acta_commit(a, "demo.hello", "{}", NULL, 0, ACTA_HUMAN, NULL);
+              printf("consumer ok: seq=%lld\n", (long long)s);
+              acta_close(a);
+              return s == 1 ? 0 : 1;
           }
           CM
           cmake -B b -DCMAKE_PREFIX_PATH=/tmp/planex-inst >/dev/null
           cmake --build b >/dev/null
           ./b/demo
-      - name: Build-system sync gate (Gate 13, rehomed from the retired linux-make job per ADR-0061b)
+      - name: Build-system sync gate (Gate 13)
         # Every examples/*.c in BOTH build lists, every src/*.c
-        # referenced by both build systems. Guards the LOCAL make
-        # track against the CI cmake track now that one CI job
-        # builds.
-        run: |
-          sudo apt-get install -y make
-          make check-build-sync
-      - name: E-series account gate (ADR-0028 F12)
-        # The commissioning kit's ready-not-run account must match
-        # the repository state: nine legs, five fields, zero data.
-        run: bash scripts/check_e_series_runbook.sh
-      - name: Window-render smoke (ADR-0061 P2b)
-        shell: bash --noprofile --norc -eo pipefail {0}
-        # NOTE: run step explicitly WITHOUT -e's fail-on-124: the
-        # pass condition is timeout's exit 124 (alive). This shell
-        # line preserves error propagation for real failures while
-        # the rc==124 branch below handles the expected case.
-        # The REAL pixel path, first-ever CI verification: the four
-        # windowed demos built against the X11 backend (not headless)
-        # and driven under Xvfb. The pre-existing gap: every CI run
-        # only ever exercised the headless backend where the demos
-        # auto-quit on stdin conventions — X11's window/map/render/
-        # present loop was never verified on CI. Pass condition:
-        # each demo stays ALIVE under its render loop for a 2s
-        # probe window (timeout exit 124 = alive-and-rendering; a
-        # crash exits nonzero with a different code).
-        run: |
-          sudo apt-get install -y xvfb libx11-dev libxext-dev
-          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
-            make BACKEND=x11 build/$d >/dev/null
-          done
-          Xvfb :99 -screen 0 800x600x24 >/dev/null 2>&1 &
-          XVFB_PID=$!
-          sleep 2
-          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
-            rc=0
-            DISPLAY=:99 timeout 2 ./build/$d >/dev/null 2>/tmp/smoke.err || rc=$?
-            if [ $rc -ne 124 ]; then
-              echo "RENDER SMOKE FAIL: $d exited rc=$rc (expected 124=alive)"
-              head -5 /tmp/smoke.err
-              kill $XVFB_PID 2>/dev/null
-              exit 1
-            fi
-            echo "render smoke: $d alive-and-rendering ✓"
-          done
-          kill $XVFB_PID 2>/dev/null
-          echo "render smoke: 4/4 windowed demos render under Xvfb"
-
-      - name: X11 make-track manifest (ADR-0091)
-        # The audit's blind-spot closure: "make track × X11 backend"
-        # was built by NO CI job (cmake runs headless in this very
-        # job when $DISPLAY is unset; the retired linux-make job ran
-        # headless suites only). Four defects hid there — the
-        # test_preedit undefined reference (x11's missing
-        # px_test_inject_event), the XI2 wire/mask misreads, and the
-        # clipboard SelectionRequest union-arm bug that only a real
-        # X server with two same-process windows can catch. This step
-        # builds the WHOLE manifest through the make track with the
-        # X11 backend and runs every suite under Xvfb — the same
-        # command a developer runs locally, now the gate it always
-        # should have been. Output policy: per-suite FAIL lines stay
-        # visible (the >/dev/null lesson from the manifest step).
-        run: |
-          set -e
-          sudo apt-get install -y xvfb libx11-dev libxext-dev
-          make clean >/dev/null
-          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
-          XVFB_PID=$!
-          sleep 2
-          failed=""
-          for t in $(grep -vE '^#|^$' tests/MANIFEST); do
-            echo "run (make/x11): $t"
-            # The env-prefix-outside-substitution trap: in
-            # `DISPLAY=x out=$(make ...)` bash scopes the prefix to
-            # the ASSIGNMENT command, not into the substituted
-            # command's environment — every suite would die on
-            # "cannot open display" (verified: the recipe prints
-            # DISPLAY=[] with the prefix outside, :99 with it
-            # inside the substitution). DISPLAY reaches the recipes
-            # through the step-level env: mapping below.
-            if ! out=$(make "$t" 2>&1); then
-              echo "$out" | tail -20
-              failed="$failed $t"
-            fi
-          done
-          kill $XVFB_PID 2>/dev/null
-          if [ -n "$failed" ]; then
-            echo "X11 make-track FAILURES:$failed"
-            exit 1
-          fi
-          echo "x11 make-track: $(grep -cvE '^#|^$' tests/MANIFEST) suites green under Xvfb"
-        env:
-          DISPLAY: ":99"
-
-  # The linux-make job retired (ADR-0061b, 2026-12-12): its suite
-  # steps were a subset of the cmake job's post-0061a, and its three
-  # unique contributions were rehomed — `make check-build-sync` is a
-  # step in linux-cmake below (guarding the LOCAL make track against
-  # the CI cmake track), the -Werror posture lives in
-  # static-analysis.yml's Gates 3/5, and the instruments/intentflow/derivation/client suites
-  # are verified by the cmake and windows jobs. The make track stays
-  # first-class locally (tests, tape-battery, the coverage engine).
+        # referenced by both build systems — guards the LOCAL make
+        # track against the CI cmake track.
+        run: make check-build-sync
 
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install freetype + harfbuzz + fribidi (vcpkg classic)
-        # The text-family suites (ADR-0072..0075) key on Freetype_FOUND.
-        # Windows deliberately does NOT install harfbuzz/fribidi: their
-        # vcpkg CONFIG packages find_dependency(freetype), which collides
-        # with the Find module's Freetype::Freetype ("targets already
-        # defined" — the 56de25c configure error). Instead Windows CI
-        # runs the DEGRADED rung (the ladder's no-HB leg) — the coverage
-        # the matrix was missing; Linux still runs the full rung.
-        # vcpkg classic + CMAKE_PREFIX_PATH (the toolchain-file form is
-        # rejected by CMakeDetermineSystem:167 on cmake-4.5/VS18-2026,
-        # the e059e9a lesson).
-        run: |
-          vcpkg install freetype:x64-windows
-          echo "VCPKG_INSTALLATION_ROOT=$env:VCPKG_INSTALLATION_ROOT"
       - name: Build (cmake, warnings are errors)
-        # /WX is the MSVC -Werror equivalent. The build had been
-        # warning-free since f702d0a (C4244 float literals and the
-        # C4996 POSIX-name nags fixed at the source level) until the
-        # windows-latest image moved to Visual Studio 18 2026 (MSVC
-        # 19.52) and /WX failed on exactly the anticipated class: a
-        # C4244 runtime-expression site (S6's fixture rects,
-        # tests/test_forms_scan.c — `k * 10`, an int expression
-        # initializing px_rect's float member) that no earlier image
-        # flagged and GCC's -Wall -Wextra -Wpedantic root battery
-        # structurally cannot see. Fixed at the source level the
-        # f702d0a way (float literals; the operand an explicit
-        # (float)k — no pragma, no flag retreat), so a new warning
-        # from a future toolchain/SDK rev again fails the build
-        # instead of scrolling past. The old
-        # -DCMAKE_EXE_LINKER_FLAGS="-lX11 ..." was copy residue from
-        # the Linux config — GCC-style flags are meaningless to
-        # MSVC's link.exe.
-        run: cmake -B build -DCMAKE_C_FLAGS="/WX" -DCMAKE_PREFIX_PATH="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" && cmake --build build --config Release
+        # /WX is the MSVC -Werror equivalent. The Acta kernel and the
+        # instruments are dependency-free portable C17 — no vcpkg
+        # matrix needed since ADR-0098 (the freetype/harfbuzz legs
+        # belonged to the retired text stack).
+        run: cmake -B build -DCMAKE_C_FLAGS="/WX" && cmake --build build --config Release
       - name: Precheck test executables
         # A silently-unbuilt binary must fail loudly BEFORE any test
-        # runs: PowerShell's call operator on a missing path does
-        # not fail the step ($LASTEXITCODE keeps a stale value) —
-        # the exact false-PASS shape the local pwsh loop hit during
-        # the f702d0a diagnosis.
+        # runs: PowerShell's call operator on a missing path does not
+        # fail the step ($LASTEXITCODE keeps a stale value).
         run: |
-          # The root-suite list comes from tests/MANIFEST (the ONE
-          # list — ADR-0061a; the v0.x prototype stratum is archived
-          # at tag archaeology-suites-2026-12-12 and absent here).
-          # The instruments/intentflow/derivation/v5c suites stay explicit: they build under
-          # their own CMake targets, not the root manifest's.
           $manifest = Get-Content tests/MANIFEST | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
-          $extra   = @('test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $extra   = @('test_slice_calibration','test_slice_property','e2_engineering_leg','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist','if5c_calc')
           $tests   = @($manifest) + $extra
           $missing = $tests | Where-Object { -not (Test-Path ".\build\Release\${_}.exe") }
           if ($missing) {
@@ -268,15 +139,11 @@ jobs:
           }
           Write-Host "all $($tests.Count) test executables present"
       - name: Run tests (exit code checked per suite)
-        # The old one-command-per-line form had the mirror-image
-        # false PASS: a failing suite mid-list left the step's exit
-        # code to whatever the LAST command returned. The loop
-        # records every nonzero exit and fails on any failed suite.
-        # Assertions are live in Release per f702d0a's #undef NDEBUG
-        # guards (Gate 4 of static-analysis.yml keeps them that way).
+        # Assertions are live in Release per the #undef NDEBUG guards
+        # (Gate 4 of static-analysis.yml keeps them that way).
         run: |
           $manifest = Get-Content tests/MANIFEST | Where-Object { $_ -notmatch '^#' -and $_ -ne '' }
-          $extra   = @('test_slice_calibration','test_slice_property','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
+          $extra   = @('test_slice_calibration','test_slice_property','e2_engineering_leg','test_v5_calibration','test_v5_property','test_v5_cut','test_v5_seats','test_v5_differential','test_v5_mech','test_v5_structure','test_v5_snapshot','test_v5c_render','test_v5c_hit','test_v5c_persist')
           $tests   = @($manifest) + $extra
           $failed = @()
           foreach ($t in $tests) {
@@ -289,60 +156,33 @@ jobs:
             exit 1
           }
           Write-Host "all $($tests.Count) suites passed (assertions live)"
-          Write-Host "=== slice arms + E2 engineering leg (ADR-0025) ==="
-          # Precheck first: a missing binary must fail loudly BEFORE
-          # any invocation (PowerShell's call operator on a missing
-          # path does not fail the step — the false-PASS shape the
-          # precheck step above exists to prevent).
-          $sliceBins = @('slice_app','classic_arm','e2_engineering_leg')
-          $missing = $sliceBins | Where-Object { -not (Test-Path ".\build\Release\${_}.exe") }
-          if ($missing) {
-            Write-Host "FAILED: missing slice executable(s): $($missing -join ', ')"
-            exit 1
-          }
-          & ".\build\Release\slice_app.exe" > $null
-          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: slice_app (exit $LASTEXITCODE)"; exit 1 }
-          & ".\build\Release\classic_arm.exe" > $null
-          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: classic_arm (exit $LASTEXITCODE)"; exit 1 }
-          & ".\build\Release\e2_engineering_leg.exe"
-          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: e2_engineering_leg (exit $LASTEXITCODE)"; exit 1 }
-          Write-Host "slice arms + E2 leg passed"
+          Write-Host "=== the calculator goldens (ADR-0028) ==="
+          & ".\build\Release\if5c_calc.exe" > $null
+          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: if5c_calc (exit $LASTEXITCODE)"; exit 1 }
+          & ".\build\Release\if5c_calc.exe" --undo > $null
+          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: if5c_calc --undo (exit $LASTEXITCODE)"; exit 1 }
+          Write-Host "calculator goldens: both sessions produced"
 
   strict-warnings:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev fonts-noto-cjk libx11-dev libxext-dev libfreetype6-dev libfontconfig1-dev make
-      - name: Build-system sync gate (Gate 13)
-        run: make check-build-sync
+        run: sudo apt-get update && sudo apt-get install -y make build-essential
       - name: Build with -Werror
-        run: make BACKEND=headless CFLAGS_EXTRA="-Werror"
-      - name: Run tests
+        run: make CFLAGS_EXTRA="-Werror"
+      - name: Run the battery
         run: make test
-      - name: Run orthogonality tests
-        run: make test_ortho
-      - name: Run feedback tests (v0.4)
-        run: make test_feedback
-      - name: Run v0.9 redo reverse-stack tests (ADR-0029)
-        run: make test_redo
-      - name: Run v0.9 affordance hint tests (ADR-0030)
-        run: make test_afford_hints
-      - name: Run v0.9 wheel compile-form tests (ADR-0031 + ADR-0033)
-        run: make test_wheel
-      - name: Run v0.9 afford-forms scan tests (ADR-0032)
-        run: make test_forms_scan
-      - name: Run lens-laws property tests (ADR-0045, T-W4)
-        run: make test_lens
+      - name: Run the tour
+        run: make check-examples
       - name: Run slice suites + rebound gate under -Werror (ADR-0025)
         run: |
-          make -C instruments/intentflow/baseline test
+          make -C instruments/intentflow/baseline test CFLAGS_EXTRA="-Werror"
           make -C instruments/intentflow/baseline rebound-check
       - name: Run v5 + client under -Werror (ADR-0026/0028)
         # The derivation tree and its client build with the strict
-        # family too; the new R3 sources additionally pass the
-        # -Wconversion -Wsign-conversion -Wshadow battery the R1/R2
-        # sources were held to.
+        # family too; the conversion battery the R3 sources were held
+        # to stays (the if5c files did not change with ADR-0098).
         run: |
           make -C instruments/intentflow/derivation test CFLAGS_EXTRA="-Werror"
           make -C instruments/intentflow/derivation/client test CFLAGS_EXTRA="-Werror"
@@ -354,48 +194,3 @@ jobs:
              -Iinstruments/intentflow/derivation/client/include -Iinstruments/intentflow/derivation/client/src -Iinstruments/intentflow/derivation/include -c instruments/intentflow/derivation/client/src/if5c_layout.c -o /tmp/conv3.o
           cc -std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow \
              -Iinstruments/intentflow/derivation/client/include -Iinstruments/intentflow/derivation/client/src -Iinstruments/intentflow/derivation/include -c instruments/intentflow/derivation/client/src/if5c_ease.c -o /tmp/conv4.o
-
-  a11y-atspi-bridge:
-    # v0.7 Line 4: compile-probe the AT-SPI2 adapter against real atk
-    # headers. A PROBE, not a gate for the condition: if the headers
-    # are absent the step reports "condition unmet" and exits 0 (the
-    # ledger row stays partial per v0.7-roadmap Line 4); if they are
-    # present, the compile MUST pass (API drift is a real failure).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install atk headers
-        # Ubuntu 24.04 (noble) removed the at-spi2-atk package: ATK and
-        # the bridge were folded into at-spi2-core. The split dev
-        # packages are libatk1.0-dev (atk/*.h) and libatk-bridge2.0-dev
-        # (the atk-bridge.h header, at a distro-dependent path) — both
-        # are needed for the probe to compile the adapter against real
-        # headers.
-        run: sudo apt-get update && sudo apt-get install -y libatk1.0-dev libatk-bridge2.0-dev
-      - name: Compile-probe the AT-SPI2 bridge
-        run: |
-          set -eu
-          # The bridge header's on-disk layout is distro-dependent
-          # (jammy: /usr/include/atk-bridge-2.0/, noble:
-          # /usr/include/at-spi2-atk/2.0/) — pkg-config is the only
-          # reliable resolver, so the probe gates on the pkg-config
-          # entries rather than hard-coded paths. The source includes
-          # <atk-bridge.h> bare for the same reason.
-          if ! pkg-config --exists atk; then
-            echo "condition unmet: atk dev absent — bridge ships behind the flag; ledger row stays partial"
-            exit 0
-          fi
-          if ! pkg-config --exists atk-bridge-2.0; then
-            echo "condition unmet: atk-bridge-2.0 dev absent — bridge ships behind the flag; ledger row stays partial"
-            exit 0
-          fi
-          echo "probing bridge against real atk headers: $(pkg-config --cflags atk atk-bridge-2.0)"
-          # v7 (ADR-0094) moved the families into plane subdirectories —
-          # the stale src/a11y_bridge_atspi.c path failed the probe with
-          # "cc1: fatal error: No such file or directory" (the file lives
-          # at src/present/ now). Public-include-only compile: the bridge
-          # includes planex/a11y.h, atk/atk.h, atk-bridge.h — no internal
-          # headers, so -I include + the pkg-config cflags suffice.
-          cc -std=c17 -Wall -Wextra -I include $(pkg-config --cflags atk atk-bridge-2.0) -DPX_A11Y_ATSPI \
-             -c src/present/a11y_bridge_atspi.c -o /tmp/a11y_bridge_atspi.o
-          echo "bridge compile probe: PASS"

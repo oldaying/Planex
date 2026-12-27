@@ -216,7 +216,7 @@ The decision here is narrowly scoped: add `px_loop` as the Feedback abstraction,
 - [essence-derivation-v2.md](../../concepts/history/essence-derivation-v2.md) — the derivation that identified Feedback as essence
 - [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md) — canonical manifesto, updated for v0.4
 - [limitations.md](../../concepts/state/limitations.md) — L13 (Feedback gap) marked as resolved
-- [tests/test_feedback.c](../../../tests/test_feedback.c) — 13 tests validating the Feedback API
+- tests/test_feedback.c (`../../../tests/test_feedback.c`, in the archive tag) — 13 tests validating the Feedback API
 - [src/feedback.c ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/feedback.c) — implementation
 - research/reports/00-summary.md — research reports that grounded v2
 

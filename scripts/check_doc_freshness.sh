@@ -14,19 +14,14 @@
 # drifted while every gate stayed green. Gate blind spots are a
 # "credit leak" for a project whose core asset is claims == reality.
 #
-# Four checks (each pairs a markdown document with its machine twin):
+# Five checks (each pairs a markdown document with its machine twin):
 #
 #   1. Version pairing: docs/reference/glossary.md's "Applies to:
-#      vX.Y.Z" line must equal PLANEX_VERSION in
-#      include/planex/planex.h. (The glossary drifted at v0.4 for
-#      four versions before anyone noticed.)
-#
-#   2. Distribution pairing: docs/reference/ui-pattern-corpus.md's
-#      Grand Summary Total row (clean/forced/cannot) must equal
-#      tests/test_completeness.c's EXPECTED_CLEAN/FORCED/CANNOT
-#      constants. (The corpus's own closing rule says "both this
-#      corpus and the test must be updated in the same commit" —
-#      this gate machine-checks the markdown half of that rule.)
+#      vX.Y.Z" line must equal PLANEX_VERSION in the shipping
+#      header. (The glossary drifted at v0.4 for four versions
+#      before anyone noticed.) Since ADR-0098 the shipping header
+#      is include/planex/acta.h (planex.h retired with the legacy
+#      face).
 #
 #   3. ADR existence: every ADR-NNNN cited anywhere under docs/ must
 #      exist as a file under docs/decisions/{proposed,validated,
@@ -39,17 +34,16 @@
 #      carry it").
 #
 #   5. Kernel-vocabulary pairing (the 2026-12-15 docs-vs-kernel
-#      consistency audit, ADR-0088): the kernel substrate's core
-#      vocabulary (band/tape, entry, cursor, fold, justification)
-#      must be defined in the glossary — the kernel shipped in
-#      v0.6 (ADR-0056) and the glossary carried none of its
-#      vocabulary. A checked doc that mentions the substrate and a
-#      glossary without its vocabulary is a silent contradiction.
+#      consistency audit, ADR-0088; repointed at the Acta kernel by
+#      ADR-0098): the kernel's core vocabulary (acta, entry, cursor,
+#      fold, justification, tick) must be defined in the glossary —
+#      a checked doc that mentions the substrate and a glossary
+#      without its vocabulary is a silent contradiction.
 #
-#   6. Header-status pairing (same audit): planex.h's "Status: vX"
-#      comment must equal its own PLANEX_VERSION define — the v0.8
-#      audit found the comment at v0.8.0 while the define said
-#      0.10.6, a self-contradiction inside one file.
+#   6. Header-status pairing (same audit, repointed): the shipping
+#      header's "Status: vX" comment must equal its own
+#      PLANEX_VERSION define — a self-contradiction inside one file
+#      is drift no matter which face carries it.
 #
 #   4. Enum-claim pairing (the 2026-12-04 cognitive-dimensions
 #      audit's open record, landed): every uppercase PX_/PLANEX_
@@ -64,20 +58,28 @@
 #      defined identifier with that prefix. Historical classes are
 #      exempt entirely (the check_stale_abstraction_count exemption
 #      set: ADRs, the changelog, frozen research snapshots, history/,
-#      staging/ — accurate snapshots of their era). A legitimate
-#      historical mention in a CHECKED doc (e.g. an audit note that
-#      records the fix by naming the drifted member) carries an
-#      inline `<!-- enum-allow: reason -->` on the same line — an
-#      auditable exemption, not a blanket one (the stale-allow /
-#      fresh-allow precedent).
+#      staging/, and since ADR-0098 instruments/ — the frozen
+#      research strata whose px_-era records describe the archived
+#      tree, not the shipping one). A legitimate historical mention
+#      in a CHECKED doc (e.g. an audit note that records the fix by
+#      naming the drifted member) carries an inline
+#      `<!-- enum-allow: reason -->` on the same line — an auditable
+#      exemption, not a blanket one.
+#
+# RETIRED at v0.11.0 (ADR-0098): check 2, the corpus-distribution
+# pairing (ui-pattern-corpus.md's Grand Summary vs
+# tests/test_completeness.c's EXPECTED_* constants) — the corpus
+# test was a legacy program and left the tree with the band-kernel
+# line; the corpus document is frozen as a v0.10-era record. The
+# pairing had no twins left to pair.
 #
 # Modes (house style: a gate must be proven to fire):
-#   --check      run the four checks against the repo. Exit 0 = pass,
+#   --check      run the checks against the repo. Exit 0 = pass,
 #                exit 1 = at least one drift found.
-#   --synthetic  plant all four violations in a temp copy of the
-#                tree and run the same checks against it; the gate
-#                MUST report them (exit 1 from the check is the pass
-#                condition here — mirrors check_essence_admission's
+#   --synthetic  plant the violations in a temp copy of the tree and
+#                run the same checks against it; the gate MUST report
+#                them (exit 1 from the check is the pass condition
+#                here — mirrors check_essence_admission's
 #                --synthetic falsifiability demonstration).
 #
 # Pure shell + grep/sed; no toolchain dependencies.
@@ -94,9 +96,11 @@ find_adr() {
     printf '%s' "$hit"
 }
 
-# Extract the version triple from planex.h.
+# Extract the version triple from the shipping header (acta.h since
+# ADR-0098; planex.h retired with the legacy face).
+HEADER_REL="include/planex/acta.h"
 planex_version() {
-    sed -n 's/^#define PLANEX_VERSION "\(.*\)"$/\1/p' "$1/include/planex/planex.h" | head -1
+    sed -n 's/^#define PLANEX_VERSION "\(.*\)"$/\1/p' "$1/$HEADER_REL" | head -1
 }
 
 # Extract the "Applies to" version from glossary.md.
@@ -106,36 +110,23 @@ glossary_version() {
 }
 
 # The kernel vocabulary check 5 requires in the glossary: the
-# machine-surface symbol per term (tape_kernel.h) plus the glossary
-# anchor. Order: term, machine symbol, glossary anchor id.
+# machine-surface symbol per term (the shipping kernel's header —
+# acta.h since ADR-0098) plus the glossary anchor. Order: term,
+# machine symbol, glossary anchor id.
 KERNEL_VOCAB_REQUIREMENTS=(
-    "band:PXTape:band"
-    "entry:PXTapeEntry:entry"
-    "cursor:Seq cursor:cursor"
-    "fold:px_tape_fold:fold"
-    "justification:just:justification"
+    "acta:acta_open:acta"
+    "entry:acta_entry:entry"
+    "cursor:acta_undo:cursor"
+    "fold:acta_fold:fold"
+    "justification:acta_why:justification"
+    "tick:acta_now:tick"
 )
 
-# Extract the "Status: vX" version from planex.h's header comment.
+# Extract the "Status: vX" version from the shipping header's
+# header comment.
 planex_status_version() {
-    grep -m1 'Status: v' "$1/include/planex/planex.h" \
+    grep -m1 'Status: v' "$1/$HEADER_REL" \
         | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1
-}
-
-# Extract the Grand Summary Total row's three counts from the corpus.
-corpus_totals() {
-    grep -m1 '^| \*\*Total\*\*' "$1/docs/reference/ui-pattern-corpus.md" \
-        | grep -oE '[0-9]+' | head -3 | tr '\n' ' ' | sed 's/ $//'
-}
-
-# Extract the EXPECTED_* counts from test_completeness.c.
-completeness_totals() {
-    local f="$1/tests/test_completeness.c"
-    local clean forced cannot
-    clean=$(sed -n 's/^#define EXPECTED_CLEAN[[:space:]]*\([0-9]*\).*$/\1/p' "$f" | head -1)
-    forced=$(sed -n 's/^#define EXPECTED_FORCED[[:space:]]*\([0-9]*\).*$/\1/p' "$f" | head -1)
-    cannot=$(sed -n 's/^#define EXPECTED_CANNOT[[:space:]]*\([0-9]*\).*$/\1/p' "$f" | head -1)
-    printf '%s %s %s' "$clean" "$forced" "$cannot"
 }
 
 # The enum-claim definition universe: the machine surface a doc claim
@@ -151,7 +142,9 @@ enum_universe() {
 }
 
 # The checked markdown for the enum-claim pairing: repo docs minus the
-# historical classes (the check_stale_abstraction_count exemption set).
+# historical classes (the check_stale_abstraction_count exemption
+# set, plus instruments/ since ADR-0098 — the frozen research strata
+# whose px_-era records describe the archived legacy tree).
 enum_checked_docs() {
     find "$1" -name '*.md' -type f \
         -not -path '*/.git/*' \
@@ -159,6 +152,7 @@ enum_checked_docs() {
         -not -path '*/docs/research/*' \
         -not -path '*/docs/concepts/history/*' \
         -not -path '*/docs/staging/*' \
+        -not -path '*/instruments/*' \
         -not -name 'changelog.md'
 }
 
@@ -174,38 +168,29 @@ run_checks() {
     pv="$(planex_version "$root")"
     gv="$(glossary_version "$root")"
     if [ -z "$pv" ]; then
-        echo "check_doc_freshness: PLANEX_VERSION not found in planex.h (root $root)"
+        echo "check_doc_freshness: PLANEX_VERSION not found in $HEADER_REL (root $root)"
         fails=$((fails + 1))
     elif [ -z "$gv" ]; then
         echo "check_doc_freshness: glossary.md 'Applies to' version not found (root $root)"
         fails=$((fails + 1))
     elif [ "$pv" != "$gv" ]; then
-        echo "check_doc_freshness: DRIFT — glossary.md says v$gv but planex.h PLANEX_VERSION is $pv."
+        echo "check_doc_freshness: DRIFT — glossary.md says v$gv but $HEADER_REL PLANEX_VERSION is $pv."
         echo "  Fix: update docs/reference/glossary.md's 'Applies to' line to v$pv (or cut the release)."
         fails=$((fails + 1))
     fi
 
-    # 2. Distribution pairing: corpus Grand Summary == test constants.
-    local ct kt
-    ct="$(corpus_totals "$root")"
-    kt="$(completeness_totals "$root")"
-    if [ -z "$ct" ] || [ -z "$kt" ]; then
-        echo "check_doc_freshness: could not read corpus totals ('$ct') or completeness constants ('$kt')"
-        fails=$((fails + 1))
-    elif [ "$ct" != "$kt" ]; then
-        echo "check_doc_freshness: DRIFT — corpus Grand Summary ($ct) != test_completeness constants ($kt)."
-        echo "  Fix: re-verdicts update BOTH docs/reference/ui-pattern-corpus.md and tests/test_completeness.c in the same commit (the closing rule)."
-        fails=$((fails + 1))
-    fi
+    # (Check 2 — the corpus-distribution pairing — retired at v0.11.0
+    # by ADR-0098, with the legacy corpus test it paired against. See
+    # the header comment's RETIRED note.)
 
-    # 5. Kernel-vocabulary pairing: the substrate's core terms are
+    # 5. Kernel-vocabulary pairing: the kernel's core terms are
     #    defined in the glossary (machine symbol on the surface,
     #    anchor resolvable in glossary.md).
     local kv kv_fail=0
     for kv in "${KERNEL_VOCAB_REQUIREMENTS[@]}"; do
         IFS=':' read -r term symbol anchor <<< "$kv"
-        if ! grep -qE "\b$symbol\b" "$root/include/planex/tape_kernel.h" 2>/dev/null; then
-            echo "check_doc_freshness: KERNEL-VOCAB STALE — term '$term' requires machine symbol '$symbol' in tape_kernel.h, not found (root $root)."
+        if ! grep -qE "\b$symbol\b" "$root/$HEADER_REL" 2>/dev/null; then
+            echo "check_doc_freshness: KERNEL-VOCAB STALE — term '$term' requires machine symbol '$symbol' in $HEADER_REL, not found (root $root)."
             kv_fail=$((kv_fail + 1))
         fi
         if ! grep -q "<a id=\"$anchor\"></a>" "$root/docs/reference/glossary.md" 2>/dev/null; then
@@ -218,14 +203,15 @@ run_checks() {
         fails=$((fails + 1))
     fi
 
-    # 6. Header-status pairing: planex.h's Status comment == its define.
+    # 6. Header-status pairing: the shipping header's Status comment
+    #    == its own define.
     local sv
     sv="$(planex_status_version "$root")"
     if [ -z "$sv" ]; then
-        echo "check_doc_freshness: planex.h 'Status: v' comment not found (root $root)."
+        echo "check_doc_freshness: $HEADER_REL 'Status: v' comment not found (root $root)."
         fails=$((fails + 1))
     elif [ "$sv" != "$pv" ]; then
-        echo "check_doc_freshness: DRIFT — planex.h Status comment says v$sv but its own PLANEX_VERSION is $pv (a self-contradiction in one file)."
+        echo "check_doc_freshness: DRIFT — $HEADER_REL Status comment says v$sv but its own PLANEX_VERSION is $pv (a self-contradiction in one file)."
         fails=$((fails + 1))
     fi
 
@@ -300,7 +286,7 @@ run_checks() {
     uni_n="$(wc -l < "$uni_tmp")"
     rm -f "$uni_tmp" "$claims_tmp"
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==planex.h ($pv), corpus==completeness ($kt), status==version ($sv), 5 kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 
@@ -317,50 +303,46 @@ case "$mode" in
     exit 0
     ;;
 --synthetic)
-    # Plant all four violations in a temp copy; the gate must fire.
+    # Plant the violations in a temp copy; the gate must fire.
+    # (The corpus-distribution violation retired with check 2 —
+    # ADR-0098; five planted findings remain.)
     TMP="$(mktemp -d)"
     trap 'rm -rf "$TMP"' EXIT
     mkdir -p "$TMP/docs/reference" "$TMP/docs/decisions/accepted" \
-             "$TMP/tests" "$TMP/include/planex" "$TMP/src"
+             "$TMP/include/planex" "$TMP/src"
     # The full enum-claim definition surface, so check 4 behaves on the
     # planted copy exactly as it does on the real tree.
     cp "$REPO_ROOT"/include/planex/*.h "$TMP/include/planex/"
     cp "$REPO_ROOT/Makefile" "$REPO_ROOT/CMakeLists.txt" "$TMP/"
     cp "$REPO_ROOT"/src/*/*.c "$REPO_ROOT"/src/*.c "$TMP/src/" 2>/dev/null || true
-    cp "$REPO_ROOT/tests/test_completeness.c" "$TMP/tests/test_completeness.c"
     cp "$REPO_ROOT/docs/reference/glossary.md" "$TMP/docs/reference/glossary.md"
-    cp "$REPO_ROOT/docs/reference/ui-pattern-corpus.md" "$TMP/docs/reference/ui-pattern-corpus.md"
     # A pre-existing ADR dir content is irrelevant; citation target ADR-9999 does not exist.
     echo "## filler" > "$TMP/docs/decisions/accepted/ADR-0001-filler.md"
 
     # Violation 1: glossary version drift.
     sed -i 's/> \*\*Applies to\*\*: [0-9.]*/> **Applies to**: v0.0.1/' "$TMP/docs/reference/glossary.md"
-    # Violation 2: corpus distribution drift (Total row off by one).
-    sed -i 's/^| \*\*Total\*\* | \*\*[0-9]*\*\* | \*\*[0-9]*\*\* | \*\*[0-9]*\*\* | \*\*[0-9]*\*\* |$//' "$TMP/docs/reference/ui-pattern-corpus.md"
-    echo '| **Total** | **1** | **2** | **3** | **68** |' >> "$TMP/docs/reference/ui-pattern-corpus.md"
-    # Violation 3: cite a nonexistent ADR.
-    printf '\nSee [ADR-9999](never-proposed.md) for nothing.\n' >> "$TMP/docs/reference/ui-pattern-corpus.md"
-    # Violation 4: an unmarked phantom enum claim — the audit's own
+    # Violation 2: cite a nonexistent ADR (in a checked doc).
+    printf '\nSee [ADR-9999](never-proposed.md) for nothing.\n' >> "$TMP/docs/reference/glossary.md"
+    # Violation 3: an unmarked phantom enum claim — the audit's own
     # drift class (PX_REL_BELOW never existed in px_rel_kind; the
-    # corpus copy's real audit note carries the enum-allow marker, the
-    # planted line deliberately does not).
+    # planted line deliberately carries no enum-allow marker).
     printf '\nSee the `PX_REL_BELOW` relation kind — the planted drift the enum-claim check exists to catch.\n' \
-        >> "$TMP/docs/reference/ui-pattern-corpus.md"
+        >> "$TMP/docs/reference/glossary.md"
 
-    # Violation 5: remove a kernel-vocab glossary anchor (the audit's
+    # Violation 4: remove a kernel-vocab glossary anchor (the audit's
     # own drift class — the kernel shipped, the glossary never caught up).
     sed -i '/<a id="fold"><\/a>/d' "$TMP/docs/reference/glossary.md"
-    # Violation 6: header-status self-contradiction.
-    sed -i 's/^ \* Status: v[0-9.]*/ * Status: v0.0.1/' "$TMP/include/planex/planex.h"
+    # Violation 5: header-status self-contradiction.
+    sed -i 's/^ \* Status: v[0-9.]*/ * Status: v0.0.1/' "$TMP/$HEADER_REL"
 
     out="$(run_checks "$TMP")"
     rc=$?
     echo "$out"
-    if [ "$rc" -ge 6 ]; then
-        echo "OK: synthetic case correctly triggered the gate (expected >=6 findings, got $rc)."
+    if [ "$rc" -ge 5 ]; then
+        echo "OK: synthetic case correctly triggered the gate (expected >=5 findings, got $rc)."
         exit 0
     fi
-    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 6)."
+    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 5)."
     exit 1
     ;;
 *)

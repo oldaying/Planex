@@ -46,12 +46,12 @@ Originally (v0.1.0), Planex claimed "4 abstractions" but Perception was a no-op 
 
 **Severity:** ~~Medium — affects the abstraction's credibility~~ **Closed in v0.5.** Relation is no longer "on credit"; the undo-via-graph existence proof named in [ADR-0002](../../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md) has been implemented and run in CI.
 
-**Status:** **RESOLVED.** The undo-via-graph proof is in [`examples/undo_via_graph.c`](../../../examples/undo_via_graph.c), a 7-test example that:
+**Status:** **RESOLVED.** The undo-via-graph proof is in `examples/undo_via_graph.c` (`../../../examples/undo_via_graph.c`, in the archive tag), a 7-test example that:
 
 1. Binds a `Closure` to a `Relation` graph via `px_closure_bind_graph(inc, graph)`.
 2. Enables undo via `px_undo_set_enabled(true)`.
 3. Triggers `Closure` multiple times — each trigger auto-snapshots only the `Estimate`s reachable via `TRIGGERS` from that `Closure`.
-4. Calls `px_undo()` and asserts that only the affected `Estimate`s are restored; unrelated `Estimate`s are untouched (the [final test](../../../examples/undo_via_graph.c) verifies `unrelated` stays at 999 across all 7 operations).
+4. Calls `px_undo()` and asserts that only the affected `Estimate`s are restored; unrelated `Estimate`s are untouched (the final test (`../../../examples/undo_via_graph.c`, in the archive tag) verifies `unrelated` stays at 999 across all 7 operations).
 
 The file's header explicitly states: *"This closes ADR-0002: Relation's necessity is proven."* CI runs this example on both `linux-cmake` (`./build/undo_via_graph`) and `windows` (`.\build\Release\undo_via_graph.exe`); a regression that removes the proof breaks the build.
 
@@ -77,9 +77,9 @@ Originally (v0.1.0 – v0.4), Planex honestly acknowledged that Relation's neces
 
 | Abstraction | Example | Anti-patterns demonstrated | CI job |
 |---|---|---|---|
-| Estimate | [`examples/antipattern_estimate.c`](../../../examples/antipattern_estimate.c) | 3 — time-sampled animation; `Behavior = Time → Value`; confidence-first-class | `linux-cmake` runs `./build/antipattern_estimate` |
-| Closure | [`examples/antipattern_closure.c`](../../../examples/antipattern_closure.c) | 5 — 5-stage loop with auto-evaluation; typed intent as value; promise/declare/fail | `linux-cmake` runs `./build/antipattern_closure` |
-| Perception | [`examples/antipattern_perception.c`](../../../examples/antipattern_perception.c) | 4 — multi-denotation of same state; pure-function rendering; independent per-channel lifecycle | `linux-cmake` runs `./build/antipattern_perception` |
+| Estimate | `examples/antipattern_estimate.c` (`../../../examples/antipattern_estimate.c`, in the archive tag) | 3 — time-sampled animation; `Behavior = Time → Value`; confidence-first-class | `linux-cmake` runs `./build/antipattern_estimate` |
+| Closure | `examples/antipattern_closure.c` (`../../../examples/antipattern_closure.c`, in the archive tag) | 5 — 5-stage loop with auto-evaluation; typed intent as value; promise/declare/fail | `linux-cmake` runs `./build/antipattern_closure` |
+| Perception | `examples/antipattern_perception.c` (`../../../examples/antipattern_perception.c`, in the archive tag) | 4 — multi-denotation of same state; pure-function rendering; independent per-channel lifecycle | `linux-cmake` runs `./build/antipattern_perception` |
 
 Each example's `*.expected` snapshot (committed under `examples/`) is asserted by Gate 10 (`make check-examples`); a regression that changes an anti-pattern example's output breaks CI.
 
@@ -93,7 +93,7 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 ### Caveat (P2.4 — separate open gap, not L3)
 
-[`examples/antipattern_perception.c`](../../../examples/antipattern_perception.c) currently uses manual invocation (`px_perception_invoke_all()` + `px_perception_invoke_for_estimate(e)`) to demonstrate the multi-denotation pattern. After Phase 2 auto-invocation landed (ADR-0013, v0.5), this demo should be updated to show the auto-invocation path. This is tracked as **P2.4** in [doc-organization.md](../../doc-organization.md) Part IX deferral table; it is not a re-opening of L3 — the demo exists, runs in CI, and demonstrates the anti-pattern claim. The content refresh is a polish task, not a gap-closure.
+`examples/antipattern_perception.c` (`../../../examples/antipattern_perception.c`, in the archive tag) currently uses manual invocation (`px_perception_invoke_all()` + `px_perception_invoke_for_estimate(e)`) to demonstrate the multi-denotation pattern. After Phase 2 auto-invocation landed (ADR-0013, v0.5), this demo should be updated to show the auto-invocation path. This is tracked as **P2.4** in [doc-organization.md](../../doc-organization.md) Part IX deferral table; it is not a re-opening of L3 — the demo exists, runs in CI, and demonstrates the anti-pattern claim. The content refresh is a polish task, not a gap-closure.
 
 ---
 
@@ -101,7 +101,7 @@ Before these examples landed, Planex's anti-pattern claim against React / Solid 
 
 **Severity:** ~~Low for users, High for the abstraction claim~~ **Closed.** `px_undo()` landed in v0.5; `px_redo()` landed in v0.9; the loop-level recorded-stream replay landed in v0.10.3 ([ADR-0029](../../decisions/proposed/ADR-0029-redo-reverse-stack.md)) as the same snapshot mechanism read backward — undo/redo toggle indefinitely, history is linear (a new action invalidates the redo branch). Corpus P20 re-scored ⚠️→✅ (40/22/6). `px_replay()` (loop-level replay of an intent stream) remains open.
 
-**Status:** **RESOLVED** (undo v0.5; redo v0.9; recorded-stream replay v0.10.3). The public undo API landed in [`include/planex/planex.h`](../../../include/planex/planex.h) + [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c):
+**Status:** **RESOLVED** (undo v0.5; redo v0.9; recorded-stream replay v0.10.3). The public undo API landed in `include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag) + [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c):
 
 | API | Purpose | CI verification |
 |---|---|---|
@@ -250,7 +250,7 @@ Concrete consequences:
 
 This is not unique to Planex. It is shared by React, Vue, SwiftUI, Flutter, Qt, GTK, Dear ImGui — all descend from the DOM/ event model inherited from 1995 web specs.
 
-Planex's Closure uses five discrete Intent kinds (`PX_INTENT_ASSERT/REQUEST/PROMISE/DECLARE/EXPRESS`), inherited from Winograd/Flores speech-act theory. This is the same simplification — intent is treated as a discrete act, not a continuous process.
+Planex's Closure uses five discrete Intent kinds (`PX_INTENT_ASSERT/REQUEST/PROMISE/DECLARE/EXPRESS`), inherited from Winograd/Flores speech-act theory. This is the same simplification — intent is treated as a discrete act, not a continuous process. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
 
 **Implication (narrowed):** hover/drag processes are now unit-testable (deterministic scripts against `px_interaction`, as both demos and `test_interaction_process.c` do). Timing-delay composites and intent-strength expressions remain test-hostile.
 
@@ -279,7 +279,7 @@ What remains for these: touch input (NG-6), multi-process arbitration, and a ges
 
 This validates `continuous-intent-speculation.md`: intent is modeled as discrete events, but real interaction is continuous.
 
-**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c) with 27 CI assertions ([`tests/test_interaction_process.c`](../../../tests/test_interaction_process.c)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
+**Status:** **PARTIALLY RESOLVED (prototype).** `px_interaction` exists in [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c) with 27 CI assertions (`tests/test_interaction_process.c` (`../../../tests/test_interaction_process.c`, in the archive tag)), including the inertness invariant (samples fire no observers and no perceptions). The boundary-closing demo `examples/hover_drag_interaction.c` (`../../../examples/hover_drag_interaction.c`, in the archive tag) implements the same list-reorder scenario as `hover_drag_4abs.c` with 5 of 7 HACKs retired and 2 estimate-writes total (vs O(events)). What remains open: multi-touch/pointer routing (NG-6 stands), the intent gradient (Option C, speculative), Category D re-scoring, and canonical promotion (separate ADR passing the ADR-0011 admission bar).
 
 **Decision:** See [ADR-0006](../../decisions/accepted/ADR-0006-continuous-interaction-deferred.md) for the v0.x deferral and [ADR-0016](../../decisions/proposed/ADR-0016-interaction-prototype-option-b.md) for the v0.6 prototype.
 
@@ -363,7 +363,7 @@ The keyboard channel now rides the same AFFORDS graph: the focus ring is **deriv
 
 ### L15b. The drag-begin seam — RESOLVED in v0.8 (ADR-0021)
 
-The begin step now resolves through the afford graph: an AFFORDS edge targeting a `px_interaction` makes a region draggable, `px_afford_compile_process` compiles a pointer-down to the process (a `px_drag_intent` payload, label embedded — the same value contract), and `px_app_run` routes the whole gesture (down = reset + begin + press sample; moves sample the inert trajectory; the release commits). Drag-ability is queryable graph data (`px_region_affords_process`), and the a11y projection derives `PX_A11Y_STATE_DRAGGABLE` from it. Dual-form regions (a closure AND a process) resolve the down to the process — the press is ambiguous, the trajectory arbitrates: a tap is a small-displacement commit that re-enters through the closure form (`designer_tools.c` demonstrates both paths on one region). The second drag on the same process works (`px_interaction_reset` — the edge points at a stable target). What remains honestly unmodeled: ~~keyboard process-activation (arrow-key adjustment — process-only regions stay off the focus ring)~~ — **discharged in v0.9** ([ADR-0034](../../decisions/proposed/ADR-0034-keyboard-process-form.md): `px_afford_compile_focus_process` compiles arrows through the focus to the same process; the widened focus ring carries the process-only regions) — and drop semantics remain the commit hook's business by design (the framework delivers the trajectory + outcome, not the interpretation) — recorded in ADR-0021 CAVEATS.
+The begin step now resolves through the afford graph: an AFFORDS edge targeting a `px_interaction` makes a region draggable, `px_afford_compile_process` compiles a pointer-down to the process (a `px_drag_intent` payload, label embedded — the same value contract), and `px_app_run` routes the whole gesture (down = reset + begin + press sample; moves sample the inert trajectory; the release commits). Drag-ability is queryable graph data (`px_region_affords_process`), and the a11y projection derives `PX_A11Y_STATE_DRAGGABLE` from it. Dual-form regions (a closure AND a process) resolve the down to the process — the press is ambiguous, the trajectory arbitrates: a tap is a small-displacement commit that re-enters through the closure form (`designer_tools.c` demonstrates both paths on one region). The second drag on the same process works (`px_interaction_reset` — the edge points at a stable target). What remains honestly unmodeled: ~~keyboard process-activation (arrow-key adjustment — process-only regions stay off the focus ring)~~ — **discharged in v0.9** ([ADR-0034](../../decisions/proposed/ADR-0034-keyboard-process-form.md): `px_afford_compile_focus_process` compiles arrows through the focus to the same process; the widened focus ring carries the process-only regions) — and drop semantics remain the commit hook's business by design (the framework delivers the trajectory + outcome, not the interpretation) — recorded in ADR-0021 CAVEATS. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
 
 ---
 

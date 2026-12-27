@@ -6,6 +6,8 @@
 >
 > **Companion documents:** [`abstraction-form.md`](concepts/canonical/abstraction-form.md) — the three prerequisites this proposal serves (specifically Prerequisite 3: falsifiability); [`../decisions/README.md`](decisions/README.md) — current ADR index; [`leak-budgets.md`](concepts/canonical/leak-budgets.md) — existing quantitative falsifiability mechanism this proposal extends to the doc layer.
 >
+> **Update 2026-12-28 (ADR-0098):** the gate census below is a historical record of arrivals; the LIVE census is `.github/workflows/docs.yml`'s header. The ADR-0098 contraction retired two gates with their objects (the completeness-corpus gate — its test was a legacy program; the plane-deps gate — its architecture left the tree), repointed the doc-freshness pairings at acta.h, and exempted `instruments/` from the enum-claim universe (frozen research records). Gate numbers are stable identifiers of arrival order, never re-used.
+>
 > **Research basis:** Broad web survey of 13 projects across three categories — methodology frameworks (Diátaxis, arc42, C4, Nygard ADR, Rust RFC / TC39 / PEP / KEP lifecycles), research-grade systems projects (seL4, Lean 4, Idris 2, OpenBSD), and large-scale production systems (Rust std + rustc-dev-guide, Linux kernel, LLVM, Svelte). Full source URLs in References.
 
 ---
@@ -414,7 +416,7 @@ done
 
 After all four waves ship, the following six checks must pass. Each check is a single command; each is added to CI in Wave 4 (or earlier where noted).
 
-1. **Bidirectional link integrity** — every cross-reference in `docs/` resolves to an existing file. Command (new, `scripts/check_links.sh`): walks all `.md` files, extracts `[...](relative-path)` references, verifies each target exists. Fails on broken links. This catches the most common Wave 1 failure mode: a link-rewrite that missed a file.
+1. **Bidirectional link integrity** — every cross-reference in `docs/` resolves to an existing file. Command (new, `scripts/check_links.sh`): walks all `.md` files, extracts `... (`relative-path`, in the archive tag)` references, verifies each target exists. Fails on broken links. This catches the most common Wave 1 failure mode: a link-rewrite that missed a file.
 
 2. **Orphan doc scan** — every doc is referenced by at least one other doc or by a top-level README. Command (new, `scripts/find_orphans.sh`): walks `docs/`, finds files referenced by 0 other docs. Fails on orphans with exceptions for `staging/` (which is allowed to be orphan by definition) and `changelog.md` (chronological, not referenced). This catches the Wave 5+ failure mode: a doc that lands in `staging/` and is never graduated.
 

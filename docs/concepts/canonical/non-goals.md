@@ -40,7 +40,7 @@ DOM is a layout model, not a rendering target. Planex renders directly to pixel 
 
 ## NG-4: Backward compatibility before v1.0
 
-Planex is pre-1.0. The API **will break** between minor versions as the abstractions are refined (see ADR-0001 on [Perception](../../reference/glossary.md#perception), ADR-0002 on [Relation](../../reference/glossary.md#relation) necessity).
+[Planex is pre-1.0. The API **will break** between minor versions as the abstractions are refined (see ADR-0001 on Perception](../../reference/glossary.md#perception)[, ADR-0002 on Relation](../../reference/glossary.md#relation) necessity).
 
 Do not build production systems against Planex v0.x. The library is for:
 - Researchers studying UI abstractions
@@ -104,7 +104,7 @@ Planex's `px_estimate_animate()` provides linear interpolation between values. I
 - Choreography / sequencing primitives
 - SVG path animation
 
-These can be built on top of [Estimate](../../reference/glossary.md#estimate). They are not in core.
+[These can be built on top of Estimate](../../reference/glossary.md#estimate). They are not in core.
 
 ---
 

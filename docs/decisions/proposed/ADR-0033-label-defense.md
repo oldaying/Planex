@@ -101,7 +101,7 @@ Successors inheriting this decision must keep: (a) the query pure (registry scan
 
 ## References
 
-- Code: [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (`px_region_find_by_label`), [`include/planex/planex.h`](../../../include/planex/planex.h)
-- Tests: [`tests/test_wheel.c`](../../../tests/test_wheel.c) w10; [`examples/scroll_list.c`](../../../examples/scroll_list.c) (the APP_L_* reference form; [`examples/palette_afford.c`](../../../examples/palette_afford.c), [`examples/designer_tools.c`](../../../examples/designer_tools.c), [`examples/a11y_orca_demo.c`](../../../examples/a11y_orca_demo.c), and [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c) follow it since the 2026-12-05 corpus migration)
+- Code: [`src/hit.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/hit.c) (`px_region_find_by_label`), `include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag)
+- Tests: `tests/test_wheel.c` (`../../../tests/test_wheel.c`, in the archive tag) w10; `examples/scroll_list.c` (`../../../examples/scroll_list.c`, in the archive tag) (the APP_L_* reference form; `examples/palette_afford.c` (`../../../examples/palette_afford.c`, in the archive tag), `examples/designer_tools.c` (`../../../examples/designer_tools.c`, in the archive tag), `examples/a11y_orca_demo.c` (`../../../examples/a11y_orca_demo.c`, in the archive tag), and `examples/afford_hints_demo.c` (`../../../examples/afford_hints_demo.c`, in the archive tag) follow it since the 2026-12-05 corpus migration)
 - ADRs: [ADR-0017](../accepted/ADR-0017-intent-compilation-promotion.md) (the known issue this retires), [ADR-0031](ADR-0031-wheel-compile-form.md) (the wheel value that carries the same contract)
 - External prior art: Nielsen (1994), "Enhancing the Explanatory Power of Usability Heuristics", CHI '94, 152-158 (error prevention); ISO 9241-110:2020 (error tolerance)

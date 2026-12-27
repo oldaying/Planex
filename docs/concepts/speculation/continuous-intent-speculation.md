@@ -169,7 +169,7 @@ If the philosophical claim is right — then current UI libraries (including Pla
 
 ## What this means for Planex
 
-Planex does not currently implement continuous intent. Its Closure abstraction uses discrete `PX_INTENT_ASSERT/REQUEST/PROMISE/DECLARE/EXPRESS` — five discrete speech-act types. This is the same simplification shared by all mainstream UI libraries.
+Planex does not currently implement continuous intent. Its Closure abstraction uses discrete `PX_INTENT_ASSERT/REQUEST/PROMISE/DECLARE/EXPRESS` — five discrete speech-act types. This is the same simplification shared by all mainstream UI libraries. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 
 Three possible responses:
 

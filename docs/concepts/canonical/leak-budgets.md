@@ -2,7 +2,7 @@
 
 > **Status:** Quantitative companion to [`limitations.md`](../state/limitations.md) (which is qualitative). Date: 2026-08-28; **v0.5 update: 2026-08-28 (same day, retire landing).**
 >
-> **Applies to:** v0.5 shipping abstractions only ([Relation](../../reference/glossary.md#relation) / [Estimate](../../reference/glossary.md#estimate) / [Closure](../../reference/glossary.md#closure) / [Perception](../../reference/glossary.md#perception) / `px_loop`). v4 proposals (Interpretant / Perlocution / Breakdown) are out of scope here — their leak budgets will be measured when they ship.
+[> **Applies to:** v0.5 shipping abstractions only (Relation](../../reference/glossary.md#relation)[ / Estimate](../../reference/glossary.md#estimate)[ / Closure](../../reference/glossary.md#closure)[ / Perception](../../reference/glossary.md#perception) / `px_loop`). v4 proposals (Interpretant / Perlocution / Breakdown) are out of scope here — their leak budgets will be measured when they ship.
 >
 > **v0.5 milestone (2026-08-28):** the 7 leaks targeted in the v0.5 retire plan have been **retired** — 4 in Estimate (3 not-const queries + `derived_recompute` cycle) and 3 in Perception (Phase 2 auto-invocation makes the manual invoke ops diagnostic, no longer "exists only because incomplete"). Aggregate shipping L2: **9 → 2 = 3.8%** (was 17%, target ≤8% — **MET with margin**). See the "v0.5 retire summary" section below for details.
 >
@@ -214,7 +214,7 @@ Wait — there are 11 operations, not 9. Let me recount: from the section output
 **Verification scenario for the L2 leak (historical, retired v0.6):**
 - `px_loop_replay` scope: create two loops L1 and L2 with disjoint perceptions; trigger L1; replay L1; assert that L2's perceptions were also invoked (the leak). **Retired in v0.6**: replay and view-only step now use `px_perception_invoke_single(loop->perception)` — verified by the v0.6 audit suite (see v0.6 retire summary §3).
 
-**Honest assessment (v0.6):** L2 = 0% (was 9% at v0.5). The scope leak retired ahead of the original v1.0 target because the fix fell out of the v0.6 scope work; the audit suite grew two budget dimensions (`iteration_ms` / `budget_exceeded` per [entry](../../reference/glossary.md#entry)) in the same pass, which is why the operation count rose to 13. The remaining L1 (void* payload on `step`) is intrinsic to C.
+**Honest assessment (v0.6):** L2 = 0% (was 9% at v0.5). The scope leak retired ahead of the original v1.0 target because the fix fell out of the v0.6 scope work; the audit suite grew two budget dimensions (`iteration_ms` / `budget_exceeded`[ per entry](../../reference/glossary.md#entry)) in the same pass, which is why the operation count rose to 13. The remaining L1 (void* payload on `step`) is intrinsic to C.
 
 ---
 
@@ -366,10 +366,10 @@ ADR-0017 (intent compilation) and ADR-0018 (px_interaction) promoted two prototy
 
 | Op class | Ops | L1 | L2 |
 |---|---|---|---|
-| [Region](../../reference/glossary.md#region) lifecycle + data | `px_region_new/free/rect/label/set_rect` | 1 (`label` returns borrowed `const char*` — lifetime tied to the region) | 0 |
+[| Region](../../reference/glossary.md#region) lifecycle + data | `px_region_new/free/rect/label/set_rect` | 1 (`label` returns borrowed `const char*` — lifetime tied to the region) | 0 |
 | Registry + graph queries | `px_region_at`, `px_afford_at`, `px_afford_compile` | 1 (afford queries return a borrowed closure pointer) | 0 |
 
-**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared [AFFORDS](../../reference/glossary.md#affords) wins) is a specified semantic pinned by `test_intent_compilation.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
+[**L2 = 0/8 = 0%.** No operation exists because the abstraction is incomplete; the multi-edge resolution rule (last-declared AFFORDS](../../reference/glossary.md#affords) wins) is a specified semantic pinned by `test_intent_compilation.c` a7, not a seam. Known gaps (keyboard affordances, drag-begin seam) are capability gaps recorded as `limitations.md` L15 — they are absent features, not leaking operations.
 
 ### px_interaction (ADR-0018) — 22 ops
 
@@ -398,7 +398,7 @@ Aggregate L2 = 0/99 = **0%** — first zero. The Closure `bind_graph` ordering l
 
 ### Line 2 additions (budget as contract)
 
-- `px_loop` gains a **default budget** (`PX_LOOP_DEFAULT_BUDGET_MS` = 16ms, one 60fps frame) — a loop without a deadline is now an explicit `px_loop_set_budget(loop, 0)` decision, not a silent default. Overruns are loud: warn-once on stderr in every build; abort under `-DPX_DEBUG_BUDGET` strict mode. `px_loop_budget_overruns` counts (pure query).
+- `px_loop` gains a **default budget** (`PX_LOOP_DEFAULT_BUDGET_MS` = 16ms, one 60fps frame) — a loop without a deadline is now an explicit `px_loop_set_budget(loop, 0)` decision, not a silent default. Overruns are loud: warn-once on stderr in every build; abort under `-DPX_DEBUG_BUDGET` strict mode. `px_loop_budget_overruns` counts (pure query). <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 - Audit entries gain **propagation accounting**: `propagation_edges` (per-step delta of `px_relation_edges_walked`, the monotonic edge-traversal counter in `relation.c`) and `propagation_depth` (`px_derive_depth_peak` / `px_derive_depth_reset`, the derive-chain accounting pair in `estimate.c`). The accounting reads are pure; the reset is a separate explicit op — a read-and-reset single function would itself have been an L2 leak (side effect in an apparent query), so the pair is split by design.
 - Verification: `tests/test_intent_compilation.c` section B (4 tests: default-on, explicit opt-out, overrun counted + warned once, propagation edges/depth in a derive chain with undo). `test_interaction_process.c` j1/j2 updated for the new default (j2 renamed `budget_explicit_opt_out`).
 

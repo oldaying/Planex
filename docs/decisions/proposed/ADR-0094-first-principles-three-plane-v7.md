@@ -301,7 +301,7 @@ the honest gaps.
 - Internal: [ui-essence-layers.md](../../concepts/background/ui-essence-layers.md);
   [architecture-canon.md](../../concepts/background/architecture-canon.md)
   (companion, same date); the machine-checkable plane registry backing
-  the plane-deps check: [plane-registry.md](../../reference/plane-registry.md);
+  the plane-deps check: plane-registry.md (`../../reference/plane-registry.md`, in the archive tag);
   ADR-0055, ADR-0092, ADR-0093.
 
 ## HISTORY

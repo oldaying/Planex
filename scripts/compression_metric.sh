@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
-# scripts/compression_metric.sh — Planex Compression Metric (PCM) v0.1
+# scripts/compression_metric.sh — Planex Compression Metric (PCM) v0.2
 #
 # Implements the metric defined in docs/concepts/state/compression-metric.md.
 # Two sub-metrics:
 #   A. Per-example Abstraction-Event Leverage (AEL):
-#      AEL(X) = code_LOC(X) / distinct_px_API_calls(X)
+#      AEL(X) = code_LOC(X) / distinct_kernel_API_calls(X)
 #      WARN if AEL > 10.0; FAIL if AEL > 25.0 (catastrophic).
 #      Antipattern demos (antipattern_*.c) and hover_drag_4abs.c (a
 #      hack-pain measurement demo per ADR-0011) are MEASURED but
 #      exempt from FAIL.
+#
+# v0.2 (ADR-0098): the abstraction event is a call into the SHIPPING
+# kernel's face — `acta_*` on the Acta tree (the `px_*` recognizer is
+# kept for the archive tag's tree shape, where this script's history
+# lives). The v0.1 crash class is fixed with it: a file with ZERO
+# kernel calls made grep exit 1, and under `set -euo pipefail` the
+# command substitution killed the whole script after one row — the
+# first acta_counter-only example run surfaced it in CI
+# (run 52144526146). grep now runs guarded (|| true).
 #
 #   B. Aggregate Library-App Leverage (LLE):
 #      LLE = abstraction_layer_LOC / application_layer_LOC
@@ -87,11 +96,15 @@ END { print code + 0 }
 ' "$f"
 }
 
-# distinct_px_calls(file) = number of distinct px_* identifiers in the file.
-# We use grep -oE 'px_[a-z_][a-z_0-9]*' to extract tokens, then sort -u.
-distinct_px_calls() {
+# distinct_kernel_calls(file) = number of distinct kernel-face
+# identifiers in the file: acta_* on the Acta tree (px_* recognized
+# for the archived legacy tree). grep -oE with (|| true): a file with
+# no match makes grep exit 1, and under pipefail that must not kill
+# the script (the v0.1 crash — acta_counter.c has no px_ call).
+distinct_kernel_calls() {
     local f="$1"
-    grep -oE 'px_[a-z_][a-z_0-9]*' "$f" 2>/dev/null | sort -u | wc -l
+    { grep -oE 'acta_[a-z_][a-z_0-9]*' "$f" 2>/dev/null || true; } \
+        | sort -u | wc -l
 }
 
 # ---------------------------------------------------------------------------
@@ -104,17 +117,17 @@ SRC_DIR="$REPO_ROOT/src"
 # Application layer = all examples/*.c
 mapfile -t APP_FILES < <(find "$EXAMPLES_DIR" -maxdepth 1 -name '*.c' -type f | sort)
 
-# Abstraction layer = src/*/*.c EXCLUDING backend adapters
-# (x11.c, win32.c, cocoa.c, headless.c, app.c are platform glue)
-BACKEND_RE='(x11|win32|cocoa|headless|app)\.c$'
-mapfile -t LIB_FILES < <(find "$SRC_DIR" -maxdepth 2 -name '*.c' -type f | grep -vE "$BACKEND_RE" | sort)
+# Abstraction layer = the shipping kernel: src/*/*.c (the Acta tree:
+# src/acta/*.c — four files, zero external dependencies; the v0.1
+# backend-exclusion regex retired with the backends, ADR-0098)
+mapfile -t LIB_FILES < <(find "$SRC_DIR" -maxdepth 2 -name '*.c' -type f | sort)
 
 # ---------------------------------------------------------------------------
 # Compute per-example AEL
 # ---------------------------------------------------------------------------
 
 # Output table
-printf "%-40s %10s %12s %10s %s\n" "Example" "code_LOC" "px_calls" "AEL" "Verdict"
+printf "%-40s %10s %12s %10s %s\n" "Example" "code_LOC" "kernel_calls" "AEL" "Verdict"
 printf "%-40s %10s %12s %10s %s\n" "---------------------------------------" "---------" "----------" "--------" "---------------------------"
 
 declare -a SUMMARY_LINES
@@ -124,11 +137,11 @@ GATE_WARN=0
 for f in "${APP_FILES[@]}"; do
     base="$(basename "$f" .c)"
     loc=$(code_LOC_careful "$f")
-    calls=$(distinct_px_calls "$f")
+    calls=$(distinct_kernel_calls "$f")
     if [[ $calls -eq 0 ]]; then
-        # No px_ calls -> not a Planex example; skip the verdict line
+        # No kernel-face calls -> not a Planex example; skip the verdict line
         ael="-"
-        verdict="(skip) no px_ calls"
+        verdict="(skip) no kernel calls"
     else
         # AEL = code_LOC / distinct_px_calls (integer division ok for threshold checks)
         ael=$(awk -v loc="$loc" -v c="$calls" 'BEGIN { printf "%.1f", loc / c }')

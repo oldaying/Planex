@@ -91,6 +91,32 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.11.0 (ADR-0098: the removal leg — the legacy line retires)
+
+The greenfield adoption completes: the Acta kernel is the whole tree. **If your code called the legacy `px_*` face, it does not compile against v0.11 — by design.** The archived tree at tag `legacy-band-kernel-2026-12-28` is the compatibility story: pin to it until the backend leg lands, or port.
+
+#### `++ API changes:`
+
+- **The seven-abstraction face and the band-kernel face are removed** (`planex.h`, `tape_kernel.h`, `src/act|meaning|present`). Every `px_*` and `px_tape_*` symbol is gone. The replacement is [acta.h](include/planex/acta.h) — one header, eight laws, ~40 functions.
+- **The vocabulary map** (concept → Acta mechanism):
+  - Relation / Estimate (`px_declare`, `px_estimate_*`) → the ledger's kinds + `acta_fold` (derived state is a fold of the entries that justify it; the justification chain replaces the relation edge)
+  - Closure (`px_closure_*`) → `acta_commit` + `acta_protocol_*` (the commitment protocol; closure by justification pointer)
+  - Perception (`px_loop`, perceptions) → the trace readout (`acta_trace_last`, L4) — every frame's repair readout is an entry
+  - Intent compilation (`px_afford_compile_*`, regions, AFFORDS) → `acta_command` + `acta_mount` (a click is a typed command on a named object; a mount is the declared affordance)
+  - Undo (`px_undo_*`) → `acta_undo`/`acta_redo` (cursor motions; machines and promises fold back for free)
+  - The kernel face (`px_tape_*`) → `acta_open`/`acta_commit`/`acta_fold`/`acta_dump` (the ledger IS the kernel now — no separate face)
+- **Build**: link `planex::planex_lib` (unchanged target name); `find_package(planex 0.11)`; no optional dependencies exist anymore (no FreeType/HarfBuzz/fontconfig defines).
+
+#### `++ Internal changes:`
+
+- `tests/MANIFEST` names one suite (`test_acta`); the 41 legacy suites, the 113-law tape battery, the fuzz harness, and the completeness corpus test are archived with the tree they verified.
+- The gate fleet contracted and inverted with its objects (ADR-0098's Decision section has the full ledger): the quarantine gate now FAILS on any resurrection of the retired paths.
+
+#### `++ Build changes:`
+
+- No `BACKEND=` flag, no backend matrix, no `PLANEX_HAVE_*` defines: `make` / `cmake -B build` build everything there is. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
+- `make tape-battery`, `make tape-bench`, `make fuzz-edit-visual`, `make check-completeness`, `make check-plane-deps` no longer exist.
+
 ### Unreleased (the v0.9 kernel line)
 
 Additive, with one behavior change for `intent_graph` apps. See ADR-0029
@@ -100,13 +126,13 @@ through ADR-0034 for the decisions.
 
 - **The tape-kernel face renames `v6_` → `px_tape_`** (ADR-0096):
   - Before: `v6_tape_init`, `v6_tape_fold`, `v6_p_send`, `V6Tape`, `V6Entry`, `V6_PHYSICS`, …
-  - After: `px_tape_init`, `px_tape_fold`, `px_tape_proto_send`, `PXTape`, `PXTapeEntry`, `PX_TAPE_PHYSICS`, …
+  - After: `px_tape_init`, `px_tape_fold`, `px_tape_proto_send`, `PXTape`, `PXTapeEntry`, `PX_TAPE_PHYSICS`, … <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
   - Why: the `v6_` prefix was a temporary collision-avoidance measure against the quarantined `conv/tape/c` differential leg; ADR-0058 retired that leg and the prefix outlived its reason (a public face named after an internal prototype generation)
   - Migration (one sed, in this order):
     ```sh
     sed -i -e 's/\bv6_p_/px_tape_proto_/g' -e 's/\bv6_/px_tape_/g' \
            -e 's/\bV6Tape\b/PXTape/g' -e 's/\bV6\([A-Z]\)/PXTape\1/g' \
-           -e 's/\bV6_/PX_TAPE_/g' -e 's/\bpx_tape_tape_/px_tape_/g' YOUR_SOURCES
+           -e 's/\bV6_/PX_TAPE_/g' -e 's/\bpx_tape_tape_/px_tape_/g' YOUR_SOURCES <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
     ```
   - Scope: consumers of `include/planex/tape_kernel.h` only — `planex.h` (the seven-abstraction Stable surface) is byte-identical
   - ADR: [ADR-0096](docs/decisions/proposed/ADR-0096-functional-names-retire-version-stamped-identifiers.md)
@@ -129,7 +155,7 @@ through ADR-0034 for the decisions.
 
 - **Arrow keys compile when `intent_graph` is set** (ADR-0034):
   - Before: every non-Tab, non-Enter/Space key reached `on_key`
-  - After: an arrow key (`PX_KEY_UP/DOWN/LEFT/RIGHT` on `ev.key`) on a
+  - After: an arrow key (`PX_KEY_UP/DOWN/LEFT/RIGHT` on `ev.key`) on a <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
     focused process-affording region compiles to that process and no
     longer reaches `on_key`; every other key — and arrows on a focus
     that affords no process — reaches `on_key` unchanged
@@ -160,7 +186,7 @@ ADR-0019 (the leak-budget retire) for the decisions.
 
 - **`px_loop` now has a default budget (16ms)**:
   - Before: `px_loop_new` created loops with no deadline (budget 0)
-  - After: every loop ships with `PX_LOOP_DEFAULT_BUDGET_MS` (one 60fps
+  - After: every loop ships with `PX_LOOP_DEFAULT_BUDGET_MS` (one 60fps <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
     frame); overruns warn once on stderr and count in
     `px_loop_budget_overruns()`; audit entries carry propagation
     accounting (`propagation_edges` / `propagation_depth`)

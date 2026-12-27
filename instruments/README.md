@@ -11,7 +11,7 @@ that line's differential — without opening any ADR. The product tree
 
 | Directory | Role in the differential | Governing ADR | CI payload |
 |---|---|---|---|
-| `instruments/intentflow/baseline/` | The frozen reference arm — the ifl_ intent-flow vertical slice, frozen at its measured numbers; the arm later derivations must match | ADR-0025 | two suites + both arms + the E2 engineering leg, every push |
+| `instruments/intentflow/baseline/` | The frozen reference arm — the ifl_ intent-flow vertical slice, frozen at its measured numbers; the arm later derivations must match. (The CLASSIC control arm — `app/classic_arm.c`, which called the legacy `px_*` face — was removed by ADR-0098 with the face it called; the recorded differential data stays in `observations/`.) | ADR-0025 | two suites + the slice arm + the E2 engineering leg, every push |
 | `instruments/intentflow/derivation/` | The derived arm — the promoted if5_ core (14 modules: cut algebra, semantic tree, schedule…), frozen against its own ADRs; **extend, never alter** | ADR-0026, ADR-0027, ADR-0028 | eight suites + the differential MASTER GATE (vs baseline) + the R3 client's golden byte-compares |
 | `instruments/intentflow/observations/` | The recorded data — the E-series commissioning legs' CSVs and RESULTs; append-only | ADR-0028 F12 | the e-series account gate reads it, every push |
 

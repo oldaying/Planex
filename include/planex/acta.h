@@ -61,12 +61,24 @@
  * interactors, protocols, frames, entries). acta_close frees all.
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
+ *
+ * Status: v0.11.0 — the architecture face (v9 architecture line,
+ * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
+ * retired to the archive tag legacy-band-kernel-2026-12-28).
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
 
 #include <stddef.h>
 #include <stdbool.h>
+
+/* The version triple (the glossary's "Applies to" pairs with this
+ * define — check_doc_freshness's version pairing; the single place
+ * the shipping version lives since ADR-0098 retired planex.h). */
+#define PLANEX_VERSION_MAJOR 0
+#define PLANEX_VERSION_MINOR 11
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.11.0"
 
 #ifdef __cplusplus
 extern "C" {

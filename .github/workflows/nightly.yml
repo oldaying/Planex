@@ -4,21 +4,22 @@ name: Nightly
 # Phase 3): the push gate stays seconds-fast; the gates whose value
 # is a TREND rather than a per-commit verdict run here, daily.
 #
-# Current tenants (the two slow gates that exist as of 2026-12-12):
+# Current tenants (after ADR-0098's contraction):
 #   1. The five-mutation baseline (scripts/mutation_baseline.sh,
-#      ADR-0061 P2c) — each mutant injects, rebuilds, and runs the
-#      108-law battery; minutes total, and its value is "still
-#      5/5 killed" as a daily re-measurement, not a per-push block.
+#      ADR-0061 P2c, repointed at src/acta/core.c by ADR-0098) —
+#      each mutant injects, rebuilds, and runs the 53-law battery;
+#      minutes total, and its value is "still 5/5 killed" as a daily
+#      re-measurement, not a per-push block.
 #   2. The coverage snapshot (make coverage, ADR-0061 P1b) — the
 #      measure-first line-coverage table printed into the run log
 #      for trend visibility; no threshold exists by registered
 #      design (the Inozemtseva-Holmes stance, ADR-0061's N8).
 #
-#   3. The fuzz campaign, leg 1 (make fuzz-edit-visual, ADR-0090)
-#      — the text-visual stratum's bounded sanitizer walk: 100k
-#      deterministic iterations nightly, ASan+UBSan as the oracle,
-#      four invariants asserted per input. The fuzzing slot this
-#      header reserved since 2026-12-12 now has its first tenant.
+# RETIRED with the legacy line (ADR-0098): the fuzz campaign leg 1
+# (make fuzz-edit-visual, ADR-0090) — its target was the retired
+# text-visual stratum (src/present/edit_visual.c). The fuzzing SLOT
+# stays reserved; the Acta kernel's own campaign (a ledger/serializer
+# walk) is a registered future leg, not shipped in this batch.
 #
 # New slow gates (fuzzing campaigns, extended sanitizer matrices,
 # full-matrix builds) land HERE, not in the push gate.
@@ -34,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev make fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y make build-essential
       - name: Five-mutation baseline (ADR-0061 P2c — must stay 5/5 killed)
         # A survivor is a RED nightly: the battery's assertions
         # regressed against the five registered mutants. The script
@@ -42,16 +43,8 @@ jobs:
         # verified), so a red here is a real finding, never a
         # dirty tree.
         run: bash scripts/mutation_baseline.sh
-      - name: Fuzz campaign, leg 1 — edit_visual standalone (ADR-0090, bounded 100k)
-        # The nightly bounded walk: ASan+UBSan oracle, deterministic
-        # seed, fixed iteration budget. A crash or an invariant
-        # failure is a RED nightly (a real finding against the
-        # text-visual stratum — L8's residual class). The libFuzzer
-        # leg runs only where clang lands it; this gcc leg is the
-        # every-night floor.
-        run: make fuzz-edit-visual ITERS=100000
       - name: Coverage snapshot (ADR-0061 P1b — trend visibility, no threshold)
         run: |
-          make BACKEND=headless coverage 2>&1 | tee /tmp/coverage.log
+          make coverage 2>&1 | tee /tmp/coverage.log
           grep -E "src/" /tmp/coverage.log || true
           echo "(measure-first: the table above is the nightly snapshot; a drop owes an explanation in the commit that caused it)"

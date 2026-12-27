@@ -1,6 +1,8 @@
 # Glossary
 
-> **Applies to**: v0.10.9. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.11.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+>
+> Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
 > Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
 >
@@ -34,10 +36,17 @@ Planex hook: every Perception channel is (formally) a semiotic morphism from the
 
 ## B
 
+<a id="acta"></a>
+### Acta
+
+The kernel since v9/v0.11.0 ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an append-only, attested ledger of acts where **state ≡ fold over the visible prefix** and the entry's identity IS its logical instant ([tick](#tick)). The name is Latin for "the recorded acts" (the Acta Diurna, Rome 59 BC — history's first public daily record). One mutation gate (`acta_commit`), one clock, one serializer per frame; undo/redo are [cursor](#cursor) motions that behavior machines and machine promises fold back with. The public face is [acta.h](../../include/planex/acta.h); the 53-law battery (`make test_acta`) pins it. See also: [band](#band) (the predecessor substrate).
+
+---
+
 <a id="band"></a>
 ### Band
 
-The kernel substrate since [ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every kernel operation (graph mutation, estimate writes, closure triggers, undo, replay) is expressed over. The seven-abstraction public API ([planex.h](../../include/planex/planex.h)) is the surface; the band is what the surface runs on — every `px_*` operation appends to it ([src/planex_surface.c](../../src/act/planex_surface.c) is the port, 20+ append sites). The kernel's own public face is [tape_kernel.h](../../include/planex/tape_kernel.h); the 113-law battery (`make tape-battery`) holds its invariants. See also: Tape.
+*Historical term (v0.6–v0.10; the archived tree lives at tag `legacy-band-kernel-2026-12-28`).* The kernel substrate of the legacy line ([ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md)): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every legacy kernel operation was expressed over; the seven-abstraction public API ran on it. Its successor is the [Acta](#acta) ledger — same ontology (append-only entries + cursor + fold + justification), new face, new laws. See also: Tape.
 
 ---
 
@@ -101,7 +110,7 @@ Planex hook: the public API is a notation, and the repo has run the audit — se
 <a id="cursor"></a>
 ### Cursor
 
-The band's "now": the position in the entry sequence that separates the settled past from the hypothetical future ([PXTape](../../include/planex/tape_kernel.h)'s `Seq cursor` field). Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); [replay](#tape) re-reads from it. Compaction requires cursor == head (no mid-past compaction — the refusal is a pinned law).
+The ledger's "now": the position in the entry sequence that separates the settled past from the hypothetical future. Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); replay re-reads from it. On the Acta kernel the cursor is the fold bound (`acta_fold` reads `prefix[1..cursor]`; `acta_undo`/`acta_redo` move it) and a new act after undo truncates the unconfirmed tail — one history, never two.
 
 ---
 
@@ -113,7 +122,7 @@ The band's "now": the position in the entry sequence that separates the settled 
 A Relation kind. Declares that one Estimate's value is derived from another's. When the source changes, the derived Estimate is automatically recomputed.
 
 ```c
-px_declare(graph, source_estimate, PX_REL_DEPENDS_ON, derived_estimate);
+px_declare(graph, source_estimate, PX_REL_DEPENDS_ON, derived_estimate); <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 ```
 
 **Not the same as React's dependency arrays** — React's `useEffect([deps])` is a hint to the renderer; Planex's DEPENDS_ON is a first-class relation in a queryable graph.
@@ -126,7 +135,7 @@ px_declare(graph, source_estimate, PX_REL_DEPENDS_ON, derived_estimate);
 The Relation kind behind intent compilation (v0.7, [ADR-0017](../decisions/accepted/ADR-0017-intent-compilation-promotion.md)):
 
 ```c
-px_declare(graph, region, PX_REL_AFFORDS, closure);   /* or a px_interaction */
+px_declare(graph, region, PX_REL_AFFORDS, closure);   /* or a px_interaction */ <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 ```
 
 An AFFORDS edge says: input landing on this `a` (usually a Region) resolves to this affordance (a Closure for discrete acts, or a `px_interaction` for processes). The focus ring, the pointer/key/drag compile steps, the a11y draggable state, and the affordance hint renderer all read the SAME edges — one relation, many projections.
@@ -154,7 +163,7 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 <a id="entry"></a>
 ### Entry
 
-The band's single primitive: one append-only record of one operation — a kind string ("graph.new", "estimate.set", "undo.record"), a payload, and a [justification](#justification) pointing at prior entries. [PXTapeEntry](../../include/planex/tape_kernel.h) is the machine form. Strictly monotone `Seq`, never reused — compaction renumbers but preserves the justification graph (the 113-law battery's law set pins this).
+One append-only record of one act — on the Acta kernel: a kind string ("count.inc", "act.command", "present.frame"), a payload, an actor (human/machine), and a [justification](#justification) pointing at prior entries (`acta_entry` is the machine form). Strictly monotone sequence, never reused — the entry's sequence number IS its [tick](#tick) (L1: one causal order).
 
 ---
 
@@ -177,7 +186,7 @@ Subsumes both static values and Conal's Behaviors (`Time → a`).
 <a id="evaluation"></a>
 ### Evaluation
 
-The fifth stage of a Closure. A function (`px_eval_fn`) that returns `bool` — true if the Goal was achieved, false otherwise. If false, the runtime auto-sets the Closure's status to `PX_CLOSURE_FAILED` and generates feedback text.
+The fifth stage of a Closure. A function (`px_eval_fn`) that returns `bool` — true if the Goal was achieved, false otherwise. If false, the runtime auto-sets the Closure's status to `PX_CLOSURE_FAILED` and generates feedback text. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 
 This is Norman's "Gulf of Evaluation" made machine-checkable. React callbacks return `void` — there's no built-in way to know if the action succeeded.
 
@@ -216,7 +225,7 @@ The band's read side: a reduction over the entry sequence (`px_tape_fold`), the 
 The first stage of a Closure. A human-readable string describing what the interaction is trying to achieve:
 
 ```c
-px_closure_new("increment counter", PX_INTENT_REQUEST, ...);
+px_closure_new("increment counter", PX_INTENT_REQUEST, ...); <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 ```
 
 Goals are not just for documentation — they're shown in error messages when Evaluation fails: `"evaluation failed: goal \"increment counter\" not achieved"`.
@@ -228,7 +237,7 @@ Goals are not just for documentation — they're shown in error messages when Ev
 <a id="px-adjust-intent"></a>
 ### px_adjust_intent
 
-The keyboard channel's intent value (v0.9, [ADR-0034](../decisions/proposed/ADR-0034-keyboard-process-form.md)) — the compile product of the keyboard process form: `{ region (embedded label), key }`. The label is embedded so the value survives capture/replay after the region's death; the named key (`PX_KEY_UP/DOWN/LEFT/RIGHT`) is payload — direction, step size, RTL flipping are the app's semantics (the ADR-0031 unit-conversion split), never routing keys (the routing key was the focus). Compiled by `px_afford_compile_focus_process` — the same AFFORDS edge the pointer's process form reads: one control, two channels, one graph.
+The keyboard channel's intent value (v0.9, [ADR-0034](../decisions/proposed/ADR-0034-keyboard-process-form.md)) — the compile product of the keyboard process form: `{ region (embedded label), key }`. The label is embedded so the value survives capture/replay after the region's death; the named key (`PX_KEY_UP/DOWN/LEFT/RIGHT`) is payload — direction, step size, RTL flipping are the app's semantics (the ADR-0031 unit-conversion split), never routing keys (the routing key was the focus). Compiled by `px_afford_compile_focus_process` — the same AFFORDS edge the pointer's process form reads: one control, two channels, one graph. <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 
 ---
 
@@ -237,11 +246,11 @@ The keyboard channel's intent value (v0.9, [ADR-0034](../decisions/proposed/ADR-
 
 The second stage of a Closure. A **typed value** — one of:
 
-- `PX_INTENT_ASSERT` — "X is true" (speaker asserts a fact)
-- `PX_INTENT_REQUEST` — "do X" (speaker requests an action)
-- `PX_INTENT_PROMISE` — "I will do X" (speaker promises future action)
-- `PX_INTENT_DECLARE` — "X is done" (speaker declares completion)
-- `PX_INTENT_EXPRESS` — "I feel X" (speaker expresses state)
+- `PX_INTENT_ASSERT` — "X is true" (speaker asserts a fact) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_INTENT_REQUEST` — "do X" (speaker requests an action) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_INTENT_PROMISE` — "I will do X" (speaker promises future action) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_INTENT_DECLARE` — "X is done" (speaker declares completion) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_INTENT_EXPRESS` — "I feel X" (speaker expresses state) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 
 These are **speech act types** from Winograd/Flores' "Conversation for Action" theory.
 
@@ -286,7 +295,7 @@ Every entry carries one: pointers to the prior entries that explain it (the caus
 <a id="label-defense"></a>
 ### Label defense
 
-The two-layer pattern (v0.9, [ADR-0033](../decisions/proposed/ADR-0033-label-defense.md)) that retires ADR-0017's "label typos fail silently at runtime" known issue. The compile-time half: a per-app label constant table (`#define APP_L_…`) shared by the `px_region_new` declaration and every `strcmp` comparison — a typo'd macro cannot compile. The setup-time half: `px_region_find_by_label(label)` resolves labels once at startup — a NULL names the typo'd label visibly, instead of a silent miss at click time.
+[The two-layer pattern (v0.9, [ADR-0033](../decisions/proposed/ADR-0033-label-defense.md)) that retires ADR-0017's "label typos fail silently at runtime" known issue. The compile-time half: a per-app label constant table](#define APP_L_…) shared by the `px_region_new` declaration and every `strcmp` comparison — a typo'd macro cannot compile. The setup-time half: `px_region_find_by_label(label)` resolves labels once at startup — a NULL names the typo'd label visibly, instead of a silent miss at click time.
 
 ---
 
@@ -354,19 +363,19 @@ The wheel channel's intent value (v0.9, [ADR-0031](../decisions/proposed/ADR-003
 ---
 
 <a id="px-rel"></a>
-### PX_REL_*
+### PX_REL_* <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 
 Relation kind constants (the `px_rel_kind` enum in `include/planex/planex.h` — this list is the same order as the enum; see the header for the authoritative set):
 
-- `PX_REL_BESIDE` — spatial (A is beside B in layout)
-- `PX_REL_DEPENDS_ON` — value derivation (A's value depends on B)
-- `PX_REL_TRIGGERS` — causal (A triggering causes B to fire)
-- `PX_REL_AFFORDS` — intent compilation (input on A resolves to B; the 6th abstraction's relation, v0.7)
-- `PX_REL_CONTAINS` — structural (A contains B)
-- `PX_REL_VARIES_WITH` — temporal (A varies with B)
-- `PX_REL_WITHDRAWS_FOR` — Zuhandenheit, 3-place, v3 prototype (A withdrawn from actor B)
-- `PX_REL_PRESENTS_FOR` — breakdown, 3-place, v3 prototype (A present to actor B)
-- `PX_REL_INTERPRETS_AS` — semiotics, 3-place, v3 prototype (A is read by actor B as C)
+- `PX_REL_BESIDE` — spatial (A is beside B in layout) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_DEPENDS_ON` — value derivation (A's value depends on B) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_TRIGGERS` — causal (A triggering causes B to fire) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_AFFORDS` — intent compilation (input on A resolves to B; the 6th abstraction's relation, v0.7) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_CONTAINS` — structural (A contains B) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_VARIES_WITH` — temporal (A varies with B) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_WITHDRAWS_FOR` — Zuhandenheit, 3-place, v3 prototype (A withdrawn from actor B) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_PRESENTS_FOR` — breakdown, 3-place, v3 prototype (A present to actor B) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
+- `PX_REL_INTERPRETS_AS` — semiotics, 3-place, v3 prototype (A is read by actor B as C) <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 
 ---
 
@@ -433,7 +442,14 @@ Pure data — a rectangle plus a label (`px_region_new`). It exists to be the `a
 <a id="tape"></a>
 ### Tape
 
-Synonym for the [band](#band) — the name carried by the paradigm's research lineage (the ADR-0051/0052 stratum work; the term survives in the header and target names: [tape_kernel.h](../../include/planex/tape_kernel.h), `make tape-battery`, `make tape-bench`). The shipping name is band; both names refer to the same substrate.
+*Historical term.* Synonym for the [band](#band) — the name carried by the paradigm's research lineage (the ADR-0051/0052 stratum work). Retired with the legacy line (ADR-0098): the header and the `tape-battery`/`tape-bench` targets it named live in the archived tree at tag `legacy-band-kernel-2026-12-28`.
+
+---
+
+<a id="tick"></a>
+### Tick
+
+The Acta kernel's single causal order (L1, [ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an [entry](#entry)'s identity IS its logical instant — there is no second time source (the synchronous-languages lesson: order suffices; a second clock corrupts). Wall-clock milliseconds are display-only metadata on the entry, never causal order. `acta_now` reads the cursor as the current tick; behaviors are pure functions of the tick (L3).
 
 ---
 
@@ -443,7 +459,7 @@ Synonym for the [band](#band) — the name carried by the paradigm's research li
 A Relation kind. Declares that triggering one Closure causes another to fire:
 
 ```c
-px_declare(graph, submit_closure, PX_REL_TRIGGERS, save_closure);
+px_declare(graph, submit_closure, PX_REL_TRIGGERS, save_closure); <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; the term is kept as vocabulary history) -->
 ```
 
 Distinct from `DEPENDS_ON` (value derivation) — TRIGGERS is about causal flow, not data flow.

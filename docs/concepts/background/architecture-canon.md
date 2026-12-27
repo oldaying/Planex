@@ -154,7 +154,7 @@ and Evolution"; the deprecation-cycle mechanics follow SemVer 2.0.0
  declaration.
 
 **Enforcement.** The 157-symbol `nm` baseline in CI; ADR-0093's retirement
-check job (`scripts/` per its own registry); `PX_ALLOW_DEPRECATED` escape
+check job (`scripts/` per its own registry); `PX_ALLOW_DEPRECATED` escape <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 hatch with the MSVC C4996 branch (538fdd5).
 
 ### B4. God files are bounded: no file owns two concerns, and glue owns only process-wide singletons

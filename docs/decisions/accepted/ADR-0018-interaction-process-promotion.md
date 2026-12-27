@@ -14,8 +14,8 @@ ADR-0006 deferred continuous interaction with an evidence protocol: build the bo
 
 All three gates now have evidence:
 
-1. **Real application.** [`examples/palette_afford.c`](../../../examples/palette_afford.c) §5: the brightness slider is a drag process — 40 trajectory samples at zero estimate writes (live preview is *derived* per frame from the trajectory; only the commit writes the estimate, exactly once). This is the pattern the old demo paid in per-event estimate churn.
-2. **The boundary-closing demo.** [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c) (v0.6): hover as pure region query, drag as one process object with an inert hot path, cancel as a first-class outcome, tap-vs-drag distinguished by *measure* not mode flag, swipe derivable from velocity + displacement. 5 of 7 HACKs retired; the whole 130-event session costs 2 estimate writes.
+1. **Real application.** `examples/palette_afford.c` (`../../../examples/palette_afford.c`, in the archive tag) §5: the brightness slider is a drag process — 40 trajectory samples at zero estimate writes (live preview is *derived* per frame from the trajectory; only the commit writes the estimate, exactly once). This is the pattern the old demo paid in per-event estimate churn.
+2. **The boundary-closing demo.** `examples/hover_drag_interaction.c` (`../../../examples/hover_drag_interaction.c`, in the archive tag) (v0.6): hover as pure region query, drag as one process object with an inert hot path, cancel as a first-class outcome, tap-vs-drag distinguished by *measure* not mode flag, swipe derivable from velocity + displacement. 5 of 7 HACKs retired; the whole 130-event session costs 2 estimate writes.
 3. **The test suites.** `tests/test_v06_interaction.c` (27 tests: lifecycle, trajectory, bridges, THE INVARIANT, gesture derivation) and `tests/test_v07.c` A (routing-side integration).
 
 The design invariant that survived contact with the real app — the one thing this promotion is *really* about — is **sample laziness**: samples are inert (no observer fan-out, no perception auto-invoke); the process touches the semantic world only at transitions (BEGAN / MOVED / ENDED / COMMITTED / CANCELLED). This is what makes "process" not be "state": between transitions there is nothing for the rest of the system to react to.
@@ -30,10 +30,10 @@ The design invariant that survived contact with the real app — the one thing t
 - **`publish_phase` remains the ONLY sanctioned seam to Estimate** — transitions only, never per-sample. The seam is what keeps process and state from re-conflating (the failure mode the corpus's Category D verdicts were recording).
 - **Gestures stay derivable, not recognized.** Swipe/tap/drag discrimination is by measure (velocity/displacement thresholds in consumer code). A recognizer stack is future work and explicitly not promised (NG-6 unchanged: no touch input).
 - **Corpus amendment (this ADR's amendment, per the closing rule):**
-  - P26 Pressed button visual: ⚠️→✅ — press-release is the BEGAN→COMMITTED/ENDED arc; `publish_phase` feeds the estimate at transitions only; perception renders from it ([`hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c), mechanism proven in test c4).
+  - P26 Pressed button visual: ⚠️→✅ — press-release is the BEGAN→COMMITTED/ENDED arc; `publish_phase` feeds the estimate at transitions only; perception renders from it (`hover_drag_interaction.c` (`../../../examples/hover_drag_interaction.c`, in the archive tag), mechanism proven in test c4).
   - P27 Drag preview (ghost image): ⚠️→✅ — the preview is *derived* per frame from the trajectory (pure read of `px_interaction_last`); zero writes while dragging.
   - P28 Drag-drop reorder: ⚠️→✅ — literally implemented: trajectory + commit closure + undo through the graph (demo §2).
-  - P36 Color picker (drag slider): ⚠️→✅ — live preview derived from trajectory, one committed estimate write ([`palette_afford.c`](../../../examples/palette_afford.c) §5; co-grounded with ADR-0017 — the region compiles the press, the process owns the drag).
+  - P36 Color picker (drag slider): ⚠️→✅ — live preview derived from trajectory, one committed estimate write (`palette_afford.c` (`../../../examples/palette_afford.c`, in the archive tag) §5; co-grounded with ADR-0017 — the region compiles the press, the process owns the drag).
   - P29 Swipe gesture: ❌→⚠️ — the gesture is *derivable* from measures (test f1), but the pattern names touch input, which is NG-6. Downgraded from impossible to forced, honestly.
   - P37 Knob / rotary control: ❌→⚠️ — rotary is the same class as the slider (drag process + app-side angle math); derivable but undemonstrated, so forced rather than clean.
 
@@ -151,8 +151,8 @@ Rejected as dishonest for this release: the corpus re-score rides the promotions
 
 ## References
 
-- Code: [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c), [`include/planex/planex.h`](../../../include/planex/planex.h) (px_interaction API, PX_INT_* phases, px_int_sample)
-- Evidence: [`examples/hover_drag_interaction.c`](../../../examples/hover_drag_interaction.c), [`examples/palette_afford.c`](../../../examples/palette_afford.c) §5, `tests/test_v06_interaction.c` (A–F), `tests/test_v07.c` A
+- Code: [`src/interaction.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/interaction.c), `include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag) (px_interaction API, PX_INT_* phases, px_int_sample)
+- Evidence: `examples/hover_drag_interaction.c` (`../../../examples/hover_drag_interaction.c`, in the archive tag), `examples/palette_afford.c` (`../../../examples/palette_afford.c`, in the archive tag) §5, `tests/test_v06_interaction.c` (A–F), `tests/test_v07.c` A
 - ADRs: [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) (admission bar), [ADR-0016](../proposed/ADR-0016-interaction-prototype-option-b.md) (prototype decision, protocol completed here), [ADR-0017](ADR-0017-intent-compilation-promotion.md) (companion promotion — the noun world), [ADR-0006](ADR-0006-continuous-interaction-deferred.md) (the deferral this closes), [ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md) (the 5th-abstraction precedent)
 - Corpus: [ui-pattern-corpus.md](../../reference/ui-pattern-corpus.md) (amended Category D; closing rule followed)
 - Prior art: Hoare, *Communicating Sequential Processes* (1985); Harel, "Statecharts: A Visual Formalism for Complex Systems" (1987); Elliott & Hudak, "Functional Reactive Animation" (ICFP 1997)

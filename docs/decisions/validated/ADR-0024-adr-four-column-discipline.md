@@ -231,7 +231,7 @@ and letting new ADRs grow up unfalsifiable again.
 - Why rejected: those decisions' outcomes are already known; writing
   their "predictions" now produces statements that cannot fail, which
   is the theater version of falsifiability. It would also edit records
-  the repo treats as append-only (`## HISTORY`), for zero retirement
+[  the repo treats as append-only](## HISTORY), for zero retirement
   value — the old ADRs are already either vindicated or superseded.
 
 ### Alternative 3: Fold the two columns into existing instruments (Essence Check Q4/Q5)

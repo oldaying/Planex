@@ -119,11 +119,11 @@ It does not address what makes conversation meaningful (that is Layer 4). It onl
 
 ```c
 typedef enum {
-    PX_INTENT_ASSERT,    // "X is true"
-    PX_INTENT_REQUEST,   // "do X"
-    PX_INTENT_PROMISE,   // "I will do X"
-    PX_INTENT_DECLARE,   // "X is done"
-    PX_INTENT_EXPRESS,   // "I feel X"
+    PX_INTENT_ASSERT,    // "X is true" <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
+    PX_INTENT_REQUEST,   // "do X" <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
+    PX_INTENT_PROMISE,   // "I will do X" <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
+    PX_INTENT_DECLARE,   // "X is done" <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
+    PX_INTENT_EXPRESS,   // "I feel X" <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 } px_intent_kind;
 ```
 
@@ -165,7 +165,7 @@ It does not specify how affordances evolve or adapt over time (that is Layer 5).
 
 ### Planex status
 
-✅ **Implemented — the query half AND the presentation half are canonical.** v0.7 promoted intent compilation (region + `PX_REL_AFFORDS` + `px_afford_at`/`px_afford_compile`) to the 6th canonical abstraction (ADR-0017): affordances are a first-class, queryable surface — "which affordance contains (x, y)" and "which closure does this input afford" are graph queries, and the v0.8 a11y focus ring is derived from the AFFORDS graph. Since v0.9 (ADR-0030) the pixel channel consumes the SAME graph: `px_afford_draw_hints` renders visible outlines for regions that afford something — derived, not declared (the app adds no data), with the dual-form rule showing exactly what a press will begin. The presentation-half gap this section used to carry ("rendering does not yet visually differentiate available affordances") is closed by [`examples/afford_hints_demo.c`](../../../examples/afford_hints_demo.c) + `tests/test_afford_hints.c`. What remains open:
+✅ **Implemented — the query half AND the presentation half are canonical.** v0.7 promoted intent compilation (region + `PX_REL_AFFORDS` + `px_afford_at`/`px_afford_compile`) to the 6th canonical abstraction (ADR-0017): affordances are a first-class, queryable surface — "which affordance contains (x, y)" and "which closure does this input afford" are graph queries, and the v0.8 a11y focus ring is derived from the AFFORDS graph. Since v0.9 (ADR-0030) the pixel channel consumes the SAME graph: `px_afford_draw_hints` renders visible outlines for regions that afford something — derived, not declared (the app adds no data), with the dual-form rule showing exactly what a press will begin. The presentation-half gap this section used to carry ("rendering does not yet visually differentiate available affordances") is closed by `examples/afford_hints_demo.c` (`../../../examples/afford_hints_demo.c`, in the archive tag) + `tests/test_afford_hints.c`. What remains open: <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 
 - Ready-to-hand / breakdown (the Heidegger half) remains v3 prototype (`px_breakdown`, not admitted — see ADR-0010)
 - Affordance *adaptation* over time is Layer 5's job, out of scope here
@@ -276,7 +276,7 @@ It does not specify which mediums to support (text, image, sound, simulation, et
 | 1. Physical | Space where interaction occurs | ✅ Implemented | Wikipedia, ACM Survey |
 | 2. Cognitive | Bridge across two gulfs | ✅ Implemented (Closure 7-stage) | Norman 1988 |
 | 3. Semantic | Medium of conversation | ✅ Implemented (Intent = speech act) | Winograd/Flores 1986 |
-| 4. Behavioral | Presentation of action possibilities | ⚠️ Seed only (`PX_REL_AFFORDS`) | Gibson 1979, Heidegger 1927 |
+| 4. Behavioral | Presentation of action possibilities | ⚠️ Seed only (`PX_REL_AFFORDS`) | Gibson 1979, Heidegger 1927 | <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098) -->
 | 5. Evolutionary | Adaptive interface for useful action | ❌ Not implemented | Hoffman 2015, Friston 2010 |
 | 6. Medium | Dynamic medium for expression | ❌ Not implemented | Kay 1977, Engelbart 1968 |
 

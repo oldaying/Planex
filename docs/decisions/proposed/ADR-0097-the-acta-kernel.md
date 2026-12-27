@@ -12,7 +12,7 @@ Proposed (2026-12-27)
 
 The user's direction (2026-12-27) is explicit on three points: the new route gets a real name, not a path letter; the code is written and pushed; and **compatibility with the existing architecture is explicitly not a constraint** — the new kernel and new mechanisms are adopted directly.
 
-The repo this decision lands in: ADR-0094's three planes are shipped and CI-checked; ADR-0095's eight mechanisms (M1–M8) have all shipped at least their registered minimal leg *underneath* the public seven-abstraction face (Estimate / Relation / Closure / Perception / px_loop / intent compilation / px_interaction — [planex.h](../../../include/planex/planex.h), 194 public symbols). That face is the last Path C structure standing: it is the constraint graph + time function + speech-act trinity plus four more, inherited from the project's origin, and every mechanism redesign so far preserved it ("No public API shape changes", ADR-0095 Leg A).
+The repo this decision lands in: ADR-0094's three planes are shipped and CI-checked; ADR-0095's eight mechanisms (M1–M8) have all shipped at least their registered minimal leg *underneath* the public seven-abstraction face (Estimate / Relation / Closure / Perception / px_loop / intent compilation / px_interaction — planex.h (`../../../include/planex/planex.h`, in the archive tag), 194 public symbols). That face is the last Path C structure standing: it is the constraint graph + time function + speech-act trinity plus four more, inherited from the project's origin, and every mechanism redesign so far preserved it ("No public API shape changes", ADR-0095 Leg A).
 
 So the open question this ADR answers is not mechanism-level (that is settled) but architectural: **what is the face of a kernel whose entire claim is derivation from UI's essence — the Path C abstractions, or the essence-derived laws themselves?** The commissioned route ([the Acta route](../../concepts/canonical/2026-12-27-acta-route.md)) answers: the laws. This ADR records that decision and its honest ledger.
 
@@ -62,7 +62,7 @@ Claim: the eight laws are the architecture, pinned by 53 laws. Implementation: `
 - [x] The canonical tour: `make check-examples` → acta_counter PASS (golden pinned; cmake-built binary produces identical bytes).
 - [x] Self-containment: the acta objects reference no `px_`/`v6_` symbols (the plane-registry rows note it; `nm` verifies).
 - [x] The legacy tree is untouched by the Acta addition: `make test` 41/41, the 113-law tape battery green, check-build-sync 34/34/34 examples + 31 src files across both systems.
-- [ ] The removal leg (the seven-abstraction face's deprecation cycle through ADR-0093's system) — scheduled, not shipped in this batch.
+- [x] The removal leg — DONE, ahead of schedule, by [ADR-0098](ADR-0098-removal-leg-legacy-line-retires.md) (the owner-ordered greenfield adoption; the whole legacy line — not just the face — left the tree at v0.11.0, archived at tag `legacy-band-kernel-2026-12-28`).
 - [ ] The window-backend leg (Acta presentations on the existing plane-3 backends) — future work inside the L5 contract.
 - [ ] The compaction leg (band-tail compaction's Acta successor) — future work inside the L2 contract.
 

@@ -122,7 +122,7 @@ or to nothing at all:
 
 - **Keep `v6_` (rename nothing).** Rejected: the prefix's stated
   rationale is dead (finding 1); the cost is already measured (finding 2).
-- **Compatibility macros (`#define v6_tape_fold px_tape_fold`).**
+[- **Compatibility macros](#define v6_tape_fold px_tape_fold).**
   Rejected: the kernel face is not the Stable-class surface (that is
   `planex.h`'s seven abstractions, untouched here); pre-1.0, and the
   registry's own Experimental class explicitly permits shape changes

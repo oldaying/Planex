@@ -108,7 +108,7 @@ Successors inheriting this decision must keep: (a) redo as snapshot restoration,
 
 ## References
 
-- Code: [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c) (reverse stack), [`include/planex/planex.h`](../../../include/planex/planex.h) (undo section), [`tests/test_redo.c`](../../../tests/test_redo.c), [`examples/undo_via_graph.c`](../../../examples/undo_via_graph.c) (tests 8-9)
+- Code: [`src/undo.c` ↔ retired at 32d520f](https://github.com/oldaying/Planex/blob/32d520f/src/undo.c) (reverse stack), `include/planex/planex.h` (`../../../include/planex/planex.h`, in the archive tag) (undo section), `tests/test_redo.c` (`../../../tests/test_redo.c`, in the archive tag), `examples/undo_via_graph.c` (`../../../examples/undo_via_graph.c`, in the archive tag) (tests 8-9)
 - Corpus: P20 (re-scored), P21/P22 (out of scope, unchanged); `docs/reference/ui-pattern-corpus.md` closing rule
 - ADRs: [ADR-0002](../accepted/ADR-0002-relation-necessity-pending-undo.md) (Relation necessity via undo), [ADR-0017](../accepted/ADR-0017-intent-compilation-promotion.md) (intent-as-value consequences), [ADR-0024](../validated/ADR-0024-adr-four-column-discipline.md) (four-column discipline this ADR follows)
 - Limitations: [L4](../../concepts/state/limitations.md)

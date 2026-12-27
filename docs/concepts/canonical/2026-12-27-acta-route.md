@@ -1,8 +1,10 @@
 # The Acta route — a named road, not a fourth letter
 
+> Vocabulary: [Acta](../../reference/glossary.md#acta), the [tick](../../reference/glossary.md#tick).
+
 > **Status**: Canonical design note, dated 2026-12-27. The shipping decision is [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md); the law battery ([test_acta.c](../../../tests/test_acta.c), 53 laws) and the canonical tour ([acta_counter.c](../../../examples/acta_counter.c)) are the implementation half of this note. It consumes the [2026-12-25 buried-lineage excavation](../../research/2026-12-25-buried-lineage-excavation.md) and completes the mechanism redesign ([2026-12-25-mechanism-redesign.md](2026-12-25-mechanism-redesign.md)) by taking the last step that work left open: the face itself.
 >
-> Vocabulary note: this note uses the kernel substrate's terms with their glossary meanings — [entry](../../reference/glossary.md#entry), [cursor](../../reference/glossary.md#cursor), [fold](../../reference/glossary.md#fold), [behavior](../../reference/glossary.md#behavior), [justification](../../reference/glossary.md#justification), [band](../../reference/glossary.md#band) — plus [action](../../reference/glossary.md#action) and [paradigm](../../reference/glossary.md#paradigm) where the argument touches them.
+[> Vocabulary note: this note uses the kernel substrate's terms with their glossary meanings — entry](../../reference/glossary.md#entry)[, cursor](../../reference/glossary.md#cursor)[, fold](../../reference/glossary.md#fold)[, behavior](../../reference/glossary.md#behavior)[, justification](../../reference/glossary.md#justification)[, band](../../reference/glossary.md#band)[ — plus action](../../reference/glossary.md#action)[ and paradigm](../../reference/glossary.md#paradigm) where the argument touches them.
 
 ---
 
@@ -16,7 +18,7 @@ The commissioned route (2026-12: abandon the Path C assumptions entirely, derive
 
 The Acta Diurna ("daily acts"), published in Rome from 59 BC under Julius Caesar and recorded in Pliny the Elder's *Natural History*, was the first public, ordered, dated record of what was done in the city — posted in the Forum, readable by every party, the reference both sides could hold each other to. It is, functionally, history's first commit log. That is precisely this kernel's thesis of what a UI is (§2): the only medium the human–machine coupling has is a shared, ordered record of confirmed acts. The kernel is that record and the laws that keep it honest.
 
-The name is also deliberately modest. The record does not claim to be the state, the semantics, or the vision — it is the *acts*, and everything else is derived. An honest name for an architecture whose central operation is the [fold](../../reference/glossary.md#fold).
+[The name is also deliberately modest. The record does not claim to be the state, the semantics, or the vision — it is the *acts*, and everything else is derived. An honest name for an architecture whose central operation is the fold](../../reference/glossary.md#fold).
 
 ## 2. The derivation, essence → laws
 
@@ -35,7 +37,7 @@ And from the requirements, eight laws — the whole kernel. Each law below state
 
 ### L1 · Tick — one causal order
 
-Every [entry](../../reference/glossary.md#entry)'s identity IS its logical instant: one dense counter, no second clock. `wall_ms` is display metadata, never causal, never in the dump. Without it, "why did it become this" has two answers and R3's determinism half fails.
+[Every entry](../../reference/glossary.md#entry)'s identity IS its logical instant: one dense counter, no second clock. `wall_ms` is display metadata, never causal, never in the dump. Without it, "why did it become this" has two answers and R3's determinism half fails.
 
 | Alternative | Rejected because |
 |---|---|
@@ -45,7 +47,7 @@ Every [entry](../../reference/glossary.md#entry)'s identity IS its logical insta
 
 ### L2 · Acta — the ledger, the cursor, the fold
 
-Append-only; state ≡ [fold](../../reference/glossary.md#fold)(prefix[1..cursor]); undo = [cursor](../../reference/glossary.md#cursor) left, redo = right; a new act after undo **truncates** the unconfirmed tail — one history, never two. `acta_commit` is the single mutation gate of the entire kernel. Without the ledger there is no medium at all (R1 fails).
+[Append-only; state ≡ fold](../../reference/glossary.md#fold)[(prefix[1..cursor]); undo = cursor](../../reference/glossary.md#cursor) left, redo = right; a new act after undo **truncates** the unconfirmed tail — one history, never two. `acta_commit` is the single mutation gate of the entire kernel. Without the ledger there is no medium at all (R1 fails).
 
 | Alternative | Rejected because |
 |---|---|
@@ -64,7 +66,7 @@ Time-varying state is a pure function of the tick, sampled per frame, writing **
 
 ### L4 · Trace — propagation is ledger-first-class
 
-Every frame commits exactly one `present.frame` [entry](../../reference/glossary.md#entry) whose payload embeds the repair readout `{nodes, added, removed, changed, depth, sampled}` — the propagation audit lives in the medium, not in console counters. v1 ships the priced bottom rung: typed rebuild + diff (the ImGui rung, made honest by measurement); Acar-style incremental repair is the registered next depth under the same contract. Without the readout, "what did that update cost" has no answer (R3's incremental half).
+Every frame commits exactly one `present.frame`[ entry](../../reference/glossary.md#entry) whose payload embeds the repair readout `{nodes, added, removed, changed, depth, sampled}` — the propagation audit lives in the medium, not in console counters. v1 ships the priced bottom rung: typed rebuild + diff (the ImGui rung, made honest by measurement); Acar-style incremental repair is the registered next depth under the same contract. Without the readout, "what did that update cost" has no answer (R3's incremental half).
 
 | Alternative | Rejected because |
 |---|---|
@@ -93,7 +95,7 @@ Input compiles to a typed command on a named object (`acta_command`); interactio
 
 ### L7 · Protocol — promises with closure pointers
 
-Machine-side work runs open→complete/cancel; the completion's [justification](../../reference/glossary.md#justification) names the promise it closes, so the promise's state is a fold — undo re-opens it, redo re-closes it, no flags anywhere. Winograd & Flores' conversation for action, mechanized. Without it, the machine's half of the conversation is invisible (R1's machine side fails).
+[Machine-side work runs open→complete/cancel; the completion's justification](../../reference/glossary.md#justification) names the promise it closes, so the promise's state is a fold — undo re-opens it, redo re-closes it, no flags anywhere. Winograd & Flores' conversation for action, mechanized. Without it, the machine's half of the conversation is invisible (R1's machine side fails).
 
 | Alternative | Rejected because |
 |---|---|
@@ -129,10 +131,10 @@ Nothing was added. The redesign is a **re-expression with three unifications** (
 
 The seven-abstraction face (Estimate, Relation, Closure, Perception, px_loop, intent compilation, px_interaction) was the last Path C structure standing: it *is* the constraint graph + time function + speech-act trinity, plus four more. As **architecture** it is superseded. As **semantics**, its surviving ideas live on inside the laws, mapped:
 
-- [Estimate](../../reference/glossary.md#estimate) → L3 (behaviors carry the time dimension; uncertainty did not survive the gates — no law needs it, so it is gone, not hidden)
-- [Relation](../../reference/glossary.md#relation) → L5 paths + L2 justification chains (the graph that remains is the one the medium needs)
-- [Closure](../../reference/glossary.md#closure) → L7 (the speech-act structure that earns its keep is the commitment protocol)
-- [Perception](../../reference/glossary.md#perception) → L5 (one tree, every channel)
+[- Estimate](../../reference/glossary.md#estimate) → L3 (behaviors carry the time dimension; uncertainty did not survive the gates — no law needs it, so it is gone, not hidden)
+[- Relation](../../reference/glossary.md#relation) → L5 paths + L2 justification chains (the graph that remains is the one the medium needs)
+[- Closure](../../reference/glossary.md#closure) → L7 (the speech-act structure that earns its keep is the commitment protocol)
+[- Perception](../../reference/glossary.md#perception) → L5 (one tree, every channel)
 - px_loop → L4's frame cadence
 - intent compilation → L6's typed command
 - px_interaction → L6's mounted machines

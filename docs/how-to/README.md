@@ -13,21 +13,19 @@ A "how-to" doc:
 
 | Doc | What it shows |
 |-----|----------------|
-| [`create-a-button.md`](create-a-button.md) | How to implement a clickable button using Closure + Perception + Estimate. The button is the canonical "hello world" of UI; this how-to shows how Planex does it. |
-| [`derived-estimates.md`](derived-estimates.md) | How to use Relation's `DEPENDS_ON` to declare that one Estimate is derived from another. Includes the auto-recomputation behavior and the cycle-detection edge case. |
+| [`create-a-button.md`](create-a-button.md) | How a clickable button is expressed on the Acta kernel: a typed command, a behavior machine, and the commitment protocol — the canonical "hello world" of UI, end to end. |
+| [`derived-estimates.md`](derived-estimates.md) | *Legacy-era recipe (v0.4–v0.10).* How the archived surface's `DEPENDS_ON` relation declared derived Estimates. Kept as a frozen record of the retired API; the Acta successor mechanism is the behavior (L3) + the trace readout (L4). |
 
 ## When to add a how-to
 
 Add a how-to when:
 
 - A user asks "how do I do X in Planex?" and the answer is non-obvious.
-- The recipe is reusable — multiple users will want to do this.
+- The recipe is reusable — multiple users will want to do it.
 - The recipe fits in one sitting (under 30 minutes of reading + coding).
 
 If the recipe is too small (one-line API call), it goes in [`../reference/api.md`](../reference/api.md), not here. If the recipe is too large (multi-step architectural pattern), it goes in [`../concepts/state/architecture.md`](../concepts/state/architecture.md) or warrants its own concept doc.
 
 ## Relationship to tutorials
 
-How-tos assume basic familiarity; tutorials don't. If your doc needs to explain "what is an Estimate?" before showing the recipe, it's a tutorial, not a how-to. If your doc jumps straight to "to declare a derived estimate, call `px_declare(graph, source, PX_REL_DEPENDS_ON, derived)`", it's a how-to.
-
-The boundary matters: putting how-tos in `tutorials/` overwhelms newcomers with specifics; putting tutorials in `how-to/` bores experienced users with basics.
+Tutorials are learning-oriented (a path through the basics); how-tos are goal-oriented (a recipe for one task). The [getting-started tutorial](../tutorials/getting-started.md) teaches the acta/fold/undo core; each how-to then assumes it.

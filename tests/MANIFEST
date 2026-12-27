@@ -6,59 +6,13 @@
 #
 # THE ONE RULE: a suite enters CI by entering this file; a suite
 # leaves CI by leaving it — in the same commit as the change that
-# makes it stale. Removals of version-archaeology strata require the
-# archiving ADR + git tag (the ADR-0061a discipline).
+# makes it stale. Removals require the archiving ADR + git tag (the
+# ADR-0061a discipline; this contraction's ADR is ADR-0098, its
+# archive tag legacy-band-kernel-2026-12-28).
 #
-# The five suites archived by ADR-0061a RETURNED at ADR-0096 under
-#   functional names (they test the CURRENT surface: the keyboard channel
-#   and the 3-place Relation have no other CI coverage). Their version-
-#   stamped names — test_v05_retire, test_v06_interaction, test_v07,
-#   test_v08, test_v3_prototype — carried the wrong "prototype" label that
-#   got them evicted; the rename corrects the classification. Tag
-#   archaeology-suites-2026-12-12 keeps the ADR-0061a record (the last
-#   state in which they stood out of the gate).
-#
-# The root battery (contemporary surface):
-test_core
-test_orthogonality
-test_feedback
-# The five ADR-0096 re-admissions (functional names; were the
-# version-stamped v0.x suite names archived by ADR-0061a):
-test_leak_retirement
-test_interaction_process
-test_intent_compilation
-test_keyboard_channel
-test_meaning_extensions
-test_redo
-test_afford_hints
-test_wheel
-test_forms_scan
-test_lens
-test_clipboard
-test_layout_solver
-test_window_title
-test_touch
-test_text_shaping
-test_text_wrap
-test_text_hit
-test_edit_visual
-test_text_hit_shaped
+# v0.11.0 (ADR-0098): the 41 legacy suites and the 108-law tape
+# battery left the tree with the band-kernel line they tested. The
+# Acta battery is the shipping test surface; the instruments'
+# suites (slice/v5/v5c) run from their own build targets, listed in
+# the CI steps that own them.
 test_acta
-# tape_tests (the 108-law battery) is a MAKE-track target only (make
-# tape-battery) — not a CMake executable, so it is not in this list;
-# CI verifies it in static-analysis.yml's ASan Gate 5 and nightly's
-# mutation baseline, plus the push gate's explicit tape-battery step.
-# The v0.9+ demos that function as tests in the cmake job:
-perception_smoke
-perception_phase2
-undo_via_graph
-antipattern_estimate
-antipattern_closure
-antipattern_perception
-
-test_primary
-test_shape_cache
-test_hit_cache
-test_preedit
-test_wm_state
-test_solver

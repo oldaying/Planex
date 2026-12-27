@@ -4,31 +4,29 @@ name: Static Analysis
 # analysis + runtime UB detection. Four self-enforcing gates, one
 # job, one report each:
 #
-#   Gate 1  cppcheck (bug-pattern level)   — the static sibling of
-#           the C4700 class the first real Windows build surfaced
-#           (f702d0a): uninitialized reads, leaks, OOB shapes that
-#           the compiler does not flag. Blocking on error/warning;
-#           style findings counted and reported non-blocking (the
-#           compression-metric precedent: WARN tracked, not blocked).
+#   Gate 1  cppcheck (bug-pattern level)   — uninitialized reads,
+#           leaks, OOB shapes the compiler does not flag. Blocking
+#           on error/warning; style findings counted, non-blocking
+#           (the compression-metric precedent: WARN tracked).
 #   Gate 2  clang-tidy (curated set)       — clang diagnostics beyond
-#           -Wall -Wextra over the portable library surface.
-#   Gate 3  UBSan strict                   — runtime UB over the full
-#           test suite + examples; any UB aborts (no recover).
+#           -Wall -Wextra over the portable library surface. The
+#           2026-12-27 round (the Acta landing) left this gate red
+#           with seven findings in src/acta — five real allocation/
+#           hashing shapes, fixed at the source level in 9b9311f;
+#           the fixes are why the curated set runs clean today.
+#   Gate 3  UBSan strict                   — runtime UB over the
+#           battery + the tour; any UB aborts (no recover).
 #   Gate 4  assertion-liveness probe       — the NDEBUG guards'
 #           mutation test: a -DNDEBUG-compiled probe MUST abort.
 #           Guards regressing = every assert suite vacuous again.
 #   Gate 5  ASan strict (ADR-0061 P2a)     — address-class UB +
-#           LeakSanitizer over the full suite + examples. First
-#           run found two real defects (tape_law_c7_session_types.h's never-freed
-#           `spt`; tape_kernel.c's re-dup'd «choice» sentinels) —
-#           both fixed and registered 2026-12-12.
+#           LeakSanitizer over the battery + the tour.
 #
-# Scope note (applies to Gates 1-2): the portable surface is
-# analyzed — src/*.c minus win32/cocoa/x11 (platform headers do not
-# exist on Linux; the a11y-atspi-bridge job in ci.yml owns the
-# AT-SPI probe) and minus font_ttf.c for cppcheck (freetype-optional
-# file; tidy gets the freetype include path instead). headless.c
-# stays: it IS the Linux backend.
+# Scope note (applies to Gates 1-2): since ADR-0098 the portable
+# surface IS the whole shipping tree — src/acta (four files, no
+# platform faces, no optional dependencies). The v0.10 exclusion
+# lists (win32/cocoa/x11/font_ttf) retired with the backends they
+# named.
 #
 # Exclusion honesty (clang-tidy noise classes disabled WITH reasons,
 # reviewable right here — not blanket-muting):
@@ -67,39 +65,32 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install analyzers
-        run: sudo apt-get update && sudo apt-get install -y libharfbuzz-dev libfribidi-dev cppcheck clang-tidy build-essential libx11-dev libxext-dev libxft-dev libfontconfig1-dev libfreetype6-dev fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y cppcheck clang-tidy build-essential
 
       # ----------------------------------------------------------------
       # Gate 1: cppcheck over the portable library surface. Blocking
       # on error/warning (--error-exitcode=1); style-level findings
-      # counted and reported, non-blocking (compression-metric
-      # precedent). --inline-suppr keeps the escape hatch honest
-      # (in-code cppcheck-suppress comments, visible in review).
+      # counted and reported, non-blocking. --inline-suppr keeps the
+      # escape hatch honest (in-code cppcheck-suppress comments,
+      # visible in review).
       # ----------------------------------------------------------------
       - name: cppcheck (bug patterns, blocking + style report)
         run: |
           set -e
-          # v7 (ADR-0094) moved the families into src/act|meaning|present —
-          # the flat `ls src/*.c` matched nothing since then and cppcheck
-          # exited 1 on an empty file list. find across the plane dirs;
-          # exclusions keep the original intent (platform faces + the
-          # freetype-gated face).
-          FILES=$(find src -name '*.c' | grep -vE 'src/present/(win32|cocoa|x11|font_ttf)\.c$')
+          FILES=$(find src -name '*.c' | sort)
           echo "cppcheck files: $(echo "$FILES" | wc -l)"
           # Blocking layer: error + warning level
           cppcheck --std=c17 --enable=warning \
             --inline-suppr --error-exitcode=1 \
             --suppress=missingIncludeSystem \
             --suppress=normalCheckLevelMaxBranches \
-            -I include -I src -I src/act -I src/meaning -I src/present \
-            --relative-paths $FILES
+            -I include --relative-paths $FILES
           # Tracked layer: style findings (reported, not blocking)
           STYLE_COUNT=$(cppcheck --std=c17 --enable=style \
             --inline-suppr \
             --suppress=missingIncludeSystem \
             --suppress=normalCheckLevelMaxBranches \
-            -I include -I src -I src/act -I src/meaning -I src/present \
-            --relative-paths $FILES 2>&1 | \
+            -I include --relative-paths $FILES 2>&1 | \
             grep -cE 'style:|performance:' || true)
           echo "cppcheck style findings (tracked, non-blocking): $STYLE_COUNT"
 
@@ -112,70 +103,37 @@ jobs:
       - name: clang-tidy (curated bugprone/analyzer set)
         run: |
           set -e
-          # Same v7 plane-dir fix as the cppcheck step above: find across
-          # src/act|meaning|present; win32/cocoa/x11 excluded as before.
-          FILES=$(find src -name '*.c' | grep -vE 'src/present/(win32|cocoa|x11)\.c$')
+          FILES=$(find src -name '*.c' | sort)
           echo "clang-tidy files: $(echo "$FILES" | wc -l)"
           clang-tidy \
             --checks='-*,bugprone-*,clang-analyzer-*,performance-*,-bugprone-reserved-identifier,-clang-analyzer-security.insecureAPI.*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-multi-level-implicit-pointer-conversion,-bugprone-implicit-widening-of-multiplication-result' \
             --warnings-as-errors='*' \
-            $FILES -- -std=c17 -Iinclude -Isrc -Isrc/act -Isrc/meaning -Isrc/present -I/usr/include/freetype2 -DPLANEX_BACKEND_HEADLESS
+            $FILES -- -std=c17 -Iinclude
 
       # ----------------------------------------------------------------
-      # Gate 3: UBSan over the full suite + ALL examples, strict mode:
-      # any UB aborts the run (-fno-sanitize-recover).
-      #
-      # Two drive modes, and why (lesson of the first CI run,
-      # 33388320275): under BACKEND=headless, `make examples` builds
-      # only EXAMPLES_NO_X11 (Makefile keeps windowed demos out of
-      # the aggregate) — the windowed demos must be built via their
-      # explicit per-target rules. And they cannot be driven with
-      # </dev/null: px_app_run presents only when something changed
-      # (app.c), while the headless auto-quit counter counts
-      # PRESENTS (headless.c) — an event-driven demo never presents
-      # when idle, so EOF hangs forever (empirically: 3 of 4).
-      # headless.c's own documented idiom is the stdin 'q' close
-      # event; every run also gets `timeout 30` so a future hang
-      # fails in 30s instead of blocking the job for 6h. The
-      # original local pre-verification had missed both issues —
-      # it ran in a dirty build/ directory with stale binaries;
-      # this sequence was re-verified hermetic (rm -rf build) at the
-      # exact commands below.
+      # Gate 3: UBSan over the battery + the tour, strict mode: any
+      # UB aborts the run (-fno-sanitize-recover). The stdout tour
+      # runs to completion on its own (no stdin idiom needed — the
+      # EOF/'q' drive modes belonged to the retired window demos).
       # ----------------------------------------------------------------
-      - name: UBSan (test suite + examples, strict)
+      - name: UBSan (battery + tour, strict)
         run: |
           set -e
           UBSAN="-fsanitize=undefined -fno-sanitize-recover=undefined"
-          make BACKEND=headless CFLAGS_EXTRA="$UBSAN" >/dev/null
-          for t in test test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel; do
-            echo "UBSan: make $t"
-            make BACKEND=headless CFLAGS_EXTRA="$UBSAN" $t >/dev/null
-          done
-          make BACKEND=headless CFLAGS_EXTRA="$UBSAN" examples >/dev/null
-          make BACKEND=headless CFLAGS_EXTRA="$UBSAN" \
-            build/counter_perception_window build/counter_interactive \
-            build/hover_drag_4abs build/a11y_orca_demo >/dev/null
-          # stdout/BMP examples: their own present-per-frame loops
-          # hit the headless EOF auto-quit.
-          for d in counter_4abs multi_perception undo_via_graph antipattern_estimate palette_afford designer_tools; do
-            echo "UBSan: run $d (EOF auto-quit)"
-            timeout 30 ./build/$d </dev/null >/dev/null 2>/tmp/ub_run.err || { echo "$d FAILED"; cat /tmp/ub_run.err; exit 1; }
-            grep -q "runtime error" /tmp/ub_run.err && { cat /tmp/ub_run.err; exit 1; } || true
-          done
-          # windowed demos: stdin 'q' (headless.c's close idiom)
-          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
-            echo "UBSan: run $d (stdin 'q')"
-            timeout 30 sh -c "printf 'q\n' | ./build/$d" >/dev/null 2>/tmp/ub_run.err || { echo "$d FAILED"; cat /tmp/ub_run.err; exit 1; }
-            grep -q "runtime error" /tmp/ub_run.err && { cat /tmp/ub_run.err; exit 1; } || true
-          done
+          make clean >/dev/null
+          make CFLAGS_EXTRA="$UBSAN" >/dev/null
+          echo "UBSan: the battery"
+          make CFLAGS_EXTRA="$UBSAN" test >/dev/null
+          echo "UBSan: the tour"
+          timeout 30 ./build/acta_counter >/dev/null 2>/tmp/ub_run.err
+          grep -q "runtime error" /tmp/ub_run.err && { cat /tmp/ub_run.err; exit 1; } || true
           echo "UBSan strict: all clean"
 
       # ----------------------------------------------------------------
       # Gate 4: assertion-liveness self-check (mutation thinking on
-      # the NDEBUG guards themselves). A probe compiled with
-      # -DNDEBUG must STILL abort: exit 0 means the guards regressed
-      # and every assert-based suite is vacuous again (the f702d0a
-      # failure mode, caught before it can return).
+      # the NDEBUG guards themselves). A probe compiled with -DNDEBUG
+      # must STILL abort: exit 0 means the guards regressed and every
+      # assert-based suite is vacuous again.
       # ----------------------------------------------------------------
       - name: assertion-liveness probe (guards must keep assert alive)
         run: |
@@ -194,47 +152,22 @@ jobs:
           echo "assert-liveness probe: assert is live under -DNDEBUG (guards work)"
 
       # ----------------------------------------------------------------
-      # Gate 5 (ADR-0061 Phase 2a): ASan over the full root-suite
-      # battery, leak detection on. The first local run (2026-12-12)
-      # found two REAL defects and both were fixed and registered:
-      # tests/tape_law_c7_session_types.h ST8's compiled protocol `spt` was never
-      # freed (717B/36 objects), and src/tape_kernel.c's compile-tail
-      # dup loop re-dup'd the already-owned «choice» sentinels (11B
-      # each, guard 'H'/'M' not 'X' — now skipped via is_sentinel).
-      # Same drive modes as Gate 3: suites print to /dev/null, EOF
-      # auto-quit examples read /dev/null, windowed demos get stdin
-      # 'q', everything under `timeout 30`. Any ASan/LSan report
-      # aborts the job.
+      # Gate 5 (ADR-0061 Phase 2a): ASan over the battery + the tour,
+      # leak detection on. Clean FIRST: Gate 3's UBSan build leaves
+      # instrumented .o files in build/ that make (which does not
+      # track flag changes) would reuse — linking ASan without the
+      # UBSan runtime.
       # ----------------------------------------------------------------
-      - name: ASan (test suite + examples, strict)
+      - name: ASan (battery + tour, strict)
         run: |
           set -e
           ASAN="-fsanitize=address -fno-sanitize-recover=address"
           export ASAN_OPTIONS=detect_leaks=1:abort_on_error=1
-          # Clean FIRST: Gate 3's UBSan build leaves instrumented .o
-          # files in build/ that make (which does not track flag
-          # changes) would reuse — linking ASan without the UBSan
-          # runtime (the first CI run's ld failure class).
-          make BACKEND=headless clean
-          make BACKEND=headless CFLAGS_EXTRA="$ASAN" >/dev/null
-          for t in test test_ortho test_feedback test_leak_retirement test_interaction_process test_intent_compilation test_keyboard_channel \
-                   test_redo test_afford_hints test_wheel test_forms_scan test_lens \
-                   tape-battery; do
-            echo "ASan: make $t"
-            timeout 120 make BACKEND=headless CFLAGS_EXTRA="$ASAN" $t >/dev/null
-          done
-          make BACKEND=headless CFLAGS_EXTRA="$ASAN" examples >/dev/null
-          make BACKEND=headless CFLAGS_EXTRA="$ASAN" \
-            build/counter_perception_window build/counter_interactive \
-            build/hover_drag_4abs build/a11y_orca_demo >/dev/null
-          for d in counter_4abs multi_perception undo_via_graph antipattern_estimate palette_afford designer_tools; do
-            echo "ASan: run $d (EOF auto-quit)"
-            timeout 30 ./build/$d </dev/null >/dev/null 2>/tmp/asan_run.err || { echo "$d FAILED"; cat /tmp/asan_run.err; exit 1; }
-            grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
-          done
-          for d in counter_perception_window counter_interactive hover_drag_4abs a11y_orca_demo; do
-            echo "ASan: run $d (stdin 'q')"
-            timeout 30 sh -c "printf 'q\n' | ./build/$d" >/dev/null 2>/tmp/asan_run.err || { echo "$d FAILED"; cat /tmp/asan_run.err; exit 1; }
-            grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
-          done
+          make clean >/dev/null
+          make CFLAGS_EXTRA="$ASAN" >/dev/null
+          echo "ASan: the battery"
+          timeout 120 make CFLAGS_EXTRA="$ASAN" test >/dev/null
+          echo "ASan: the tour"
+          timeout 30 ./build/acta_counter >/dev/null 2>/tmp/asan_run.err
+          grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
           echo "ASan strict (incl. LeakSanitizer): all clean"

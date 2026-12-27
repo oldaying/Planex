@@ -1,6 +1,8 @@
 # Planex Roadmap — Matrix View
 
 > **Applies to**: v0.9-era (ADR-0056 forward). Replaces the flat Stage 0-19 list. Each row = one abstraction (the v0.7 seven). Each column = one maturity dimension.
+> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s Acta section.
+
 >
 > **Kernel note (ADR-0056/0059)**: the shipping kernel beneath this surface is the band kernel (`src/tape_kernel.c` + `src/planex_surface.c`); the v0.4-v0.7 promotions below shipped through the old kernel files whose semantics now live in the surface port. The 113-law band battery + physical-contract bench (`make tape-battery` / `make tape-bench`) are the kernel-level identity proof; the per-abstraction rows below describe the public-surface maturity.
 > **v0.3: ALL GREEN for the original four. v0.4/v0.7 rows appended at promotion time.**
