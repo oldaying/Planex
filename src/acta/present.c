@@ -157,6 +157,14 @@ void acta_node_flag(acta_node *n, const char *key, const char *value)
         n->flag_vals = nv;
         n->capflags = ncap;
     }
+    /* the guard pins nflags to [0, capflags): the field is an int
+     * read from a heap struct, and a negative value would write
+     * BEFORE the parallel arrays (the ArrayBound shape some
+     * clang-tidy versions flag on the bare index; the guard makes
+     * the path infeasible for every version). On every reachable
+     * path it is a no-op: the growth block above exits with
+     * nflags < capflags. */
+    if (n->nflags < 0 || n->nflags >= n->capflags) return;
     n->flag_keys[n->nflags] = acta_strdup(key);
     n->flag_vals[n->nflags] = acta_strdup(value);
     n->nflags++;
