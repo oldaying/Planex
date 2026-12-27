@@ -134,12 +134,25 @@ void acta_node_flag(acta_node *n, const char *key, const char *value)
             return;
         }
     if (n->nflags == n->capflags) {
+        /* grow BOTH parallel arrays or neither: realloc-ing them one
+         * at a time leaks the grown one when the other fails, and a
+         * half-committed capacity would strand the surviving array's
+         * new elements. The copy-then-swap form leaves the node
+         * fully intact on allocation failure. */
         int ncap = n->capflags ? n->capflags * 2 : 4;
-        char **nk = (char **)realloc(n->flag_keys,
-                                     (size_t)ncap * sizeof(char *));
-        char **nv = (char **)realloc(n->flag_vals,
-                                     (size_t)ncap * sizeof(char *));
-        if (!nk || !nv) return;
+        char **nk = (char **)malloc((size_t)ncap * sizeof(char *));
+        char **nv = (char **)malloc((size_t)ncap * sizeof(char *));
+        if (!nk || !nv) {
+            free(nk);
+            free(nv);
+            return;
+        }
+        if (n->nflags > 0) {
+            memcpy(nk, n->flag_keys, (size_t)n->nflags * sizeof(char *));
+            memcpy(nv, n->flag_vals, (size_t)n->nflags * sizeof(char *));
+        }
+        free(n->flag_keys);
+        free(n->flag_vals);
         n->flag_keys = nk;
         n->flag_vals = nv;
         n->capflags = ncap;
@@ -229,6 +242,22 @@ static void sig_str(unsigned long long *h, const char *s)
     *h *= 1099511628211ULL;
 }
 
+/* FNV-1a over one double's bytes — same order the old array-based
+ * walk read them in, so signatures are value-stable. Hashing the
+ * FIELD directly (not a local copy): the analyzer cannot prove a
+ * copied-out array's elements initialized when the source region
+ * has escaped into the tree, and sizeof(expr) as a loop bound is
+ * the bugprone-sizeof-expression shape (element-vs-byte count). */
+static void sig_double(unsigned long long *h, double d)
+{
+    const unsigned char *v = (const unsigned char *)&d;
+    int i;
+    for (i = 0; i < (int)sizeof(double); i++) {
+        *h ^= v[i];
+        *h *= 1099511628211ULL;
+    }
+}
+
 static unsigned long long node_sig(const acta_node *n)
 {
     unsigned long long h = 1469598103934665603ULL;
@@ -237,18 +266,13 @@ static unsigned long long node_sig(const acta_node *n)
     sig_str(&h, n->name);
     sig_str(&h, n->text ? n->text : "");
     if (n->has_value) {
-        const unsigned char *v = (const unsigned char *)&n->value;
-        for (i = 0; i < (int)sizeof(double); i++) {
-            h ^= v[i]; h *= 1099511628211ULL;
-        }
+        sig_double(&h, n->value);
     } else { h ^= 0x2f; h *= 1099511628211ULL; }
     if (n->has_rect) {
-        const double r[4] = { n->rx, n->ry, n->rw, n->rh };
-        const unsigned char *v = (const unsigned char *)r;
-        size_t k;
-        for (k = 0; k < sizeof(r); k++) {
-            h ^= v[k]; h *= 1099511628211ULL;
-        }
+        sig_double(&h, n->rx);
+        sig_double(&h, n->ry);
+        sig_double(&h, n->rw);
+        sig_double(&h, n->rh);
     } else { h ^= 0x3f; h *= 1099511628211ULL; }
     for (i = 0; i < n->nflags; i++) {
         sig_str(&h, n->flag_keys[i]);

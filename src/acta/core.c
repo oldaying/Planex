@@ -67,9 +67,26 @@ char *acta_strdup(const char *s)
 
 void acta_buf_reserve(acta_buf *b, size_t extra)
 {
+    size_t ncap;
+    char *np;
     if (b->n + extra + 1 <= b->cap) return;
-    while (b->cap < b->n + extra + 1) b->cap = b->cap ? b->cap * 2 : 64;
-    b->p = (char *)realloc(b->p, b->cap);
+    ncap = b->cap ? b->cap : 64;
+    while (ncap < b->n + extra + 1) ncap *= 2;
+    /* the temp-pointer realloc idiom (bugprone-suspicious-realloc-
+     * usage): assigning realloc(b->p) straight back to b->p loses
+     * the only live pointer when the growth fails. On OOM the
+     * serializer's scratch cannot grow and the next putc would
+     * write past the old cap — a loud, documented abort is the
+     * honest price (L5's canonical serializer never truncates
+     * silently). */
+    np = (char *)realloc(b->p, ncap);
+    if (!np) {
+        fprintf(stderr, "acta: out of memory (buffer growth to %zu bytes)\n",
+                ncap);
+        abort();
+    }
+    b->p = np;
+    b->cap = ncap;
 }
 
 void acta_buf_putc(acta_buf *b, char c)
@@ -198,7 +215,9 @@ acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
 
     r = &a->entries[a->n];
     memset(r, 0, sizeof(*r));
-    r->pub.seq = (acta_seq)(a->n + 1);          /* == its tick (L1) */
+    r->pub.seq = (acta_seq)a->n + 1;           /* == its tick (L1); the
+                                                * widening happens before
+                                                * the arithmetic, not after */
     r->pub.kind = acta_strdup(kind);
     r->pub.payload = acta_strdup(payload_json ? payload_json : "");
     r->pub.actor = who;
