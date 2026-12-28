@@ -11,8 +11,8 @@
 
 | What you want | Where |
 | --- | --- |
-| The shipping kernel (the Acta kernel, ADR-0097/0098) | `src/acta/` `include/planex/acta.h` `tests/test_acta.c` |
-| The canonical tour | `examples/acta_counter.c` |
+| The shipping kernel (the Acta kernel, ADR-0097/0098/0099) | `src/acta/` `include/planex/acta.h` `tests/test_acta.c` |
+| The canonical tour / the pixel tour | `examples/acta_counter.c` `examples/acta_pixels.c` |
 | Theory docs, ADRs, concepts | `docs/` |
 | Research measurement data (append-only) | `instruments/intentflow/observations/` |
 | Quality scripts (auditors/checkers) | `scripts/` |
@@ -24,8 +24,8 @@
 
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
-| `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger** | 2026-12-27 → now | 4 src + 1 header + 1 battery (53 laws) | ✓ battery + golden + sanitizers + mutation baseline | Active (the shipping kernel) |
-| `examples/` | The canonical tour | ADR-0097 | 2 files (tour + golden) | ✓ golden regression | Active |
+| `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099** | 2026-12-27 → now | 5 src + 1 header + 1 battery (64 laws) | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
+| `examples/` | The canonical tour + the pixel tour | ADR-0097/0099 | 4 files (2 tours + 2 goldens) | ✓ golden regression | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
 | `scripts/` | — | 15+ commits | ~18 files | ✓ callers + the inverted quarantine gate (ADR-0098) | Active |
@@ -45,15 +45,18 @@ The implementation of the paradigm the root `README.md` describes: the
 Acta kernel — an append-only, attested ledger of acts where state ≡ fold
 over the visible prefix, eight essence-derived laws as the whole public
 face (tick / acta / behavior / trace / present / act / protocol /
-constants), C17, zero dependencies, stdout-only. `Makefile` and
-`CMakeLists.txt` govern this layer (+ the tour). Namespace `acta_*`.
+constants), C17, zero dependencies; the pixel channel (raster + BMP,
+ADR-0099) renders the committed frame's declared visuals. `Makefile` and
+`CMakeLists.txt` govern this layer (+ the tours). Namespace `acta_*`.
 **This is the current user surface.**
 
 ### 2. The examples layer (`examples/`)
 
-The canonical tour (`acta_counter.c`) and its committed golden — the
-eight laws exercised end to end, byte-identical across runs (wall time
-excluded by contract). The 33 legacy demos are in the archive tag.
+The canonical tour (`acta_counter.c`) and the pixel tour
+(`acta_pixels.c`), each with its committed golden — the eight laws
+exercised end to end, byte-identical across runs (wall time excluded by
+contract), plus one deterministic BMP. The 33 legacy demos are in the
+archive tag.
 
 ### 3. The docs layer (`docs/`)
 

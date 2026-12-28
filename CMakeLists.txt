@@ -1,7 +1,8 @@
 # Planex — the Acta kernel tree (v9 architecture, ADR-0097/0098)
 #
-# One shipping kernel: include/planex/acta.h + src/acta/ (four files,
-# zero external dependencies). The legacy band-kernel line is retired
+# One shipping kernel: include/planex/acta.h + src/acta/ (five files,
+# zero external dependencies; ADR-0099 added the pixel channel — the
+# raster + BMP writer). The legacy band-kernel line is retired
 # to the archive tag legacy-band-kernel-2026-12-28 (ADR-0098).
 #
 # The instruments (instruments/intentflow/*) build here too — the
@@ -10,11 +11,11 @@
 # with the legacy face it called (ADR-0098 Decision 1).
 #
 # Build:   cmake -B build && cmake --build build
-# Verify:  ./build/test_acta          # the 53-law battery
+# Verify:  ./build/test_acta          # the 64-law battery
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.11.0 LANGUAGES C)
+project(planex VERSION 0.12.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -40,6 +41,7 @@ add_library(planex_lib STATIC
     src/acta/behavior.c
     src/acta/present.c
     src/acta/protocol.c
+    src/acta/raster.c
 )
 target_include_directories(planex_lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -53,6 +55,7 @@ target_include_directories(planex_lib PUBLIC
 # ============================================================
 set(STDOUT_DEMOS
     acta_counter
+    acta_pixels
 )
 # (No WINDOWED_DEMOS set() on the Acta tree: the tour is stdout-only.
 # The variable is intentionally ABSENT rather than empty — the build-
@@ -66,7 +69,7 @@ foreach(demo ${STDOUT_DEMOS})
 endforeach()
 
 # ============================================================
-# The 53-law battery (ADR-0097): one law per kernel claim.
+# The 64-law battery (ADR-0097/0099): one law per kernel claim.
 # ============================================================
 enable_testing()
 add_executable(test_acta tests/test_acta.c)

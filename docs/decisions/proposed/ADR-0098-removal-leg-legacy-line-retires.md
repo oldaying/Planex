@@ -71,7 +71,7 @@ Claim: the legacy line is gone and the gates enforce its absence. Implementation
 - [x] `make check-deprecation` → the whole-face branch accepts the face-level registry row; the selftest still fires.
 - [x] `make check-docs` → glossary pairs with acta.h's PLANEX_VERSION; kernel vocabulary pairs with Acta symbols; every cited ADR resolves; no phantom enum claims outside the exempt classes.
 - [x] `make -C instruments/intentflow/baseline test` (minus the classic arm) and the derivation + client suites green.
-- [x] `scripts/mutation_baseline.sh` → 5/5 mutants in `src/acta/core.c` killed by the 53-law battery.
+- [x] `scripts/mutation_baseline.sh` → 4/5 mutants in `src/acta/core.c` killed by the 53-law battery — **a claim corrected in the record**: M2 (the redo guard's boundary flip) SURVIVED, found by the baseline rerun at ADR-0099; the original "5/5 verified" here was wrong (the rerun on this ADR's own tree is the witness). Killed since ADR-0099's L2.12 law (the redo-at-head boundary); the baseline is 5/5 from that commit on.
 - [x] The archive tag `legacy-band-kernel-2026-12-28` exists and carries the full legacy line at its last green state.
 
 ## Consequences
@@ -157,6 +157,7 @@ One typed presentation tree, one canonical serialization. For a human reading th
 
 ## HISTORY
 
+- 2026-12-28 (post-landing correction): the Verification box's "5/5 mutants killed" claim was false — the baseline rerun during ADR-0099's landing found M2 (redo guard `>=` → `>`) surviving on this ADR's own tree: the 53-law battery tested `acta_can_redo` (the query) at the head but never `acta_redo` (the action). The box above is corrected in place, the killing law (L2.12) is ADR-0099's, and the correction is recorded here rather than papered over — the same discipline as ADR-0097's core.c recovery note.
 - 2026-12-28: Proposed and landed in one batch (the owner-ordered greenfield adoption; the archive tag `legacy-band-kernel-2026-12-28` marks the pre-removal state).
 
 ## References

@@ -12,8 +12,8 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_acta      # the 53-law battery
-#          make check-examples # the canonical tour vs its golden
+# Verify:  make test_acta      # the 64-law battery
+#          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
 INC_DIR  = include
@@ -27,16 +27,18 @@ CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
 CFLAGS  += $(CFLAGS_EXTRA)
 LDFLAGS ?=
 
-# The Acta kernel: four files, zero external dependencies (C17 libc;
-# not even -lm — the kernel does no floating-point math).
+# The Acta kernel: five files, zero external dependencies (C17
+# libc; the only floating-point surface is the raster's rect
+# containment — still no -lm). ADR-0099 added the pixel channel.
 CORE_SRCS = $(SRC_DIR)/acta/core.c $(SRC_DIR)/acta/behavior.c \
-	    $(SRC_DIR)/acta/present.c $(SRC_DIR)/acta/protocol.c
+		    $(SRC_DIR)/acta/present.c $(SRC_DIR)/acta/protocol.c \
+		    $(SRC_DIR)/acta/raster.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
-# The single example (the canonical tour; check_build_sync pairs this
-# list with CMakeLists' STDOUT_DEMOS — the variable names are the
-# gate's contract, kept from the pre-removal tree).
-EXAMPLES_NO_X11 = acta_counter
+# The examples (the canonical tour + the pixel tour; check_build_sync
+# pairs this list with CMakeLists' STDOUT_DEMOS — the variable names
+# are the gate's contract, kept from the pre-removal tree).
+EXAMPLES_NO_X11 = acta_counter acta_pixels
 EXAMPLES        = $(EXAMPLES_NO_X11)
 EXAMPLES_WINDOWED =
 
@@ -45,7 +47,8 @@ TEST_ACTA_SRC = $(TST_DIR)/test_acta.c
 
 .PHONY: all clean test test_acta examples check-examples check-compression \
         check-docs check-essence check-deprecation check-build-sync \
-        coverage coverage-clean install uninstall lib run-acta_counter
+        coverage coverage-clean install uninstall lib \
+	        run-acta_counter run-acta_pixels
 
 all: examples test
 
@@ -70,7 +73,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.11.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.12.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -86,12 +89,16 @@ examples: $(addprefix $(BUILD)/,$(EXAMPLES))
 $(BUILD)/acta_counter: $(EX_DIR)/acta_counter.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_counter.c $(CORE_OBJS) $(LDFLAGS)
 
-run-acta_counter: $(BUILD)/acta_counter ; ./$(BUILD)/acta_counter
+# The pixel tour (ADR-0099): the raster + BMP writer, golden-pinned.
+$(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_pixels.c $(CORE_OBJS) $(LDFLAGS)
+
+run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
 
 # ============================================================
-# The 53-law battery (ADR-0097): one law per kernel claim, printing
-# ALL LAWS VERIFIED. `make test` runs the manifest — which since
-# ADR-0098 names exactly this suite.
+# The 64-law battery (ADR-0097/0099): one law per kernel claim,
+# printing ALL LAWS VERIFIED. `make test` runs the manifest — which
+# since ADR-0098 names exactly this suite.
 # ============================================================
 test: $(TEST_ACTA)
 	./$(TEST_ACTA)

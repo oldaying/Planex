@@ -46,6 +46,34 @@ typedef struct {
     acta_entry pub;         /* kind/payload/just/meta point at copies */
 } acta_rec;
 
+/* ---- the presentation node, internal form (ADR-0099 moved the
+ * layout here from present.c: the pixel channel walks the SAME
+ * committed frame array the serializer walks, which means reading
+ * node fields — rect, text, flags — not calling setters. The node
+ * stays opaque in the public face (acta.h); only kernel files see
+ * the layout, and only present.c may mutate a tree.) ---- */
+struct acta_node {
+    char       *role;
+    char       *name;
+    char       *path;          /* identity: "/name/child/..." */
+    char       *text;          /* nullable */
+    double      value;
+    bool        has_value;
+    double      rx, ry, rw, rh;
+    bool        has_rect;
+    char      **flag_keys;     /* parallel kv arrays, owned copies */
+    char      **flag_vals;
+    int         nflags, capflags;
+    acta_node **children;
+    int         nchildren, capchildren;
+    acta_node  *parent;
+};
+
+/* the committed frame's flat node array (a->frame_nodes[0..nframe)),
+ * in preorder == paint order — the one walk every channel shares
+ * (the serializer in present.c, the raster in raster.c); NULL or
+ * nframe==0 before the first acta_frame_end. */
+
 struct acta {
     char        *name;
     acta_rec    *entries;   /* physical array; seq = index + 1 */

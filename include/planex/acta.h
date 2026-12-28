@@ -62,23 +62,28 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.11.0 — the architecture face (v9 architecture line,
+ * Status: v0.12.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
+ * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
+ * writer join law 5's face (the first pixel path on main since the
+ * retirement; the channel renders the committed frame's declared
+ * visuals: rects, flags-driven colors, the 8x16 bitmap face).
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
 
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 /* The version triple (the glossary's "Applies to" pairs with this
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 11
+#define PLANEX_VERSION_MINOR 12
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.11.0"
+#define PLANEX_VERSION "0.12.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -259,6 +264,52 @@ const char *acta_serialize(const acta *a);
 const acta_node *acta_hit(const acta *a, double x, double y);
 /* The node's identity path, borrowed ("/app/row/btn-inc" style). */
 const char *acta_node_path(const acta_node *n);
+
+/* ---- Law 5, the pixel channel: the software raster (ADR-0099) --- */
+
+/* The display channel of law 5: a deterministic software raster
+ * that projects the SAME committed frame acta_serialize renders —
+ * one walk over one tree, no second render path, no state of its
+ * own (pixels are a projection, never a truth source). Caller
+ * owns the raster; nothing in the acta knows it exists. */
+typedef struct acta_raster acta_raster;
+
+acta_raster *acta_raster_new(int width, int height);
+void         acta_raster_free(acta_raster *r);
+int          acta_raster_width(const acta_raster *r);
+int          acta_raster_height(const acta_raster *r);
+
+/* Project the last committed frame into the raster (the declared-
+ * visuals law — the channel invents nothing):
+ *   - the canvas clears to the root's "bg" flag (default #FFFFFF);
+ *   - a node with a rect fills it: flag "bg" (default #FFFFFF);
+ *     colors parse as "#RRGGBB", six hex digits, case-insensitive;
+ *     an unparseable color counts as absent (defaults apply);
+ *   - a node with BOTH rect and text draws the text inside the
+ *     rect: flag "fg" (default #000000), the 8x16 bitmap face,
+ *     anchored 2px inside the rect, '\n' advancing one 16px line,
+ *     clipped to the node's own rect and the raster; a rect covers
+ *     the integer pixels whose top-left corner lies inside it —
+ *     the same containment acta_hit uses, so what you can hit is
+ *     what you can see;
+ *   - tree order is paint order: later nodes paint over earlier
+ *     ones (the same rule the hit tie-break encodes).
+ * No frame committed yet -> the white canvas alone. Deterministic:
+ * the same frame always renders the same pixels (no wall time, no
+ * addresses anywhere in the path — the battery pins this). */
+void acta_raster_render(const acta *a, acta_raster *r);
+
+/* Pixel read (tests, goldens, channels): 0x00RRGGBB. Outside the
+ * raster or before any render: the white default (the raster is
+ * opaque like a screen; there is no alpha path). */
+uint32_t acta_raster_pixel(const acta_raster *r, int x, int y);
+
+/* Write a deterministic 24-bit BMP (BITMAPINFOHEADER, bottom-up
+ * rows padded to 4 bytes, no timestamps): the same raster always
+ * writes the same bytes. Returns 0 on success, -1 on argument or
+ * I/O errors. The 54-byte header is a pure function of the pixel
+ * array — nothing else enters the file. */
+int acta_raster_write_bmp(const acta_raster *r, const char *path);
 
 /* ---- Law 6: the act path ----------------------------------------- */
 

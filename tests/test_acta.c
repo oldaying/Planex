@@ -107,6 +107,13 @@ int main(void)
         acta_fold(a, counter_fold, &st);
         LAW("L2.11 state ≡ fold: counter sees 2 increments",
             st.count == 2);
+
+        /* redo at the head is a no-op — the boundary the M2 mutant
+         * (guard >= -> >) breaks; this law is its killer (the gap
+         * ADR-0098's 5/5 claim missed, found by the baseline rerun) */
+        LAW("L2.12 redo at the head returns 0 and moves nothing",
+            acta_redo(a) == 0 && acta_len(a) == 2 &&
+            acta_now(a) == 2);
         acta_close(a);
     }
 
@@ -387,6 +394,130 @@ int main(void)
             acta_budget_decide(100, 350) == ACTA_LOD_SKELETAL);
         LAW("L8.4 beyond 4x is STALE",
             acta_budget_decide(100, 500) == ACTA_LOD_STALE);
+    }
+
+    /* ============ L5 (cont.): the pixel channel (ADR-0099) ============ */
+    {
+        acta *a = acta_open("raster");
+        acta_node *root, *panel, *overlay, *longbox, *badcol;
+        acta_raster *r1, *r2;
+        const acta_node *h;
+        int x, y, same;
+
+        /* one frame, every declared-visual shape the channel knows */
+        root = acta_frame_begin(a);
+        acta_node_flag(root, "bg", "#F4F1EA");
+        panel = acta_node_child(root, "panel", "p1");
+        acta_node_rect(panel, 10, 10, 30, 20);
+        acta_node_flag(panel, "bg", "#2E5E4E");
+        acta_node_flag(panel, "fg", "#FFFFFF");
+        acta_node_text(panel, "OK");
+        overlay = acta_node_child(root, "overlay", "o1");
+        acta_node_rect(overlay, 25, 18, 20, 10);
+        acta_node_flag(overlay, "bg", "#8C3B2E");
+        longbox = acta_node_child(root, "label", "long");
+        acta_node_rect(longbox, 0, 40, 20, 16);
+        acta_node_text(longbox, "OVERLONG");
+        badcol = acta_node_child(root, "label", "bad");
+        acta_node_rect(badcol, 50, 50, 8, 8);
+        acta_node_flag(badcol, "bg", "red");   /* no '#': unparseable */
+        acta_frame_end(a);
+
+        r1 = acta_raster_new(60, 60);
+        r2 = acta_raster_new(60, 60);
+        LAW("L5.9 the raster exists with the declared extent",
+            r1 && r2 && acta_raster_width(r1) == 60 &&
+            acta_raster_height(r1) == 60);
+        acta_raster_render(a, r1);
+
+        LAW("L5.10 the canvas takes the root's declared bg; outside "
+            "the raster reads the white default",
+            acta_raster_pixel(r1, 2, 2) == 0x00F4F1EAu &&
+            acta_raster_pixel(r1, 500, 500) == 0x00FFFFFFu);
+        LAW("L5.11 a rect fills with its declared bg; an unparseable "
+            "color counts as absent (the white default)",
+            acta_raster_pixel(r1, 12, 28) == 0x002E5E4Eu &&
+            acta_raster_pixel(r1, 52, 52) == 0x00FFFFFFu);
+        /* 'O' at glyph origin (12,12): row 1 is 0x3C, column 2 lit */
+        LAW("L5.12 text draws the 8x16 face in the declared fg",
+            acta_raster_pixel(r1, 14, 13) == 0x00FFFFFFu);
+        /* "OVERLONG" in a 20px box: ink inside, canvas past the edge */
+        LAW("L5.13 text clips to its node's own rect",
+            acta_raster_pixel(r1, 4, 43) == 0x000000u &&
+            acta_raster_pixel(r1, 21, 45) == 0x00F4F1EAu);
+        /* the overlay (later in walk order) wins the overlap */
+        LAW("L5.14 paint order: later nodes paint over earlier ones",
+            acta_raster_pixel(r1, 30, 22) == 0x008C3B2Eu);
+        h = acta_hit(a, 30, 22);
+        LAW("L5.15 what you can hit is what you can see: the hit at "
+            "the overlap returns the node whose color the pixel shows",
+            h && strcmp(acta_node_path(h), "/raster/o1") == 0 &&
+            acta_raster_pixel(r1, 30, 22) == 0x008C3B2Eu);
+
+        acta_raster_render(a, r2);
+        same = 1;
+        for (y = 0; y < 60 && same; y++)
+            for (x = 0; x < 60; x++)
+                if (acta_raster_pixel(r1, x, y) !=
+                    acta_raster_pixel(r2, x, y)) { same = 0; break; }
+        LAW("L5.16 two renders of one frame are pixel-identical "
+            "(the channel's determinism)", same);
+
+        /* rebuild the identical tree: new frame entry, same pixels */
+        root = acta_frame_begin(a);
+        acta_node_flag(root, "bg", "#F4F1EA");
+        panel = acta_node_child(root, "panel", "p1");
+        acta_node_rect(panel, 10, 10, 30, 20);
+        acta_node_flag(panel, "bg", "#2E5E4E");
+        acta_node_flag(panel, "fg", "#FFFFFF");
+        acta_node_text(panel, "OK");
+        overlay = acta_node_child(root, "overlay", "o1");
+        acta_node_rect(overlay, 25, 18, 20, 10);
+        acta_node_flag(overlay, "bg", "#8C3B2E");
+        longbox = acta_node_child(root, "label", "long");
+        acta_node_rect(longbox, 0, 40, 20, 16);
+        acta_node_text(longbox, "OVERLONG");
+        badcol = acta_node_child(root, "label", "bad");
+        acta_node_rect(badcol, 50, 50, 8, 8);
+        acta_node_flag(badcol, "bg", "red");
+        acta_frame_end(a);
+        acta_raster_render(a, r1);
+        same = 1;
+        for (y = 0; y < 60 && same; y++)
+            for (x = 0; x < 60; x++)
+                if (acta_raster_pixel(r1, x, y) !=
+                    acta_raster_pixel(r2, x, y)) { same = 0; break; }
+        LAW("L5.17 a rebuilt identical frame renders identical pixels",
+            same);
+
+        /* the BMP: same raster, two writes, byte-identical files */
+        {
+            static unsigned char ba[20000], bb[20000];
+            size_t na = 0, nb = 0;
+            FILE *fa, *fb;
+            int ok = 0;
+            if (acta_raster_write_bmp(r1, "acta_law_raster_a.bmp") == 0 &&
+                acta_raster_write_bmp(r1, "acta_law_raster_b.bmp") == 0) {
+                fa = fopen("acta_law_raster_a.bmp", "rb");
+                fb = fopen("acta_law_raster_b.bmp", "rb");
+                if (fa && fb) {
+                    na = fread(ba, 1, sizeof(ba), fa);
+                    nb = fread(bb, 1, sizeof(bb), fb);
+                    fclose(fa); fclose(fb);
+                    /* 60x60x3 padded to 180/row + 54 header */
+                    ok = na == nb && na == 54u + 180u * 60u &&
+                         memcmp(ba, bb, na) == 0;
+                }
+            }
+            remove("acta_law_raster_a.bmp");
+            remove("acta_law_raster_b.bmp");
+            LAW("L5.18 the BMP is deterministic bytes (two writes "
+                "byte-identical, size = 54 + padded rows)", ok);
+        }
+
+        acta_raster_free(r1);
+        acta_raster_free(r2);
+        acta_close(a);
     }
 
     /* ============ the master law: determinism ============ */

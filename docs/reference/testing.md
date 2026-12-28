@@ -9,7 +9,7 @@
 
 | Asset class | Location | Governed by | CI consumer |
 |---|---|---|---|
-| The law battery | `tests/test_acta.c` (53 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
+| The law battery | `tests/test_acta.c` (64 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
 | The golden byte-compare (tour) | `examples/acta_counter.expected` | ADR-0097's tour contract | ci.yml cmake job + `make check-examples` |
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
@@ -34,7 +34,7 @@ registered future leg.
 
 | Quantity | Value | Reproduce |
 |---|---|---|
-| The 53-law battery | ~0.1 s | `make test_acta` |
+| The 64-law battery | ~0.1 s | `make test_acta` |
 | The tour | ~0.05 s | `./build/acta_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
 | Full local gate route | < 1 s | `make clean && make test check-examples check-build-sync` |
@@ -83,7 +83,7 @@ bash scripts/mutation_baseline.sh
 
 Five one-line mutants in `src/acta/core.c` (operator replace,
 boundary flip, constant offset, guard neuter, dropped clamp); the
-53-law battery must kill each (nonzero exit or a failed law). The
+64-law battery must kill each (nonzero exit or a failed law). The
 script restores the pristine source after every mutant (cmp-verified)
 and reports `5 killed / 5 mutants`. A survivor is a registered KNOWN
 GAP, printed in the summary — never hidden.

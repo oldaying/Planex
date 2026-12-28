@@ -19,23 +19,10 @@
 #include <stdio.h>
 
 /* ================= law 5: the node =============================== */
-
-struct acta_node {
-    char       *role;
-    char       *name;
-    char       *path;          /* identity: "/name/child/..." */
-    char       *text;          /* nullable */
-    double      value;
-    bool        has_value;
-    double      rx, ry, rw, rh;
-    bool        has_rect;
-    char      **flag_keys;     /* parallel kv arrays, owned copies */
-    char      **flag_vals;
-    int         nflags, capflags;
-    acta_node **children;
-    int         nchildren, capchildren;
-    acta_node  *parent;
-};
+/* (the node layout lives in acta_internal.h since ADR-0099: the
+ * pixel channel reads the committed frame's nodes directly — one
+ * walk, one tree, every channel. present.c remains the only file
+ * that MUTATES nodes.) */
 
 static void node_free(acta_node *n)
 {

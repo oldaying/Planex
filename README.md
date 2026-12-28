@@ -2,7 +2,7 @@
 
 > **Plane + X** — a UI library whose kernel is **Acta**: an append-only, attested record of acts where **state ≡ fold over the record** and eight essence-derived laws ([ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md), [the Acta route](docs/concepts/canonical/2026-12-27-acta-route.md)) are the whole public face. One clock (an entry's identity is its logical instant), one mutation gate, one serializer per frame; undo is a cursor motion that behavior machines and machine promises fold back with for free.
 >
-> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. The window/backend leg will absorb those capabilities from the archive tag.
+> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. Since v0.12.0 ([ADR-0099](docs/decisions/proposed/ADR-0099-the-raster-leg.md)) the pixel channel is back: the raster renders the committed frame's declared visuals to a deterministic software canvas and a byte-exact BMP. The window/backend leg continues against the archive tag.
 
 [![CI](https://github.com/oldaying/Planex/actions/workflows/ci.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/ci.yml)
 [![Static Analysis](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml)
@@ -20,10 +20,11 @@ cd Planex
 cmake -B build
 cmake --build build --config Release
 ./build/acta_counter                # the Acta kernel's canonical tour — eight laws, one counter
-./build/test_acta                  # the 53-law battery
+./build/acta_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
+./build/test_acta                  # the 64-law battery
 ```
 
-Zero external dependencies. stdout only — no window required. The tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
+Zero external dependencies. The canonical tour is stdout-only; the pixel tour renders the same committed frames to a software raster and (optionally) a 24-bit BMP file — the frame entry's payload is the complete recipe for the pixels (the declared-visuals law, ADR-0099). The canonical tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
 ```bash
 make test_acta                      # the battery, make track
@@ -95,16 +96,16 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 ```bash
 cmake -B build
 cmake --build build --config Release
-make test    # the 53-law battery (make track)
+make test    # the 64-law battery (make track)
 ```
 
-No backend matrix, no optional dependencies: the Acta kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. Platform backends (x11/win32/cocoa/headless) are a registered future leg absorbed from the archive tag (ADR-0098's Known Issues).
+No backend matrix, no optional dependencies: the Acta kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; platform windows (x11/win32/cocoa) are a registered future leg absorbed from the archive tag (ADR-0098's Known Issues).
 
 ---
 
 ## Roadmap
 
-The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/state/roadmap-matrix.md). The registered next legs (ADR-0097/0098): the window-backend leg (Acta presentations on real backends, absorbed from the archive tag), the compaction leg (the ledger's band-tail successor), and the Acta fuzz campaign (the nightly slot ADR-0090 reserved). Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) (ADR-0061: layout charter, seed protocol, coverage route, ASan gate, mutation baseline — the mutation baseline must stay 5/5).
+The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/state/roadmap-matrix.md). The registered next legs (ADR-0097/0098/0099): the window-backend leg (platform windows, the shaping/IME/a11y stack, absorbed from the archive tag), the compaction leg (the ledger's band-tail successor), and the Acta fuzz campaign (the nightly slot ADR-0090 reserved). The pixel channel (ADR-0099) has landed. Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) (ADR-0061: layout charter, seed protocol, coverage route, ASan gate, mutation baseline — the mutation baseline must stay 5/5).
 
 ---
 

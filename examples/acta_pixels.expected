@@ -1,0 +1,11 @@
+== the Acta raster: the pixel channel (ADR-0099) ==
+
+[L5] canvas 128x88; the root's declared paper at (64,2): #F4F1EA
+[L5] the inc button's declared fill at (40,52): #2E5E4E
+[L5] the dec button's declared fill at (84,52): #8C3B2E
+[L5] the title's ink (a lit 't' stroke at (7,10)): #000000
+[L5] hit(20,44) -> /pixels/inc; the pixel there is the button's own fill #2E5E4E
+[L6] after the typed command, the status reads: count = 1 (the fold, not a flag)
+[L5] two renders of one frame are pixel-identical: yes
+[L5] fnv1a(pixels) = 1fef3e6cf6ce2f5e
+[L5] the BMP is 33846 bytes (54 + 384 x 88), byte-deterministic by shape

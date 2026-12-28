@@ -91,6 +91,24 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.12.0 (ADR-0099: the raster leg — the pixel channel)
+
+Additive; no existing call changes meaning. New API group in [acta.h](include/planex/acta.h): `acta_raster_new/free/width/height/render/pixel/write_bmp`. If your app wants pixels: build frames as before, then `acta_raster_render(a, r)` and (optionally) `acta_raster_write_bmp(r, path)`.
+
+#### `++ API changes:`
+
+- **New: the pixel channel** (law 5's display projection, ~8 functions). The declared-visuals law: a node paints a box iff it declared a rect (flag `bg`, default `#FFFFFF`), ink iff it declared rect AND text (flag `fg`, default `#000000`), the canvas clears to the root's `bg`; colors are `#RRGGBB` strings; containment matches `acta_hit`; tree order is paint order.
+- **New example**: `examples/acta_pixels.c` (+ golden) joins `acta_counter`; the battery grows 53 → 63 laws (L5.9–L5.18).
+
+#### `++ Internal changes:`
+
+- `struct acta_node`'s layout moved from `src/acta/present.c` to `src/acta/acta_internal.h` (the pixel channel reads the committed frame's nodes; the public face stays opaque; `present.c` is still the only mutator). Kernel-internal only — no public-header change beyond the raster group.
+- The 8x16 font table is ported byte-identical from the archive tag's `font.c` (public domain) into `src/acta/raster.c`.
+
+#### `++ Build changes:`
+
+- None: still `make` / `cmake -B build`; `planex.pc` version 0.12.0.
+
 ### v0.11.0 (ADR-0098: the removal leg — the legacy line retires)
 
 The greenfield adoption completes: the Acta kernel is the whole tree. **If your code called the legacy `px_*` face, it does not compile against v0.11 — by design.** The archived tree at tag `legacy-band-kernel-2026-12-28` is the compatibility story: pin to it until the backend leg lands, or port.

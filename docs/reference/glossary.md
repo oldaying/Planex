@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.11.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.12.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -389,6 +389,13 @@ Planex hook: the channel×form matrix is the repo's variety ledger. Each compile
 ---
 
 ## R
+
+<a id="raster"></a>
+### Raster
+
+Law 5's display channel ([ADR-0099](../decisions/proposed/ADR-0099-the-raster-leg.md)): a deterministic software raster (`acta_raster_*`) that projects the last committed frame — the SAME tree walk `acta_serialize` renders — into pixels and a byte-deterministic 24-bit BMP. The channel's law is **declared visuals**: it invents nothing; a node paints a box iff it declared a rect (flag `bg`, default white), ink iff it declared text (flag `fg`, default black, the 8x16 bitmap face), the canvas clears to the root's `bg`. Tree order is paint order (the same rule the hit tie-break encodes), and a rect covers exactly the pixels `acta_hit` would hit. Ported from the archived `fb.c`/`font.c` at tag `legacy-band-kernel-2026-12-28` — a deliberate port, not an inheritance.
+
+---
 
 <a id="relation"></a>
 ### Relation
