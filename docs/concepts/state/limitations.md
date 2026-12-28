@@ -1,6 +1,6 @@
 # Limitations and Known Gaps
 
-> **Applies to**: v0.17.0 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
+> **Applies to**: v0.17.1 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
 
 Research-grade projects gain credibility by being explicit about their limitations. seL4 lists which security properties are proven and which aren't. Lean lists which axioms are consistent and which are open. Planex must do the same.
 
@@ -8,7 +8,7 @@ This document is the **canonical source of truth** for "what's not done yet." If
 
 ---
 
-## The Acta kernel's limitations (v0.17.0 — the live ledger)
+## The Acta kernel's limitations (v0.17.1 — the live ledger)
 
 The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); its gaps, each registered in the owning ADR's Known Issues:
 
@@ -20,7 +20,7 @@ The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-00
 | A4 | ~~Compaction's checkpoint is caller-supplied~~ RESOLVED at v0.16.0 | — | [ADR-0107](../../decisions/proposed/ADR-0107-the-certified-checkpoint.md) | The kernel now certifies a checkpoint it fully understands: `acta_checkpoint` digests the kernel-visible folds (registered machines' states, registered protocols' openness with promise identity, the cursor), `acta_compact_k` records it, and `acta_checkpoint_certified` re-checks it (the compaction law, checked not trusted — L2.42–L2.48, M11). The caller's own checkpoint still rides the marker verbatim beside it (the app's state domain is the app's — the division of labor, restated); the certification detects drift, not forgery (FNV-family honesty). |
 | A5 | ~~Compaction's protocol guard is conservative~~ RESOLVED at v0.14.1 | — | [ADR-0104](../../decisions/proposed/ADR-0104-the-closure-aware-guard.md) | The guard is closure-aware: a promise's lifecycle folds WHOLE (open + closure inside the window, or neither — the split state is refused because it has no honest is-open answer). Folded promises answer closed by the guard's invariant (L2.38–L2.41b); the residual is the promise-grained undo floor, which IS the epoch's contract. |
 | A6 | ~~No archive persistence format~~ RESOLVED at v0.14.0 | — | [ADR-0103](../../decisions/proposed/ADR-0103-the-restore-leg.md) | `acta_restore` replays stitched archive text (segments + the dump's live tail) through the single gate — `dump . restore = identity` (L2.24, I8); the typed header is rebuilt by the writers' inverse table. The honest residual: the frame projection is not rebuilt by restore (one frame cycle rebuilds it) and the meta reconstruction is a stated canonicalization for app payloads carrying the four key names; protocol handles re-attach by adoption since v0.14.2 (ADR-0105). |
-| A7 | ~~No fuzz campaign~~ RESOLVED at v0.13.1 | — | [ADR-0101](../../decisions/proposed/ADR-0101-the-fuzz-campaign-acta-leg.md) | The campaign runs nightly (`make fuzz_acta`, 20k bounded iterations, the twin-session oracle + sanitizer pair); the honest residual is the campaign's SCOPE (random-walk coverage, not guidance; the protocol-handle vocabulary deferred — ADR-0101's Known Issues). |
+| A7 | ~~No fuzz campaign~~ RESOLVED at v0.13.1; vocabulary completed at v0.17.1 | — | [ADR-0101](../../decisions/proposed/ADR-0101-the-fuzz-campaign-acta-leg.md), [ADR-0109](../../decisions/proposed/ADR-0109-the-handle-vocabulary.md) | The campaign runs nightly (`make fuzz_acta`, 20k bounded iterations, the twin-session oracle + sanitizer pair); since v0.17.1 the vocabulary includes the protocol HANDLE machinery (open/complete/cancel through live lenses, I9 — the compaction guard's protocol arm is under conjunction coverage). The honest residual: random-walk coverage, not guidance — the campaign cannot TARGET states; that is a different campaign architecture, registered here as the row's remaining scope. |
 | A8 | ~~Trace diff is build-scoped, not cursor-scoped~~ RESOLVED at v0.17.0 | — | [ADR-0108](../../decisions/proposed/ADR-0108-the-cursor-scoped-readout.md) | The readout is cursor-scoped: the diff base is the last frame table inside the VISIBLE prefix (L4.12–L4.19, M12), `from` and the entry's `just` name it, and after an undo the readout describes the visible transition — a frame matching the visible baseline owes nothing. The honest residuals: the post-undo damage box can be over-wide (it covers the visible transition, not the pixel delta — repaint-safe), and restored sessions start table-less (their first frame is a first-frame readout; a payload deserializer was weighed and rejected as a second grammar). |
 
 ---

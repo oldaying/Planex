@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.17.1 (ADR-0109: the handle vocabulary — verification surface)
+
+No API change. The fuzz campaign's vocabulary gains the protocol handle machinery (ops 14/15, invariant I9); `tests/fuzz_acta.c` stays out of tests/MANIFEST by design (the nightly is the trend gate).
+
 ### v0.17.0 (ADR-0108: the cursor-scoped readout)
 
 Behavioral in the post-undo case only. New internals: per-frame signature tables (opaque; not an API). After an undo, the next frame's `trace.from`, the frame payload's `"from"`, and the frame entry's `just[0]` name the VISIBLE prefix's last frame (previously: the pre-undo build); `added/removed/changed` and the damage box describe the visible transition (a matching frame owes nothing; the box can be over-wide — repaint-safe). No-undo behavior is byte-identical. The battery grows to 129 laws (L4.12–L4.19); the mutation baseline to 12 (M12).

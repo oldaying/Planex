@@ -35,7 +35,7 @@ registered future leg.
 | Quantity | Value | Reproduce |
 |---|---|---|
 | The 129-law battery | ~0.1 s | `make test_acta` |
-| The fuzz campaign (ADR-0101) | seconds (20k iters) | `make fuzz_acta` — nightly with the sanitizer oracle; bounded, seeded, reproducible |
+| The fuzz campaign (ADR-0101; vocabulary ADR-0109) | seconds (20k iters) | `make fuzz_acta` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 16 ops incl. the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
 | The tour | ~0.05 s | `./build/acta_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
 | Full local gate route | < 1 s | `make clean && make test check-examples check-build-sync` |

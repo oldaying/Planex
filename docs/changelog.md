@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0109: The handle vocabulary — the campaign learns to keep promises (v0.17.1)
+
+- **The fuzz vocabulary gains the protocol HANDLE machinery** ([tests/fuzz_acta.c](../tests/fuzz_acta.c)): op 14 opens a promise through a live handle (a per-twin pool of four slots), op 15 completes/cancels through a random pool lens and always probes `is_open` — every touch twin-agrees on accept AND reject. The pool keeps its dead: completed and folded handles stay, so the states the deferred vocabulary owed (a closure through a closed lens, a touch on a folded promise, undo re-opening a promise) are reachable and checked.
+- **The compaction conjunction arrives for free**: the campaign's random compactions now meet registered open promises (the ADR-0104 guard refuses; the twins agree on the refusal) and whole-lifecycle windows — the guard's protocol arm is under conjunction coverage for the first time.
+- **Invariant I9 (the handle lens)**: ADR-0105's twin-lens laws promoted from battery isolation to campaign conjunction. The battery count is unchanged (129 laws — the campaign is a nightly trend gate); the nightly budget is unchanged (20k; the new ops join the 16-way draw).
+- Verified: default seed 20k; seeds 7/12345/999999/31337 at 8k–12k; ASan+UBSan 15k (seed 555) — all invariants held. ADR-0101's deferred-vocabulary caveat retires; the A7 row narrows to its true residual (random-walk, not guidance). Version v0.17.1 (a patch — ADR-0101's v0.13.1 is the precedent).
+
 ### Added — ADR-0108: The cursor-scoped readout — the trace diff learns whose transition it is describing (v0.17.0)
 
 - **The diff base is cursor-scoped** ([src/acta/present.c](../src/acta/present.c)): the kernel keeps one signature table per frame it builds (sorted rows, owned paths, keyed by the frame's seq), and `acta_frame_end` diffs against the last table inside the VISIBLE prefix (`base < seq <= cursor`). After an undo, the readout describes the transition the LEDGER claims — a frame matching the visible state's own baseline owes NOTHING (L4.14) — instead of the build pipeline's accidental last output. `trace.from` and the frame entry's `just` name the same seq (L4.15): one citation discipline.

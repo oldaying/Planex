@@ -45,6 +45,14 @@
  *      byte-identically: the stitched archive (all segments the
  *      compactions handed out, in order, plus the current dump's
  *      live tail) IS the session's whole visible history.
+ *   I9 the handle lens (ADR-0109) — every protocol op through a
+ *      live HANDLE (open/complete/cancel/is_open) agrees across
+ *      the twins on accept AND reject: the handle stores nothing,
+ *      so two identical scripts cannot make two lenses disagree —
+ *      the vocabulary ADR-0101 deferred, now drawn like any other
+ *      op (the pool keeps completed handles: a closure through a
+ *      closed lens and a fold-past-a-folded-promise are states the
+ *      campaign owes).
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -225,11 +233,18 @@ static void check_raster(acta *x, acta *y)
  * accumulate x's archive segments in order — the round-trip op's
  * stitching material (I8). */
 
+/* the handle pool (ADR-0109): up to POOL live lenses per twin,
+ * opened by op 14, closed by op 15, probed after every touch.
+ * Completed/folded handles STAY (a closed lens's refusals and a
+ * folded promise's epoch answers are states worth reaching). */
+#define POOL 4
+
 static void apply_op(acta *x, acta *y, acta_interactor *mx,
                      acta_interactor *my, unsigned long long *seed,
-                     char **acc, size_t *acc_len)
+                     char **acc, size_t *acc_len,
+                     acta_protocol *px[POOL], acta_protocol *py[POOL])
 {
-    unsigned long long op = pick(seed, 14);
+    unsigned long long op = pick(seed, 16);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
@@ -428,6 +443,65 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
               "twin adopted lenses agree on is_open");
         break;
     }
+    case 14: {                           /* a promise opened through
+                                          * a LIVE HANDLE (ADR-0109):
+                                          * registration, the entry,
+                                          * and the lens's openness
+                                          * must all twin-agree */
+        static const char *const NAMES[] = { "save", "fetch", "hold" };
+        const char *nm = NAMES[pick(seed, 3)];
+        int slot = (int)pick(seed, POOL), k;
+        acta_protocol *ax = NULL, *ay = NULL;
+        if (px[slot] != NULL) break;      /* the pool slot is taken:
+                                           * an op spent, a state
+                                           * kept — the campaign does
+                                           * not force progress */
+        ax = acta_protocol_open(x, nm, "fuzz");
+        ay = acta_protocol_open(y, nm, "fuzz");
+        CHECK((ax == NULL) == (ay == NULL),
+              "twin handle opens agree");
+        if (ax && ay) {
+            px[slot] = ax;
+            py[slot] = ay;
+            CHECK(acta_protocol_is_open(ax),
+                  "the fresh lens answers open");
+            CHECK(acta_protocol_is_open(ax) ==
+                  acta_protocol_is_open(ay),
+                  "twin fresh lenses agree on is_open");
+        }
+        (void)k;
+        break;
+    }
+    case 15: {                           /* a closure (or a refused
+                                          * one) through a random
+                                          * pool lens, then the
+                                          * probe: complete/cancel on
+                                          * a closed or folded handle,
+                                          * and is_open after undo or
+                                          * fold, are exactly the
+                                          * states the deferred
+                                          * vocabulary owed */
+        static const char *const PAY[] = { "{}", "{\"ok\":1}", "x" };
+        int slot = (int)pick(seed, POOL);
+        int complete = (int)pick(seed, 2);
+        const char *pay = PAY[pick(seed, 3)];
+        acta_protocol *ax = px[slot], *ay = py[slot];
+        if (!ax || !ay) break;            /* empty slot: a no-op draw */
+        if (complete) {
+            acta_seq sx = acta_protocol_complete(ax, pay);
+            acta_seq sy = acta_protocol_complete(ay, pay);
+            CHECK(sx == sy,
+                  "twin completes agree (accept or refuse)");
+        } else {
+            acta_seq sx = acta_protocol_cancel(ax, pay);
+            acta_seq sy = acta_protocol_cancel(ay, pay);
+            CHECK(sx == sy,
+                  "twin cancels agree (accept or refuse)");
+        }
+        CHECK(acta_protocol_is_open(ax) == acta_protocol_is_open(ay),
+              "twin lenses agree on is_open after the touch");
+        break;
+    }
     default: break;
     }
 }
@@ -449,13 +523,19 @@ static void harness_one(unsigned long long seed)
                                         * x's archive segments, in
                                         * the order handed out */
     size_t acc_len = 0;
+    acta_protocol *px[POOL], *py[POOL];  /* the handle pool (I9):
+                                        * NULL = empty slot; the
+                                        * handles themselves are
+                                        * session-registered and
+                                        * freed by acta_close */
     int step;
 
+    for (step = 0; step < POOL; step++) { px[step] = NULL; py[step] = NULL; }
     acta_mount(x, mx, "/fuzz/b1");
     acta_mount(y, my, "/fuzz/b1");
 
     for (step = 0; step < 64 && g_fail == 0; step++) {
-        apply_op(x, y, mx, my, &s, &acc, &acc_len);
+        apply_op(x, y, mx, my, &s, &acc, &acc_len, px, py);
         check_invariants(x, y);
     }
     check_raster(x, y);
