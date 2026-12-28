@@ -181,11 +181,24 @@ static int parse_line(const char **pp, rline *out)
     }
     if (njust > 0) {
         const char *r;
-        justv = (acta_seq *)malloc((size_t)njust * sizeof(acta_seq));
+        /* calloc, not malloc: the array is provably zeroed, so a
+         * hypothetical under-fill reads 0 — which the caller's
+         * `just < 1` validation refuses (safe by construction,
+         * and provable for the static analyzer) */
+        justv = (acta_seq *)calloc((size_t)njust, sizeof(acta_seq));
         if (!justv) { rline_scrub(out); return 0; }
         i = 0;
         r = p;
         for (;;) {
+            if (i >= njust) {         /* the count and the fill
+                                     * must agree; this guard
+                                     * makes the bound explicit
+                                     * where the analyzer cannot
+                                     * prove it from the grammar */
+                free(justv);
+                rline_scrub(out);
+                return 0;
+            }
             if (!parse_num(&r, &v, 1)) {
                 free(justv);
                 rline_scrub(out);
@@ -267,27 +280,25 @@ static acta_seq replay_one(acta *a, rline *r)
     scan = acta_strdup(r->payload);   /* never NULL: "" at minimum */
     if (!scan) return 0;
 
-    /* the dispatch shape: all four header fields in the payload */
-    if ((vals[nv] = find_value(scan, "machine", &ends[nv]))) {
-        machine = vals[nv]; nv++;
-    }
-    if ((vals[nv] = find_value(scan, "on", &ends[nv]))) {
-        on = vals[nv]; nv++;
-    }
-    if ((vals[nv] = find_value(scan, "from", &ends[nv]))) {
-        from = vals[nv]; nv++;
-    }
-    if ((vals[nv] = find_value(scan, "to", &ends[nv]))) {
-        to = vals[nv]; nv++;
-    }
+    /* the dispatch shape: all four header fields in the payload
+     * (assignments kept OUT of the conditions — the analyzer's
+     * bugprone-assignment-in-if rule, and honestly clearer) */
+    vals[nv] = find_value(scan, "machine", &ends[nv]);
+    if (vals[nv]) { machine = vals[nv]; nv++; }
+    vals[nv] = find_value(scan, "on", &ends[nv]);
+    if (vals[nv]) { on = vals[nv]; nv++; }
+    vals[nv] = find_value(scan, "from", &ends[nv]);
+    if (vals[nv]) { from = vals[nv]; nv++; }
+    vals[nv] = find_value(scan, "to", &ends[nv]);
+    if (vals[nv]) { to = vals[nv]; nv++; }
     /* the protocol rule: the promise's name rode meta.machine on
      * exactly the three protocol kinds (protocol.c's writers) */
     if (!machine &&
         (strcmp(r->kind, "protocol.open") == 0 ||
          strcmp(r->kind, "protocol.complete") == 0 ||
-         strcmp(r->kind, "protocol.cancel") == 0) &&
-        (vals[nv] = find_value(scan, "name", &ends[nv]))) {
-        protocol_name = vals[nv]; nv++;
+         strcmp(r->kind, "protocol.cancel") == 0)) {
+        vals[nv] = find_value(scan, "name", &ends[nv]);
+        if (vals[nv]) { protocol_name = vals[nv]; nv++; }
     }
 
     /* temporary termination lives in the scan copy only; the gate
