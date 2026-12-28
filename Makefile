@@ -73,7 +73,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.13.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.13.1/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -105,6 +105,21 @@ test: $(TEST_ACTA)
 
 test_acta: $(TEST_ACTA)
 	./$(TEST_ACTA)
+
+# ============================================================
+# The fuzz campaign (ADR-0101, ADR-0090's dual-driver shape):
+# NOT in tests/MANIFEST by design — the manifest is the per-push
+# battery; the campaign is the nightly trend gate. ITERS/SEED
+# override on the command line (make fuzz_acta ITERS=100000).
+# ============================================================
+FUZZ_ACTA = $(BUILD)/fuzz_acta
+
+fuzz_acta: $(FUZZ_ACTA)
+	./$(FUZZ_ACTA) $(SEED) $(ITERS)
+
+$(FUZZ_ACTA): $(TST_DIR)/fuzz_acta.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -DFUZZ_STANDALONE -DFUZZ_NO_LIBFUZZER \
+	    -o $@ $(TST_DIR)/fuzz_acta.c $(CORE_OBJS) $(LDFLAGS)
 
 $(TEST_ACTA): $(TEST_ACTA_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(TEST_ACTA_SRC) $(CORE_OBJS) $(LDFLAGS)

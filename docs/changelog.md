@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0101: the fuzz campaign, Acta leg — the twin-session oracle over random interleavings (v0.13.1)
+
+- **`tests/fuzz_acta.c` lands** — the dual-driver harness (ADR-0090's shape, kept): a `LLVMFuzzerTestOneInput` entry for the compiler campaign and a standalone splitmix64 main (seed + iteration budget) for gcc/local/nightly, both driving one `harness_one` core. The fuzzing slot's promise is real again — ADR-0098's removal emptied it when `fuzz_edit_visual` left with the legacy tree, and the limitations ledger's A7 row recorded the drift.
+- **The twin-session oracle**: every op is drawn once and applied to TWO actas with the same name — the kernel races itself. The twins must agree on every commit seq (acceptances AND rejections), every dump byte, every raster pixel, every compaction floor; the vocabulary deliberately includes invalid ops (invisible justifications, unparseable colors, guard-tripping compaction windows). Seven invariants run per step (cursor discipline, at-bounds with the epoch, fold-count, dump determinism, why-chain visibility + strict decrease, raster equality, no-crash via the nightly's ASan+UBSan build).
+- **The campaign's own first run failed on its author**: the I2 draft asserted a physical-head bound the public face deliberately does not expose (`acta_head` is cursor-bounded by contract) — the fix was to the harness, and the lesson is Decision 3. The interleaving class is real: ADR-0100's landing found a size_t underflow every individual law survived.
+- **Nightly tenancy**: `make fuzz_acta CFLAGS_EXTRA="…sanitizers…" ITERS=20000` — bounded, fixed default seed, reproducible (a red prints its seed). NOT in tests/MANIFEST by design (ADR-0090's rule: the manifest is the per-push battery; the campaign is a nightly trend gate). Locally verified: 70,000+ iterations plain, 3,000 under ASan+UBSan+LeakSanitizer — clean.
+- **Version v0.13.1** (a verification-surface change — ADR-0090's v0.10.9 precedent).
+
 ### Added — ADR-0100: the compaction leg — the ledger learns to fold without lying (v0.13.0)
 
 - **`acta_compact(a, keep, checkpoint_json, &archive)`** ([acta.h](../include/planex/acta.h)'s compaction section, [src/acta/core.c](../src/acta/core.c)): the confirmed prefix `[1..head-keep]` folds into ONE `acta.compact` epoch marker — the band-tail compaction's Acta successor, as ADR-0097 registered, deliberately diverging on the two points Acta's laws forbid: **seqs are never renumbered** (the band rewrote them; Acta's L1 says an entry's identity IS its instant — live records keep their identities, app-held refs never go stale) and **no dangling cut-pointer** (the band's snapshot justified into the folded past; Acta's why-chains end at the epoch, honestly).

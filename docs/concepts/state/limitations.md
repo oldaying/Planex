@@ -1,6 +1,6 @@
 # Limitations and Known Gaps
 
-> **Applies to**: v0.13.0 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
+> **Applies to**: v0.13.1 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
 
 Research-grade projects gain credibility by being explicit about their limitations. seL4 lists which security properties are proven and which aren't. Lean lists which axioms are consistent and which are open. Planex must do the same.
 
@@ -8,7 +8,7 @@ This document is the **canonical source of truth** for "what's not done yet." If
 
 ---
 
-## The Acta kernel's limitations (v0.13.0 — the live ledger)
+## The Acta kernel's limitations (v0.13.1 — the live ledger)
 
 The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); its gaps, each registered in the owning ADR's Known Issues:
 
@@ -20,7 +20,7 @@ The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-00
 | A4 | Compaction's checkpoint is caller-supplied | Medium (contract) | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | The kernel certifies the audit text's FNV, not the checkpoint's correctness — an app that writes a wrong checkpoint has a wrong state with a perfect audit trail of its wrongness. |
 | A5 | Compaction's protocol guard is conservative | Low | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | Even closed protocols whose open entry would fold are refused; a closure-aware guard is a registered future refinement. |
 | A6 | No archive persistence format | Medium (capability) | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | The archive is text in the caller's hands; a session-restore format (archive → new session) is not in the kernel. |
-| A7 | No fuzz campaign | Medium (verification) | [ADR-0090](../../decisions/proposed/ADR-0090-nightly-fuzzing-campaign-leg1.md) | The nightly slot is reserved (mutation baseline 6/6 + coverage snapshot run nightly); the Acta fuzz harness itself is not written. |
+| A7 | ~~No fuzz campaign~~ RESOLVED at v0.13.1 | — | [ADR-0101](../../decisions/proposed/ADR-0101-the-fuzz-campaign-acta-leg.md) | The campaign runs nightly (`make fuzz_acta`, 20k bounded iterations, the twin-session oracle + sanitizer pair); the honest residual is the campaign's SCOPE (random-walk coverage, not guidance; the protocol-handle vocabulary deferred — ADR-0101's Known Issues). |
 | A8 | Trace diff is build-scoped, not cursor-scoped | Low | [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md) | After undo, the next frame's readout compares against the pre-undo build; treat `added/removed/changed` as build-pipeline metrics, not present-state metrics. |
 
 ---
