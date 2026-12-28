@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0106: The damage leg — the readout learns where, the channel learns to re-render only that (v0.15.0)
+
+- **`acta_trace` gains the damage box** ([src/acta/present.c](../src/acta/present.c)): `damage_x/y/w/h` + `has_damage` — the bounding box of everything that owes ink: every added/removed/changed node's rect, unioned, **a changed node contributing BOTH its old and its new area** (the vacated area repaints too); rectless nodes and zero-extent rects owe nothing. The box rides the frame entry's payload (`"damage":[x,y,w,h]` or `null`) — ledger-first-class, replayable, restorable. The goldens regenerate with the field.
+- **`acta_raster_render_region(a, r, x, y, w, h)`** ([src/acta/raster.c](../src/acta/raster.c)): the SAME one walk as the full render (one shared `render_walk`; the clip lives in `raster_set` — the region law is structural, not emergent), every write including the canvas clear clipped to the sub-rectangle. **The region law**: inside, identical pixels to a full render; outside, untouched (L5.19, and I7 in the campaign over random frames). The clip is transient state for one call — the raster's persistent truth stays just the pixels.
+- **The window consumer's pattern lands as a law** (L5.20): keep the old raster, read the damage box, region-render exactly it — the raster matches the new frame inside the box, the old pixels outside. The window tour's own golden shows the payoff: the first frame owes the whole tree (8,8,260,192); each click owes exactly the status bar (8,180,200,20) — ADR-0102's full-frame blit narrowed 33x by measurement.
+- **The battery grows 104 → 113 laws** (L4.6–L4.11, L5.19/L5.20a/L5.20), **the mutation baseline 9 → 10** (M10 on present.c: the zero-extent guard neutered, killed by L4.10). The honest residuals are registered: the box is a bounding box, not a region list; the walk is still full-tree (the WRITES are damage-sized, not the walk); the coordinates are tree-space (transforms are the resize leg's question).
+
 ### Added — ADR-0105: The adopt leg — a restored promise gets its handle back (v0.14.2)
 
 - **`acta_protocol_adopt(a, open_seq)` lands** ([src/acta/protocol.c](../src/acta/protocol.c)) — the continuation path ADR-0103 registered as its residual: wrap a `protocol.open` entry that is already history in a live handle. Restore rebuilds the FOLD; adopt re-attaches the CONVERSATION. The handle is a **lens, not a store**: is_open/complete/cancel and the compaction guard answer through the same folds a fresh handle's do, adoption caches nothing (undo re-opens an adopted promise, L7.11), and closing through one lens closes the promise for every lens (L7.16).

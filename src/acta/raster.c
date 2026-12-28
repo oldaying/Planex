@@ -295,6 +295,11 @@ static uint32_t node_bg(const acta_node *n, uint32_t fallback)
 struct acta_raster {
     int      w, h;
     uint32_t *px;    /* w*h pixels, 0x00RRGGBB, row-major, top-down */
+    /* the transient clip (ADR-0106): render_region narrows every
+     * write to a sub-rectangle for the duration of one call; the
+     * full render sets it to the whole raster. Not state between
+     * calls — the raster's persistent truth is just the pixels. */
+    int      cx0, cy0, cx1, cy1;
 };
 
 acta_raster *acta_raster_new(int width, int height)
@@ -311,6 +316,8 @@ acta_raster *acta_raster_new(int width, int height)
     if (!r->px) { free(r); return NULL; }
     r->w = width;
     r->h = height;
+    r->cx0 = 0; r->cy0 = 0;
+    r->cx1 = width; r->cy1 = height;
     for (i = 0; i < n; i++) r->px[i] = 0x00FFFFFFu;  /* white: the
         unrendered canvas IS a declared default, not garbage */
     return r;
@@ -336,6 +343,10 @@ uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)
 static void raster_set(acta_raster *r, int x, int y, uint32_t c)
 {
     if (x < 0 || y < 0 || x >= r->w || y >= r->h) return;
+    if (x < r->cx0 || y < r->cy0 || x >= r->cx1 || y >= r->cy1)
+        return;                       /* the transient clip (the
+                                       * region law: outside the
+                                       * region, untouched) */
     r->px[(size_t)y * (size_t)r->w + (size_t)x] = c;
 }
 
@@ -408,19 +419,29 @@ static void draw_text(acta_raster *r, const acta_node *n,
 
 /* ================= law 5: the render ============================== */
 
-void acta_raster_render(const acta *a, acta_raster *r)
+/* the shared walk (ADR-0106 split it out of render): clear the
+ * CLIP to the canvas, then one pass, preorder == paint order —
+ * later nodes over earlier (the same rule acta_hit's tie-breaking
+ * encodes). The root is frame_nodes[0]: its bg sets the canvas, and
+ * a root with no rect paints nothing else. Every write funnels
+ * through raster_set, which enforces the transient clip: the full
+ * render and the region render are the SAME code path, differing
+ * only in the clip — the region law (inside the region, identical
+ * pixels) is structural, not emergent. */
+static void render_walk(const acta *a, acta_raster *r)
 {
-    size_t i, n;
+    size_t i;
+    int x, y;
     uint32_t canvas = 0x00FFFFFFu;
-    if (!a || !r || !r->px) return;
 
     /* the canvas is the root's declared bg (the app themes its own
      * paper); no frame committed yet -> the white default */
     if (a->nframe > 0 && a->frame_nodes)
         canvas = node_bg(a->frame_nodes[0], 0x00FFFFFFu);
 
-    n = (size_t)r->w * (size_t)r->h;
-    for (i = 0; i < n; i++) r->px[i] = canvas;
+    for (y = r->cy0; y < r->cy1; y++)
+        for (x = r->cx0; x < r->cx1; x++)
+            r->px[(size_t)y * (size_t)r->w + (size_t)x] = canvas;
 
     /* the frame invariant (nframe > 0 => frame_nodes != NULL) is
      * maintained by present.c's frame_push; restated here as a
@@ -429,10 +450,6 @@ void acta_raster_render(const acta *a, acta_raster *r)
      * reads THIS function, not the invariant's maintainer). */
     if (!a->frame_nodes) return;
 
-    /* one walk, preorder == paint order: later nodes over earlier
-     * (the same rule acta_hit's tie-breaking encodes). The root is
-     * frame_nodes[0]: its bg already set the canvas, and a root
-     * with no rect paints nothing else. */
     for (i = 0; i < a->nframe; i++) {
         const acta_node *nd = a->frame_nodes[i];
         if (!nd->has_rect) continue;
@@ -443,6 +460,36 @@ void acta_raster_render(const acta *a, acta_raster *r)
                       parse_color(node_flag_get(nd, "fg"),
                                   0x000000u));
     }
+}
+
+void acta_raster_render(const acta *a, acta_raster *r)
+{
+    if (!a || !r || !r->px) return;
+    r->cx0 = 0; r->cy0 = 0;
+    r->cx1 = r->w; r->cy1 = r->h;
+    render_walk(a, r);
+}
+
+void acta_raster_render_region(const acta *a, acta_raster *r,
+                               int x, int y, int w, int h)
+{
+    int x1, y1;
+    if (!a || !r || !r->px) return;
+    /* normalize to raster bounds; an empty or negative-extent
+     * region repaints nothing (the caller asked for no ink) */
+    x1 = x + w; y1 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > r->w) x1 = r->w;
+    if (y1 > r->h) y1 = r->h;
+    if (x >= x1 || y >= y1) return;
+    r->cx0 = x; r->cy0 = y;
+    r->cx1 = x1; r->cy1 = y1;
+    render_walk(a, r);
+    /* the clip is transient: the raster's persistent truth is the
+     * pixels, and the next full render must not inherit it */
+    r->cx0 = 0; r->cy0 = 0;
+    r->cx1 = r->w; r->cy1 = r->h;
 }
 
 /* ================= the BMP writer ================================= */

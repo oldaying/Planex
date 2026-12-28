@@ -7,7 +7,7 @@ name: Nightly
 # Current tenants (after ADR-0098's contraction):
 #   1. The five-mutation baseline (scripts/mutation_baseline.sh,
 #      ADR-0061 P2c, repointed at src/acta/core.c by ADR-0098) —
-#      each mutant injects, rebuilds, and runs the 104-law battery;
+#      each mutant injects, rebuilds, and runs the 113-law battery;
 #      minutes total, and its value is "still 5/5 killed" as a daily
 #      re-measurement, not a per-push block.
 #   2. The coverage snapshot (make coverage, ADR-0061 P1b) — the

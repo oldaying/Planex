@@ -59,7 +59,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 | Function | Signature | Notes |
 |----------|-----------|-------|
-| Last trace | `const acta_trace *acta_trace_last(const acta *a)` | The most recent frame's readout (`NULL` before the first frame). It is ledger-first-class: `acta_frame_end` commits it as part of the `present.frame` entry. |
+| Last trace | `const acta_trace *acta_trace_last(const acta *a)` | The most recent frame's readout (`NULL` before the first frame): `{from,to,nodes,added,removed,changed,depth,sampled}` + **the damage box** `{damage_x/y/w/h, has_damage}` (ADR-0106 — the bounding box of everything that owes ink; a changed node contributes both its old and new area; rectless nodes and zero-extent rects owe nothing). Ledger-first-class: the frame entry's payload embeds it (`"damage":[x,y,w,h]` or `null`). |
 
 ## [L5] Present — the typed tree, one serialization
 
@@ -76,6 +76,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Render | `void acta_raster_render(const acta *a, acta_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `acta_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `acta_hit`; tree order is paint order. |
 | Pixel | `uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
 | BMP | `int acta_raster_write_bmp(const acta_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
+| **Region render** | `void acta_raster_render_region(const acta *a, acta_raster *r, int x, int y, int w, int h)` | **ADR-0106.** The same walk as the full render, every write (canvas clear included) clipped to `[x, y, x+w, y+h)`. The region law: inside the region, pixels identical to a full render; outside, untouched. The damage box is the natural region — the window consumer's pattern (L5.20): keep the old raster, region-render the damage, blit the damage. Bounds clip to the raster; an empty region repaints nothing. |
 
 ## [L6] Act — typed commands, mounted machines
 
@@ -110,6 +111,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 104-law battery, one law per claim.
+- `make test_acta` — the 113-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

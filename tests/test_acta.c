@@ -1097,6 +1097,203 @@ int main(void)
         acta_close(a);
     }
 
+    /* ============ L4 (cont.): the damage box (ADR-0106) ============ */
+    {
+        acta *a = acta_open("damage");
+        acta_node *root, *n1, *n2;
+        const acta_trace *t;
+
+        /* frame 1: two rects — the damage is their union */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 5, 5, 10, 10);
+        n2 = acta_node_child(root, "box", "b");
+        acta_node_rect(n2, 40, 20, 8, 6);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.6 the first frame's damage is the union of the "
+            "added rects",
+            t->has_damage && t->damage_x == 5.0 && t->damage_y == 5.0 &&
+            t->damage_w == 43.0 && t->damage_h == 21.0);
+
+        /* frame 2: 'a' moves, 'b' removed — the changed node owes
+         * BOTH areas, the removed node owes its own */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 30, 2, 10, 10);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.7 a changed node owes BOTH its old and its new "
+            "area; a removed node owes its own",
+            t->has_damage && t->changed == 1 && t->removed == 1 &&
+            t->damage_x == 5.0 && t->damage_y == 2.0 &&
+            t->damage_w == 43.0 && t->damage_h == 24.0);
+
+        /* frame 3: identical — nothing owes ink */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 30, 2, 10, 10);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.8 an identical frame owes nothing (has_damage false)",
+            !t->has_damage && t->added == 0 && t->removed == 0 &&
+            t->changed == 0);
+
+        /* frame 4: a rectless label appears — no ink, no damage */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 30, 2, 10, 10);
+        n1 = acta_node_child(root, "label", "t");
+        acta_node_text(n1, "x");
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.9 a rectless node's change owes no ink (has_damage "
+            "stays false)",
+            !t->has_damage && t->added == 1);
+
+        /* frame 5: a zero-extent rect appears — paints nothing,
+         * owes nothing */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 30, 2, 10, 10);
+        n1 = acta_node_child(root, "label", "t");
+        acta_node_text(n1, "x");
+        n2 = acta_node_child(root, "box", "z");
+        acta_node_rect(n2, 0, 0, 0, 5);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.10 a zero-extent rect paints nothing and owes "
+            "nothing",
+            !t->has_damage && t->added == 1);
+
+        /* frame 6: the damage rides the frame entry's payload */
+        root = acta_frame_begin(a);
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 30, 2, 10, 10);
+        n1 = acta_node_child(root, "label", "t");
+        acta_node_text(n1, "x");
+        n2 = acta_node_child(root, "box", "z");
+        acta_node_rect(n2, 0, 0, 0, 5);
+        n2 = acta_node_child(root, "box", "c");
+        acta_node_rect(n2, 7, 9, 3, 4);
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        {
+            const char *p = acta_at(a, acta_head(a))->payload;
+            char want[160];      /* 4 x %.17g worst case + the key */
+            snprintf(want, sizeof(want),
+                     "\"damage\":[%.17g,%.17g,%.17g,%.17g]",
+                     t->damage_x, t->damage_y, t->damage_w,
+                     t->damage_h);
+            LAW("L4.11 the damage rides the frame entry's payload "
+                "(ledger-first-class like the rest of the readout)",
+                t->has_damage && strstr(p, want) != NULL);
+        }
+        acta_close(a);
+    }
+
+    /* ============ L5 (cont.): the region render (ADR-0106) ============ */
+    {
+        acta *a = acta_open("region");
+        acta_raster *full, *reg, *dmg, *full2, *empty;
+        acta_node *root, *n1, *n2;
+        const acta_trace *t;
+        int x, y, ok;
+
+        /* frame 1: a themed canvas, an inked box, a second box */
+        root = acta_frame_begin(a);
+        acta_node_flag(root, "bg", "#F4F1EA");
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 2, 2, 20, 14);
+        acta_node_flag(n1, "bg", "#2E5E4E");
+        acta_node_text(n1, "OK");
+        n2 = acta_node_child(root, "box", "b");
+        acta_node_rect(n2, 30, 10, 12, 12);
+        acta_node_flag(n2, "bg", "#8C3B2E");
+        acta_frame_end(a);
+
+        full = acta_raster_new(48, 32);
+        dmg = acta_raster_new(48, 32);
+        reg = acta_raster_new(48, 32);
+        empty = acta_raster_new(48, 32);
+        acta_raster_render(a, full);
+        acta_raster_render(a, dmg);        /* frame-1 pixels, twice */
+
+        /* the region law, against a fresh raster */
+        acta_raster_render_region(a, reg, 10, 6, 20, 14);
+        ok = 1;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 48; x++) {
+                int inside = x >= 10 && x < 30 && y >= 6 && y < 20;
+                if (inside) {
+                    if (acta_raster_pixel(full, x, y) !=
+                        acta_raster_pixel(reg, x, y)) ok = 0;
+                } else if (acta_raster_pixel(reg, x, y) !=
+                           0x00FFFFFFu) {
+                    ok = 0;    /* outside: the fresh raster's white
+                                * default survives untouched */
+                }
+            }
+        /* an empty region repaints nothing */
+        acta_raster_render_region(a, empty, 10, 10, 0, 5);
+        for (y = 0; y < 32 && ok; y++)
+            for (x = 0; x < 48; x++)
+                if (acta_raster_pixel(empty, x, y) != 0x00FFFFFFu) {
+                    ok = 0;
+                    break;
+                }
+        LAW("L5.19 the region law: inside the region, pixels "
+            "identical to a full render; outside, untouched — and "
+            "an empty region repaints nothing",
+            ok);
+
+        /* frame 2: box b moves to overlap box a — the damage box
+         * drives an incremental re-render of the OLD raster */
+        root = acta_frame_begin(a);
+        acta_node_flag(root, "bg", "#F4F1EA");
+        n1 = acta_node_child(root, "box", "a");
+        acta_node_rect(n1, 2, 2, 20, 14);
+        acta_node_flag(n1, "bg", "#2E5E4E");
+        acta_node_text(n1, "OK");
+        n2 = acta_node_child(root, "box", "b");
+        acta_node_rect(n2, 25, 8, 12, 12);
+        acta_node_flag(n2, "bg", "#8C3B2E");
+        acta_frame_end(a);
+        t = acta_trace_last(a);
+        full2 = acta_raster_new(48, 32);
+        acta_raster_render(a, full2);
+        LAW("L5.20a the move's damage covers both areas",
+            t->has_damage && t->changed == 1 &&
+            t->damage_x == 25.0 && t->damage_y == 8.0 &&
+            t->damage_w == 17.0 && t->damage_h == 14.0);
+        acta_raster_render_region(a, dmg,
+                                  (int)t->damage_x, (int)t->damage_y,
+                                  (int)t->damage_w, (int)t->damage_h);
+        ok = 1;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 48; x++) {
+                int inside = x >= 25 && x < 42 && y >= 8 && y < 22;
+                if (inside) {
+                    if (acta_raster_pixel(dmg, x, y) !=
+                        acta_raster_pixel(full2, x, y)) ok = 0;
+                } else if (acta_raster_pixel(dmg, x, y) !=
+                           acta_raster_pixel(full, x, y)) {
+                    ok = 0;    /* outside: the OLD pixels survive */
+                }
+            }
+        LAW("L5.20 the damage box is the natural region: re-render "
+            "exactly it and the raster matches the new frame inside, "
+            "the old frame outside (the window consumer's pattern)",
+            ok);
+
+        acta_raster_free(full);
+        acta_raster_free(full2);
+        acta_raster_free(dmg);
+        acta_raster_free(reg);
+        acta_raster_free(empty);
+        acta_close(a);
+    }
+
     /* ============ the master law: determinism ============ */
     {
         acta *x = acta_open("replay"), *y = acta_open("replay");

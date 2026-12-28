@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.14.2 — the architecture face (v9 architecture line,
+ * Status: v0.15.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -97,9 +97,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 14
-#define PLANEX_VERSION_PATCH 2
-#define PLANEX_VERSION "0.14.2"
+#define PLANEX_VERSION_MINOR 15
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.15.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -175,6 +175,19 @@ typedef struct {
     int changed;         /* paths present in both, content differing */
     int depth;           /* tree depth */
     int sampled;         /* behavior samples taken during this frame */
+    /* L4's WHERE (ADR-0106): the bounding box of everything that
+     * owes ink — every added/removed/changed node's rect (a changed
+     * node owes BOTH its old and its new area), unioned. Nodes
+     * without rects paint nothing and do not extend it; a rect with
+     * non-positive extent paints nothing and owes nothing.
+     * has_damage is false when nothing changed or nothing that
+     * changed declared a paintable rect: no region owes a repaint.
+     * The damage box rides the frame entry's payload ("damage":
+     * [x,y,w,h] or null) — ledger-first-class like the rest of the
+     * readout — and is the natural region for
+     * acta_raster_render_region. */
+    double damage_x, damage_y, damage_w, damage_h;
+    bool   has_damage;
 } acta_trace;
 
 /* ---- Law 2: the acta (ledger + cursor + fold) -------------------- */
@@ -412,6 +425,18 @@ int          acta_raster_height(const acta_raster *r);
  * the same frame always renders the same pixels (no wall time, no
  * addresses anywhere in the path — the battery pins this). */
 void acta_raster_render(const acta *a, acta_raster *r);
+
+/* Render only the sub-rectangle [x, y, x+w, y+h) of the raster
+ * (ADR-0106): the SAME one walk acta_raster_render makes, with
+ * every write — the canvas clear included — clipped to the region.
+ * The region law: inside the region the pixels are identical to a
+ * full render (battery-pinned); outside it they are untouched. The
+ * damage box (acta_trace_last's damage fields) is the natural
+ * region: what changed is all that owes ink — the window consumer
+ * re-renders and re-blits exactly that. Bounds are clipped to the
+ * raster; an empty or negative-extent region repaints nothing. */
+void acta_raster_render_region(const acta *a, acta_raster *r,
+                               int x, int y, int w, int h);
 
 /* Pixel read (tests, goldens, channels): 0x00RRGGBB. Outside the
  * raster or before any render: the white default (the raster is

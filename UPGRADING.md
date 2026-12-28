@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.15.0 (ADR-0106: the damage leg — the readout's WHERE + the region render)
+
+Additive. New API: `acta_raster_render_region(a, r, x, y, w, h)`; `acta_trace` gains `damage_x/y/w/h` + `has_damage` (recompile embedded consumers — the struct grew). The frame payload's trace object gains `"damage":[x,y,w,h]|null` (a new JSON key; nothing moved). The battery grows to 113 laws; the mutation baseline to 10 (M10).
+
 ### v0.14.2 (ADR-0105: the adopt leg — restored promises continue)
 
 Additive. New API: `acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)` — wrap an already-committed `protocol.open` entry in a live handle (the restored-session continuation path). The battery grows to 104 laws (L7.8–L7.16); the mutation baseline to 9 (M9); the fuzz vocabulary gains the adopt op.

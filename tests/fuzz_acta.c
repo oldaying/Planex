@@ -176,15 +176,19 @@ static void check_invariants(acta *x, acta *y)
     }
 }
 
-/* I7: the pixel channel on the twin sessions */
+/* I7: the pixel channel on the twin sessions (+ the region law,
+ * ADR-0106: a region render of x must equal the full render inside
+ * the region and leave a fresh raster's default outside it) */
 static void check_raster(acta *x, acta *y)
 {
     acta_raster *r1 = acta_raster_new(48, 32);
     acta_raster *r2 = acta_raster_new(48, 32);
-    int i, same = 1;
-    if (!r1 || !r2) {
+    acta_raster *r3 = acta_raster_new(48, 32);
+    int i, same = 1, rsame = 1;
+    if (!r1 || !r2 || !r3) {
         acta_raster_free(r1);
         acta_raster_free(r2);
+        acta_raster_free(r3);
         return;
     }
     acta_raster_render(x, r1);
@@ -195,8 +199,23 @@ static void check_raster(acta *x, acta *y)
             acta_raster_pixel(r2, px, py)) { same = 0; break; }
     }
     CHECK(same, "I7 twin rasters identical");
+    /* the region law: a fixed interior region of x */
+    acta_raster_render_region(x, r3, 8, 6, 24, 16);
+    for (i = 0; i < 48 * 32; i++) {
+        int px = i % 48, py = i / 48;
+        int inside = px >= 8 && px < 32 && py >= 6 && py < 22;
+        if (inside) {
+            if (acta_raster_pixel(r1, px, py) !=
+                acta_raster_pixel(r3, px, py)) { rsame = 0; break; }
+        } else if (acta_raster_pixel(r3, px, py) != 0x00FFFFFFu) {
+            rsame = 0;
+            break;
+        }
+    }
+    CHECK(rsame, "I7 the region law holds under random frames");
     acta_raster_free(r1);
     acta_raster_free(r2);
+    acta_raster_free(r3);
 }
 
 /* ================= one op, applied to both twins =================

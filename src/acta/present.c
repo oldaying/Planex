@@ -276,7 +276,14 @@ static unsigned long long node_sig(const acta_node *n)
     return h;
 }
 
-typedef struct { const char *path; unsigned long long sig; } sigrow;
+typedef struct {
+    const char *path;
+    unsigned long long sig;
+    double rx, ry, rw, rh;   /* the node's declared rect (ADR-0106:
+                              * the damage box's material; has_rect
+                              * false -> the row paints nothing) */
+    bool has_rect;
+} sigrow;
 
 static void collect(const acta_node *n, sigrow **out, size_t *n_out,
                     size_t *cap, int depth, int *max_depth)
@@ -292,6 +299,9 @@ static void collect(const acta_node *n, sigrow **out, size_t *n_out,
     }
     (*out)[*n_out].path = n->path;
     (*out)[*n_out].sig = node_sig(n);
+    (*out)[*n_out].rx = n->rx; (*out)[*n_out].ry = n->ry;
+    (*out)[*n_out].rw = n->rw; (*out)[*n_out].rh = n->rh;
+    (*out)[*n_out].has_rect = n->has_rect;
     (*n_out)++;
     if (depth > *max_depth) *max_depth = depth;
     for (i = 0; i < n->nchildren; i++)
@@ -321,6 +331,26 @@ static void frame_push(acta *a, acta_node *n)
     for (i = 0; i < n->nchildren; i++) frame_push(a, n->children[i]);
 }
 
+/* The damage box's union step (ADR-0106): extend the bounds with a
+ * rect. A rect with non-positive extent covers no pixels (the same
+ * containment fill_rect and acta_hit use) — it paints nothing, so
+ * it owes nothing and does not extend the box. */
+static void dmg_union(bool *has, double *x0, double *y0,
+                      double *x1, double *y1,
+                      double rx, double ry, double rw, double rh)
+{
+    if (!(rw > 0.0) || !(rh > 0.0)) return;
+    if (!*has) {
+        *x0 = rx; *y0 = ry; *x1 = rx + rw; *y1 = ry + rh;
+        *has = true;
+        return;
+    }
+    if (rx < *x0) *x0 = rx;
+    if (ry < *y0) *y0 = ry;
+    if (rx + rw > *x1) *x1 = rx + rw;
+    if (ry + rh > *y1) *y1 = ry + rh;
+}
+
 acta_seq acta_frame_end(acta *a)
 {
     sigrow *old_rows = NULL, *new_rows = NULL;
@@ -329,6 +359,8 @@ acta_seq acta_frame_end(acta *a)
     int max_depth = 0, prev_depth = 0;
     acta_seq base_seq, entry_seq;
     acta_trace *t;
+    double dx0 = 0.0, dy0 = 0.0, dx1 = 0.0, dy1 = 0.0;  /* damage
+                                            * bounds (ADR-0106) */
 
     if (!a || !a->building) return 0;
 
@@ -349,17 +381,60 @@ acta_seq acta_frame_end(acta *a)
     t->depth = max_depth;
     t->sampled = a->samples_this_frame;
     t->added = t->removed = t->changed = 0;
+    t->has_damage = false;
     i = j = 0;
     while (i < n_old && j < n_new) {
         int c = strcmp(old_rows[i].path, new_rows[j].path);
         if (c == 0) {
-            if (old_rows[i].sig != new_rows[j].sig) t->changed++;
+            if (old_rows[i].sig != new_rows[j].sig) {
+                t->changed++;
+                /* a changed node owes BOTH areas: it stopped
+                 * painting where it was and paints where it is
+                 * (ADR-0106 — the vacated area repaints too) */
+                if (old_rows[i].has_rect)
+                    dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                              old_rows[i].rx, old_rows[i].ry,
+                              old_rows[i].rw, old_rows[i].rh);
+                if (new_rows[j].has_rect)
+                    dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                              new_rows[j].rx, new_rows[j].ry,
+                              new_rows[j].rw, new_rows[j].rh);
+            }
             i++; j++;
-        } else if (c < 0) { t->removed++; i++; }
-        else              { t->added++;   j++; }
+        } else if (c < 0) {
+            t->removed++;
+            if (old_rows[i].has_rect)
+                dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                          old_rows[i].rx, old_rows[i].ry,
+                          old_rows[i].rw, old_rows[i].rh);
+            i++;
+        } else {
+            t->added++;
+            if (new_rows[j].has_rect)
+                dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                          new_rows[j].rx, new_rows[j].ry,
+                          new_rows[j].rw, new_rows[j].rh);
+            j++;
+        }
     }
-    for (; i < n_old; i++) t->removed++;
-    for (; j < n_new; j++) t->added++;
+    for (; i < n_old; i++) {
+        t->removed++;
+        if (old_rows[i].has_rect)
+            dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                      old_rows[i].rx, old_rows[i].ry,
+                      old_rows[i].rw, old_rows[i].rh);
+    }
+    for (; j < n_new; j++) {
+        t->added++;
+        if (new_rows[j].has_rect)
+            dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
+                      new_rows[j].rx, new_rows[j].ry,
+                      new_rows[j].rw, new_rows[j].rh);
+    }
+    if (t->has_damage) {
+        t->damage_x = dx0; t->damage_y = dy0;
+        t->damage_w = dx1 - dx0; t->damage_h = dy1 - dy0;
+    }
 
     /* the entry's seq is dense and predictable: truncation happens
      * inside the gate first, so the next seq is min(cursor,n)+1. */
@@ -372,9 +447,16 @@ acta_seq acta_frame_end(acta *a)
     acta_buf_printf(&a->serialized,
              "{\"trace\":{\"from\":%lld,\"to\":%lld,\"nodes\":%d,"
              "\"added\":%d,\"removed\":%d,\"changed\":%d,\"depth\":%d,"
-             "\"sampled\":%d},\"tree\":",
+             "\"sampled\":%d,\"damage\":",
              (long long)t->from, (long long)t->to, t->nodes,
              t->added, t->removed, t->changed, t->depth, t->sampled);
+    if (t->has_damage)
+        acta_buf_printf(&a->serialized,
+                        "[%.17g,%.17g,%.17g,%.17g]},\"tree\":",
+                        t->damage_x, t->damage_y,
+                        t->damage_w, t->damage_h);
+    else
+        acta_buf_puts(&a->serialized, "null},\"tree\":");
     serialize_node(&a->serialized, a->building);
     acta_buf_putc(&a->serialized, '}');
 

@@ -1,7 +1,7 @@
 == the Acta kernel: one counter, eight laws ==
 
 [L5] frame 1 serialized (canonical bytes):
-  {"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+  {"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1,"damage":[0,0,20,10]},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
 [L4] frame 1 readout: nodes=4 added=4 removed=0 changed=0 depth=2 sampled=1
 
 [L5] hit(10,5) -> /counter/inc (identity is the path)
@@ -26,12 +26,12 @@
 [L8] a 16.6ms frame at 12ms cost earns LOD 3 (FULL=3)
 
 == the visible ledger (wall time excluded) ==
-1|1|machine|present.frame|just=[]|{"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+1|1|machine|present.frame|just=[]|{"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1,"damage":[0,0,20,10]},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
 2|2|human|act.command|just=[]|{"on":"/counter/inc","command":"activate","x":10,"y":5}
 3|3|human|count.inc|just=[2]|{"n":1}
 4|4|human|press.begin|just=[]|{"machine":"press","on":"/counter/inc","from":"idle","to":"pressed"}
 5|5|human|press.commit|just=[]|{"machine":"press","on":"/counter/inc","from":"pressed","to":"idle"}
-6|6|machine|present.frame|just=[1]|{"trace":{"from":1,"to":6,"nodes":4,"added":0,"removed":0,"changed":2,"depth":2,"sampled":1},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 1","value":1},{"role":"meter","name":"wave","value":0.7142857142857143},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
+6|6|machine|present.frame|just=[1]|{"trace":{"from":1,"to":6,"nodes":4,"added":0,"removed":0,"changed":2,"depth":2,"sampled":1,"damage":null},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 1","value":1},{"role":"meter","name":"wave","value":0.7142857142857143},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}
 7|7|machine|behavior.commit|just=[]|{"name":"wave","value":0.8571428571428571}
 8|8|machine|protocol.open|just=[]|{"name":"save","kind":"persist"}
 9|9|machine|protocol.complete|just=[8]|{"name":"save","payload":{"ok":true}}

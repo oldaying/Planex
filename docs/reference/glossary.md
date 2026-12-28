@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.14.2. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.15.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -136,6 +136,13 @@ The ledger's "now": the position in the entry sequence that separates the settle
 ---
 
 ## D
+
+<a id="damage"></a>
+### Damage
+
+The repair readout's WHERE ([ADR-0106](../decisions/proposed/ADR-0106-the-damage-leg.md)): the bounding box of everything that owes ink after a frame — every added/removed/changed node's declared [rect](#raster), unioned, with a changed node contributing BOTH its old and its new area (the vacated area repaints too). Rectless nodes and zero-extent rects owe nothing. The box rides the frame entry's payload (`"damage":[x,y,w,h]` or `null`) — ledger-first-class like the rest of the readout — and is the natural region for `acta_raster_render_region`: what changed is all that owes ink. Not the platform compositors' damage region: derived from the tree's typed diff, never from pixel memory.
+
+---
 
 <a id="depends-on"></a>
 ### DEPENDS_ON
