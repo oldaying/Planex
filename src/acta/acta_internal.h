@@ -152,6 +152,13 @@ bool acta__protocols_foldable(const acta *a, acta_seq floor);
  * whose just[0] == open_seq? (the closure pointer walk) */
 bool acta__protocol_closed(const acta *a, acta_seq open_seq);
 
+/* The payload's string value for key (first occurrence, the span
+ * between the quotes, borrowed; NULL when absent) — the writers'
+ * inverse scanner, shared by restore's meta reconstruction and
+ * protocol.c's adopt (ADR-0105). len_out may be NULL. */
+const char *acta__payload_value(const char *payload, const char *key,
+                                size_t *len_out);
+
 /* close faces (called by acta_close in registration order) */
 void acta__close_present(acta *a);   /* trees, serialized, mounts,
                                       * interactors */

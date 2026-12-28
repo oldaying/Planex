@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/mutation_baseline.sh — ADR-0061 Phase 2c, repointed at the
-# Acta kernel by ADR-0098: the eight-mutation baseline on the kernel
+# Acta kernel by ADR-0098: the nine-mutation baseline on the kernel
 # sources (M1-M7 on src/acta/core.c; M8 on src/acta/protocol.c since
 # ADR-0104 — the closure-aware guard lives there). Each mutant is a
 # one-line operator substitution; the 95-law battery (make test_acta)
@@ -29,7 +29,7 @@ cd "$REPO_ROOT"
 MODE="${1:---check}"
 BACKUP=/tmp/acta_mutant.mutbak
 
-# The eight mutants: each "name|file|sed-script" triple (the sed
+# The nine mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
 # the script is everything after the second pipe). Patterns are
 # unique substrings of the target line in the pristine source.
@@ -41,6 +41,9 @@ BACKUP=/tmp/acta_mutant.mutbak
 # M8 joined at ADR-0104 (the closure-aware guard, protocol.c): the
 # split-refusal dropped — killed by battery law L2.39 (a promise
 # folding split would be accepted, the lifecycle torn).
+# M9 joined at ADR-0105 (the adopt leg, protocol.c): the kind check
+# neutered — killed by battery law L7.13 (adopting a count.inc act
+# would succeed; any history would be a promise).
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|src/acta/core.c|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|src/acta/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
@@ -50,6 +53,7 @@ MUTANTS=(
   "M6 guard-neutered (compact confirmed-present -> if (0))|src/acta/core.c|s/if (a->cursor != a->n) return -1;/if (0) return -1;/"
   "M7 guard-neutered (ADR-0103 reserved-char guard, pipe arm -> 0)|src/acta/core.c|s/strchr(kind, '|') || /0 || /"
   "M8 dropped-guard (ADR-0104 split-refusal dropped)|src/acta/protocol.c|s/if (closure > floor) return false;/\/\* mutant M8: split-refusal dropped \*\//"
+  "M9 guard-neutered (ADR-0105 adopt kind-check -> if (0))|src/acta/protocol.c|s/strcmp(e->kind, \"protocol.open\") != 0/if (0)/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

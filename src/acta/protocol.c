@@ -19,6 +19,25 @@ struct acta_protocol {
     acta_seq  open_seq;   /* the protocol.open entry's seq */
 };
 
+/* register a handle on the session (shared by open and adopt —
+ * ADR-0105): the registry is what the compaction guard walks and
+ * what acta_close frees. Returns 0 on allocation failure (the
+ * handle's fields stay owned by the caller). */
+static int register_protocol(acta *a, acta_protocol *p)
+{
+    if (a->nproto == a->capproto) {
+        size_t ncap = a->capproto ? a->capproto * 2 : 8;
+        acta_protocol **np =
+            (acta_protocol **)realloc(a->protocols,
+                                      ncap * sizeof(*np));
+        if (!np) return 0;
+        a->protocols = np;
+        a->capproto = ncap;
+    }
+    a->protocols[a->nproto++] = p;
+    return 1;
+}
+
 acta_protocol *acta_protocol_open(acta *a, const char *name,
                                   const char *expects)
 {
@@ -39,16 +58,52 @@ acta_protocol *acta_protocol_open(acta *a, const char *name,
     if (!s) { free(p->name); free(p); return NULL; }
     p->open_seq = s;
 
-    if (a->nproto == a->capproto) {
-        size_t ncap = a->capproto ? a->capproto * 2 : 8;
-        acta_protocol **np =
-            (acta_protocol **)realloc(a->protocols,
-                                      ncap * sizeof(*np));
-        if (!np) { free(p->name); free(p); return NULL; }
-        a->protocols = np;
-        a->capproto = ncap;
+    if (!register_protocol(a, p)) {
+        free(p->name); free(p); return NULL;
     }
-    a->protocols[a->nproto++] = p;
+    return p;
+}
+
+/* Adoption (ADR-0105): a promise that is already history gets its
+ * live handle back — the restored session's continuation path.
+ * Restore rebuilds the FOLD (the entries, the closure pointers);
+ * adopt re-attaches the CONVERSATION (a handle that answers and
+ * closes through the same folds a fresh handle does). */
+acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)
+{
+    const acta_entry *e;
+    const char *v;
+    size_t nlen;
+    acta_protocol *p;
+    if (!a) return NULL;
+    /* visible history only: the cursor bounds the answer, and a
+     * folded promise refuses for free — acta_at answers the epoch
+     * (kind acta.compact), so the kind check below is the epoch
+     * rule (a folded lifecycle is atomic; there is no conversation
+     * left to attach) */
+    if (open_seq < 1 || open_seq > (acta_seq)a->cursor) return NULL;
+    e = acta_at(a, open_seq);
+    if (!e || strcmp(e->kind, "protocol.open") != 0) return NULL;
+    /* the name rides the payload (the writer's own shape; the same
+     * scanner restore uses for the meta reconstruction). An entry
+     * without one is not nameable: the kernel's writers always
+     * write it, and a hand-committed open without a name could not
+     * close honestly (the closure payload names its promise) */
+    v = acta__payload_value(e->payload, "name", &nlen);
+    if (!v) return NULL;
+
+    p = (acta_protocol *)calloc(1, sizeof(*p));
+    if (!p) return NULL;
+    p->a = a;
+    p->name = (char *)malloc(nlen + 1);
+    if (!p->name) { free(p); return NULL; }
+    memcpy(p->name, v, nlen);
+    p->name[nlen] = '\0';
+    p->open_seq = open_seq;
+
+    if (!register_protocol(a, p)) {
+        free(p->name); free(p); return NULL;
+    }
     return p;
 }
 

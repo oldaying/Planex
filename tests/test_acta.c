@@ -850,6 +850,111 @@ int main(void)
         acta_close(a);
     }
 
+    /* ============ L7 (cont.): adoption (ADR-0105) ============ */
+    {
+        acta *a = acta_open("adopt-src");
+        acta *b;
+        acta_protocol *q;
+        const char *dp;
+        char *arch;
+        acta_seq oc;
+        long n;
+
+        /* the source session: one OPEN promise at seq 1, one act,
+         * then the dump — the archive a restored session must be
+         * able to CONTINUE */
+        (void)acta_protocol_open(a, "save", "persist");             /* 1 */
+        (void)acta_commit(a, "count.inc", "{\"n\":1}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 2 */
+        dp = acta_dump(a);
+        arch = (char *)malloc(strlen(dp) + 1);
+        strcpy(arch, dp);
+
+        /* restore into a fresh session and ADOPT the promise */
+        b = acta_open("adopt-dst");
+        n = acta_restore(b, arch);
+        q = acta_protocol_adopt(b, 1);
+        LAW("L7.8 adoption re-attaches a restored promise: the "
+            "handle answers open (the fold restore rebuilt IS the "
+            "promise)",
+            n == 2 && q != NULL && acta_protocol_is_open(q) &&
+            strcmp(acta_at(b, 1)->kind, "protocol.open") == 0);
+
+        /* while OPEN, the adopted handle participates in the guard:
+         * the fold is refused (cursor == head, so the refusal is
+         * the protocol guard's, not the confirmed-present check) */
+        LAW("L7.9 an adopted OPEN promise's open entry refuses the "
+            "fold (the handle is registered; the guard walks it)",
+            acta_compact(b, 0, NULL, NULL) == -1 &&
+            acta_floor(b) == 0);
+
+        /* the adopted handle closes through the single gate */
+        oc = acta_protocol_complete(q, "{\"ok\":true}");            /* 3 */
+        LAW("L7.10 the adopted handle closes through the single gate "
+            "(one entry, just = the ADOPTED open, the promise's name "
+            "rides the closure payload)",
+            oc == 3 && acta_at(b, 3)->njust == 1 &&
+            acta_at(b, 3)->just[0] == 1 &&
+            strstr(acta_at(b, 3)->payload, "\"name\":\"save\"") &&
+            !acta_protocol_is_open(q));
+
+        /* undo re-opens the adopted promise: the fold is the state,
+         * adoption cached nothing */
+        (void)acta_undo(b);
+        LAW("L7.11 undo re-opens the ADOPTED promise (the fold, not "
+            "the handle — adoption caches nothing)",
+            acta_protocol_is_open(q));
+        (void)acta_redo(b);
+
+        /* closed and whole: the lifecycle folds (floor 3), and the
+         * folded promise answers closed */
+        {
+            acta_seq f = acta_compact(b, 0, NULL, NULL);
+            LAW("L7.12 the adopted promise folds whole once closed "
+                "(floor 3, the lifecycle is one atom)",
+                f == 3 && acta_floor(b) == 3 &&
+                !acta_protocol_is_open(q) &&
+                acta_protocol_complete(q, "{}") == 0);
+        }
+
+        /* the refusals: invisible seqs, wrong kinds, folded seqs
+         * (the epoch answers as itself — the kind check IS the
+         * epoch rule) */
+        LAW("L7.13 adoption refuses what is not a visible "
+            "protocol.open act (an invisible seq, a count.inc seq)",
+            acta_protocol_adopt(b, 9) == NULL &&
+            acta_protocol_adopt(b, 2) == NULL &&
+            acta_protocol_adopt(b, 0) == NULL &&
+            acta_protocol_adopt(b, -1) == NULL);
+        LAW("L7.14 adoption of a folded promise refuses (the epoch "
+            "answers as acta.compact; a folded lifecycle is atomic)",
+            acta_protocol_adopt(b, 1) == NULL &&
+            acta_protocol_adopt(b, 3) == NULL);
+
+        /* double adoption: two lenses, same answers, one fold */
+        {
+            acta_protocol *r = acta_protocol_open(b, "twin", "x"); /* 4 */
+            acta_protocol *s1 = acta_protocol_adopt(b, 4);
+            acta_protocol *s2 = acta_protocol_adopt(b, 4);
+            LAW("L7.15 adopting the same entry twice yields two "
+                "handles with the same answers (the fold is the "
+                "state; the handle is a lens)",
+                r != NULL && s1 != NULL && s2 != NULL && s1 != s2 &&
+                s1 != r && acta_protocol_is_open(s1) &&
+                acta_protocol_is_open(s2));
+            /* one closure closes both views (they look at one fold) */
+            (void)acta_protocol_complete(s1, "{}");                /* 5 */
+            LAW("L7.16 closing through one adopted lens closes the "
+                "promise for every lens (one fold, many handles)",
+                !acta_protocol_is_open(s2) &&
+                acta_protocol_complete(s2, "{}") == 0);
+        }
+
+        acta_close(b);
+        acta_close(a);
+        free(arch);
+    }
+
     /* ============ L8: the constants and the ladder ============ */
     {
         LAW("L8.1 constants match the cited values",

@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.14.1. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.14.2. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -22,6 +22,13 @@ For the theoretical foundations of these terms, see [Why Four Abstractions](../c
 The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates when the Closure is triggered. Receives the Intent and user data as arguments.
 
 **Not the same as an Event** — Events in React fire callbacks that immediately mutate state; Actions are part of a structured 5-stage interaction with explicit Intent, Perception, and Evaluation.
+
+---
+
+<a id="adoption"></a>
+### Adoption
+
+The continuation path for a restored conversation ([ADR-0105](../decisions/proposed/ADR-0105-the-adopt-leg.md)): `acta_protocol_adopt(a, open_seq)` wraps a `protocol.open` entry that is already history in a live handle. The handle is a **lens, not a store** — every answer (is_open, complete, cancel, the compaction guard) is the same fold a fresh handle's answers come from; adoption caches nothing, so undo re-opens an adopted promise exactly as it re-opens a fresh one. Refuses invisible seqs, wrong kinds, folded lifecycles (the [epoch](#epoch) answers as itself), and nameless opens. The lens vocabulary is the documented contract for every handle, fresh ones included.
 
 ---
 

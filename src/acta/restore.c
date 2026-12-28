@@ -242,18 +242,47 @@ static int parse_line(const char **pp, rline *out)
  * occurrence of each key, value to the closing quote (the exact
  * inverse of the snprintf that wrote it; the writers do not escape,
  * so neither does the scanner). */
+/* find_value: the mutable-face wrapper the replay uses — the span
+ * comes back as a writable pointer into the caller's scan copy so
+ * the meta values can be terminated in place (the payload itself is
+ * never touched). */
 static char *find_value(char *payload, const char *key, char **endp)
 {
+    size_t len;
+    const char *v = acta__payload_value(payload, key, &len);
+    if (!v) return NULL;
+    *endp = (char *)(v + len);   /* payload is mutable here by
+                                  * contract; the cast carries the
+                                  * span's provenance, nothing more */
+    return (char *)v;
+}
+
+/* The payload's string value for `key` (first occurrence, the span
+ * between the quotes), WITHOUT mutating anything — the const-face
+ * twin of the replay scanner above, shared with protocol.c's
+ * adopt (ADR-0105). Returns the span's start (borrowed) and
+ * writes its length to *len_out when non-NULL; NULL when the key
+ * is absent or its value unterminated. Same grammar as the
+ * writers' inverse table: flat first occurrence, no escaping in
+ * the kernel writers' own fields. */
+const char *acta__payload_value(const char *payload, const char *key,
+                                size_t *len_out)
+{
     char pat[24];
-    char *hit, *end;
-    int sn = snprintf(pat, sizeof(pat), "\"%s\":\"", key);
+    const char *hit, *end;
+    size_t pl;
+    int sn;
+    if (!payload || !key) return NULL;
+    pl = strlen(key);
+    if (pl + 5 > sizeof(pat)) return NULL;    /* "key":" + NUL */
+    sn = snprintf(pat, sizeof(pat), "\"%s\":\"", key);
     if (sn <= 0 || (size_t)sn >= sizeof(pat)) return NULL;
     hit = strstr(payload, pat);
     if (!hit) return NULL;
     hit += sn;
     end = strchr(hit, '"');
     if (!end) return NULL;          /* unterminated: not our writer */
-    *endp = end;
+    if (len_out) *len_out = (size_t)(end - hit);
     return hit;                     /* the value runs [hit, end) */
 }
 

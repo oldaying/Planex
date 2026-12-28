@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.14.2 (ADR-0105: the adopt leg — restored promises continue)
+
+Additive. New API: `acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)` — wrap an already-committed `protocol.open` entry in a live handle (the restored-session continuation path). The battery grows to 104 laws (L7.8–L7.16); the mutation baseline to 9 (M9); the fuzz vocabulary gains the adopt op.
+
 ### v0.14.1 (ADR-0104: the closure-aware compaction guard)
 
 No new API. Behavior: compaction may now fold a CLOSED promise's lifecycle (open + closure inside the window); a still-open or would-be-split promise still refuses. `acta_protocol_is_open` answers closed for a folded promise; `acta_protocol_complete`/`cancel` return 0 for it (nothing remains — the closure is in the archive). The battery grows to 95 laws; the mutation baseline to 8 (M8, the first protocol.c target).

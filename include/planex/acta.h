@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.14.1 — the architecture face (v9 architecture line,
+ * Status: v0.14.2 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -98,8 +98,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 14
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.14.1"
+#define PLANEX_VERSION_PATCH 2
+#define PLANEX_VERSION "0.14.2"
 
 #ifdef __cplusplus
 extern "C" {
@@ -321,9 +321,9 @@ acta_seq acta_floor(const acta *a);
  * answer the session's last BUILT frame until the next
  * acta_frame_end), behavior objects, mounts, and protocol
  * handles — history is the medium; projections and live objects
- * are re-derived by the caller. Protocol handles are not
- * re-attachable in v1 (the open/closed FOLD is intact in history;
- * resume by opening new promises). */
+ * are re-derived by the caller. Protocol handles re-attach by
+ * adoption (acta_protocol_adopt, ADR-0105): the open/closed FOLD
+ * restore rebuilds IS the promise; adopt wraps it in a handle. */
 long acta_restore(acta *a, const char *archive_text);
 
 /* ---- Law 3: behaviors (sampled state) ---------------------------- */
@@ -483,6 +483,21 @@ acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason);
  * the epoch answers closed — the guard folds lifecycles whole, so
  * the fold is itself the proof (ADR-0104). */
 bool acta_protocol_is_open(const acta_protocol *p);
+
+/* Adopt a promise that is already history (ADR-0105): wrap the
+ * protocol.open entry at `open_seq` in a live handle — the
+ * restored session's continuation path (restore rebuilds the FOLD;
+ * adopt re-attaches the CONVERSATION). The entry must be a VISIBLE
+ * protocol.open act whose payload carries a "name" (the kernel's
+ * writers always write it): a folded promise refuses for free (the
+ * epoch answers as itself, kind acta.compact — a folded lifecycle
+ * is atomic, there is no conversation left to attach), and so do
+ * invisible seqs and non-protocol.open kinds. The handle answers
+ * through the same folds acta_protocol_open's handles do (is_open,
+ * complete, cancel, the compaction guard); adopting the same entry
+ * twice yields two handles with the same answers — the fold is the
+ * state, the handle is a lens. */
+acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq);
 
 #ifdef __cplusplus
 }

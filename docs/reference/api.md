@@ -91,6 +91,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Function | Signature | Notes |
 |----------|-----------|-------|
 | Open | `acta_protocol *acta_protocol_open(acta *a, const char *name, const char *expects)` | A machine-side promise: one `protocol.open` entry naming what it expects; open → complete/cancel. |
+| **Adopt** | `acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)` | **ADR-0105.** Wrap a `protocol.open` entry that is already history in a live handle — the restored session's continuation path. The handle is a lens, not a store: `is_open`/`complete`/`cancel` and the compaction guard answer through the same folds a fresh handle's do. Refuses: invisible seqs, non-`protocol.open` kinds, folded lifecycles (the epoch answers as itself), and nameless opens. Adopting twice yields two lenses over one fold. |
 | Complete | `acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json)` | Closes the promise; the completion's `just` = the open entry's seq — the closure pointer. Returns 0 if not visibly open. |
 | Cancel | `acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason)` | Closes without effect. |
 | Is-open | `bool acta_protocol_is_open(const acta_protocol *p)` | Undo re-opens: the check is a fold over the visible prefix. |
@@ -109,6 +110,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 95-law battery, one law per claim.
+- `make test_acta` — the 104-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

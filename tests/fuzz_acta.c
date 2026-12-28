@@ -210,7 +210,7 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
                      acta_interactor *my, unsigned long long *seed,
                      char **acc, size_t *acc_len)
 {
-    unsigned long long op = pick(seed, 13);
+    unsigned long long op = pick(seed, 14);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
@@ -386,6 +386,27 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
               "I8 dump . restore = identity");
         acta_close(scratch);
         free(text);
+        break;
+    }
+    case 13: {                           /* adoption (ADR-0105): a
+                                          * random seq — mostly
+                                          * invalid (wrong kind,
+                                          * invisible, folded),
+                                          * sometimes a real
+                                          * protocol.open the
+                                          * vocabulary committed;
+                                          * the twins must agree
+                                          * on accept AND reject */
+        acta_seq s = (acta_seq)(1 + pick(seed,
+                (unsigned long long)acta_len(x) + 3));
+        acta_protocol *ax = acta_protocol_adopt(x, s);
+        acta_protocol *ay = acta_protocol_adopt(y, s);
+        CHECK((ax == NULL) == (ay == NULL),
+              "twin adoptions agree (accept or reject)");
+        /* one live probe through the lens, then the same answers:
+        * is_open is a fold, the twins hold the same fold */
+        CHECK(acta_protocol_is_open(ax) == acta_protocol_is_open(ay),
+              "twin adopted lenses agree on is_open");
         break;
     }
     default: break;

@@ -39,6 +39,11 @@
 #                       git tag) vs the compaction hand-off's archive
 #                       text (ADR-0100/0103); the tag sense has no
 #                       glossary entry and must not link to the other
+#   - "adoption"      — homonym: canonical/ docs' "adoption wedge"
+#                       (technology adoption, the diffusion sense)
+#                       vs protocol adoption (acta_protocol_adopt,
+#                       ADR-0105); the wedge sense has no glossary
+#                       entry and must not link to the other
 #
 # The remaining checked terms (closure, estimate, perception, relation,
 # semilattice) are Planex-specific enough to require glossary linking
@@ -97,7 +102,7 @@ fi
 # compaction archive the glossary entry defines; linking the tag
 # sense to the hand-off entry would be a lie. The compaction sense
 # is linked where it is the subject (its own ADRs, limitations).
-allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation|archive)$'
+allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation|archive|adoption)$'
 
 # Default scope: only canonical/ docs (the Wave 4.1 acceptance scope).
 # Override with --scope=all to check every markdown file.
