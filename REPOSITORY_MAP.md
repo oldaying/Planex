@@ -24,7 +24,7 @@
 
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
-| `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099** | 2026-12-27 → now | 5 src + 1 header + 1 battery (64 laws) | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
+| `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100** | 2026-12-27 → now | 5 src + 1 header + 1 battery (75 laws) | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
 | `examples/` | The canonical tour + the pixel tour | ADR-0097/0099 | 4 files (2 tours + 2 goldens) | ✓ golden regression | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |

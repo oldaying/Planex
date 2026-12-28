@@ -113,3 +113,20 @@ void acta__close_protocol(acta *a)
     a->protocols = NULL;
     a->nproto = a->capproto = 0;
 }
+
+/* ================= law 2, memory: the compaction guard ============ */
+
+/* May the prefix [1..floor] be folded without folding a protocol
+ * handle's open entry? A promise's openness is a fold of the visible
+ * prefix (L7); an open entry inside the epoch cannot be cited by a
+ * live closure the way a live open entry can — v1 forbids the fold
+ * entirely (conservative by design: protocols are session-scoped,
+ * ADR-0100's registered stance). */
+bool acta__protocols_foldable(const acta *a, acta_seq floor)
+{
+    size_t i;
+    if (!a) return false;
+    for (i = 0; i < a->nproto; i++)
+        if (a->protocols[i]->open_seq <= floor) return false;
+    return true;
+}

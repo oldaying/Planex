@@ -62,13 +62,17 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.12.0 — the architecture face (v9 architecture line,
+ * Status: v0.13.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
  * writer join law 5's face (the first pixel path on main since the
  * retirement; the channel renders the committed frame's declared
  * visuals: rects, flags-driven colors, the 8x16 bitmap face).
+ * v0.13.0 (ADR-0100): compaction — law 2's memory management. The
+ * confirmed prefix folds into ONE epoch marker (seqs never
+ * renumbered, the checkpoint rides the marker, the audit text is
+ * handed to the caller); the fold is the undo floor.
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
@@ -81,9 +85,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 12
+#define PLANEX_VERSION_MINOR 13
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.12.0"
+#define PLANEX_VERSION "0.13.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -209,8 +213,57 @@ bool acta_can_redo(const acta *a);
 /* Canonical dump of the visible ledger: one line per entry
  * ("seq|tick|actor|kind|just=[..]|payload"), wall_ms deliberately
  * absent (the determinism contract's ground truth). Kernel-owned
- * buffer, valid until the next acta_dump on the same acta. */
+ * buffer, valid until the next acta_dump on the same acta. After
+ * compaction the folded prefix is ONE "acta.compact" line (the
+ * epoch marker claiming the range's last seq). */
 const char *acta_dump(acta *a);
+
+/* ---- Law 2, memory management: compaction (ADR-0100) ------------- */
+
+/* Fold the confirmed prefix [1..head-keep] into the epoch — ONE
+ * "acta.compact" marker record — keeping the newest `keep` entries
+ * live. Long sessions stop growing without bound; the ledger keeps
+ * its semantics: seqs are NEVER renumbered (an entry's identity is
+ * its instant — compaction must not forge identities), state ≡
+ * fold still holds (the epoch participates as one entry), and
+ * justifications that cite the folded past resolve to the epoch
+ * (why-chains end there, honestly).
+ *
+ * `checkpoint_json` is the CALLER's state checkpoint — arbitrary
+ * JSON (or NULL) embedded verbatim in the epoch marker's payload.
+ * The band kernel's snapshot lesson (ADR-0051's §4b): without a
+ * checkpoint, folding would silently change what an app's state
+ * fold computes; with it, the app's fold pattern is "on the epoch,
+ * restore from its checkpoint; on other entries, fold as before".
+ *
+ * Preconditions (violations return -1, nothing folded):
+ *   - the present is confirmed: cursor == head (an undone tail is
+ *     the caller's live decision, not the kernel's to fold);
+ *   - no registered machine's last transition lies inside the fold
+ *     window (folding it would silently reset the machine's state);
+ *   - no protocol handle's open entry lies inside the window.
+ * Returns the new floor (the folded count, >= 1), 0 when the window
+ * is not full (head <= keep: nothing to fold, idempotent), or -1.
+ *
+ * The audit handoff: the kernel never silently destroys audit data.
+ * When archive_out is non-NULL it receives (malloc'd; caller frees
+ * with free()) the newly folded segment's canonical dump — the same
+ * line format acta_dump prints, true seqs, stitchable in order
+ * across repeated compactions. NULL archive_out = the caller
+ * explicitly declines the archive; the epoch's payload still
+ * records the segment's FNV-1a (verifiable against the text, the
+ * same hash family the kernel's signatures use).
+ *
+ * The registered cost: the fold is the undo floor — acta_undo
+ * stops at the epoch (the folded past is one atomic record); the
+ * caller that needs it back reads its archive. */
+acta_seq acta_compact(acta *a, size_t keep,
+                      const char *checkpoint_json,
+                      char **archive_out);
+
+/* The compaction floor: the number of folded acts (0 = never
+ * compacted). acta_undo cannot go below it. */
+acta_seq acta_floor(const acta *a);
 
 /* ---- Law 3: behaviors (sampled state) ---------------------------- */
 

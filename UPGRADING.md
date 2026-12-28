@@ -91,6 +91,25 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.13.0 (ADR-0100: the compaction leg — the ledger folds)
+
+Additive; no existing call changes meaning. New API: `acta_compact(a, keep, checkpoint_json, archive_out)` + `acta_floor(a)`.
+
+#### `++ API changes:`
+
+- **New: compaction** (law 2's memory management). Fold the confirmed prefix into one `acta.compact` epoch marker; the caller's state checkpoint rides the marker's payload; the folded segment's canonical dump is handed to the caller (free() it) or explicitly declined. Seqs are never renumbered; `acta_at` on a folded seq returns the epoch; why-chains end at the epoch; the fold is the undo floor; live machines/protocols inside the window refuse the fold (-1).
+- **Migration note for state folds**: after compaction your fold sees ONE `acta.compact` record where N entries were — restore from its `checkpoint` field on that record, fold the rest as before.
+- The battery grows to 75 laws (L2.13–L2.22); the mutation baseline to 6 (M6).
+
+#### `++ Internal changes:`
+
+- The entry array is offset-addressed (`base`); all accessors re-based internally. No public struct changed size or meaning (`acta` stays opaque).
+- `acta__machines_foldable`/`acta__protocols_foldable` internal faces (present.c/protocol.c) — the compaction guards.
+
+#### `++ Build changes:`
+
+- None: `planex.pc` version 0.13.0; no new sources (core.c/present.c/protocol.c grew in place).
+
 ### v0.12.0 (ADR-0099: the raster leg — the pixel channel)
 
 Additive; no existing call changes meaning. New API group in [acta.h](include/planex/acta.h): `acta_raster_new/free/width/height/render/pixel/write_bmp`. If your app wants pixels: build frames as before, then `acta_raster_render(a, r)` and (optionally) `acta_raster_write_bmp(r, path)`.

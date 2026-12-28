@@ -36,6 +36,14 @@ static void count_kind(void *acc, const acta_entry *e)
     if (c->kind && strcmp(e->kind, c->kind) == 0) c->n++;
 }
 
+/* counts every record the fold visits (the compaction law's
+ * total: the epoch participates as ONE record) */
+static void count_all(void *acc, const acta_entry *e)
+{
+    (void)e;
+    (*(int *)acc)++;
+}
+
 typedef struct { int count; acta_seq last_cmd; } counter_state;
 
 static void counter_fold(void *acc, const acta_entry *e)
@@ -115,6 +123,160 @@ int main(void)
             acta_redo(a) == 0 && acta_len(a) == 2 &&
             acta_now(a) == 2);
         acta_close(a);
+    }
+
+    /* ============ L2 (cont.): compaction (ADR-0100) ============ */
+    {
+        acta *a = acta_open("fold");
+        char *archive = NULL;
+        acta_seq s[8], floor;
+        char *dump_before;
+        const char *dp;
+        size_t n, k;
+        acta_seq chain[4];
+        count_ctx cc = { "acta.compact", 0 };
+        acta_interactor *m;
+        static const acta_transition press_table[] = {
+            { "press", "idle", "press.begin", "pressed" },
+        };
+
+        for (k = 0; k < 6; k++)
+            s[k] = acta_commit(a, "count.inc", "{\"n\":1}", NULL, 0,
+                               ACTA_HUMAN, NULL);
+        /* act 7 cites act 2: a justification that will cross the
+         * fold boundary */
+        s[6] = acta_commit(a, "note", "x", &s[1], 1, ACTA_MACHINE,
+                           NULL);
+
+        dp = acta_dump(a);
+        dump_before = (char *)malloc(strlen(dp) + 1);
+        strcpy(dump_before, dp);
+
+        /* compact(keep=3): floor 4, live 5..7, checkpoint embedded */
+        floor = acta_compact(a, 3, "{\"count\":4}", &archive);
+        LAW("L2.13 compact folds the prefix and returns the floor",
+            floor == 4 && acta_floor(a) == 4);
+        LAW("L2.14 seqs are never renumbered: the kept window and "
+            "the checkpoint ride intact",
+            acta_len(a) == 7 && acta_head(a) == 7 &&
+            acta_at(a, 7) && strcmp(acta_at(a, 7)->kind, "note") == 0 &&
+            acta_at(a, 5) &&
+            strcmp(acta_at(a, 5)->kind, "count.inc") == 0 &&
+            acta_at(a, 4) &&
+            strcmp(acta_at(a, 4)->kind, "acta.compact") == 0 &&
+            strstr(acta_at(a, 4)->payload, "\"checkpoint\":{\"count\":4}"));
+        LAW("L2.15 the folded prefix answers as the epoch (one record)",
+            acta_at(a, 1) == acta_at(a, 2) &&
+            strcmp(acta_at(a, 2)->kind, "acta.compact") == 0 &&
+            acta_at(a, 0) == NULL);
+
+        /* the archive is the folded segment's canonical dump:
+         * byte-identical to the pre-compaction dump's first 4 lines */
+        {
+            size_t want = 0, got_len;
+            int ok = archive != NULL;
+            /* find the byte offset after line 4 of dump_before */
+            int lines = 0;
+            for (n = 0; dump_before[n]; n++) {
+                if (dump_before[n] == '\n') {
+                    lines++;
+                    if (lines == 4) { want = n + 1; break; }
+                }
+            }
+            got_len = archive ? strlen(archive) : 0;
+            if (ok && (got_len != want ||
+                       strncmp(archive, dump_before, want) != 0))
+                ok = 0;
+            LAW("L2.16 the archive is the folded segment's canonical "
+                "dump (byte-identical handoff)", ok);
+        }
+
+        /* why across the boundary: the chain ends at the epoch */
+        {
+            size_t d = acta_why(a, s[6], chain, 4);
+            LAW("L2.17 cross-boundary justifications land on the epoch",
+                d == 2 && chain[0] == s[6] && chain[1] == 2 &&
+                acta_at(a, chain[1]) != NULL &&
+                strcmp(acta_at(a, chain[1])->kind,
+                       "acta.compact") == 0);
+        }
+
+        /* the fold is the undo floor */
+        {
+            int ok = 1;
+            while (acta_can_undo(a)) if (!acta_undo(a)) ok = 0;
+            if (acta_now(a) != 4) ok = 0;         /* the floor, not 0 */
+            if (acta_undo(a) != 0) ok = 0;        /* no deeper */
+            if (acta_can_undo(a)) ok = 0;
+            LAW("L2.18 the fold is the undo floor (the registered "
+                "cost: depth traded for memory)", ok);
+        }
+
+        /* the fold visits the epoch exactly once (redo back to the
+         * confirmed head first: the fold follows the cursor) */
+        while (acta_can_redo(a)) acta_redo(a);
+        {
+            int total = 0;
+            acta_fold(a, count_all, &total);
+            n = (size_t)total;
+        }
+        acta_fold(a, count_kind, &cc);
+        LAW("L2.19 state ≡ fold still holds: the epoch participates "
+            "as ONE record (1 marker + 3 live)",
+            n == 4 && cc.n == 1);
+
+        /* compaction requires the confirmed present */
+        acta_undo(a);                     /* cursor 6 < head 7 */
+        LAW("L2.20 compaction requires the confirmed present "
+            "(an undone tail is the caller's, not the kernel's)",
+            acta_compact(a, 1, NULL, NULL) == -1 &&
+            acta_floor(a) == 4 && acta_len(a) == 6);
+        acta_redo(a);
+
+        /* live machinery is never orphaned: the machine's last
+         * transition (seq 8, the head) is inside ANY fold window
+         * that reaches it — keep=0 folds everything, guard fires */
+        m = acta_interactor_new(a, "press", "idle", press_table, 1);
+        acta_mount(a, m, "/fold/x");
+        (void)acta_dispatch(a, m, "press", "/fold/x");   /* seq 8 */
+        LAW("L2.21 a machine's last transition inside the fold "
+            "window is refused (nothing folded, floor unmoved)",
+            acta_compact(a, 0, NULL, NULL) == -1 &&
+            acta_floor(a) == 4);
+        /* folding BELOW the live transition is fine: floor 5, the
+         * epoch now merges two segments (seq 5 joins the fold) */
+        {
+            acta_seq f2 = acta_compact(a, 3, NULL, NULL);
+            LAW("L2.21b folding below a live machine's last "
+                "transition is allowed (segments merge into one epoch)",
+                f2 == 5 && acta_floor(a) == 5 &&
+                acta_at(a, 5) != NULL &&
+                strcmp(acta_at(a, 5)->kind, "acta.compact") == 0 &&
+                strstr(acta_at(a, 5)->payload, "\"segments\":2"));
+            (void)f2;
+        }
+
+        free(archive);
+        free(dump_before);
+        acta_close(a);
+    }
+
+    /* L2.22 in isolation: a fresh session with no machines, so the
+     * refusal can only come from the protocol guard */
+    {
+        acta *b = acta_open("fold2");
+        acta_protocol *p;
+        (void)acta_commit(b, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        (void)acta_commit(b, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        p = acta_protocol_open(b, "save", "persist");   /* seq 3 */
+        LAW("L2.22 an open protocol's entry inside the fold window "
+            "is refused (no machines to blame: the protocol guard)",
+            p != NULL &&
+            acta_compact(b, 0, NULL, NULL) == -1 &&
+            acta_floor(b) == 0);
+        acta_close(b);
     }
 
     /* ============ L1: one time source ============ */

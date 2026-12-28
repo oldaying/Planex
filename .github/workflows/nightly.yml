@@ -7,7 +7,7 @@ name: Nightly
 # Current tenants (after ADR-0098's contraction):
 #   1. The five-mutation baseline (scripts/mutation_baseline.sh,
 #      ADR-0061 P2c, repointed at src/acta/core.c by ADR-0098) —
-#      each mutant injects, rebuilds, and runs the 64-law battery;
+#      each mutant injects, rebuilds, and runs the 75-law battery;
 #      minutes total, and its value is "still 5/5 killed" as a daily
 #      re-measurement, not a per-push block.
 #   2. The coverage snapshot (make coverage, ADR-0061 P1b) — the
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install deps
         run: sudo apt-get update && sudo apt-get install -y make build-essential
-      - name: Five-mutation baseline (ADR-0061 P2c — must stay 5/5 killed)
+      - name: Six-mutation baseline (ADR-0061 P2c — must stay 6/6 killed; M6 joined at ADR-0100)
         # A survivor is a RED nightly: the battery's assertions
         # regressed against the five registered mutants. The script
         # restores the pristine source after every mutant (cmp-

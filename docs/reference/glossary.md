@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.12.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.13.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -69,6 +69,13 @@ Planex hook: intent-as-value is the repo's boundary object — the same `px_inte
 ---
 
 ## C
+
+<a id="compaction"></a>
+### Compaction
+
+Law 2's memory management ([ADR-0100](../decisions/proposed/ADR-0100-the-compaction-leg.md)): `acta_compact(a, keep, checkpoint, &archive)` folds the confirmed prefix [1..head-keep] into ONE `acta.compact` epoch marker, keeping the newest `keep` entries live. Seqs are never renumbered (an entry's identity is its instant — the band kernel renumbered; Acta refuses); the caller's state checkpoint rides the marker's payload (the band's snapshot lesson, ADR-0051 §4b); the folded segment's canonical dump is handed to the caller (the kernel never silently destroys audit data — its FNV-1a rides the marker either way); live machinery is guarded (a machine's last transition or a protocol's open entry inside the window refuses the fold); the fold is the undo floor. The band-tail compaction's Acta successor, as ADR-0097 registered.
+
+---
 
 <a id="closure"></a>
 ### Closure
@@ -159,6 +166,13 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 ---
 
 ## E
+
+<a id="epoch"></a>
+### Epoch
+
+The single marker record compaction leaves for a folded prefix (ADR-0100): kind `acta.compact`, seq = the fold floor, no justification (why-chains end at it, honestly), payload `{"folded":N,"segments":K,"fnv":"...","checkpoint":...}`. Every act inside the folded range answers `acta_at` as the epoch — one atomic record, never renumbered lies. Repeated compactions merge into the same marker (the payload counts the segments; the per-call archives stitch in order).
+
+---
 
 <a id="entry"></a>
 ### Entry

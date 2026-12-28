@@ -12,7 +12,7 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_acta      # the 64-law battery
+# Verify:  make test_acta      # the 75-law battery
 #          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
@@ -73,7 +73,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.12.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.13.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -96,7 +96,7 @@ $(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
 run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
 
 # ============================================================
-# The 64-law battery (ADR-0097/0099): one law per kernel claim,
+# The 75-law battery (ADR-0097/0099/0100): one law per kernel claim,
 # printing ALL LAWS VERIFIED. `make test` runs the manifest — which
 # since ADR-0098 names exactly this suite.
 # ============================================================

@@ -49,6 +49,8 @@ And from the requirements, eight laws — the whole kernel. Each law below state
 
 [Append-only; state ≡ fold](../../reference/glossary.md#fold)[(prefix[1..cursor]); undo = cursor](../../reference/glossary.md#cursor) left, redo = right; a new act after undo **truncates** the unconfirmed tail — one history, never two. `acta_commit` is the single mutation gate of the entire kernel. Without the ledger there is no medium at all (R1 fails).
 
+Memory management within the law (ADR-0100): the confirmed prefix may fold into one [epoch](../../reference/glossary.md#epoch) marker — [compaction](../../reference/glossary.md#compaction) keeps seqs stable, rides the caller's checkpoint, hands the audit text to the caller, and becomes the undo floor. The ledger is append-only in the live window; the fold is a custody transfer, not a rewrite.
+
 | Alternative | Rejected because |
 |---|---|
 | Snapshot stacks | a second source of truth — the defect the 2025 redesign removed |

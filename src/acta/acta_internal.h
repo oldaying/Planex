@@ -76,9 +76,18 @@ struct acta_node {
 
 struct acta {
     char        *name;
-    acta_rec    *entries;   /* physical array; seq = index + 1 */
-    size_t       n, cap;    /* n = physical count (head) */
-    size_t       cursor;    /* visible count: entries [1..cursor]     */
+    acta_rec    *entries;   /* physical array; seq s lives at [s-1-base] */
+    size_t       n, cap;    /* n = head SEQ (dense from 1); cap = physical */
+    size_t       cursor;    /* visible head seq: entries [1..cursor]      */
+    size_t       base;      /* folded acts (ADR-0100): seqs [1..base] are
+                             * the epoch; live records are [base+1..n].
+                             * 0 = never compacted (the pure append form) */
+    acta_rec     epoch;     /* the fold's single marker record (valid when
+                             * base > 0): kind "acta.compact", seq = base,
+                             * no just (why-chains end at it honestly) */
+    size_t       nsegments; /* compaction count (ADR-0100): how many
+                             * segments the epoch merges; the payload
+                             * reports it */
     acta_buf     dump;      /* acta_dump's buffer                     */
 
     /* law 3: behaviors registered on this session */
@@ -122,6 +131,17 @@ acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
  * when none). Borrowed pointer into the entry array. */
 const char *acta__machine_state(const acta *a, const char *name,
                                 const char *initial_state);
+
+/* The seq of the last visible entry whose meta.machine == name
+ * (0 when none) — compaction's orphan guard reads it (ADR-0100). */
+acta_seq acta__machine_last(const acta *a, const char *name);
+
+/* Compaction's live-machinery guards (ADR-0100): may the prefix up
+ * to `floor` be folded without orphaning a registered machine (its
+ * last transition) or a protocol handle (its open entry)? Each
+ * lives in the file that owns the struct it reads. */
+bool acta__machines_foldable(const acta *a, acta_seq floor);
+bool acta__protocols_foldable(const acta *a, acta_seq floor);
 
 /* Is there, in [open_seq..cursor], a protocol.complete/cancel entry
  * whose just[0] == open_seq? (the closure pointer walk) */

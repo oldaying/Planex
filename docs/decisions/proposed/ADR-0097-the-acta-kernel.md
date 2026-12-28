@@ -63,8 +63,8 @@ Claim: the eight laws are the architecture, pinned by 53 laws. Implementation: `
 - [x] Self-containment: the acta objects reference no `px_`/`v6_` symbols (the plane-registry rows note it; `nm` verifies).
 - [x] The legacy tree is untouched by the Acta addition: `make test` 41/41, the 113-law tape battery green, check-build-sync 34/34/34 examples + 31 src files across both systems.
 - [x] The removal leg — DONE, ahead of schedule, by [ADR-0098](ADR-0098-removal-leg-legacy-line-retires.md) (the owner-ordered greenfield adoption; the whole legacy line — not just the face — left the tree at v0.11.0, archived at tag `legacy-band-kernel-2026-12-28`).
-- [ ] The window-backend leg (Acta presentations on the existing plane-3 backends) — future work inside the L5 contract.
-- [ ] The compaction leg (band-tail compaction's Acta successor) — future work inside the L2 contract.
+- [ ] The window-backend leg (platform windows, shaping/IME/a11y) — future work inside the L5 contract. The pixel channel itself landed at v0.12.0 ([ADR-0099](ADR-0099-the-raster-leg.md): the raster + BMP writer — software pixels on every platform the battery runs on); platform windows remain the leg.
+- [x] The compaction leg — DONE by [ADR-0100](ADR-0100-the-compaction-leg.md) (seqs never renumbered, the checkpoint rides the epoch, the audit handed to the caller; 75 laws, baseline 6/6).
 
 ## Consequences
 
@@ -82,7 +82,7 @@ The law battery (53) is smaller than the 113-law tape battery because the kernel
 
 ## Known issues
 
-- **Issue**: no compaction; the ledger grows one entry per frame. **Why accepted**: v1's contract is the fold; compaction is memory management within L2, designed against the band's ADR-0051 precedent in a later leg. **Tracking**: the Verification section's compaction leg. **Mitigation**: none needed for tests/demos; long-running apps should wait for the leg.
+- **Issue**: no compaction; the ledger grows one entry per frame. **RESOLVED at v0.13.0**: [ADR-0100](ADR-0100-the-compaction-leg.md) — `acta_compact` folds the confirmed prefix into one epoch marker (checkpoint on the marker, audit handed to the caller, the fold is the undo floor). The historical text is kept as the record of the registered gap.
 - **Issue**: the trace diff is build-scoped (last built frame), not cursor-scoped; after undo, the next frame's readout compares against the pre-undo build. **Why accepted**: the readout reports the repair pipeline's cost, which is what R3 asks; cursor-scoped diffing needs historical trees (a compaction-adjacent design). **Tracking**: registered in the route note §L4. **Mitigation**: treat `added/removed/changed` as build-pipeline metrics, not present-state metrics.
 - **Issue**: `acta_interactor_new` on registry-realloc failure returns a working but unregistered handle (its strings leak at close). **Why accepted**: the OOM edge; the failure path cannot allocate to report. **Tracking**: none. **Mitigation**: none needed at demo scale.
 - **Issue**: no session-type enforcement on raw `acta_commit` calls (the band's `__gap__` machinery has no Acta equivalent). **Why accepted**: the commitment protocol (L7) covers the machine-promise case; a general protocol guard is a candidate future law and must pass the four gates before admission. **Tracking**: the route note's convergence discipline. **Mitigation**: apps commit through their own discipline; the kernel records actor on every entry.

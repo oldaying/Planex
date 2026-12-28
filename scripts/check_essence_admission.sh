@@ -49,7 +49,13 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # Figureheads from the 6-tradition bibliography in
 # docs/concepts/canonical/why-four-abstractions.md. Any of these surnames
 # in Essence Check or Context satisfies criterion 1 (tradition citation).
-TRADITION_FIGUREHEADS='Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Alexander|Conal|Karl'
+# O'Neil joined at ADR-0100: the database-systems lineage (the LSM-Tree,
+# Acta Informatica 1996 — append-only logs with bounded memory is that
+# community's solved problem, and the compaction leg cites it as its
+# precedent). The list serves ADR-0011's rule ("a specific paper or book
+# citation"); a genuinely cited author outside the original six belongs
+# on it, or the mechanism narrows the rule it serves.
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

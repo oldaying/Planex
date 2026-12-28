@@ -29,14 +29,17 @@ MODE="${1:---check}"
 SRC=src/acta/core.c
 BACKUP=/tmp/acta_core.mutbak
 
-# The five mutants: each "name|sed-script" pair. Patterns are unique
-# substrings of the target line in the pristine source.
+# The six mutants: each "name|sed-script" pair. Patterns are unique
+# substrings of the target line in the pristine source. M6 joined at
+# ADR-0100 (the compaction leg): the confirmed-present precondition
+# neutered — killed by battery law L2.20.
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|s/if (!a || a->cursor >= a->n) return 0;/if (!a || a->cursor > a->n) return 0;/"
   "M3 constant-offset (the tick +1 -> +2)|s/r->pub.seq = (acta_seq)a->n + 1;/r->pub.seq = (acta_seq)a->n + 2;/"
   "M4 guard-neutered (machine-fold match -> if (0))|s/if (e->meta.machine \&\& strcmp(e->meta.machine, name) == 0)/if (0)/"
   "M5 dropped-clamp (tail truncation dropped)|s/a->n = a->cursor;/\/* mutant M5: truncation dropped *\//"
+  "M6 guard-neutered (compact confirmed-present -> if (0))|s/if (a->cursor != a->n) return -1;/if (0) return -1;/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

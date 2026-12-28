@@ -628,3 +628,26 @@ void acta__close_present(acta *a)
     a->interactors = NULL;
     a->ninter = a->capinter = 0;
 }
+
+/* ================= law 2, memory: the compaction guard ============ */
+
+/* May the prefix [1..floor] be folded without orphaning a registered
+ * machine? A machine's visible state is the fold of its transition
+ * entries (L6); if its LAST transition lies inside the fold window,
+ * compaction would silently reset it to the initial state — the one
+ * behavioral drift the band kernel never risked (its machines held
+ * their own state) and Acta's guard exists to forbid (ADR-0100).
+ * Machines with no visible transitions have nothing to orphan. */
+bool acta__machines_foldable(const acta *a, acta_seq floor)
+{
+    size_t i;
+    if (!a) return false;
+    for (i = 0; i < a->ninter; i++) {
+        acta_interactor *m = a->interactors[i];
+        acta_seq last;
+        if (!m || !m->name) continue;
+        last = acta__machine_last(a, m->name);
+        if (last > 0 && last <= floor) return false;
+    }
+    return true;
+}

@@ -158,8 +158,10 @@ void acta_close(acta *a)
     acta__close_present(a);
     acta__close_behavior(a);
     acta__close_protocol(a);
-    for (i = 0; i < a->n; i++) acta_free_rec(&a->entries[i]);
+    for (i = 0; i < a->n - a->base; i++)
+        acta_free_rec(&a->entries[i]);
     free(a->entries);
+    acta_free_rec(&a->epoch);          /* the fold's marker (ADR-0100) */
     acta_buf_free(&a->dump);
     free(a->name);
     free(a);
@@ -197,14 +199,16 @@ acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
 
     /* a new act after undo truncates the unconfirmed tail: one
      * history, never two (the fork-preservation alternative is
-     * rejected in the route doc's L2 table). */
+     * rejected in the route doc's L2 table). Physical indices are
+     * seq-space minus the fold's base (ADR-0100). */
     if (a->cursor < a->n) {
-        size_t s;
-        for (s = a->cursor; s < a->n; s++) acta_free_rec(&a->entries[s]);
+        acta_seq s;
+        for (s = (acta_seq)a->cursor + 1; s <= (acta_seq)a->n; s++)
+            acta_free_rec(&a->entries[s - 1 - a->base]);
         a->n = a->cursor;
     }
 
-    if (a->n == a->cap) {
+    if (a->n - a->base == a->cap) {
         size_t ncap = a->cap ? a->cap * 2 : 32;
         acta_rec *ne = (acta_rec *)realloc(a->entries,
                                            ncap * sizeof(*ne));
@@ -213,7 +217,7 @@ acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
         a->cap = ncap;
     }
 
-    r = &a->entries[a->n];
+    r = &a->entries[a->n - a->base];
     memset(r, 0, sizeof(*r));
     r->pub.seq = (acta_seq)a->n + 1;           /* == its tick (L1); the
                                                 * widening happens before
@@ -246,14 +250,23 @@ size_t    acta_len(const acta *a)  { return a ? a->cursor : 0; }
 const acta_entry *acta_at(const acta *a, acta_seq s)
 {
     if (!a || s < 1 || s > (acta_seq)a->cursor) return NULL;
-    return &a->entries[s - 1].pub;
+    /* the folded prefix answers as one record: every act inside the
+     * epoch IS the epoch's view (ADR-0100 — seqs stay stable, the
+     * folded past is one atomic marker, never renumbered lies) */
+    if (a->base > 0 && s <= (acta_seq)a->base)
+        return &a->epoch.pub;
+    return &a->entries[s - 1 - a->base].pub;
 }
 
 void acta_fold(const acta *a, acta_fold_fn fn, void *acc)
 {
     size_t i;
     if (!a || !fn) return;
-    for (i = 0; i < a->cursor; i++) fn(acc, &a->entries[i].pub);
+    if (a->base > 0) fn(acc, &a->epoch.pub);   /* the folded prefix
+        * participates as ONE entry: state ≡ fold still holds, the
+        * epoch is the checkpoint the caller archived (ADR-0100) */
+    for (i = 0; i < a->cursor - a->base; i++)
+        fn(acc, &a->entries[i].pub);
 }
 
 size_t acta_why(const acta *a, acta_seq s, acta_seq *chain, size_t max)
@@ -261,17 +274,24 @@ size_t acta_why(const acta *a, acta_seq s, acta_seq *chain, size_t max)
     size_t written = 0;
     if (!a || !chain || max == 0) return 0;
     while (s >= 1 && s <= (acta_seq)a->cursor && written < max) {
-        const acta_entry *e = &a->entries[s - 1].pub;
+        const acta_entry *e = acta_at(a, s);
+        if (!e) break;
         chain[written++] = s;
         if (e->njust < 1) break;
-        s = e->just[0];               /* follow the primary thread */
+        s = e->just[0];               /* follow the primary thread;
+                                         * the epoch carries no just:
+                                         * why-chains end at the fold,
+                                         * honestly (ADR-0100) */
     }
     return written;
 }
 
 acta_seq acta_undo(acta *a)
 {
-    if (!a || a->cursor == 0) return 0;
+    /* the fold is the undo floor (ADR-0100's registered cost: the
+     * folded past is one atomic record; compaction trades undo
+     * depth for memory, and the trade is visible right here) */
+    if (!a || a->cursor <= a->base) return 0;
     a->cursor--;
     return (acta_seq)a->cursor;
 }
@@ -283,7 +303,7 @@ acta_seq acta_redo(acta *a)
     return (acta_seq)a->cursor;
 }
 
-bool acta_can_undo(const acta *a) { return a && a->cursor > 0; }
+bool acta_can_undo(const acta *a) { return a && a->cursor > a->base; }
 bool acta_can_redo(const acta *a) { return a && a->cursor < a->n; }
 
 const char *acta_dump(acta *a)
@@ -292,7 +312,18 @@ const char *acta_dump(acta *a)
     if (!a) return NULL;
     a->dump.n = 0;
     if (a->dump.p) a->dump.p[0] = '\0';
-    for (i = 0; i < a->cursor; i++) {
+    /* the epoch line (ADR-0100): one record for the whole folded
+     * prefix, claiming the range's last seq — the dump stays one
+     * line per visible RECORD, and the folded past is not lied
+     * about: it is one marker, not N phantom lines */
+    if (a->base > 0) {
+        const acta_entry *e = &a->epoch.pub;
+        acta_buf_printf(&a->dump, "%lld|%lld|%s|%s|just=[]|%s\n",
+                        (long long)a->base, (long long)a->base,
+                        e->actor == ACTA_HUMAN ? "human" : "machine",
+                        e->kind, e->payload);
+    }
+    for (i = 0; i < a->cursor - a->base; i++) {
         const acta_entry *e = &a->entries[i].pub;
         int j;
         acta_buf_printf(&a->dump, "%lld|%lld|%s|%s|just=[",
@@ -310,13 +341,25 @@ const char *acta_dump(acta *a)
 
 /* ================= the derived laws' shared folds =================== */
 
+acta_seq acta__machine_last(const acta *a, const char *name)
+{
+    acta_seq s;
+    if (!a || !name) return 0;
+    for (s = (acta_seq)a->cursor; s > (acta_seq)a->base; s--) {
+        const acta_entry *e = &a->entries[s - 1 - a->base].pub;
+        if (e->meta.machine && strcmp(e->meta.machine, name) == 0)
+            return s;
+    }
+    return 0;
+}
+
 const char *acta__machine_state(const acta *a, const char *name,
                                 const char *initial_state)
 {
     size_t i;
     if (!a || !name) return initial_state;
-    for (i = a->cursor; i > 0; i--) {
-        const acta_entry *e = &a->entries[i - 1].pub;
+    for (i = a->cursor; i > a->base; i--) {
+        const acta_entry *e = &a->entries[i - 1 - a->base].pub;
         if (e->meta.machine && strcmp(e->meta.machine, name) == 0)
             return e->meta.to ? e->meta.to : initial_state;
     }
@@ -325,14 +368,142 @@ const char *acta__machine_state(const acta *a, const char *name,
 
 bool acta__protocol_closed(const acta *a, acta_seq open_seq)
 {
-    acta_seq s;
+    acta_seq s, start;
     if (!a) return false;
-    for (s = open_seq + 1; s <= (acta_seq)a->cursor; s++) {
-        const acta_entry *e = &a->entries[s - 1].pub;
+    /* closures are live records: a fold never hides a closure that
+     * happened (the epoch cannot close a promise), so the scan starts
+     * at the first live seq — also the defensive bound: an open_seq
+     * inside the epoch must not index before the live array */
+    start = open_seq + 1;
+    if (start < (acta_seq)a->base + 1) start = (acta_seq)a->base + 1;
+    for (s = start; s <= (acta_seq)a->cursor; s++) {
+        const acta_entry *e = &a->entries[s - 1 - a->base].pub;
         if (e->njust >= 1 && e->just[0] == open_seq &&
             (strcmp(e->kind, "protocol.complete") == 0 ||
              strcmp(e->kind, "protocol.cancel") == 0))
             return true;
     }
     return false;
+}
+
+/* ================= law 2, memory: compaction (ADR-0100) ========== */
+
+/* The FNV-1a the kernel already uses for signatures, over the
+ * archive text — the caller can verify the handoff against it. */
+static unsigned long long fnv_text(const char *s)
+{
+    unsigned long long h = 1469598103934665603ULL;
+    for (; s && *s; s++) {
+        h ^= (unsigned char)*s;
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+acta_seq acta_compact(acta *a, size_t keep,
+                      const char *checkpoint_json, char **archive_out)
+{
+    acta_seq floor;
+    size_t old_base, i, nfolded_phys;
+    acta_buf seg, pb;
+    unsigned long long fnv;
+
+    if (archive_out) *archive_out = NULL;
+    if (!a) return -1;
+    /* compaction touches only the CONFIRMED present: an undone tail
+     * is the caller's live decision, not the kernel's to fold (the
+     * band's precondition, kept: "compaction may not cut 'now'") */
+    if (a->cursor != a->n) return -1;
+    if (a->n <= keep) return 0;  /* window not full: zero folded,
+        * idempotent (the band's 9e shape) */
+    floor = (acta_seq)a->n - (acta_seq)keep;
+    old_base = a->base;
+    /* a window that folds nothing new (floor at or below the old
+     * base) is a no-op, not an empty-segment epoch rewrite */
+    if (floor <= (acta_seq)old_base) return 0;
+
+    /* the live-machinery guards — Acta's own safety the band did not
+     * need (its machines did not fold state from the band; Acta's
+     * machine state and protocol openness ARE folds, so folding the
+     * wrong prefix would silently reset them) */
+    if (!acta__machines_foldable(a, floor)) return -1;
+    if (!acta__protocols_foldable(a, floor)) return -1;
+
+    /* 1. the audit handoff FIRST: the newly folded segment's
+     * canonical dump, built before anything is freed. The kernel
+     * never silently destroys audit data — the caller receives the
+     * text (or explicitly declines it; the fnv still records what
+     * left the ledger either way). */
+    memset(&seg, 0, sizeof(seg));
+    for (i = old_base + 1; i <= (size_t)floor; i++) {
+        const acta_entry *e = &a->entries[i - 1 - old_base].pub;
+        int j;
+        acta_buf_printf(&seg, "%lld|%lld|%s|%s|just=[",
+                        (long long)e->seq, (long long)e->seq,
+                        e->actor == ACTA_HUMAN ? "human" : "machine",
+                        e->kind);
+        for (j = 0; j < e->njust; j++)
+            acta_buf_printf(&seg, "%s%lld", j ? "," : "",
+                            (long long)e->just[j]);
+        acta_buf_printf(&seg, "]|%s\n", e->payload);
+    }
+    fnv = fnv_text(seg.p ? seg.p : "");
+
+    /* 2. the epoch marker: ONE record for the whole folded prefix.
+     * No renumbering anywhere (L1: an entry's identity IS its
+     * instant — compaction must not forge identities), no dangling
+     * cut-pointer (the band's just=(cut,) pointed into the folded
+     * past; Acta's why-chains end at the epoch, honestly). */
+    acta_free_rec(&a->epoch);
+    memset(&a->epoch, 0, sizeof(a->epoch));
+    /* re-compaction merges into the same single marker; the payload
+     * counts the segments (the caller stitches the per-call
+     * archives in order to assemble the whole folded history).
+     * The caller's checkpoint rides the marker — the band's
+     * snapshot lesson (ADR-0051's §4b): without it, folding would
+     * silently change what a state-fold computes. */
+    a->nsegments++;
+    a->epoch.pub.seq = floor;
+    a->epoch.pub.kind = acta_strdup("acta.compact");
+    memset(&pb, 0, sizeof(pb));
+    acta_buf_printf(&pb,
+                    "{\"folded\":%lld,\"segments\":%zu,"
+                    "\"fnv\":\"%016llx\",\"checkpoint\":",
+                    (long long)floor, a->nsegments, fnv);
+    acta_buf_puts(&pb, (checkpoint_json && *checkpoint_json)
+                         ? checkpoint_json : "null");
+    acta_buf_putc(&pb, '}');
+    a->epoch.pub.payload = pb.p;    /* ownership transfers */
+    a->epoch.pub.actor = ACTA_MACHINE;
+
+    /* 3. free the folded records' strings, move the live window to
+     * the front, re-base. memmove, not memcpy: the regions are
+     * adjacent inside one allocation. */
+    nfolded_phys = (size_t)floor - old_base;
+    for (i = 0; i < nfolded_phys; i++)
+        acta_free_rec(&a->entries[i]);
+    memmove(a->entries, &a->entries[nfolded_phys],
+            (size_t)keep * sizeof(acta_rec));
+    a->base = (size_t)floor;
+    /* best-effort shrink: the saving is the freed strings; the
+     * slots are gravy (a failed shrink keeps the larger array —
+     * harmless, capacity is physical) */
+    if (keep > 0 && keep < a->cap) {
+        acta_rec *ne = (acta_rec *)realloc(a->entries,
+                                           keep * sizeof(*ne));
+        if (ne) { a->entries = ne; a->cap = keep; }
+    }
+
+    /* 4. hand off (or free) the archive */
+    if (archive_out && seg.p) {
+        *archive_out = seg.p;      /* caller owns, plain free() */
+    } else {
+        acta_buf_free(&seg);
+    }
+    return floor;
+}
+
+acta_seq acta_floor(const acta *a)
+{
+    return a ? (acta_seq)a->base : 0;
 }

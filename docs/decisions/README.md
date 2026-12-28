@@ -90,6 +90,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0097 | [The Acta kernel — the essence-first face becomes the architecture](proposed/ADR-0097-the-acta-kernel.md) | proposed |
 | ADR-0098 | [The removal leg — the legacy band-kernel line leaves the tree](proposed/ADR-0098-removal-leg-legacy-line-retires.md) | proposed |
 | ADR-0099 | [The raster leg — the pixel channel returns to main](proposed/ADR-0099-the-raster-leg.md) | proposed |
+| ADR-0100 | [The compaction leg — the ledger learns to fold without lying](proposed/ADR-0100-the-compaction-leg.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
