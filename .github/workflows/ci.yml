@@ -213,7 +213,13 @@ jobs:
     # own). The instruments arm stays on linux/windows (the
     # research tree's own CI surface; this job's scope is the
     # kernel + the window).
-    runs-on: macos-latest
+    # macos-13 (the Intel pool): the arm64 pool (macos-latest)
+    # cancelled twice in queue on this leg's first two attempts
+    # (15 minutes queued, no runner, no logs — the capacity
+    # behavior, recorded in ADR-0113's HISTORY); the Intel pool
+    # serves the same Cocoa/AppKit surface.
+    runs-on: macos-13
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build (cmake, warnings are errors)
