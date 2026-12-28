@@ -52,6 +52,13 @@ EXAMPLES_NO_X11 = acta_counter acta_pixels
 EXAMPLES        = $(EXAMPLES_NO_X11)
 EXAMPLES_WINDOWED = acta_window
 
+# The win32 leg (ADR-0112): the pixel channel's win32 consumer —
+# declared for the build-sync gate (both lists must agree with
+# examples/), BUILT only under native Windows make (OS=Windows_NT);
+# the CMake track builds it behind if(WIN32), and CI's windows
+# runner runs its golden. On every other host the entry is inert.
+EXAMPLES_WIN32 = acta_window_win32
+
 # The window leg (ADR-0102): X11 only — the pixel channel's first
 # platform consumer. Built when pkg-config finds x11; skipped with
 # a notice elsewhere (the CMake track mirrors via X11_FOUND).
@@ -98,7 +105,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.18.1/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.18.2/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -119,6 +126,18 @@ $(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_pixels.c $(CORE_OBJS) $(LDFLAGS)
 
 run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
+
+# The win32 tour builds only under native Windows make (ADR-0112);
+# elsewhere the sync-gated entry is inert (CMake's WIN32 branch and
+# the CI windows runner are its builders and its verifiers).
+ifeq ($(OS),Windows_NT)
+win32-examples: $(addprefix $(BUILD)/,$(EXAMPLES_WIN32))
+$(BUILD)/acta_window_win32: $(EX_DIR)/acta_window_win32.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_window_win32.c $(CORE_OBJS) -lgdi32 -luser32 $(LDFLAGS)
+else
+win32-examples:
+	@echo "(win32 examples: skipped — not a Windows host; CI's windows runner builds and runs them)"
+endif
 
 # The window tour builds only where X11 exists (ADR-0102).
 ifeq ($(HAVE_X11),1)

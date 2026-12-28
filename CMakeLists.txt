@@ -16,7 +16,7 @@
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.18.1 LANGUAGES C)
+project(planex VERSION 0.18.2 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -59,7 +59,23 @@ set(STDOUT_DEMOS
     acta_counter
     acta_pixels
 )
-# The window tour (ADR-0102): X11 only — built when find_package(X11)
+# The window tour (ADR-0102): X11 only — built when # The win32 tour (ADR-0112): the pixel channel's win32 consumer —
+# built only on Windows (the same consumer pattern as the X11 leg,
+# one platform over). CI's windows runner builds it with /WX and
+# diffs its golden. This list pairs with the Makefile's
+# EXAMPLES_WIN32 (the build-sync gate's contract).
+set(WIN32_DEMOS
+    acta_window_win32
+)
+if(WIN32)
+    foreach(demo ${WIN32_DEMOS})
+        add_executable(${demo} examples/${demo}.c)
+        target_link_libraries(${demo} PRIVATE planex_lib gdi32 user32)
+    endforeach()
+    message(STATUS "win32: the window tour (ADR-0112) builds")
+endif()
+
+find_package(X11)
 # succeeds, skipped elsewhere (Windows/MSVC). check_build_sync pairs
 # this list with the Makefile's EXAMPLES_WINDOWED; the entry exists
 # on every platform, the BUILD is conditional.

@@ -175,6 +175,33 @@ jobs:
           & ".\build\Release\if5c_calc.exe" --undo > $null
           if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: if5c_calc --undo (exit $LASTEXITCODE)"; exit 1 }
           Write-Host "calculator goldens: both sessions produced"
+      - name: The win32 window tour smoke (ADR-0112 — the pixel channel's win32 consumer)
+        # The same consumer pattern as the X11 leg (ADR-0102), one
+        # platform over: the scripted session runs on THIS runner's
+        # desktop, its stdout diffs the committed golden, and a
+        # second run proves determinism (the golden discipline —
+        # no wall time, no addresses, nothing display-specific).
+        run: |
+          $ex = ".\build\Release\acta_window_win32.exe"
+          if (-not (Test-Path $ex)) {
+            Write-Host "FAILED: $ex missing (the WIN32_DEMOS build skipped?)"
+            exit 1
+          }
+          & $ex > $env:TEMP\win32.out
+          if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: exit $LASTEXITCODE"; Get-Content $env:TEMP\win32.out; exit 1 }
+          $diff = Compare-Object (Get-Content examples/acta_window_win32.expected) (Get-Content $env:TEMP\win32.out)
+          if ($diff) {
+            Write-Host "FAILED: golden drift:"
+            $diff | Select-Object -First 10 | ForEach-Object { Write-Host "$($_.SideIndicator) $($_.InputObject)" }
+            exit 1
+          }
+          Write-Host "golden: acta_window_win32 byte-identical"
+          & $ex > $env:TEMP\win32b.out
+          if ((Get-FileHash $env:TEMP\win32.out).Hash -ne (Get-FileHash $env:TEMP\win32b.out).Hash) {
+            Write-Host "FAILED: two runs differ (determinism)"
+            exit 1
+          }
+          Write-Host "determinism: two win32 window sessions identical"
 
   strict-warnings:
     runs-on: ubuntu-latest

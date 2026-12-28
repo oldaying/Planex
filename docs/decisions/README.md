@@ -102,6 +102,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0109 | [The handle vocabulary — the campaign learns to keep promises](proposed/ADR-0109-the-handle-vocabulary.md) | proposed |
 | ADR-0110 | [The frugal channel — regions, culling, and the ladder, wired](proposed/ADR-0110-the-frugal-channel.md) | proposed |
 | ADR-0111 | [The composite face — UTF-8 in, Latin-1 synthesized](proposed/ADR-0111-the-composite-face.md) | proposed |
+| ADR-0112 | [The win32 window leg — the consumer pattern, proven twice](proposed/ADR-0112-the-win32-window-leg.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

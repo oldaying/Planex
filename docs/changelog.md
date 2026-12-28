@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0112: The win32 window leg — the consumer pattern, proven twice (v0.18.2)
+
+- **`examples/acta_window_win32.c`** — the pixel channel's second platform consumer, mirroring the X11 tour's app logic EXACTLY (the same fold, the same frame — the ledger bytes match, the same typed clicks, the same ADR-0110 ladder wiring). The platform surface is one blit (`SetDIBitsToDevice` through a 32bpp top-down DIB, the raster's pixels converted to BGRA per pixel) and one `PeekMessage` pump; WM_LBUTTONDOWN compiles to the same `acta_hit -> acta_command` path a real X ButtonPress does.
+- **The golden discipline, one platform over**: CI's windows runner (MSVC /WX, a desktop) runs the scripted session, diffs the committed golden, and hash-compares a second run (determinism). Because the app logic mirrors, the two tours' goldens differ ONLY in the banner line — the platform-independence proof the consumer pattern promised, byte-checkable.
+- **The build wiring grows a platform-gated list pair** (the sync gate's contract): `EXAMPLES_WIN32` (Makefile, native-Windows make only) / `WIN32_DEMOS` (CMake `if(WIN32)`, gdi32+user32) — and `check_build_sync` learns both (platform-gated lists count; an example built by only one track is exactly the drift the gate exists to catch).
+- **The local pre-flight** (`scripts/compile_win32_stub.sh` + a minimal API stub): a strict-flag `-fsyntax-only` pass OFF Windows — typos, arities, and type mismatches die in seconds, not CI cycles. Honest about which is which: the stub is the pre-flight, CI is the proof.
+- The battery (144 laws), the mutation baseline (15), and the kernel are unchanged — the window is a consumer, not kernel surface. The A1 row narrows to cocoa alone. Version v0.18.2 (a patch — ADR-0102's X11 landing was the same shape at v0.13.2).
+
 ### Added — ADR-0111: The composite face — UTF-8 in, Latin-1 synthesized (v0.18.1)
 
 - **The face reads UTF-8** ([src/acta/raster.c](../src/acta/raster.c)): a proper decoder — every CODEPOINT advances exactly one 8px cell (the 2-byte-to-16px layout bug retires); invalid sequences (lone continuation, truncated, overlong) degrade honestly — one cell, no ink, the pointer advances ONE byte (the walk always terminates; the first draft's non-advancing refuse path hung the battery, caught by its own timeout and fixed structurally — ADR HISTORY).

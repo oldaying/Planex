@@ -21,7 +21,12 @@
 # Contract (what this gate falsifies):
 #   1. Every examples/*.c is declared in BOTH build systems:
 #      - Makefile:        EXAMPLES_NO_X11 ∪ EXAMPLES_WINDOWED
+#                        ∪ EXAMPLES_WIN32 (ADR-0112: platform-gated
+#                          lists count — an example built by only
+#                          one track is the drift this gate exists
+#                          to catch)
 #      - CMakeLists.txt:  STDOUT_DEMOS     ∪ WINDOWED_DEMOS
+#                        ∪ WIN32_DEMOS
 #   2. Every demo named in those lists has an examples/<name>.c file
 #      (no phantom declarations pointing at deleted sources).
 #   3. Every Makefile `run-*` convenience target points at a demo that
@@ -74,7 +79,7 @@ on_disk="$(ls examples/*.c 2>/dev/null | sed 's|examples/||; s|\.c$||' | sort -u
 # ---------------------------------------------------------------
 makefile_lists() {
     sed -e ':a' -e '/\\$/N' -e 's/\\\n[ \t]*/ /g' -e 'ta' Makefile \
-      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ {print $2}' \
+      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ || /^EXAMPLES_WIN32[ ]*=/ {print $2}' \
       | tr ' ' '\n' | sed 's/#.*//' | grep -v '^$' | sort -u
 }
 mk_listed="$(makefile_lists)"
@@ -86,6 +91,7 @@ cmake_lists() {
     awk '
         /set\(STDOUT_DEMOS/  {inlist=1; next}
         /set\(WINDOWED_DEMOS/{inlist=1; next}
+        /set\(WIN32_DEMOS/   {inlist=1; next}   # ADR-0112: platform-gated list
         inlist {
             sub(/#.*/, "")                       # strip trailing comments FIRST:
                                                  # entries carry annotations like
@@ -117,7 +123,7 @@ fi
 # ---------------------------------------------------------------
 missing_cm="$(comm -23 <(echo "$on_disk") <(echo "$cm_listed"))"
 if [ -n "$missing_cm" ]; then
-    echo "BUILD-SYNC FAIL: in examples/ but NOT in CMakeLists.txt (STDOUT_DEMOS/WINDOWED_DEMOS):"
+    echo "BUILD-SYNC FAIL: in examples/ but NOT in CMakeLists.txt (STDOUT_DEMOS/WINDOWED_DEMOS/WIN32_DEMOS):"
     echo "$missing_cm" | sed 's/^/    /'
     fail=1
 fi

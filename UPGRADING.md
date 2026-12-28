@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.18.2 (ADR-0112: the win32 window leg — examples/build only)
+
+No API change. New example `examples/acta_window_win32.c` (built only on Windows: CMake `WIN32_DEMOS` behind `if(WIN32)`; the Makefile's `EXAMPLES_WIN32` builds under native Windows make — elsewhere inert). CI's windows job runs its golden + determinism check. `check_build_sync` now requires platform-gated lists to agree across both build systems.
+
 ### v0.18.1 (ADR-0111: the composite face — UTF-8 in, Latin-1 synthesized)
 
 Behavioral, no API change. Text rendering reads UTF-8: one codepoint = one 8px cell (previously one BYTE = one cell, so multi-byte characters double-advanced); the Latin-1 accented block renders (base glyph + diacritic overlay); invalid sequences and unsupported codepoints draw nothing and advance one cell each. ASCII rendering is byte-identical. The battery grows to 144 laws (L5.27–L5.31); the mutation baseline to 15 (M15).
