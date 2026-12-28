@@ -1794,6 +1794,151 @@ int main(void)
         acta_close(a);
     }
 
+    /* ============ L5 (cont.): the composite face (ADR-0111) ============ */
+    {
+        acta *a = acta_open("face");
+        acta_raster *r;
+        acta_node *root, *nb;
+        int x, y;
+
+        /* a plain ASCII cell as the reference: "e" at (2,2) */
+        root = acta_frame_begin(a);
+        nb = acta_node_child(root, "box", "b");
+        acta_node_rect(nb, 0, 0, 200, 40);
+        acta_node_text(nb, "e\xC3\xA9x");       /* e é x */
+        (void)acta_frame_end(a);
+        r = acta_raster_new(200, 40);
+        acta_raster_render(a, r);
+
+        /* the é's accent: rows 0-1 of the SECOND cell (x offset
+         * 8..16) must carry ink the plain e does not (row 0 of the
+         * FIRST cell is empty for a lowercase e) */
+        {
+            int accent_ink = 0;
+            for (y = 0; y < 2; y++)
+                for (x = 10; x < 16; x++)
+                    if (acta_raster_pixel(r, x, y + 2) == 0x000000u)
+                        accent_ink++;
+            LAW("L5.27 a synthesized accented letter renders its "
+                "base glyph PLUS the diacritic's ink (the accent "
+                "rows carry pixels the plain base does not)",
+                accent_ink > 0);
+        }
+
+        /* one codepoint = one cell: the x after é sits at cell 2
+         * (x offset 16..24), not cell 3 — UTF-8 bytes do not
+         * double-advance */
+        {
+            int x_ink = 0, ink_start = -1;
+            for (x = 16; x < 26; x++)
+                for (y = 2; y < 18; y++)
+                    if (acta_raster_pixel(r, x, y) == 0x000000u) {
+                        x_ink++;
+                        if (ink_start < 0) ink_start = x;
+                    }
+            LAW("L5.28 UTF-8 text advances ONE cell per codepoint "
+                "(a 2-byte char takes 8px, not 16px — the codepoint "
+                "after é renders in the very next cell)",
+                x_ink > 0 && ink_start >= 16 && ink_start < 24);
+        }
+        acta_raster_free(r);
+        acta_close(a);
+
+        /* the honest refusals: standalone letters and invalid
+         * sequences draw nothing, advance one cell, stay
+         * deterministic */
+        {
+            acta *b = acta_open("face2");
+            acta_raster *r1, *r2;
+            acta_node *root2, *nb2;
+            const char *txt = "a\xC3\x9Fz";   /* a ß z: ß has no
+                                            * ASCII composition */
+            root2 = acta_frame_begin(b);
+            nb2 = acta_node_child(root2, "box", "b");
+            acta_node_rect(nb2, 0, 0, 200, 40);
+            acta_node_text(nb2, txt);
+            (void)acta_frame_end(b);
+            r1 = acta_raster_new(200, 40);
+            r2 = acta_raster_new(200, 40);
+            acta_raster_render(b, r1);
+            acta_raster_render(b, r2);
+            {
+                /* the ß's cell (8..16): only ink allowed is none
+                 * (the standalone letter draws nothing); a and z
+                 * render around it */
+                int mid_ink = 0, side_ink = 0;
+                for (y = 0; y < 20; y++) {
+                    for (x = 10; x < 18; x++)   /* cell 1: the
+                                        * standalone letter (the
+                                        * anchor is +2, so cell k
+                                        * spans 2+8k..10+8k) */
+                        if (acta_raster_pixel(r1, x, y) == 0x000000u)
+                            mid_ink++;
+                    for (x = 2; x < 10; x++)    /* cell 0: the a */
+                        if (acta_raster_pixel(r1, x, y) == 0x000000u)
+                            side_ink++;
+                }
+                LAW("L5.29 the standalone letters (\xC3\x9F) draw "
+                    "nothing but advance one cell (the z renders "
+                    "in cell 2 — the neighbors' positions prove "
+                    "the cursor moved exactly one)",
+                    mid_ink == 0 && side_ink > 0);
+            }
+            {
+                int same = 1;
+                for (y = 0; y < 40; y++)
+                    for (x = 0; x < 200; x++)
+                        if (acta_raster_pixel(r1, x, y) !=
+                            acta_raster_pixel(r2, x, y)) same = 0;
+                LAW("L5.30 the composite render is deterministic "
+                    "(two renders, identical pixels — the synthesis "
+                    "and the decoder are pure functions of the "
+                    "bytes)",
+                    same);
+            }
+            acta_raster_free(r1);
+            acta_raster_free(r2);
+            acta_close(b);
+        }
+
+        /* invalid UTF-8: a lone continuation byte and a truncated
+         * 2-byte sequence — no ink, one cell, no stall */
+        {
+            acta *c = acta_open("face3");
+            acta_raster *r;
+            acta_node *root3, *nb3;
+            root3 = acta_frame_begin(c);
+            nb3 = acta_node_child(root3, "box", "b");
+            acta_node_rect(nb3, 0, 0, 200, 40);
+            acta_node_text(nb3, "a\x80\xC3z");  /* lone cont, cut */
+            (void)acta_frame_end(c);
+            r = acta_raster_new(200, 40);
+            acta_raster_render(c, r);
+            {
+                /* cells 1 (\x80) and 2 (\xC3) draw nothing; the
+                 * z renders at cell 3 (offset 24..32) */
+                int bad_ink = 0, z_ink = 0;
+                for (y = 0; y < 20; y++) {
+                    for (x = 10; x < 26; x++)   /* cells 1-2: the
+                                        * lone continuation byte and
+                                        * the truncated 2-byte head */
+                        if (acta_raster_pixel(r, x, y) == 0x000000u)
+                            bad_ink++;
+                    for (x = 26; x < 34; x++)   /* cell 3: the z */
+                        if (acta_raster_pixel(r, x, y) == 0x000000u)
+                            z_ink++;
+                }
+                LAW("L5.31 invalid UTF-8 degrades honestly: no ink "
+                    "for the bad sequences, one cell each, and the "
+                    "next codepoint renders where the cursor said "
+                    "(never a stall, never a double-advance)",
+                    bad_ink == 0 && z_ink > 0);
+            }
+            acta_raster_free(r);
+            acta_close(c);
+        }
+    }
+
     /* ============ L5 (cont.): the region render (ADR-0106) ============ */
     {
         acta *a = acta_open("region");

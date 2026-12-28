@@ -93,6 +93,11 @@ static const char *const KINDS[] = {
 static const char *const TEXTS[] = {
     "count = 0", "+1", "-1", "OK", "OVERLONG", "the acta raster",
     "a", "", "x\ny", "b1", "b2",
+    /* ADR-0111: the composite face's inputs — synthesized accents,
+     * a standalone letter, and invalid sequences; the twin render
+     * (I7) holds the decoder and the synthesis to determinism */
+    "caf\xc3\xa9 \xc3\x9f na\xc3\xafve",
+    "bad \x80\xc3 bytes",
 };
 #define NTEXTS ((int)(sizeof(TEXTS) / sizeof(TEXTS[0])))
 

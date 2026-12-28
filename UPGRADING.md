@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.18.1 (ADR-0111: the composite face — UTF-8 in, Latin-1 synthesized)
+
+Behavioral, no API change. Text rendering reads UTF-8: one codepoint = one 8px cell (previously one BYTE = one cell, so multi-byte characters double-advanced); the Latin-1 accented block renders (base glyph + diacritic overlay); invalid sequences and unsupported codepoints draw nothing and advance one cell each. ASCII rendering is byte-identical. The battery grows to 144 laws (L5.27–L5.31); the mutation baseline to 15 (M15).
+
 ### v0.18.0 (ADR-0110: the frugal channel — regions, culling, the ladder)
 
 Additive, with an ABI break: `acta_trace` grows `nregions` + `regions[8][4]` (recompile embedded consumers). New API: `acta_raster_render_lod(a, r, x, y, w, h, acta_lod)` (the ladder, wired — `w/h < 0` = whole canvas) and `int acta_raster_walked(const acta_raster *)` (the frugality probe). The frame payload's trace object gains `"regions":[[x,y,w,h],...]` beside `"damage"` (a new JSON key; nothing moved). The battery grows to 139 laws; the mutation baseline to 14 (M13 raster.c, M14 present.c).

@@ -29,7 +29,7 @@ cd "$REPO_ROOT"
 MODE="${1:---check}"
 BACKUP=/tmp/acta_mutant.mutbak
 
-# The fourteen mutants: each "name|file|sed-script" triple (the sed
+# The fifteen mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
 # the script is everything after the second pipe). Patterns are
 # unique substrings of the target line in the pristine source.
@@ -62,6 +62,10 @@ BACKUP=/tmp/acta_mutant.mutbak
 # cap dropped — killed by battery law L4.22 (twelve disjoint
 # changes would stay twelve regions; a list that grows with the
 # tree would be a second tree).
+# M15 joined at ADR-0111 (the composite face, raster.c): the
+# synthesis lookup neutered — killed by battery law L5.27 (the
+# accented letters would render as nothing; the accent's ink is
+# the law's metric).
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|src/acta/core.c|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|src/acta/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
@@ -77,6 +81,7 @@ MUTANTS=(
   "M12 base-descoped (ADR-0108 cursor bound dropped -> any last table)|src/acta/present.c|s/tab->seq <= (acta_seq)a->cursor)/1)/"
   "M13 cull-dropped (ADR-0110 subtree cull -> if (0))|src/acta/raster.c|s/if (subtree_misses(nd, r)) {/if (0) {/"
   "M14 cap-dropped (ADR-0110 region cap -> while (0))|src/acta/present.c|s/while (\\*nr > ACTA_DAMAGE_MAX) {/while (0) {/"
+  "M15 synth-neutered (ADR-0111 synthesis lookup -> if (0))|src/acta/raster.c|s/base = synth_base(cp, &ov);/if (0) base = 0; else base = synth_base(cp, &ov);/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

@@ -58,11 +58,13 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # route doc's L2 already cites the fold). Scheifler & Gettys joined
 # at ADR-0106: the X Window System's exposure events (1988) — the
 # damage concept's original home, cited by the damage leg as its
-# platform lineage. The list serves ADR-0011's
+# platform lineage. Knuth joined at ADR-0111: the typography
+# tradition (The TeXbook, 1984 — accents as positioned overlays,
+# the composite face's direct lineage). The list serves ADR-0011's
 # rule ("a specific paper or book citation"); a genuinely cited author
 # outside the original six belongs on it, or the mechanism narrows the
 # rule it serves.
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys"
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

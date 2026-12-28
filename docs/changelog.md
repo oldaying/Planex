@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0111: The composite face — UTF-8 in, Latin-1 synthesized (v0.18.1)
+
+- **The face reads UTF-8** ([src/acta/raster.c](../src/acta/raster.c)): a proper decoder — every CODEPOINT advances exactly one 8px cell (the 2-byte-to-16px layout bug retires); invalid sequences (lone continuation, truncated, overlong) degrade honestly — one cell, no ink, the pointer advances ONE byte (the walk always terminates; the first draft's non-advancing refuse path hung the battery, caught by its own timeout and fixed structurally — ADR HISTORY).
+- **The Latin-1 synthesis**: U+00C0–U+00FF composes as base ASCII glyph + diacritic overlay (grave/acute/circumflex/dieresis/tilde for the A/C/E/I/N/O/U/Y families; the ring for Å; the slash for Ø; the cedilla below the baseline for Ç/ç) — fixed pixel lists in the cell's top rows, OR-inked over the base. Structural, not typographic: the mark is present, the kerning is not refined — the honest v1. The irregulars (Æ Ð Þ æ ß ð þ, × ÷) refuse honestly: one blank cell, never a wrong letter.
+- **The REDUCED rung shares the decoder** (the placeholder bar counts codepoints, not bytes — a degraded frame's layout matches the full frame's). The fuzz TEXTS pool grows UTF-8 strings (the twin render holds the decoder to determinism, I7).
+- **The battery grows 139 -> 144 laws** (L5.27–L5.31), **the mutation baseline 14 -> 15** (M15 on raster.c: the synthesis lookup neutered, killed by L5.27). ASCII rendering is byte-identical — the tours' goldens do not move. The A2 row narrows (the shaping leg stays registered against the archive tag). Version v0.18.1 (a patch — behavior only; ADR-0104's precedent).
+
 ### Added — ADR-0110: The frugal channel — regions, culling, and the ladder, wired (v0.18.0)
 
 - **The damage REGION LIST** ([src/acta/present.c](../src/acta/present.c)): `acta_trace` gains `regions[ACTA_DAMAGE_MAX][4]` + `nregions` — the owed ink as a merged list of up to 8 rectangles (touching regions merge; over the cap the CLOSEST pair merges, smallest union-area increase). `damage_x/y/w/h` remain the exact union of the list (the one-box consumers' convenience, unchanged). The regions ride the frame payload as `"regions":[...]` beside the box — ledger-first-class. Two disjoint changes finally cost two small repaints, not one full-width box.

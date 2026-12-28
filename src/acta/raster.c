@@ -389,6 +389,152 @@ static int in_rect(double rx, double ry, double rw, double rh,
            (double)py >= ry && (double)py < ry + rh;
 }
 
+/* ============ the composite face (ADR-0111) =======================
+ *
+ * A2's residual narrowed: the face is still one 8x16 bitmap, but it
+ * reads UTF-8 (one codepoint = one cell — a 2-byte char took 16px
+ * before) and SYNTHESIZES the Latin-1 supplement: accented letters
+ * render as their base ASCII glyph + a diacritic overlay drawn in
+ * the cell's top rows (cedilla below the baseline). The synthesis
+ * is structural, not typographic: the mark is present, the kerning
+ * is not refined — the honest v1, registered in the ADR. The
+ * standalone letters (Æ æ ß Ð ð Þ þ) have no honest ASCII
+ * composition: they draw nothing and advance one cell, like every
+ * other unsupported codepoint. */
+
+/* decode one UTF-8 sequence; returns the codepoint, or (uint32_t)-1
+ * for an invalid/truncated sequence (the pointer advances ONE byte
+ * — the honest degrade: one cell, no ink, never a stall). */
+static uint32_t utf8_next(const unsigned char **pp)
+{
+    const unsigned char *p = *pp;
+    uint32_t cp;
+    if (p[0] < 0x80) {                    /* ASCII */
+        *pp = p + 1;
+        return p[0];
+    }
+    if ((p[0] & 0xE0) == 0xC0 && (p[1] & 0xC0) == 0x80) {
+        cp = ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F);
+        if (cp < 0x80) goto bad;              /* overlong */
+        *pp = p + 2;
+        return cp;
+    }
+    if ((p[0] & 0xF0) == 0xE0 && (p[1] & 0xC0) == 0x80 &&
+        (p[2] & 0xC0) == 0x80) {
+        cp = ((uint32_t)(p[0] & 0x0F) << 12) |
+             ((uint32_t)(p[1] & 0x3F) << 6) | (p[2] & 0x3F);
+        if (cp < 0x800) goto bad;              /* overlong */
+        *pp = p + 3;
+        return cp;
+    }
+    if ((p[0] & 0xF8) == 0xF0 && (p[1] & 0xC0) == 0x80 &&
+        (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) {
+        cp = ((uint32_t)(p[0] & 0x07) << 18) |
+             ((uint32_t)(p[1] & 0x3F) << 12) |
+             ((uint32_t)(p[2] & 0x3F) << 6) | (p[3] & 0x3F);
+        if (cp < 0x10000 || cp > 0x10FFFF) goto bad;
+        *pp = p + 4;
+        return cp;
+    }
+bad:
+    /* the honest degrade, made STRUCTURAL: every invalid path
+     * advances ONE byte before reporting -1 (the first draft
+     * returned without advancing — an infinite loop the battery's
+     * own timeout caught, ADR HISTORY). One cell, no ink, the
+     * walk always reaches the terminating NUL. */
+    *pp = p + 1;
+    return (uint32_t)-1;                  /* lone continuation,
+                                           * truncated, overlong,
+                                           * or invalid */
+}
+
+/* the diacritics, as overlay pixels in the 8-wide cell's top rows
+ * (the cedilla below the baseline; the slash a diagonal stroke).
+ * Each row list is {row, col} pairs, terminated by {-1,-1}. */
+typedef struct { int row, col; } dot;
+static const dot D_GRAVE[]  = {{0,5},{1,4},{-1,-1}};
+static const dot D_ACUTE[]  = {{0,2},{1,3},{-1,-1}};
+static const dot D_CIRC[]   = {{0,2},{0,5},{1,3},{1,4},{-1,-1}};
+static const dot D_DIER[]   = {{1,2},{1,3},{1,5},{1,6},{-1,-1}};
+static const dot D_TILDE[]  = {{0,2},{0,3},{0,6},{0,7},{1,4},{1,5},{-1,-1}};
+static const dot D_RING[]   = {{0,4},{1,3},{1,5},{2,4},{-1,-1}};
+static const dot D_CEDILLA[]= {{13,3},{13,4},{14,4},{15,3},{15,4},{-1,-1}};
+
+/* the slash (Ø/ø): a diagonal stroke over the base — rows 3..12,
+ * col walking 6..1 (a stroke the base O does not already paint in
+ * its holes; OR-ink with the glyph) */
+static const dot D_SLASH[]  = {{3,6},{4,6},{5,5},{6,5},{7,4},{8,4},
+                               {9,3},{10,3},{11,2},{12,2},{-1,-1}};
+
+/* the per-codepoint lookup: Latin-1 supplement (U+00C0..U+00FF)
+ * minus the math signs (× U+00D7, ÷ U+00F7) and the standalone
+ * letters (Æ Ð Þ æ ß ð þ — no honest ASCII composition; they
+ * draw nothing, advance one cell). A switch is clearer than a
+ * table for the irregular Latin-1 layout. */
+static char synth_base(uint32_t cp, const dot **ov)
+{
+    *ov = NULL;
+    switch (cp) {
+    /* A-family */ case 0xC0: *ov=D_GRAVE;  return 'A';
+                     case 0xC1: *ov=D_ACUTE;  return 'A';
+                     case 0xC2: *ov=D_CIRC;   return 'A';
+                     case 0xC3: *ov=D_TILDE;  return 'A';
+                     case 0xC4: *ov=D_DIER;   return 'A';
+                     case 0xC5: *ov=D_RING;   return 'A';
+    /* C */         case 0xC7: *ov=D_CEDILLA;return 'C';
+    /* E-family */ case 0xC8: *ov=D_GRAVE;  return 'E';
+                     case 0xC9: *ov=D_ACUTE;  return 'E';
+                     case 0xCA: *ov=D_CIRC;   return 'E';
+                     case 0xCB: *ov=D_DIER;   return 'E';
+    /* I-family */ case 0xCC: *ov=D_GRAVE;  return 'I';
+                     case 0xCD: *ov=D_ACUTE;  return 'I';
+                     case 0xCE: *ov=D_CIRC;   return 'I';
+                     case 0xCF: *ov=D_DIER;   return 'I';
+    /* N */         case 0xD1: *ov=D_TILDE;  return 'N';
+    /* O-family */ case 0xD2: *ov=D_GRAVE;  return 'O';
+                     case 0xD3: *ov=D_ACUTE;  return 'O';
+                     case 0xD4: *ov=D_CIRC;   return 'O';
+                     case 0xD5: *ov=D_TILDE;  return 'O';
+                     case 0xD6: *ov=D_DIER;   return 'O';
+                     case 0xD8: *ov=D_SLASH;  return 'O';
+    /* U-family */ case 0xD9: *ov=D_GRAVE;  return 'U';
+                     case 0xDA: *ov=D_ACUTE;  return 'U';
+                     case 0xDB: *ov=D_CIRC;   return 'U';
+                     case 0xDC: *ov=D_DIER;   return 'U';
+    /* Y */         case 0xDD: *ov=D_ACUTE;  return 'Y';
+    /* a-family */ case 0xE0: *ov=D_GRAVE;  return 'a';
+                     case 0xE1: *ov=D_ACUTE;  return 'a';
+                     case 0xE2: *ov=D_CIRC;   return 'a';
+                     case 0xE3: *ov=D_TILDE;  return 'a';
+                     case 0xE4: *ov=D_DIER;   return 'a';
+                     case 0xE5: *ov=D_RING;   return 'a';
+    /* c */         case 0xE7: *ov=D_CEDILLA;return 'c';
+    /* e-family */ case 0xE8: *ov=D_GRAVE;  return 'e';
+                     case 0xE9: *ov=D_ACUTE;  return 'e';
+                     case 0xEA: *ov=D_CIRC;   return 'e';
+                     case 0xEB: *ov=D_DIER;   return 'e';
+    /* i-family */ case 0xEC: *ov=D_GRAVE;  return 'i';
+                     case 0xED: *ov=D_ACUTE;  return 'i';
+                     case 0xEE: *ov=D_CIRC;   return 'i';
+                     case 0xEF: *ov=D_DIER;   return 'i';
+    /* n */         case 0xF1: *ov=D_TILDE;  return 'n';
+    /* o-family */ case 0xF2: *ov=D_GRAVE;  return 'o';
+                     case 0xF3: *ov=D_ACUTE;  return 'o';
+                     case 0xF4: *ov=D_CIRC;   return 'o';
+                     case 0xF5: *ov=D_TILDE;  return 'o';
+                     case 0xF6: *ov=D_DIER;   return 'o';
+                     case 0xF8: *ov=D_SLASH;  return 'o';
+    /* u-family */ case 0xF9: *ov=D_GRAVE;  return 'u';
+                     case 0xFA: *ov=D_ACUTE;  return 'u';
+                     case 0xFB: *ov=D_CIRC;   return 'u';
+                     case 0xFC: *ov=D_DIER;   return 'u';
+    /* y */         case 0xFD: *ov=D_ACUTE;  return 'y';
+                     case 0xFF: *ov=D_DIER;   return 'y';
+    default: return 0;                   /* not synthesizable —
+                                          * one cell, no ink */
+    }
+}
+
 /* one glyph cell: 8x16, clipped to the node's own rect and the
  * raster (text belongs to the box that declares it). */
 static void draw_text(acta_raster *r, const acta_node *n,
@@ -399,26 +545,48 @@ static void draw_text(acta_raster *r, const acta_node *n,
     int tx = (int)n->rx + 2, ty = (int)n->ry + 2;
     int cx = tx, cy = ty;
     const unsigned char *p = (const unsigned char *)s;
-    for (; *p; p++) {
-        if (*p == '\n') { cx = tx; cy += 16; continue; }
-        if (*p >= 32 && *p <= 126) {
-            const unsigned char *glyph =
-                k_font8x16[*p - 32];
-            int row, col;
-            for (row = 0; row < 16; row++)
-                for (col = 0; col < 8; col++)
-                    if (glyph[row] &
-                        (unsigned char)(0x80 >> col)) {
-                        int x = cx + col, y = cy + row;
+    while (*p) {
+        uint32_t cp = utf8_next(&p);
+        if (cp == (uint32_t)'\n') { cx = tx; cy += 16; continue; }
+        {
+            char base = 0;
+            const dot *ov = NULL;
+            if (cp >= 32 && cp <= 126) {
+                base = (char)cp;
+            } else if (cp != (uint32_t)-1) {
+                base = synth_base(cp, &ov);
+            }
+            if (base) {
+                const unsigned char *glyph =
+                    k_font8x16[(unsigned char)base - 32];
+                int row, col;
+                for (row = 0; row < 16; row++)
+                    for (col = 0; col < 8; col++)
+                        if (glyph[row] &
+                            (unsigned char)(0x80 >> col)) {
+                            int x = cx + col, y = cy + row;
+                            if (in_rect(n->rx, n->ry, n->rw, n->rh,
+                                        x, y))
+                                raster_set(r, x, y, fg);
+                        }
+                if (ov) {              /* the diacritic overlay:
+                                       * OR-ink over/under the
+                                       * base cell, same clip */
+                    int k;
+                    for (k = 0; ov[k].row >= 0; k++) {
+                        int x = cx + ov[k].col, y = cy + ov[k].row;
                         if (in_rect(n->rx, n->ry, n->rw, n->rh,
                                     x, y))
                             raster_set(r, x, y, fg);
                     }
+                }
+            }
         }
-        cx += 8;                       /* every cell advances 8px,
-                                         * printable or not (the
-                                         * cursor is layout, the
-                                         * glyph is ink) */
+        cx += 8;                       /* every CODEPOINT advances
+                                         * one cell, printable or
+                                         * not (the cursor is
+                                         * layout, the glyph is
+                                         * ink — ADR-0111) */
     }
 }
 
@@ -435,8 +603,9 @@ static void draw_text_bars(acta_raster *r, const acta_node *n,
     int cy = ty;
     int cells = 0;
     const unsigned char *p = (const unsigned char *)s;
-    for (; ; p++) {
-        if (*p == '\n' || *p == '\0') {
+    while (*p) {
+        uint32_t cp = utf8_next(&p);
+        if (cp == (uint32_t)'\n') {
             if (cells > 0) {
                 /* the bar: the line's extent, clipped to the node's
                  * own rect (text belongs to the box that declares
@@ -453,11 +622,23 @@ static void draw_text_bars(acta_raster *r, const acta_node *n,
                 if (bx1 > bx0 && by1 > by0)
                     fill_rect(r, bx0, by0, bx1 - bx0, by1 - by0, fg);
             }
-            if (*p == '\0') break;
             cy += 16; cells = 0;
             continue;
         }
         cells++;
+    }
+    if (cells > 0) {
+        double bx0 = (double)tx, by0 = (double)cy;
+        double bx1 = (double)(tx + cells * 8);
+        double by1 = (double)(cy + 16);
+        double nx0 = n->rx, ny0 = n->ry;
+        double nx1 = n->rx + n->rw, ny1 = n->ry + n->rh;
+        if (bx0 < nx0) bx0 = nx0;
+        if (by0 < ny0) by0 = ny0;
+        if (bx1 > nx1) bx1 = nx1;
+        if (by1 > ny1) by1 = ny1;
+        if (bx1 > bx0 && by1 > by0)
+            fill_rect(r, bx0, by0, bx1 - bx0, by1 - by0, fg);
     }
 }
 

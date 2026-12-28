@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.18.0 — the architecture face (v9 architecture line,
+ * Status: v0.18.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -98,8 +98,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 18
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.18.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.18.1"
 
 #ifdef __cplusplus
 extern "C" {

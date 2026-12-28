@@ -77,7 +77,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Hit | `const acta_node *acta_hit(const acta *a, double x, double y)` | Typed hit-test: returns the node (with its path), not coordinates. |
 | Path | `const char *acta_node_path(const acta_node *n)` | The node's stable identity string. |
 | Raster | `acta_raster *acta_raster_new(int w, int h)` / `acta_raster_free` / `acta_raster_width` / `acta_raster_height` | The pixel channel (ADR-0099): a caller-owned software raster. |
-| Render | `void acta_raster_render(const acta *a, acta_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `acta_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `acta_hit`; tree order is paint order. |
+| Render | `void acta_raster_render(const acta *a, acta_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `acta_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `acta_hit`; tree order is paint order.  **ADR-0111**: text renders as UTF-8 — one codepoint per cell, the Latin-1 accented block synthesized (base + diacritic), unsupported codepoints one blank cell each (never a wrong letter, never a stall). |
 | Pixel | `uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
 | BMP | `int acta_raster_write_bmp(const acta_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
 | **Region render** | `void acta_raster_render_region(const acta *a, acta_raster *r, int x, int y, int w, int h)` | **ADR-0106.** The same walk as the full render, every write (canvas clear included) clipped to `[x, y, x+w, y+h)`. The region law: inside the region, pixels identical to a full render; outside, untouched. The damage box is the natural region — the window consumer's pattern (L5.20): keep the old raster, region-render the damage, blit the damage. Bounds clip to the raster; an empty region repaints nothing. |
@@ -117,6 +117,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 139-law battery, one law per claim.
+- `make test_acta` — the 144-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

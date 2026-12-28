@@ -12,11 +12,11 @@
 # with the legacy face it called (ADR-0098 Decision 1).
 #
 # Build:   cmake -B build && cmake --build build
-# Verify:  ./build/test_acta          # the 139-law battery
+# Verify:  ./build/test_acta          # the 144-law battery
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.17.1 LANGUAGES C)
+project(planex VERSION 0.18.1 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -84,7 +84,7 @@ foreach(demo ${STDOUT_DEMOS})
 endforeach()
 
 # ============================================================
-# The 139-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim.
+# The 144-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim.
 # ============================================================
 enable_testing()
 add_executable(test_acta tests/test_acta.c)
