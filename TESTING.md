@@ -5,7 +5,7 @@
 ```bash
 cmake -B build
 cmake --build build --config Release
-./build/test_acta        # the 75-law battery
+./build/test_acta        # the 90-law battery
 ./build/acta_counter     # the canonical tour
 ```
 
@@ -16,7 +16,7 @@ make test                # the battery
 make check-examples      # the tour vs its committed golden
 ```
 
-## The 75-law battery (`tests/test_acta.c`)
+## The 90-law battery (`tests/test_acta.c`)
 
 One law test per kernel claim, printing `ALL LAWS VERIFIED`. The battery covers every law group: tick identity (L1), ledger/cursor/fold/undo semantics (L2), behavior sampling and commit (L3), the trace readout (L4), the typed tree and canonical serialization (L5), commands and machine folds (L6), the commitment protocol (L7), and the constants/budget ladder (L8) — plus the master law: identical scripts produce identical canonical dumps (wall time excluded by contract).
 

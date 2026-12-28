@@ -91,6 +91,24 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.14.0 (ADR-0103: the restore leg — persistence)
+
+Additive, with ONE behavioral change at the gate (below). New API: `acta_restore(a, archive_text)` + the gate's text invariants.
+
+#### `++ API changes:`
+
+- **New: restore** (law 2's persistence half). `acta_restore(a, archive_text)` replays canonical dump lines through the single gate; returns the count restored or -1 (atomic refusal). Stitch compaction's segments in order, then the dump's lines after the epoch line, to rebuild a whole session. Machine-state folds survive (the typed header is rebuilt from the payload); mounts, behaviors, and protocol handles are re-created by the caller.
+- **Behavioral: the gate's text invariants.** `acta_commit` now REFUSES kinds containing `|` or a newline, the kind `acta.compact` (reserved to the epoch marker), and payloads containing a newline — the dump must stay re-parseable (it is the persistence format). If your app used those shapes, rename the kinds / escape the payloads; the kernel's own writers never emitted them.
+- The battery grows to 90 laws (L2.23–L2.37); the mutation baseline to 7 (M7); the fuzz campaign to 8 invariants (I8: the round-trip).
+
+#### `++ Internal changes:`
+
+- `src/acta/restore.c` joins the kernel (the parser + the replay); `acta_free_rec` is shared from core.c via `acta_internal.h` (internal face only — the public API is unchanged apart from `acta_restore`).
+
+#### `++ Build changes:`
+
+- `planex.pc` version 0.14.0; restore.c joins both build tracks (`make` / `cmake`), kept in sync by check_build_sync.
+
 ### v0.13.2 (ADR-0102: the window leg, leg 1 — X11)
 
 No API change (the kernel is untouched; the window is an example-level consumer of the pixel channel).

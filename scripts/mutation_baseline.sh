@@ -1,8 +1,8 @@
 #!/bin/bash
 # scripts/mutation_baseline.sh — ADR-0061 Phase 2c, repointed at the
-# Acta kernel by ADR-0098: the five-mutation baseline on
+# Acta kernel by ADR-0098: the seven-mutation baseline on
 # src/acta/core.c. Each mutant is a one-line operator substitution;
-# the 53-law battery (make test_acta) must KILL it (nonzero exit or
+# the 90-law battery (make test_acta) must KILL it (nonzero exit or
 # a failed law line). A survivor is registered, not hidden — printed
 # and counted in the summary.
 #
@@ -29,10 +29,12 @@ MODE="${1:---check}"
 SRC=src/acta/core.c
 BACKUP=/tmp/acta_core.mutbak
 
-# The six mutants: each "name|sed-script" pair. Patterns are unique
+# The seven mutants: each "name|sed-script" pair. Patterns are unique
 # substrings of the target line in the pristine source. M6 joined at
 # ADR-0100 (the compaction leg): the confirmed-present precondition
-# neutered — killed by battery law L2.20.
+# neutered — killed by battery law L2.20. M7 joined at ADR-0103 (the
+# restore leg): the ledger's text-invariant guard neutered — killed
+# by battery law L2.36 (the '|'-in-kind refusal).
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|s/if (!a || a->cursor >= a->n) return 0;/if (!a || a->cursor > a->n) return 0;/"
@@ -40,6 +42,7 @@ MUTANTS=(
   "M4 guard-neutered (machine-fold match -> if (0))|s/if (e->meta.machine \&\& strcmp(e->meta.machine, name) == 0)/if (0)/"
   "M5 dropped-clamp (tail truncation dropped)|s/a->n = a->cursor;/\/* mutant M5: truncation dropped *\//"
   "M6 guard-neutered (compact confirmed-present -> if (0))|s/if (a->cursor != a->n) return -1;/if (0) return -1;/"
+  "M7 guard-neutered (ADR-0103 reserved-char guard, pipe arm -> 0)|s/strchr(kind, '|') || /0 || /"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

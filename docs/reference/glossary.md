@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.13.2. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.14.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -31,6 +31,13 @@ The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates
 Joseph Goguen's formal treatment of interface meaning ("An Introduction to Algebraic Semiotics, with Application to User Interface Design", in Nehaniv (ed.), *Computation for Metaphors, Analogy, and Agents*, Springer LNCS 1560, 1999): a **sign system** is a vocabulary of constructors plus a grammar plus a semantic dictionary, and a **semiotic morphism** is a structure-preserving translation between two sign systems. Partial or lossy morphisms are first-class citizens — a "low-fidelity" rendering is a morphism that preserves some constructors and drops others, with the preserved structure stating exactly what survived.
 
 Planex hook: every Perception channel is (formally) a semiotic morphism from the Estimate state's sign system into the channel's — pixels, a11y tree, JSON snapshot, log text each preserve different constructors of the same source. The typed-Presentation speculation (ADR-0016's Option B) would make the morphism itself typed. **Load status: background** — the vocabulary is registered; the typed-Presentation ADR does not exist yet, and Option B's startup is its named trigger.
+
+---
+
+<a id="archive"></a>
+### Archive
+
+The folded prefix as TEXT in the caller's hands: when [compaction](#compaction) folds `[1..floor]`, it hands out the segment's canonical dump lines (`seq|tick|actor|kind|just=[..]|payload`, one line per entry, true seqs, stitchable in order across repeated compactions — ADR-0100). Since [ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md) the archive is a recovery asset, not a receipt: `acta_restore` replays stitched archive text (plus the dump's live tail) back through the single gate, and `dump . restore = identity`. The caller owns the archive's custody — the kernel certifies each segment's FNV in the epoch marker but stores nothing.
 
 ---
 
@@ -419,6 +426,13 @@ One of the core abstractions. A first-class, queryable graph connecting Estimate
 **Not the same as React's component tree** — a tree can only express containment; a graph can express dependency, causality, spatial layout, grouping, and affordance uniformly.
 
 See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md): the necessity question it left open is closed — undo-via-graph (and since v0.9 redo, the same mechanism read backward, [ADR-0029](../decisions/proposed/ADR-0029-redo-reverse-stack.md)) is the proof.
+
+---
+
+<a id="restore"></a>
+### Restore
+
+Law 2's persistence half ([ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md)): `acta_restore(a, archive_text)` replays canonical dump lines into the session THROUGH THE SINGLE GATE — every restored entry is a real entry (auditable, undoable, re-dumpable), assigned the seq the archive claims. The parser refuses, atomically: a first seq that is not `head+1` (a foreign history), a tick that disagrees with its seq (L1: no second clock), an epoch line (a compacted dump is not a stitched archive — hand the segments plus the live tail), a malformed line, or a future-citing justification; the operation requires the confirmed present. The typed header is rebuilt from the payload (the writers' inverse table), so machine-state folds land where the original's did. What restore does not rebuild: projections, mounts, protocol handles — history is the medium; live objects are re-derived.
 
 ---
 

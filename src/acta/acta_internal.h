@@ -46,6 +46,11 @@ typedef struct {
     acta_entry pub;         /* kind/payload/just/meta point at copies */
 } acta_rec;
 
+/* free one record's owned strings (NULL-safe; the record's slot
+ * is NOT zeroed — callers that reuse the slot must memset). Shared
+ * by core.c's teardown/truncation and restore.c's rollback. */
+void acta_free_rec(acta_rec *r);
+
 /* ---- the presentation node, internal form (ADR-0099 moved the
  * layout here from present.c: the pixel channel walks the SAME
  * committed frame array the serializer walks, which means reading

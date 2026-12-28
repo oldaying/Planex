@@ -39,7 +39,12 @@
  *      byte-identical at every checkpoint;
  *   I6 why-chains — every chain element in [1..cursor], the chain
  *      strictly decreases (justifications are backward-only);
- *   I7 the raster — the twin sessions render identical pixels.
+ *   I7 the raster — the twin sessions render identical pixels;
+ *   I8 the round-trip (ADR-0103) — every state the vocabulary can
+ *      reach restores into a fresh session and re-dumps
+ *      byte-identically: the stitched archive (all segments the
+ *      compactions handed out, in order, plus the current dump's
+ *      live tail) IS the session's whole visible history.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -197,12 +202,15 @@ static void check_raster(acta *x, acta *y)
 /* ================= one op, applied to both twins =================
  * Every parameter is drawn ONCE, then handed to both twins: the
  * twin sees the SAME script (that is the oracle), including the
- * invalid ones (a rejection must be identical too). */
+ * invalid ones (a rejection must be identical too). acc/acc_len
+ * accumulate x's archive segments in order — the round-trip op's
+ * stitching material (I8). */
 
 static void apply_op(acta *x, acta *y, acta_interactor *mx,
-                     acta_interactor *my, unsigned long long *seed)
+                     acta_interactor *my, unsigned long long *seed,
+                     char **acc, size_t *acc_len)
 {
-    unsigned long long op = pick(seed, 12);
+    unsigned long long op = pick(seed, 13);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
@@ -274,7 +282,9 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
         break;
     }
     case 7: {                            /* compaction, random window
-                                          * and checkpoint */
+                                          * and checkpoint; the handed-
+                                          * out segment accumulates
+                                          * into the stitch material */
         size_t keep = (size_t)pick(seed,
                 (unsigned long long)acta_len(x) + 2);
         const char *cp = pick(seed, 2) ? "{\"count\":9}" : NULL;
@@ -287,6 +297,16 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
             CHECK(acta_at(x, fx) != NULL &&
                   strcmp(acta_at(x, fx)->kind, "acta.compact") == 0,
                   "the floor answers as the epoch");
+            if (ax) {                /* the segment joins the stitch */
+                size_t al = *acc_len, sl = strlen(ax);
+                char *na = (char *)realloc(*acc, al + sl + 1);
+                CHECK(na != NULL, "accumulator grows");
+                if (na) {
+                    memcpy(na + al, ax, sl + 1);
+                    *acc = na;
+                    *acc_len = al + sl;
+                }
+            }
         }
         free(ax);
         free(ay);
@@ -331,6 +351,43 @@ static void apply_op(acta *x, acta *y, acta_interactor *mx,
                           "{\"name\":\"p\"}", NULL, 0,
                           ACTA_MACHINE, NULL);
         break;
+    case 12: {                           /* the round-trip oracle
+                                          * (ADR-0103): whatever the
+                                          * interleavings produced,
+                                          * the stitched archive
+                                          * must rebuild it exactly */
+        const char *dx = acta_dump(x);
+        acta_seq floor = acta_floor(x);
+        char *text;
+        acta *scratch;
+        long n;
+        if (floor > 0) {
+            /* stitch: accumulated segments + the dump's live tail
+             * (everything after the epoch's line) */
+            const char *tail = strchr(dx, '\n');
+            size_t tl = tail ? strlen(++tail) : 0;
+            text = (char *)malloc(*acc_len + tl + 1);
+            CHECK(text != NULL, "stitch allocates");
+            if (!text) break;
+            if (*acc_len) memcpy(text, *acc, *acc_len);
+            if (tl) memcpy(text + *acc_len, tail, tl + 1);
+            else    text[*acc_len] = '\0';
+        } else {
+            text = (char *)malloc(strlen(dx) + 1);
+            CHECK(text != NULL, "round-trip allocates");
+            if (!text) break;
+            strcpy(text, dx);
+        }
+        scratch = acta_open("fuzz");
+        n = acta_restore(scratch, text);
+        CHECK(n == (long)acta_len(x),
+              "I8 restores exactly the visible prefix");
+        CHECK(n > 0 ? strcmp(acta_dump(scratch), text) == 0 : 1,
+              "I8 dump . restore = identity");
+        acta_close(scratch);
+        free(text);
+        break;
+    }
     default: break;
     }
 }
@@ -348,16 +405,21 @@ static void harness_one(unsigned long long seed)
     acta_interactor *my = acta_interactor_new(y, "press", "idle",
                                               PRESS_TABLE, 2);
     unsigned long long s = seed;
+    char *acc = NULL;                 /* the stitch material (I8):
+                                        * x's archive segments, in
+                                        * the order handed out */
+    size_t acc_len = 0;
     int step;
 
     acta_mount(x, mx, "/fuzz/b1");
     acta_mount(y, my, "/fuzz/b1");
 
     for (step = 0; step < 64 && g_fail == 0; step++) {
-        apply_op(x, y, mx, my, &s);
+        apply_op(x, y, mx, my, &s, &acc, &acc_len);
         check_invariants(x, y);
     }
     check_raster(x, y);
+    free(acc);
     acta_close(x);
     acta_close(y);
 }

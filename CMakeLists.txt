@@ -1,8 +1,9 @@
 # Planex — the Acta kernel tree (v9 architecture, ADR-0097/0098)
 #
-# One shipping kernel: include/planex/acta.h + src/acta/ (five files,
+# One shipping kernel: include/planex/acta.h + src/acta/ (six files,
 # zero external dependencies; ADR-0099 added the pixel channel — the
-# raster + BMP writer). The legacy band-kernel line is retired
+# raster + BMP writer; ADR-0103 added the persistence half — restore).
+# The legacy band-kernel line is retired
 # to the archive tag legacy-band-kernel-2026-12-28 (ADR-0098).
 #
 # The instruments (instruments/intentflow/*) build here too — the
@@ -11,11 +12,11 @@
 # with the legacy face it called (ADR-0098 Decision 1).
 #
 # Build:   cmake -B build && cmake --build build
-# Verify:  ./build/test_acta          # the 75-law battery
+# Verify:  ./build/test_acta          # the 90-law battery
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.13.2 LANGUAGES C)
+project(planex VERSION 0.14.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -42,6 +43,7 @@ add_library(planex_lib STATIC
     src/acta/present.c
     src/acta/protocol.c
     src/acta/raster.c
+    src/acta/restore.c
 )
 target_include_directories(planex_lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -82,7 +84,7 @@ foreach(demo ${STDOUT_DEMOS})
 endforeach()
 
 # ============================================================
-# The 75-law battery (ADR-0097/0099/0100): one law per kernel claim.
+# The 90-law battery (ADR-0097/0099/0100/0103): one law per kernel claim.
 # ============================================================
 enable_testing()
 add_executable(test_acta tests/test_acta.c)

@@ -279,6 +279,253 @@ int main(void)
         acta_close(b);
     }
 
+    /* ============ L2 (cont.): restore (ADR-0103) ============ */
+    {
+        acta *a = acta_open("persist");
+        acta *b, *c, *d;
+        acta_interactor *m1, *m2;
+        static const acta_transition click_table[] = {
+            { "press",   "idle",    "press.begin", "pressed" },
+            { "release", "pressed", "press.end",   "idle"    },
+        };
+        const char *dp;
+        char *arch, *epoch_dump, *stitch;
+        acta_seq scmd, strans, srel, s;
+        long n;
+
+        /* a session whose history exercises every committer shape:
+         * plain acts, a frame, a justified act, a typed command, a
+         * machine transition, a protocol step (7 entries) */
+        (void)acta_commit(a, "count.inc", "{\"n\":1}", NULL, 0,
+                          ACTA_HUMAN, NULL);                       /* 1 */
+        (void)acta_commit(a, "count.inc", "{\"n\":1}", NULL, 0,
+                          ACTA_HUMAN, NULL);                       /* 2 */
+        {
+            acta_node *r = acta_frame_begin(a);
+            acta_node *l = acta_node_child(r, "label", "count");
+            acta_node_text(l, "2");
+            (void)acta_frame_end(a);                               /* 3 */
+        }
+        {
+            acta_seq two = 2;
+            (void)acta_commit(a, "note", "x", &two, 1,
+                              ACTA_MACHINE, NULL);                 /* 4 */
+        }
+        scmd = acta_command(a, "/persist/btn", "activate", 3, 4);  /* 5 */
+        m1 = acta_interactor_new(a, "press", "idle", click_table, 2);
+        acta_mount(a, m1, "/persist/btn");
+        strans = acta_dispatch(a, m1, "press", "/persist/btn");    /* 6 */
+        (void)acta_protocol_open(a, "save", "persist");            /* 7 */
+
+        dp = acta_dump(a);
+        arch = (char *)malloc(strlen(dp) + 1);
+        strcpy(arch, dp);            /* owned copy: the dump buffer
+                                      * is rebuilt by later calls */
+
+        /* the positive: a fresh session replays the whole archive
+         * through the single gate */
+        b = acta_open("persist");
+        n = acta_restore(b, arch);
+        LAW("L2.23 restore replays a full archive into a fresh "
+            "session (count, head, dense seqs)",
+            n == 7 && acta_len(b) == 7 && acta_head(b) == 7 &&
+            acta_at(b, 1) != NULL &&
+            strcmp(acta_at(b, 1)->kind, "count.inc") == 0 &&
+            strcmp(acta_at(b, 7)->kind, "protocol.open") == 0);
+
+        /* the persistence law: dump . restore = identity */
+        LAW("L2.24 the persistence law: dump(restore(archive)) is "
+            "byte-identical to the archive text",
+            strcmp(acta_dump(b), arch) == 0);
+
+        /* the typed header is rebuilt from the payload — the
+         * writers' inverse table */
+        LAW("L2.25 the typed header is reconstructed (dispatch's "
+            "four fields, the command's object, the protocol's name)",
+            acta_at(b, strans) != NULL &&
+            acta_at(b, strans)->meta.machine != NULL &&
+            strcmp(acta_at(b, strans)->meta.machine, "press") == 0 &&
+            acta_at(b, strans)->meta.on != NULL &&
+            strcmp(acta_at(b, strans)->meta.on, "/persist/btn") == 0 &&
+            acta_at(b, strans)->meta.from != NULL &&
+            strcmp(acta_at(b, strans)->meta.from, "idle") == 0 &&
+            acta_at(b, strans)->meta.to != NULL &&
+            strcmp(acta_at(b, strans)->meta.to, "pressed") == 0 &&
+            acta_at(b, scmd)->meta.machine == NULL &&
+            acta_at(b, scmd)->meta.on != NULL &&
+            strcmp(acta_at(b, scmd)->meta.on, "/persist/btn") == 0 &&
+            acta_at(b, 7)->meta.machine != NULL &&
+            strcmp(acta_at(b, 7)->meta.machine, "save") == 0);
+
+        /* the machine fold survives: re-mount the same table on the
+         * restored session and the NEXT transition starts from the
+         * restored state (the fold is the state) */
+        m2 = acta_interactor_new(b, "press", "idle", click_table, 2);
+        acta_mount(b, m2, "/persist/btn");
+        srel = acta_dispatch(b, m2, "release", "/persist/btn");    /* 8 */
+        LAW("L2.26 the machine fold survives restore: the follow-on "
+            "transition starts from the restored state",
+            srel == 8 && acta_at(b, srel) != NULL &&
+            acta_at(b, srel)->meta.from != NULL &&
+            strcmp(acta_at(b, srel)->meta.from, "pressed") == 0);
+
+        /* undo/redo over the restored prefix (a restored entry is a
+         * real entry, not a second-class record) */
+        {
+            int ok = 1;
+            /* acta_undo's 0 return is the floor's boundary signal,
+             * not a failure (floor 0 here: the LAST undo returns
+             * the cursor it landed on) */
+            while (acta_can_undo(b)) (void)acta_undo(b);
+            if (acta_now(b) != 0) ok = 0;      /* floor 0: full depth */
+            while (acta_can_redo(b)) acta_redo(b);
+            if (acta_now(b) != 8) ok = 0;
+            LAW("L2.27 the restored prefix is fully undoable and "
+                "redoable (real entries, full depth)", ok);
+        }
+
+        /* the refusals: identity honesty, the clock, the epoch */
+        c = acta_open("refuse");
+        LAW("L2.28 restore refuses a first seq that is not head+1 "
+            "(a foreign history; nothing applied)",
+            acta_restore(c,
+                "2|2|human|count.inc|just=[]|{}\n") == -1 &&
+            acta_len(c) == 0 &&
+            acta_restore(c,
+                "1|1|human|count.inc|just=[]|{}\n"
+                "3|3|human|count.inc|just=[]|{}\n") == -1 &&
+            acta_len(c) == 0);
+        LAW("L2.29 restore refuses a forged tick (L1: no second "
+            "clock; nothing applied)",
+            acta_restore(c,
+                "1|2|human|count.inc|just=[]|{}\n") == -1 &&
+            acta_len(c) == 0);
+        LAW("L2.30 restore refuses malformed lines (bad actor, "
+            "broken just list; nothing applied)",
+            acta_restore(c,
+                "1|1|cat|count.inc|just=[]|{}\n") == -1 &&
+            acta_restore(c,
+                "1|1|human|count.inc|just=[2]|{}\n") == -1 &&
+            acta_restore(c,
+                "1|1|human|count.inc|just=[1,]|{}\n") == -1 &&
+            acta_len(c) == 0);
+        /* atomicity: a valid prefix followed by a bad line restores
+         * NOTHING (whole-archive-or-nothing) */
+        LAW("L2.31 restore is atomic: a valid prefix + a bad line "
+            "leaves the session untouched",
+            acta_restore(c,
+                "1|1|human|count.inc|just=[]|{}\n"
+                "2|2|human|count.inc|just=[]|{}\n"
+                "garbage\n") == -1 &&
+            acta_len(c) == 0);
+
+        /* restore requires the confirmed present, and the refusal
+         * preserves the caller's live undo decision */
+        d = acta_open("undone");
+        (void)acta_commit(d, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        (void)acta_commit(d, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        (void)acta_undo(d);               /* cursor 1 < head 2 */
+        LAW("L2.32 restore requires the confirmed present (an "
+            "undone tail is the caller's live decision, kept intact)",
+            acta_restore(d,
+                "3|3|human|count.inc|just=[]|{}\n") == -1 &&
+            acta_len(d) == 1 && acta_can_redo(d) &&
+            acta_redo(d) == 2);
+        acta_close(d);
+
+        /* continuation: an archive may append to a NON-empty
+         * session (start at head+1; justs may cite its past) */
+        d = acta_open("cont");
+        (void)acta_commit(d, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        (void)acta_commit(d, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);
+        n = acta_restore(d,
+            "3|3|human|count.inc|just=[]|{}\n"
+            "4|4|machine|note|just=[2]|why\n");
+        {
+            acta_seq chain[4];
+            size_t depth = acta_why(d, 4, chain, 4);
+            LAW("L2.33 continuation: an archive starting at head+1 "
+                "appends, and cross-boundary justs cite the "
+                "session's own past",
+                n == 2 && acta_len(d) == 4 && acta_head(d) == 4 &&
+                acta_at(d, 4)->njust == 1 &&
+                acta_at(d, 4)->just[0] == 2 &&
+                depth == 2 && chain[0] == 4 && chain[1] == 2);
+        }
+        acta_close(d);
+
+        /* the epoch refusal + the stitch recipe: compaction's
+         * handed-out segment (1..5) + the compacted dump's live
+         * tail rebuilds the whole uncompacted history */
+        {
+            char *seg = NULL;
+            s = acta_compact(a, 2, NULL, &seg);   /* floor 5: machine
+                                                   * at 6 and protocol
+                                                   * at 7 stay live */
+            dp = acta_dump(a);
+            epoch_dump = (char *)malloc(strlen(dp) + 1);
+            strcpy(epoch_dump, dp);
+            LAW("L2.34 restore refuses the epoch line (a compacted DUMP "
+                "is not a stitched ARCHIVE; seq 1 isolates the rule "
+                "from the seq check)",
+                s == 5 && seg != NULL &&
+                acta_restore(c,
+                    "1|1|machine|acta.compact|just=[]|{}\n") == -1 &&
+                acta_len(c) == 0 &&
+                acta_restore(c, epoch_dump) == -1 &&
+                acta_len(c) == 0);
+            {
+                const char *tail = strchr(epoch_dump, '\n');
+                tail = tail ? tail + 1 : "";
+                stitch = (char *)malloc(strlen(seg) + strlen(tail) + 1);
+                strcpy(stitch, seg);
+                strcat(stitch, tail);
+                d = acta_open("rebuild");
+                n = acta_restore(d, stitch);
+                LAW("L2.35 the stitch recipe: segments + the live tail "
+                    "rebuild the uncompacted history (dump identical)",
+                    n == 7 && acta_len(d) == 7 &&
+                    strcmp(acta_dump(d), arch) == 0);
+                acta_close(d);
+                free(stitch);
+                free(seg);
+            }
+        }
+        free(epoch_dump);
+        free(arch);
+        acta_close(c);
+        acta_close(b);
+        acta_close(a);
+
+        /* the gate's reserved-character guard: the dump stays a
+         * total round-trip format */
+        {
+            acta *e = acta_open("guard");
+            size_t len = acta_len(e);
+            LAW("L2.36 the gate refuses kinds and payloads the "
+                "medium cannot round-trip ('|' or newline in a "
+                "kind, the reserved epoch kind, a newline payload)",
+                acta_commit(e, "a|b", "{}", NULL, 0,
+                            ACTA_HUMAN, NULL) == 0 &&
+                acta_commit(e, "a\nb", "{}", NULL, 0,
+                            ACTA_HUMAN, NULL) == 0 &&
+                acta_commit(e, "acta.compact", "{}", NULL, 0,
+                            ACTA_HUMAN, NULL) == 0 &&
+                acta_commit(e, "ok", "line1\nline2", NULL, 0,
+                            ACTA_HUMAN, NULL) == 0 &&
+                acta_len(e) == len);
+            LAW("L2.37 empty archive text is a no-op; NULL is a "
+                "refusal",
+                acta_restore(e, "") == 0 && acta_len(e) == len &&
+                acta_restore(e, NULL) == -1);
+            acta_close(e);
+        }
+    }
+
     /* ============ L1: one time source ============ */
     {
         acta *a = acta_open("t");

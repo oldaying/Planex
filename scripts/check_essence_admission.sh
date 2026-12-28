@@ -52,10 +52,14 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # O'Neil joined at ADR-0100: the database-systems lineage (the LSM-Tree,
 # Acta Informatica 1996 — append-only logs with bounded memory is that
 # community's solved problem, and the compaction leg cites it as its
-# precedent). The list serves ADR-0011's rule ("a specific paper or book
-# citation"); a genuinely cited author outside the original six belongs
-# on it, or the mechanism narrows the rule it serves.
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil"
+# precedent). Fowler joined at ADR-0103: the event-sourcing lineage
+# (martinfowler.com, 2005 — replay-as-recovery is that tradition's
+# whole thesis, and the restore leg cites it as its precedent; the
+# route doc's L2 already cites the fold). The list serves ADR-0011's
+# rule ("a specific paper or book citation"); a genuinely cited author
+# outside the original six belongs on it, or the mechanism narrows the
+# rule it serves.
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

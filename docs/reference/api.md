@@ -45,6 +45,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Dump | `const char *acta_dump(acta *a)` | The canonical one-line-per-entry text (deterministic; `wall_ms` excluded by contract). After compaction: one `acta.compact` line for the folded prefix. |
 | **Compact** | `acta_seq acta_compact(acta *a, size_t keep, const char *checkpoint_json, char **archive_out)` | **Law 2's memory management (ADR-0100).** Folds the confirmed prefix `[1..head-keep]` into ONE epoch marker. Seqs never renumber; the caller's checkpoint rides the marker; the folded segment's canonical dump is handed to the caller (free it) or explicitly declined (the FNV rides the marker either way). Returns the floor, 0 (window not full), or -1 (precondition: `cursor != head`, or a machine's last transition / a protocol's open entry inside the window). |
 | Floor | `acta_seq acta_floor(const acta *a)` | The compaction floor (0 = never compacted); `acta_undo` stops there. |
+| **Restore** | `long acta_restore(acta *a, const char *archive_text)` | **Law 2's persistence half (ADR-0103).** Replays canonical dump lines (stitch compaction's segments in order; add the dump's live tail after any epoch line) into the session THROUGH the single gate — restored entries are real entries: auditable, undoable, re-dumpable. The typed header is rebuilt from the payload (the writers' inverse table), so machine folds land where the original's did. Refuses — atomically, nothing applied — a first seq ≠ head+1, a tick ≠ seq (L1), an epoch line, a malformed line, or a future-citing justification; requires the confirmed present. Returns the count restored, or -1. After restore: `dump . restore = identity`. Does not rebuild projections, mounts, or protocol handles (re-derive; the folds are intact). |
 
 ## [L3] Behavior — time-varying state
 
@@ -108,6 +109,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 75-law battery, one law per claim.
+- `make test_acta` — the 90-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

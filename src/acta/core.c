@@ -130,7 +130,9 @@ void acta_buf_free(acta_buf *b)
 
 /* ================= Law 2: the acta proper =========================== */
 
-static void acta_free_rec(acta_rec *r)
+/* NULL-safe: frees one record's owned strings (shared with
+ * restore.c's rollback; the slot is the caller's to zero) */
+void acta_free_rec(acta_rec *r)
 {
     free((char *)r->pub.kind);
     free((char *)r->pub.payload);
@@ -191,6 +193,17 @@ acta_seq acta__commit(acta *a, const char *kind, const char *payload_json,
 
     if (!a || !kind) return 0;
     if (njust < 0) njust = 0;
+    /* the ledger's text invariants (ADR-0103): a kind is one line
+     * without the field separator, a payload is one line, and the
+     * epoch's kind is reserved to the epoch. The canonical dump IS
+     * the persistence format — an entry whose dump line could not
+     * be re-parsed (or would masquerade as the fold marker) is a
+     * silent hole in the medium, refused at the gate, loudly. The
+     * kernel's own writers never emit these (the serializer escapes
+     * '\n'; no committer uses '|' or the reserved kind). */
+    if (strchr(kind, '|') || strchr(kind, '\n')) return 0;
+    if (strcmp(kind, "acta.compact") == 0) return 0;
+    if (payload_json && strchr(payload_json, '\n')) return 0;
     /* justifications are backward-only: an act may cite only what is
      * already visible history (the causality law; also keeps every
      * why-chain inside the visible prefix by construction). */

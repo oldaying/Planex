@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.13.2 — the architecture face (v9 architecture line,
+ * Status: v0.14.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -79,6 +79,12 @@
  * v0.13.2 (ADR-0102): the window leg, leg 1 — X11 as the pixel
  * channel's first platform consumer (examples/acta_window.c; the
  * kernel stays dependency-free — no API change).
+ * v0.14.0 (ADR-0103): the restore leg — law 2's persistence
+ * half. acta_restore replays an archive (canonical dump lines,
+ * stitched in order) into the session through the single gate;
+ * the gate gains the ledger's text invariants (kinds are one
+ * line without '|', payloads are one line, the epoch's kind is
+ * reserved) so the dump stays a total round-trip format.
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
@@ -91,9 +97,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 13
-#define PLANEX_VERSION_PATCH 2
-#define PLANEX_VERSION "0.13.2"
+#define PLANEX_VERSION_MINOR 14
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.14.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -270,6 +276,52 @@ acta_seq acta_compact(acta *a, size_t keep,
 /* The compaction floor: the number of folded acts (0 = never
  * compacted). acta_undo cannot go below it. */
 acta_seq acta_floor(const acta *a);
+
+/* ---- Law 2, persistence: restore (ADR-0103) -------------------- */
+
+/* Replay an ARCHIVE — canonical dump lines, the same format
+ * acta_dump prints and acta_compact hands out (stitch the segments
+ * in order; the format is "seq|tick|actor|kind|just=[..]|payload",
+ * one line per entry, payload to end of line) — into the session
+ * THROUGH THE SINGLE GATE: every restored entry is a real entry,
+ * assigned the seq the archive claims, auditable, undoable,
+ * re-dumpable. There is no bulk back door and no identity
+ * forging: the parser refuses a first seq that is not head+1 (a
+ * gap, a restart, a foreign history), a tick that disagrees with
+ * its seq (L1: a forged instant is a second clock), an epoch line
+ * (kind "acta.compact" — a compacted DUMP is not a stitched
+ * ARCHIVE; hand the segments plus the dump's live tail instead:
+ * the recipe is Decision 6 of the ADR), a malformed line (bad
+ * actor token, broken just list, missing fields), and a
+ * justification that cites the future.
+ *
+ * The typed header is REBUILT from the payload — the writers'
+ * inverse table: dispatch's {"machine","on","from","to"} restores
+ * all four fields, a command's {"on"} restores its object, the
+ * protocol writers' {"name"} restores the promise's name where
+ * meta.machine carried it — so machine-state folds land where the
+ * original's did (mounts and handles are caller-owned objects:
+ * re-create them; the FOLD is the state, the fold is restored).
+ *
+ * Preconditions (violations return -1, NOTHING applied — restore
+ * is atomic, whole-archive-or-nothing):
+ *   - the present is confirmed (cursor == head: an undone tail is
+ *     a live decision a bulk replay must not truncate silently);
+ *   - the archive's first seq == head+1 and its seqs are dense.
+ * Returns the number of entries restored (0 for empty text), or
+ * -1 on refusal. After a restore the session's dump is
+ * byte-identical to the archive text (the persistence law,
+ * battery-pinned): dump . restore = identity.
+ *
+ * What restore does NOT rebuild (the projection rule): the last
+ * frame's projection (acta_serialize/acta_hit/the raster still
+ * answer the session's last BUILT frame until the next
+ * acta_frame_end), behavior objects, mounts, and protocol
+ * handles — history is the medium; projections and live objects
+ * are re-derived by the caller. Protocol handles are not
+ * re-attachable in v1 (the open/closed FOLD is intact in history;
+ * resume by opening new promises). */
+long acta_restore(acta *a, const char *archive_text);
 
 /* ---- Law 3: behaviors (sampled state) ---------------------------- */
 
