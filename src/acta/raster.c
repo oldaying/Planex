@@ -422,6 +422,13 @@ void acta_raster_render(const acta *a, acta_raster *r)
     n = (size_t)r->w * (size_t)r->h;
     for (i = 0; i < n; i++) r->px[i] = canvas;
 
+    /* the frame invariant (nframe > 0 => frame_nodes != NULL) is
+     * maintained by present.c's frame_push; restated here as a
+     * visible guard so the channel's null-safety does not depend
+     * on a cross-file proof (the db93fed lesson: the analyzer
+     * reads THIS function, not the invariant's maintainer). */
+    if (!a->frame_nodes) return;
+
     /* one walk, preorder == paint order: later nodes over earlier
      * (the same rule acta_hit's tie-breaking encodes). The root is
      * frame_nodes[0]: its bg already set the canvas, and a root
