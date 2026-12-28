@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0113: The cocoa window leg — the pattern holds, the window closes (v0.18.3)
+
+- **`examples/acta_window_cocoa.m`** — the pixel channel's third platform consumer, the window leg's last. The C helpers (`fold_state`/`render_frame`/`app_click`) are byte-identical to the win32 tour's (the mirroring diff is the check); the ObjC wrapper is ~100 lines (one NSView that blits the raster as a CGImage with the coordinate flip in `mouseDown`, one NSWindow, one `nextEventMatchingMask:` pump). The kernel stays pure C17 — the language boundary belongs to the consumer, exactly once.
+- **The golden, derived like the win32 leg's**: CI's NEW macos runner runs the scripted session, diffs the committed golden, and hash-compares a second run. The three tours' goldens differ pairwise only in the banner — the platform-independence proof, now three-way.
+- **The CI matrix gains its third compiler**: a `macos` job (clang -Werror) that runs the battery (the manifest — gcc/linux, MSVC/windows, clang/macos: three vendors, one verdict), diffs both stdout tours' goldens, and smokes the cocoa tour. The instruments arm stays on linux/windows (the job's declared scope: the kernel + the window).
+- **The build wiring grows the third platform-gated list pair**: `EXAMPLES_COCOA` (Makefile, Darwin-only, `-x objective-c -framework Cocoa`) / `COCOA_DEMOS` (CMake, `if(APPLE)` + `enable_language(OBJC)`) — and `check_build_sync` learns `examples/*.m` (the contract is build-system agreement, not language).
+- The kernel, the battery (144 laws), and the mutation baseline (15) are unchanged. **The A1 capability row resolves** (the presentation-depth residuals — DPI/Retina, SHM/GPU, IME — stay registered against the archive tag, each named by its leg's ADR). Version v0.18.3.
+
 ### Added — ADR-0112: The win32 window leg — the consumer pattern, proven twice (v0.18.2)
 
 - **`examples/acta_window_win32.c`** — the pixel channel's second platform consumer, mirroring the X11 tour's app logic EXACTLY (the same fold, the same frame — the ledger bytes match, the same typed clicks, the same ADR-0110 ladder wiring). The platform surface is one blit (`SetDIBitsToDevice` through a 32bpp top-down DIB, the raster's pixels converted to BGRA per pixel) and one `PeekMessage` pump; WM_LBUTTONDOWN compiles to the same `acta_hit -> acta_command` path a real X ButtonPress does.

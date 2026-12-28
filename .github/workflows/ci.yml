@@ -203,6 +203,63 @@ jobs:
           }
           Write-Host "determinism: two win32 window sessions identical"
 
+  macos:
+    # The third compiler/platform (ADR-0113): clang on macOS builds
+    # the battery and the tours (the kernel is pure C17 — three
+    # compilers, three OSes, one battery), and the cocoa window
+    # tour — the window leg's last platform — runs its golden here
+    # (the runner's desktop is this leg's verification environment,
+    # the same discipline ADR-0102 named: each platform owes its
+    # own). The instruments arm stays on linux/windows (the
+    # research tree's own CI surface; this job's scope is the
+    # kernel + the window).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (cmake, warnings are errors)
+        run: cmake -B build -DCMAKE_C_FLAGS="-Werror" && cmake --build build --config Release
+      - name: Run the battery (the manifest, three compilers now)
+        run: |
+          set -e
+          for t in $(grep -vE '^#|^$' tests/MANIFEST); do
+            echo "run: $t"
+            if ! out=$(./build/$t 2>&1); then
+              echo "$out"
+              exit 1
+            fi
+          done
+          echo "manifest suites green on clang/macOS: $(grep -cvE '^#|^$' tests/MANIFEST)"
+      - name: The stdout tours vs their goldens
+        run: |
+          set -e
+          for ex in acta_counter acta_pixels; do
+            ./build/$ex > /tmp/$ex.out
+            sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$ex.expected > /tmp/$ex.exp
+            sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/$ex.out > /tmp/$ex.act
+            diff /tmp/$ex.exp /tmp/$ex.act
+            echo "golden: $ex byte-identical (normalized) on macOS"
+          done
+      - name: The cocoa window tour smoke (ADR-0113 — the window leg's last platform)
+        # The same consumer pattern as the X11 (ADR-0102) and win32
+        # (ADR-0112) legs: the scripted session runs on THIS
+        # runner's desktop, its stdout diffs the committed golden
+        # (derived from the X11 golden — the banner line is the
+        # only difference, the platform-independence proof), and a
+        # second run proves determinism.
+        run: |
+          set -e
+          EX=./build/acta_window_cocoa
+          if [ ! -x "$EX" ]; then
+            echo "FAILED: $EX missing (the COCOA_DEMOS build skipped?)"
+            exit 1
+          fi
+          "$EX" > /tmp/cocoa.out
+          diff examples/acta_window_cocoa.expected /tmp/cocoa.out
+          echo "golden: acta_window_cocoa byte-identical"
+          "$EX" > /tmp/cocoa2.out
+          cmp /tmp/cocoa.out /tmp/cocoa2.out
+          echo "determinism: two cocoa window sessions identical"
+
   strict-warnings:
     runs-on: ubuntu-latest
     steps:

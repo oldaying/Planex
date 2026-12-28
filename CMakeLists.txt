@@ -16,7 +16,7 @@
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.18.2 LANGUAGES C)
+project(planex VERSION 0.18.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -59,7 +59,26 @@ set(STDOUT_DEMOS
     acta_counter
     acta_pixels
 )
-# The window tour (ADR-0102): X11 only — built when # The win32 tour (ADR-0112): the pixel channel's win32 consumer —
+# The window tour (ADR-0102): X11 only — built when # The cocoa tour (ADR-0113): the pixel channel's macOS consumer —
+# the window leg's last platform. ObjC (.m): the platform wrapper
+# needs NSWindow; the kernel stays pure C17. CI's macos runner
+# builds it with clang -Werror and diffs its golden. This list
+# pairs with the Makefile's EXAMPLES_COCOA (the sync gate's
+# contract — the gate counts examples/*.m like examples/*.c).
+set(COCOA_DEMOS
+    acta_window_cocoa
+)
+if(APPLE)
+    enable_language(OBJC)
+    foreach(demo ${COCOA_DEMOS})
+        add_executable(${demo} examples/${demo}.m)
+        target_link_libraries(${demo} PRIVATE planex_lib
+                            "-framework Cocoa")
+    endforeach()
+    message(STATUS "apple: the cocoa window tour (ADR-0113) builds")
+endif()
+
+# The win32 tour (ADR-0112): the pixel channel's win32 consumer —
 # built only on Windows (the same consumer pattern as the X11 leg,
 # one platform over). CI's windows runner builds it with /WX and
 # diffs its golden. This list pairs with the Makefile's

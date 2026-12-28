@@ -52,6 +52,13 @@ EXAMPLES_NO_X11 = acta_counter acta_pixels
 EXAMPLES        = $(EXAMPLES_NO_X11)
 EXAMPLES_WINDOWED = acta_window
 
+# The cocoa leg (ADR-0113): the pixel channel's macOS consumer —
+# declared for the build-sync gate, BUILT only under Darwin (native
+# macOS make + clang -x objective-c); the CMake track builds it
+# behind if(APPLE) with OBJC enabled, and CI's macos runner runs
+# its golden. On every other host the entry is inert.
+EXAMPLES_COCOA = acta_window_cocoa
+
 # The win32 leg (ADR-0112): the pixel channel's win32 consumer —
 # declared for the build-sync gate (both lists must agree with
 # examples/), BUILT only under native Windows make (OS=Windows_NT);
@@ -105,7 +112,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.18.2/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.18.3/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -137,6 +144,18 @@ $(BUILD)/acta_window_win32: $(EX_DIR)/acta_window_win32.c $(CORE_OBJS) | $(BUILD
 else
 win32-examples:
 	@echo "(win32 examples: skipped — not a Windows host; CI's windows runner builds and runs them)"
+endif
+
+# The cocoa tour builds only under macOS (ADR-0113); elsewhere the
+# sync-gated entry is inert (CMake's APPLE branch and the CI macos
+# runner are its builders and its verifiers). .m file: ObjC.
+ifeq ($(shell uname),Darwin)
+cocoa-examples: $(addprefix $(BUILD)/,$(EXAMPLES_COCOA))
+$(BUILD)/acta_window_cocoa: $(EX_DIR)/acta_window_cocoa.m $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -x objective-c -I$(INC_DIR) -o $@ $(EX_DIR)/acta_window_cocoa.m $(CORE_OBJS) -framework Cocoa $(LDFLAGS)
+else
+cocoa-examples:
+	@echo "(cocoa examples: skipped — not a macOS host; CI's macos runner builds and runs them)"
 endif
 
 # The window tour builds only where X11 exists (ADR-0102).

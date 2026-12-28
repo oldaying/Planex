@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.18.3 (ADR-0113: the cocoa window leg — examples/build/CI only)
+
+No API change. New example `examples/acta_window_cocoa.m` (ObjC; built only on macOS: CMake `COCOA_DEMOS` behind `if(APPLE)` with OBJC; the Makefile's `EXAMPLES_COCOA` under Darwin). New CI job `macos` (clang -Werror): the battery, the stdout tours, and the cocoa window golden + determinism. `check_build_sync` now counts `examples/*.m` and the COCOA lists.
+
 ### v0.18.2 (ADR-0112: the win32 window leg — examples/build only)
 
 No API change. New example `examples/acta_window_win32.c` (built only on Windows: CMake `WIN32_DEMOS` behind `if(WIN32)`; the Makefile's `EXAMPLES_WIN32` builds under native Windows make — elsewhere inert). CI's windows job runs its golden + determinism check. `check_build_sync` now requires platform-gated lists to agree across both build systems.

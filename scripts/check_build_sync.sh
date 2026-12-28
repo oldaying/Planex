@@ -26,7 +26,9 @@
 #                          one track is the drift this gate exists
 #                          to catch)
 #      - CMakeLists.txt:  STDOUT_DEMOS     ∪ WINDOWED_DEMOS
-#                        ∪ WIN32_DEMOS
+#                        ∪ WIN32_DEMOS     ∪ COCOA_DEMOS
+#      (ADR-0113: examples/*.m count like examples/*.c — the
+#       contract is about build-system agreement, not language)
 #   2. Every demo named in those lists has an examples/<name>.c file
 #      (no phantom declarations pointing at deleted sources).
 #   3. Every Makefile `run-*` convenience target points at a demo that
@@ -71,7 +73,8 @@ fail=0
 # ---------------------------------------------------------------
 # Inventory: what actually exists on disk
 # ---------------------------------------------------------------
-on_disk="$(ls examples/*.c 2>/dev/null | sed 's|examples/||; s|\.c$||' | sort -u)"
+on_disk="$( (ls examples/*.c 2>/dev/null; ls examples/*.m 2>/dev/null) \
+    | sed 's|examples/||; s|\.[cm]$||' | sort -u )"
 
 # ---------------------------------------------------------------
 # Makefile lists (join backslash continuations, split on whitespace,
@@ -79,7 +82,7 @@ on_disk="$(ls examples/*.c 2>/dev/null | sed 's|examples/||; s|\.c$||' | sort -u
 # ---------------------------------------------------------------
 makefile_lists() {
     sed -e ':a' -e '/\\$/N' -e 's/\\\n[ \t]*/ /g' -e 'ta' Makefile \
-      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ || /^EXAMPLES_WIN32[ ]*=/ {print $2}' \
+      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ || /^EXAMPLES_WIN32[ ]*=/ || /^EXAMPLES_COCOA[ ]*=/ {print $2}' \
       | tr ' ' '\n' | sed 's/#.*//' | grep -v '^$' | sort -u
 }
 mk_listed="$(makefile_lists)"
@@ -92,6 +95,7 @@ cmake_lists() {
         /set\(STDOUT_DEMOS/  {inlist=1; next}
         /set\(WINDOWED_DEMOS/{inlist=1; next}
         /set\(WIN32_DEMOS/   {inlist=1; next}   # ADR-0112: platform-gated list
+        /set\(COCOA_DEMOS/   {inlist=1; next}   # ADR-0113: .m counts too
         inlist {
             sub(/#.*/, "")                       # strip trailing comments FIRST:
                                                  # entries carry annotations like
