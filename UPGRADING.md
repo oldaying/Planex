@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.14.1 (ADR-0104: the closure-aware compaction guard)
+
+No new API. Behavior: compaction may now fold a CLOSED promise's lifecycle (open + closure inside the window); a still-open or would-be-split promise still refuses. `acta_protocol_is_open` answers closed for a folded promise; `acta_protocol_complete`/`cancel` return 0 for it (nothing remains — the closure is in the archive). The battery grows to 95 laws; the mutation baseline to 8 (M8, the first protocol.c target).
+
 ### v0.14.0 (ADR-0103: the restore leg — persistence)
 
 Additive, with ONE behavioral change at the gate (below). New API: `acta_restore(a, archive_text)` + the gate's text invariants.

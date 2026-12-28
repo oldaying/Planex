@@ -61,6 +61,13 @@ acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json)
     size_t need;
     acta_seq s;
     if (!p) return 0;
+    /* the epoch rule (ADR-0104): an open entry inside the fold is
+     * the guard's proof the promise closed BEFORE the fold — its
+     * closure lives in the archive, not the live window, so the
+     * closure walk below cannot see it. Refuse here, the same
+     * answer a visible closure gives (the promise is done; the
+     * atom is the epoch). */
+    if (p->open_seq <= (acta_seq)p->a->base) return 0;
     if (acta__protocol_closed(p->a, p->open_seq)) return 0;
 
     need = strlen(p->name) + strlen(inner) + 32;
@@ -83,6 +90,9 @@ acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason)
     char payload[192];
     acta_seq s;
     if (!p) return 0;
+    /* the epoch rule (ADR-0104), same as complete: a folded open
+     * entry is the proof of a folded closure — nothing to cancel */
+    if (p->open_seq <= (acta_seq)p->a->base) return 0;
     if (acta__protocol_closed(p->a, p->open_seq)) return 0;
 
     snprintf(payload, sizeof(payload), "{\"name\":\"%s\",\"reason\":\"%s\"}",
@@ -99,6 +109,13 @@ bool acta_protocol_is_open(const acta_protocol *p)
     /* a fold of the visible prefix: the promise is open iff its
      * closure entry is not visible (undo re-opens, redo re-closes). */
     if (p->open_seq > (acta_seq)p->a->cursor) return false;
+    /* the epoch rule (ADR-0104): the compaction guard folds a
+     * promise's lifecycle WHOLE — open AND closure inside the
+     * window, or neither. An open entry inside the fold is
+     * therefore the guard's own proof the promise closed before
+     * the fold; the closure walk cannot see it (it lives in the
+     * archive), so the answer comes from the invariant. */
+    if (p->open_seq <= (acta_seq)p->a->base) return false;
     return !acta__protocol_closed(p->a, p->open_seq);
 }
 
@@ -117,16 +134,53 @@ void acta__close_protocol(acta *a)
 /* ================= law 2, memory: the compaction guard ============ */
 
 /* May the prefix [1..floor] be folded without folding a protocol
- * handle's open entry? A promise's openness is a fold of the visible
- * prefix (L7); an open entry inside the epoch cannot be cited by a
- * live closure the way a live open entry can — v1 forbids the fold
- * entirely (conservative by design: protocols are session-scoped,
- * ADR-0100's registered stance). */
+ * handle's open entry? The closure-aware rule (ADR-0104, closing
+ * the A5 gap ADR-0100 registered): a promise's lifecycle folds
+ * WHOLE — the open entry may fold iff the promise is visibly
+ * closed AND its closure entry folds with it (closure <= floor).
+ * A promise that would fold SPLIT (open inside, closure live) is
+ * refused: once the open entry is inside the epoch, the closure
+ * walk can no longer see a live closure, and undo could not
+ * re-open what the epoch holds atomically — the split state has
+ * no honest answer, so it never arises. A still-open promise is
+ * refused outright (ADR-0100's stance, kept: completing a promise
+ * whose open entry folded would strand the closure's just-pointer
+ * at the epoch while the archive holds the real target). */
 bool acta__protocols_foldable(const acta *a, acta_seq floor)
 {
     size_t i;
     if (!a) return false;
-    for (i = 0; i < a->nproto; i++)
-        if (a->protocols[i]->open_seq <= floor) return false;
+    for (i = 0; i < a->nproto; i++) {
+        acta_protocol *p = a->protocols[i];
+        acta_seq s, closure = 0;
+        if (p->open_seq <= (acta_seq)a->base) continue;  /* already
+            * folded WHOLE by a previous fold (the invariant this
+            * guard maintains): the lifecycle is atomic inside the
+            * epoch, and the scan below must not index before the
+            * live window */
+        if (p->open_seq > floor) continue;     /* stays live: the
+                                                * promise is whole
+                                                * in the window */
+        /* find the closure entry in the live window: the guard
+         * runs pre-fold, so a visible closure is a live record
+         * (the old guard's invariant kept every open entry — and
+         * therefore every closure above it — above the base) */
+        for (s = p->open_seq + 1; s <= (acta_seq)a->cursor; s++) {
+            const acta_entry *e = &a->entries[s - 1 - a->base].pub;
+            if (e->njust >= 1 && e->just[0] == p->open_seq &&
+                (strcmp(e->kind, "protocol.complete") == 0 ||
+                 strcmp(e->kind, "protocol.cancel") == 0)) {
+                closure = s;
+                break;
+            }
+        }
+        if (!closure) return false;            /* visibly open: the
+                                                 * open entry must
+                                                 * stay live */
+        if (closure > floor) return false;     /* would fold split:
+                                                 * the lifecycle is
+                                                 * atomic or the
+                                                 * fold waits */
+    }
     return true;
 }

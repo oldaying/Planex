@@ -2,7 +2,7 @@
 
 > **Plane + X** — a UI library whose kernel is **Acta**: an append-only, attested record of acts where **state ≡ fold over the record** and eight essence-derived laws ([ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md), [the Acta route](docs/concepts/canonical/2026-12-27-acta-route.md)) are the whole public face. One clock (an entry's identity is its logical instant), one mutation gate, one serializer per frame; undo is a cursor motion that behavior machines and machine promises fold back with for free.
 >
-> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. Since v0.12.0 ([ADR-0099](docs/decisions/proposed/ADR-0099-the-raster-leg.md)) the pixel channel is back: the raster renders the committed frame's declared visuals to a deterministic software canvas and a byte-exact BMP. Since v0.13.0 ([ADR-0100](docs/decisions/proposed/ADR-0100-the-compaction-leg.md)) the ledger compacts: the confirmed prefix folds into one epoch marker, seqs never renumbered, the audit text handed to the caller. Since v0.14.0 ([ADR-0103](docs/decisions/proposed/ADR-0103-the-restore-leg.md)) the archive comes back: `acta_restore` replays stitched dump lines through the single gate — `dump . restore = identity`, so a session survives its process. The window/backend leg continues against the archive tag.
+> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. Since v0.12.0 ([ADR-0099](docs/decisions/proposed/ADR-0099-the-raster-leg.md)) the pixel channel is back: the raster renders the committed frame's declared visuals to a deterministic software canvas and a byte-exact BMP. Since v0.13.0 ([ADR-0100](docs/decisions/proposed/ADR-0100-the-compaction-leg.md)) the ledger compacts: the confirmed prefix folds into one epoch marker, seqs never renumbered, the audit text handed to the caller. Since v0.14.0 ([ADR-0103](docs/decisions/proposed/ADR-0103-the-restore-leg.md)) the archive comes back: `acta_restore` replays stitched dump lines through the single gate — `dump . restore = identity`, so a session survives its process. Since v0.14.1 ([ADR-0104](docs/decisions/proposed/ADR-0104-the-closure-aware-guard.md)) promises fold whole: the compaction guard is closure-aware, and a promise's lifecycle is the fold's atom. The window/backend leg continues against the archive tag.
 
 [![CI](https://github.com/oldaying/Planex/actions/workflows/ci.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/ci.yml)
 [![Static Analysis](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml)
@@ -22,13 +22,13 @@ cmake --build build --config Release
 ./build/acta_counter                # the Acta kernel's canonical tour — eight laws, one counter
 ./build/acta_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
 ./build/acta_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102)
-./build/test_acta                  # the 90-law battery
+./build/test_acta                  # the 95-law battery
 ```
 
 Zero external dependencies. The canonical tour is stdout-only; the pixel tour renders the same committed frames to a software raster and (optionally) a 24-bit BMP file — the frame entry's payload is the complete recipe for the pixels (the declared-visuals law, ADR-0099). The canonical tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
 ```bash
-make test_acta                      # the 90-law battery, make track
+make test_acta                      # the 95-law battery, make track
 make check-examples                 # the tour vs its committed golden
 make check-build-sync               # both build systems agree with the tree
 ```

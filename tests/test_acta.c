@@ -279,6 +279,69 @@ int main(void)
         acta_close(b);
     }
 
+    /* ============ L2 (cont.): the closure-aware guard (ADR-0104) ============ */
+    {
+        acta *a = acta_open("guard5");
+        acta_protocol *p, *q, *r;
+        acta_seq f;
+
+        /* a CLOSED promise folds whole: open + closure inside the
+         * window, the floor advances past both */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                       /* 1 */
+        p = acta_protocol_open(a, "save", "persist");              /* 2 */
+        (void)acta_protocol_complete(p, "{\"ok\":true}");          /* 3 */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                       /* 4 */
+        f = acta_compact(a, 0, NULL, NULL);
+        LAW("L2.38 a closed promise folds WHOLE (open + closure "
+            "inside the window): the floor advances, the promise "
+            "answers closed, and neither step may run again",
+            f == 4 && acta_floor(a) == 4 &&
+            !acta_protocol_is_open(p) &&
+            acta_protocol_complete(p, "{}") == 0 &&
+            acta_protocol_cancel(p, "x") == 0);
+
+        /* the split refusal: open inside the window, closure live */
+        q = acta_protocol_open(a, "late", "x");                     /* 5 */
+        (void)acta_protocol_complete(q, "{}");                      /* 6 */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 7 */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 8 */
+        LAW("L2.39 a promise that would fold SPLIT is refused (the "
+            "lifecycle is atomic or the fold waits)",
+            acta_compact(a, 3, NULL, NULL) == -1 &&   /* floor 5: the
+                                              * open folds, the
+                                              * closure (6) stays */
+            acta_floor(a) == 4);
+        f = acta_compact(a, 2, NULL, NULL);
+        LAW("L2.40 ...and folds whole when the window covers the "
+            "closure (floor 6); the folded lifecycle is atomic — "
+            "undo at the epoch does not resurrect it",
+            f == 6 && acta_floor(a) == 6 &&
+            !acta_protocol_is_open(q) &&
+            acta_undo(a) == 7 && acta_undo(a) == 6 &&   /* the floor */
+            acta_undo(a) == 0 &&                        /* no deeper */
+            !acta_protocol_is_open(q));
+        while (acta_can_redo(a)) acta_redo(a);          /* head 8 */
+
+        /* the still-open refusal, kept from ADR-0100 */
+        r = acta_protocol_open(a, "hold", "x");                     /* 9 */
+        LAW("L2.41 a visibly OPEN promise's open entry still refuses "
+            "the fold (ADR-0100's stance, kept)",
+            acta_compact(a, 0, NULL, NULL) == -1 &&
+            acta_floor(a) == 6);
+        (void)acta_protocol_complete(r, "{}");                      /* 10 */
+        f = acta_compact(a, 0, NULL, NULL);
+        LAW("L2.41b the same promise folds whole once closed",
+            f == 10 && acta_floor(a) == 10 &&
+            !acta_protocol_is_open(r) &&
+            !acta_protocol_is_open(p) &&
+            !acta_protocol_is_open(q));
+        acta_close(a);
+    }
+
     /* ============ L2 (cont.): restore (ADR-0103) ============ */
     {
         acta *a = acta_open("persist");

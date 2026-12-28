@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed — ADR-0104: The closure-aware compaction guard — a promise folds whole (v0.14.1)
+
+- **The A5 gap closes** ([src/acta/protocol.c](../src/acta/protocol.c)): `acta__protocols_foldable` now reasons about closures instead of refusing them — an open entry may fold iff the promise is visibly closed AND its closure entry folds with it (`closure <= floor`). A promise's lifecycle is **the fold's atom**: whole, or not at all. A still-open promise still refuses (ADR-0100's stance, kept); a promise that would fold SPLIT (open inside, closure live) refuses — the split state has no honest is-open answer, so it never arises.
+- **The epoch rules on the live faces**: `acta_protocol_is_open` answers closed for a promise whose open entry is inside the fold (the guard's own proof — the closure lives in the archive, the answer comes from the invariant, never from a cache); `acta_protocol_complete`/`acta_protocol_cancel` return 0 for the same state (the atom is the epoch, nothing remains). Undo at the floor does not resurrect a folded promise — the epoch's contract, now visibly promise-grained.
+- **The battery grows 90 → 95 laws** (L2.38–L2.41b: the whole-fold positive with the three closed answers, the split refusal, the atomicity at the undo floor, the still-open refusal kept, the folds-once-closed positive). **The mutation baseline grows 7 → 8 and gains its first non-core.c target** (M8 on protocol.c: the split-refusal dropped, killed by L2.39; the script's mutants are name|file|script triples now). Promise-heavy long sessions compact fully — the unbounded-growth problem compaction exists to solve, solved for the last refusing class.
+- The first draft's guard forgot the already-folded-handle skip (an out-of-bounds scan on the SECOND compaction) — caught in design review before any run; the scar is the invariant note at the loop's top, recorded in the ADR's HISTORY.
+
 ### Added — ADR-0103: The restore leg — the archive learns to come back (v0.14.0)
 
 - **`acta_restore(a, archive_text)` lands** ([acta.h](../include/planex/acta.h)'s persistence group, [src/acta/restore.c](../src/acta/restore.c)) — law 2's read half. Canonical dump lines replay into the session THROUGH THE SINGLE GATE: every restored entry is a real entry (auditable, undoable, re-dumpable), assigned the seq the archive claims. No bulk back door, no identity forging, no second-class records — the refusals are the laws: a first seq that is not head+1 (a foreign history), a tick that disagrees with its seq (L1: no second clock), an epoch line (a compacted DUMP is not a stitched ARCHIVE), a malformed line, a future-citing justification — each atomic, nothing applied.

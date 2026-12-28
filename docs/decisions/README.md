@@ -94,6 +94,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0101 | [The fuzz campaign, Acta leg — the twin-session oracle over random interleavings](proposed/ADR-0101-the-fuzz-campaign-acta-leg.md) | proposed |
 | ADR-0102 | [The window leg, leg 1 — X11 as the pixel channel's first platform consumer](proposed/ADR-0102-the-window-leg-x11.md) | proposed |
 | ADR-0103 | [The restore leg — the archive learns to come back](proposed/ADR-0103-the-restore-leg.md) | proposed |
+| ADR-0104 | [The closure-aware compaction guard — a promise folds whole](proposed/ADR-0104-the-closure-aware-guard.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

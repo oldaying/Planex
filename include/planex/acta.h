@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.14.0 — the architecture face (v9 architecture line,
+ * Status: v0.14.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -98,8 +98,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 14
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.14.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.14.1"
 
 #ifdef __cplusplus
 extern "C" {
@@ -253,7 +253,10 @@ const char *acta_dump(acta *a);
  *     the caller's live decision, not the kernel's to fold);
  *   - no registered machine's last transition lies inside the fold
  *     window (folding it would silently reset the machine's state);
- *   - no protocol handle's open entry lies inside the window.
+ *   - no protocol handle would fold SPLIT or while open (ADR-0104:
+ *     a promise's lifecycle is atomic — the open entry may fold
+ *     only when the promise is closed AND its closure folds with
+ *     it; a still-open promise's open entry stays live).
  * Returns the new floor (the folded count, >= 1), 0 when the window
  * is not full (head <= keep: nothing to fold, idempotent), or -1.
  *
@@ -476,7 +479,9 @@ acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json);
  * pointer discipline. */
 acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason);
 /* Is the promise open in the VISIBLE present? (A fold: undo before
- * the completion re-opens it.) */
+ * the completion re-opens it.) A promise whose lifecycle is inside
+ * the epoch answers closed — the guard folds lifecycles whole, so
+ * the fold is itself the proof (ADR-0104). */
 bool acta_protocol_is_open(const acta_protocol *p);
 
 #ifdef __cplusplus

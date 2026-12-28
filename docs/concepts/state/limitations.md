@@ -1,6 +1,6 @@
 # Limitations and Known Gaps
 
-> **Applies to**: v0.14.0 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
+> **Applies to**: v0.14.1 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
 
 Research-grade projects gain credibility by being explicit about their limitations. seL4 lists which security properties are proven and which aren't. Lean lists which axioms are consistent and which are open. Planex must do the same.
 
@@ -8,7 +8,7 @@ This document is the **canonical source of truth** for "what's not done yet." If
 
 ---
 
-## The Acta kernel's limitations (v0.14.0 — the live ledger)
+## The Acta kernel's limitations (v0.14.1 — the live ledger)
 
 The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); its gaps, each registered in the owning ADR's Known Issues:
 
@@ -18,7 +18,7 @@ The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-00
 | A2 | One 8x16 bitmap face, ASCII 32–126 | Medium | [ADR-0099](../../decisions/proposed/ADR-0099-the-raster-leg.md) | No shaping, no IME, no fallback fonts; bytes outside the range advance the cursor and draw nothing. Typography is the shaping leg's question (the archived stack is its material). |
 | A3 | Full re-render per raster call | Medium (performance) | [ADR-0099](../../decisions/proposed/ADR-0099-the-raster-leg.md) | No incremental repair, no LOD wiring to the channel yet; L4's readout measures what changed, the app decides when to re-render. |
 | A4 | Compaction's checkpoint is caller-supplied | Medium (contract) | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | The kernel certifies the audit text's FNV, not the checkpoint's correctness — an app that writes a wrong checkpoint has a wrong state with a perfect audit trail of its wrongness. |
-| A5 | Compaction's protocol guard is conservative | Low | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | Even closed protocols whose open entry would fold are refused; a closure-aware guard is a registered future refinement. |
+| A5 | ~~Compaction's protocol guard is conservative~~ RESOLVED at v0.14.1 | — | [ADR-0104](../../decisions/proposed/ADR-0104-the-closure-aware-guard.md) | The guard is closure-aware: a promise's lifecycle folds WHOLE (open + closure inside the window, or neither — the split state is refused because it has no honest is-open answer). Folded promises answer closed by the guard's invariant (L2.38–L2.41b); the residual is the promise-grained undo floor, which IS the epoch's contract. |
 | A6 | ~~No archive persistence format~~ RESOLVED at v0.14.0 | — | [ADR-0103](../../decisions/proposed/ADR-0103-the-restore-leg.md) | `acta_restore` replays stitched archive text (segments + the dump's live tail) through the single gate — `dump . restore = identity` (L2.24, I8); the typed header is rebuilt by the writers' inverse table. The honest residual: protocol handles are not re-attachable to restored history, the frame projection is not rebuilt (one frame cycle rebuilds it), and the meta reconstruction is a stated canonicalization for app payloads carrying the four key names. |
 | A7 | ~~No fuzz campaign~~ RESOLVED at v0.13.1 | — | [ADR-0101](../../decisions/proposed/ADR-0101-the-fuzz-campaign-acta-leg.md) | The campaign runs nightly (`make fuzz_acta`, 20k bounded iterations, the twin-session oracle + sanitizer pair); the honest residual is the campaign's SCOPE (random-walk coverage, not guidance; the protocol-handle vocabulary deferred — ADR-0101's Known Issues). |
 | A8 | Trace diff is build-scoped, not cursor-scoped | Low | [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md) | After undo, the next frame's readout compares against the pre-undo build; treat `added/removed/changed` as build-pipeline metrics, not present-state metrics. |
