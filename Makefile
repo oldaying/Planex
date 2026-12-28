@@ -12,7 +12,7 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_acta      # the 113-law battery
+# Verify:  make test_acta      # the 121-law battery
 #          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
@@ -124,7 +124,7 @@ $(BUILD)/acta_window:
 endif
 
 # ============================================================
-# The 113-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim,
+# The 121-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim,
 # printing ALL LAWS VERIFIED. `make test` runs the manifest — which
 # since ADR-0098 names exactly this suite.
 # ============================================================

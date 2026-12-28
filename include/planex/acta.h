@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.15.0 — the architecture face (v9 architecture line,
+ * Status: v0.16.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -97,9 +97,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 15
+#define PLANEX_VERSION_MINOR 16
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.15.0"
+#define PLANEX_VERSION "0.16.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -292,6 +292,51 @@ acta_seq acta_compact(acta *a, size_t keep,
 /* The compaction floor: the number of folded acts (0 = never
  * compacted). acta_undo cannot go below it. */
 acta_seq acta_floor(const acta *a);
+
+/* ---- Law 2, memory: the certified checkpoint (ADR-0107) --------- */
+
+/* The kernel-visible state digest: canonical JSON
+ *   {"cursor":N,"machines":{"name":"state",...},
+ *    "protocols":[["name",open_seq,"open"|"closed"],...]}
+ * — every REGISTERED interactor's current state, every REGISTERED
+ * protocol's open/closed answer with its promise's identity, and
+ * the cursor. Alphabetical by name (a function of the STATE, not of
+ * registration order); no fold field (restore rebuilds the pure
+ * form — the digest must not see the fold). Caller owns the text,
+ * frees with free(); NULL only for a==NULL or allocation failure.
+ *
+ * What the digest IS: the kernel's own folds, exactly — the state
+ * acta_dispatch would read, the openness acta_protocol_is_open
+ * answers, nothing cached, nothing app-shaped. What the digest is
+ * NOT: a substitute for the app's own checkpoint (the app's state
+ * domain is the app's; acta_compact's checkpoint_json still rides
+ * the marker verbatim). */
+char *acta_checkpoint(const acta *a);
+
+/* The epoch marker's recorded checkpoint text (kernel-owned
+ * buffer, valid until the next call on the same acta). NULL when
+ * the session was never compacted or the fold recorded no
+ * checkpoint (the caller declined; the marker's "null"). A
+ * CALLER-supplied checkpoint comes back verbatim — the kernel
+ * records it, it does not vouch for it. */
+const char *acta_checkpoint_recorded(const acta *a);
+
+/* True iff the recorded checkpoint is a kernel digest that still
+ * describes the visible state (the recomputed digest equals the
+ * recorded text). True right after acta_compact_k (the compaction
+ * law, CHECKED: the fold changed nothing the digest reads — the
+ * guards keep every input invariant); true after a faithful
+ * restore of the fold-time archive with the machinery re-attached;
+ * false once the session commits past the folded state, and false
+ * for caller-supplied or declined checkpoints. */
+bool acta_checkpoint_certified(const acta *a);
+
+/* Compaction whose checkpoint is the kernel digest — the certified
+ * leg: the same fold, the same archive, with a checkpoint the
+ * kernel can vouch for end-to-end (digest at fold time == digest
+ * recomputed after == digest of the restored archive). Same
+ * contract and preconditions as acta_compact. */
+acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out);
 
 /* ---- Law 2, persistence: restore (ADR-0103) -------------------- */
 

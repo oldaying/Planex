@@ -165,6 +165,8 @@ void acta_close(acta *a)
     free(a->entries);
     acta_free_rec(&a->epoch);          /* the fold's marker (ADR-0100) */
     acta_buf_free(&a->dump);
+    free(a->cp_scratch);              /* the recorded-checkpoint text's
+                                       * borrowed copy (ADR-0107) */
     free(a->name);
     free(a);
 }
@@ -519,4 +521,178 @@ acta_seq acta_compact(acta *a, size_t keep,
 acta_seq acta_floor(const acta *a)
 {
     return a ? (acta_seq)a->base : 0;
+}
+
+/* ============ law 2, memory: the certified checkpoint (ADR-0107) ==
+ *
+ * A4's honest gap (the limitations ledger): the kernel certified
+ * the archive's FNV, never the checkpoint's correctness — an app
+ * that wrote a wrong checkpoint had a wrong state with a perfect
+ * audit trail of its wrongness. The kernel cannot know an app's
+ * state domain, but it knows ITS OWN folds exactly: every
+ * registered interactor's current state (acta__machine_state), every
+ * registered protocol's open/closed answer with its promise's
+ * identity (open_seq). THAT digest the kernel can certify, because
+ * it is a pure function of the visible ledger and the registry —
+ * and the compaction guards (ADR-0100/0104) keep every input
+ * fold-invariant: the digest computed before the fold equals the
+ * digest recomputed after it. The certification is therefore the
+ * compaction law CHECKED, not trusted. */
+
+typedef struct { const char *name; const char *state; } cprow;
+typedef struct { const char *name; acta_seq open; bool is_open; } cpprow;
+
+static int cprow_cmp(const void *pa, const void *pb)
+{
+    return strcmp(((const cprow *)pa)->name, ((const cprow *)pb)->name);
+}
+
+static int cpprow_cmp(const void *pa, const void *pb)
+{
+    const cpprow *a = (const cpprow *)pa, *b = (const cpprow *)pb;
+    int c = strcmp(a->name, b->name);
+    if (c) return c;
+    return a->open < b->open ? -1 : (a->open > b->open ? 1 : 0);
+}
+
+char *acta_checkpoint(const acta *a)
+{
+    cprow *mach = NULL;
+    cpprow *prot = NULL;
+    size_t nmach = 0, nprot = 0, i, ninter, nproto;
+    acta_buf out;
+
+    if (!a) return NULL;
+    memset(&out, 0, sizeof(out));
+
+    /* the digest is registry-scoped BY DESIGN: the registry is the
+     * machinery the guards protect, so its folds are the folds the
+     * fold preserves. Unregistered meta folds into the epoch and is
+     * gone honestly (ADR-0100's stance) — the digest does not claim
+     * what no guard keeps true. */
+    ninter = acta__interactor_count(a);
+    if (ninter > 0) {
+        mach = (cprow *)calloc(ninter, sizeof(*mach));
+        if (!mach) return NULL;
+        for (i = 0; i < ninter; i++) {
+            mach[nmach].name = acta__interactor_name(a, i);
+            mach[nmach].state = acta__interactor_state(a, i);
+            if (mach[nmach].name && mach[nmach].state) nmach++;
+        }
+        if (nmach > 1) qsort(mach, nmach, sizeof(*mach), cprow_cmp);
+    }
+    nproto = acta__protocol_count(a);
+    if (nproto > 0) {
+        prot = (cpprow *)calloc(nproto, sizeof(*prot));
+        if (!prot) { free(mach); return NULL; }
+        for (i = 0; i < nproto; i++) {
+            const acta_protocol *p = a->protocols[i];
+            if (!p) continue;
+            /* name through the registry walk; identity and openness
+             * through the handle's own accessors — the struct stays
+             * private to protocol.c, the digest claims exactly the
+             * PUBLIC answers */
+            prot[nprot].name = acta__protocol_name(a, i);
+            if (!prot[nprot].name) continue;
+            prot[nprot].open = acta__protocol_open_seq(p);
+            prot[nprot].is_open = acta_protocol_is_open(p);
+            nprot++;
+        }
+        if (nprot > 1) qsort(prot, nprot, sizeof(*prot), cpprow_cmp);
+    }
+
+    /* canonical form: sorted keys (the digest is a function of the
+     * STATE, not of registration order), no base field (restore
+     * rebuilds the pure form — the digest must not see the fold). */
+    acta_buf_printf(&out, "{\"cursor\":%lld,\"machines\":{",
+                    (long long)a->cursor);
+    for (i = 0; i < nmach; i++)
+        acta_buf_printf(&out, "%s\"%s\":\"%s\"",
+                        i ? "," : "", mach[i].name, mach[i].state);
+    acta_buf_puts(&out, "},\"protocols\":[");
+    for (i = 0; i < nprot; i++)
+        acta_buf_printf(&out, "%s[\"%s\",%lld,\"%s\"]",
+                        i ? "," : "", prot[i].name,
+                        (long long)prot[i].open,
+                        prot[i].is_open ? "open" : "closed");
+    acta_buf_puts(&out, "]}");
+    free(mach);
+    free(prot);
+    return out.p;    /* caller owns, plain free() */
+}
+
+const char *acta_checkpoint_recorded(const acta *a)
+{
+    const char *cp;
+    size_t len;
+    if (!a || a->base == 0 || !a->epoch.pub.payload) return NULL;
+    /* the marker's payload is prefix + checkpoint + '}' — the LAST
+     * "checkpoint": is the marker's own (a caller's text may embed
+     * the same key; the kernel's terminator wins). */
+    cp = NULL;
+    {
+        const char *scan = a->epoch.pub.payload, *hit = NULL;
+        const char *needle = "\"checkpoint\":";
+        while ((scan = strstr(scan, needle)) != NULL) {
+            hit = scan;
+            scan += strlen(needle);
+        }
+        if (!hit) return NULL;
+        cp = hit + strlen(needle);
+    }
+    len = strlen(cp);
+    if (len == 0 || cp[len - 1] != '}') return NULL;
+    /* strip the marker's own closing brace; "null" (the declined
+     * checkpoint) answers NULL — no kernel claim was recorded. */
+    if (len == 5 && strncmp(cp, "null}", 5) == 0) return NULL;
+    /* copy without the trailing '}' into a kernel-owned scratch:
+     * the borrowed contract wants a stable pointer, and stripping
+     * in place would corrupt the marker. The digest text is short
+     * (bounded by the registries); a fresh strdup per call is the
+     * honest price of never mutating the ledger's record. */
+    {
+        char *txt = (char *)malloc(len);   /* len-1 chars + NUL */
+        if (!txt) return NULL;
+        memcpy(txt, cp, len - 1);
+        txt[len - 1] = '\0';
+        /* stash on the session so the pointer stays valid until the
+         * next call (the borrowed-pointer discipline of acta_dump).
+         * The const face with an explicitly-cached interior is the
+         * kernel's established pattern (behavior.c's purity cache
+         * mutates the same way); the cast is the whole surface of
+         * the exception, visible right here. */
+        free(((acta *)a)->cp_scratch);
+        ((acta *)a)->cp_scratch = txt;
+        return txt;
+    }
+}
+
+bool acta_checkpoint_certified(const acta *a)
+{
+    const char *recorded = acta_checkpoint_recorded(a);
+    char *got;
+    bool eq;
+    if (!recorded) return false;
+    got = acta_checkpoint(a);
+    if (!got) return false;
+    eq = strcmp(recorded, got) == 0;
+    free(got);
+    return eq;
+}
+
+acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out)
+{
+    char *cp;
+    acta_seq r;
+    if (archive_out) *archive_out = NULL;
+    if (!a) return -1;
+    /* the digest is computed on the PRE-fold state and recorded by
+     * the marker; the certification law (recompute == record) then
+     * holds because the guards keep every digest input invariant
+     * across the fold — the compaction law, checked not trusted. */
+    cp = acta_checkpoint(a);
+    if (!cp) return -1;
+    r = acta_compact(a, keep, cp, archive_out);
+    free(cp);
+    return r;
 }

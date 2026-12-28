@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.15.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.16.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -92,6 +92,13 @@ Law 2's memory management ([ADR-0100](../decisions/proposed/ADR-0100-the-compact
 ---
 
 <a id="closure"></a>
+<a id="checkpoint"></a>
+### Checkpoint
+
+The fold's state claim, recorded in the [epoch](#epoch) marker's payload. Two kinds, deliberately distinct ([ADR-0107](../decisions/proposed/ADR-0107-the-certified-checkpoint.md)): the CALLER's checkpoint (`acta_compact`'s `checkpoint_json`, arbitrary JSON the kernel records verbatim and never vouches for — the app's state domain is the app's) and the KERNEL's digest (`acta_checkpoint`: registered machines' states, registered protocols' name/identity/openness, the cursor — the folds the compaction guards keep invariant, so the digest before a fold equals the digest after it). `acta_compact_k` records the kernel's; `acta_checkpoint_certified` re-checks it (true right after the fold, false once the session commits past it, re-true on undo back to the folded cursor). The certification detects DRIFT, not forgery — the FNV family's honesty, restated.
+
+---
+
 ### Closure
 
 One of the core abstractions. A first-class object representing the execution side of an interaction, restructured since v0.4 (ADR-0005) to **5 stages** — Don Norman's model with the human-side stages left to the human:

@@ -547,6 +547,31 @@ struct acta_interactor {
     int n;
 };
 
+/* The registry walk the checkpoint digest reads (ADR-0107): the
+ * struct stays private to this file (the same discipline the
+ * compaction guard's accessors follow), the digest gets borrowed
+ * name/state pairs in registration order. state_at folds through
+ * acta__machine_state — the digest claims exactly what dispatch
+ * would see, nothing cached. */
+size_t acta__interactor_count(const acta *a)
+{
+    return a ? a->ninter : 0;
+}
+
+const char *acta__interactor_name(const acta *a, size_t i)
+{
+    if (!a || i >= a->ninter || !a->interactors[i]) return NULL;
+    return a->interactors[i]->name;
+}
+
+const char *acta__interactor_state(const acta *a, size_t i)
+{
+    const acta_interactor *m;
+    if (!a || i >= a->ninter || !a->interactors[i]) return NULL;
+    m = a->interactors[i];
+    return acta__machine_state(a, m->name, m->initial_state);
+}
+
 acta_interactor *acta_interactor_new(acta *a, const char *name,
                                      const char *initial_state,
                                      const acta_transition *table,

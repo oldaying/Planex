@@ -19,6 +19,29 @@ struct acta_protocol {
     acta_seq  open_seq;   /* the protocol.open entry's seq */
 };
 
+/* The handle's promise identity: its open entry's seq (the instant
+ * the promise was made — L1's identity discipline applied to the
+ * conversation). The checkpoint digest reads it (ADR-0107); the
+ * handle itself stays opaque in the public face. */
+acta_seq acta__protocol_open_seq(const acta_protocol *p)
+{
+    return p ? p->open_seq : 0;
+}
+
+/* The registry walk the checkpoint digest reads (ADR-0107): the
+ * struct stays private to this file (the interactor walk in
+ * present.c follows the same discipline). */
+size_t acta__protocol_count(const acta *a)
+{
+    return a ? a->nproto : 0;
+}
+
+const char *acta__protocol_name(const acta *a, size_t i)
+{
+    if (!a || i >= a->nproto || !a->protocols[i]) return NULL;
+    return a->protocols[i]->name;
+}
+
 /* register a handle on the session (shared by open and adopt —
  * ADR-0105): the registry is what the compaction guard walks and
  * what acta_close frees. Returns 0 on allocation failure (the

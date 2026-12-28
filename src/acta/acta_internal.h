@@ -94,6 +94,9 @@ struct acta {
                              * segments the epoch merges; the payload
                              * reports it */
     acta_buf     dump;      /* acta_dump's buffer                     */
+    char        *cp_scratch; /* acta_checkpoint_recorded's borrowed
+                              * text (stable until the next call — the
+                              * same discipline as the dump buffer) */
 
     /* law 3: behaviors registered on this session */
     acta_behavior **behaviors;
@@ -151,6 +154,25 @@ bool acta__protocols_foldable(const acta *a, acta_seq floor);
 /* Is there, in [open_seq..cursor], a protocol.complete/cancel entry
  * whose just[0] == open_seq? (the closure pointer walk) */
 bool acta__protocol_closed(const acta *a, acta_seq open_seq);
+
+/* The handle's promise identity (its open entry's seq) — the
+ * checkpoint digest reads it (ADR-0107). */
+acta_seq acta__protocol_open_seq(const acta_protocol *p);
+
+/* The interactor registry walk (ADR-0107's digest reads the
+ * machinery the compaction guard protects): borrowed name/state
+ * pairs in registration order; the struct stays private to
+ * present.c. state folds through acta__machine_state — the
+ * digest claims what dispatch would see, nothing cached. */
+size_t acta__interactor_count(const acta *a);
+const char *acta__interactor_name(const acta *a, size_t i);
+const char *acta__interactor_state(const acta *a, size_t i);
+
+/* The protocol registry walk (the same digest discipline): name in
+ * registration order; identity and openness via
+ * acta__protocol_open_seq / acta_protocol_is_open. */
+size_t acta__protocol_count(const acta *a);
+const char *acta__protocol_name(const acta *a, size_t i);
 
 /* The payload's string value for key (first occurrence, the span
  * between the quotes, borrowed; NULL when absent) — the writers'

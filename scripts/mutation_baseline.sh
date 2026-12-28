@@ -29,7 +29,7 @@ cd "$REPO_ROOT"
 MODE="${1:---check}"
 BACKUP=/tmp/acta_mutant.mutbak
 
-# The ten mutants: each "name|file|sed-script" triple (the sed
+# The eleven mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
 # the script is everything after the second pipe). Patterns are
 # unique substrings of the target line in the pristine source.
@@ -47,6 +47,9 @@ BACKUP=/tmp/acta_mutant.mutbak
 # M10 joined at ADR-0106 (the damage leg, present.c): the zero-extent
 # guard neutered — killed by battery law L4.10 (a zero-extent rect
 # would owe ink it cannot paint).
+# M11 joined at ADR-0107 (the certified checkpoint, core.c): the
+# certification's compare dropped — killed by battery law L2.45 (a
+# session that moved past the fold would still claim certified).
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|src/acta/core.c|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|src/acta/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
@@ -58,6 +61,7 @@ MUTANTS=(
   "M8 dropped-guard (ADR-0104 split-refusal dropped)|src/acta/protocol.c|s/if (closure > floor) return false;/\/\* mutant M8: split-refusal dropped \*\//"
   "M9 guard-neutered (ADR-0105 adopt kind-check -> if (0))|src/acta/protocol.c|s/strcmp(e->kind, \"protocol.open\") != 0/if (0)/"
   "M10 guard-neutered (ADR-0106 zero-extent damage guard -> if (0))|src/acta/present.c|s/if (!(rw > 0.0) || !(rh > 0.0)) return;/if (0)/"
+  "M11 compare-dropped (ADR-0107 certification -> unconditional true)|src/acta/core.c|s/eq = strcmp(recorded, got) == 0;/eq = true; \/\* mutant M11 \/*\//"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

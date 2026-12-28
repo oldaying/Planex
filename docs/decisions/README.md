@@ -97,6 +97,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0104 | [The closure-aware compaction guard — a promise folds whole](proposed/ADR-0104-the-closure-aware-guard.md) | proposed |
 | ADR-0105 | [The adopt leg — a restored promise gets its handle back](proposed/ADR-0105-the-adopt-leg.md) | proposed |
 | ADR-0106 | [The damage leg — the readout learns where, the channel learns to re-render only that](proposed/ADR-0106-the-damage-leg.md) | proposed |
+| ADR-0107 | [The certified checkpoint — the kernel learns to vouch for a fold](proposed/ADR-0107-the-certified-checkpoint.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

@@ -59,6 +59,16 @@ static const char *tree_section(const char *payload)
     return strstr(payload, "\"tree\":");
 }
 
+/* the battery's own strdup (checkpoint texts must outlive the
+ * kernel's reused borrowed buffers) */
+static char *dup_str(const char *s)
+{
+    size_t n = strlen(s) + 1;
+    char *d = (char *)malloc(n);
+    if (d) memcpy(d, s, n);
+    return d;
+}
+
 int main(void)
 {
     /* ============ L2: the ledger and the cursor ============ */
@@ -339,6 +349,181 @@ int main(void)
             !acta_protocol_is_open(r) &&
             !acta_protocol_is_open(p) &&
             !acta_protocol_is_open(q));
+        acta_close(a);
+    }
+
+    /* ============ L2 (cont.): the certified checkpoint (ADR-0107) ============ */
+    {
+        acta *a = acta_open("certify");
+        acta *r, *b;
+        acta_interactor *m;
+        acta_protocol *p1;
+        static const acta_transition click_table[] = {
+            { "press",   "idle",    "press.begin", "pressed" },
+            { "release", "pressed", "press.end",   "idle"    },
+        };
+        char *d1, *d2, *seg = NULL, *stitch;
+        const char *rec, *dp;
+        char *ra;
+        size_t seg_len;
+        acta_seq f;
+
+        /* the machinery the digest reads: an interactor in a
+         * non-initial state, one open promise, one closed promise */
+        m = acta_interactor_new(a, "press", "idle", click_table, 2);
+        acta_mount(a, m, "/x");
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 1 */
+        p1 = acta_protocol_open(a, "save", "persist");              /* 2 */
+        (void)acta_protocol_complete(p1, "{\"ok\":true}");          /* 3 */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 4 */
+        (void)acta_protocol_open(a, "fetch", "data");                /* 5 */
+        (void)acta_dispatch(a, m, "press", "/x");                   /* 6 */
+
+        d1 = acta_checkpoint(a);
+        d2 = acta_checkpoint(a);
+        LAW("L2.42 the digest is a pure function of the visible "
+            "state: same state, same canonical text; the shape is "
+            "exactly the kernel's own folds (machines sorted by "
+            "name, protocols as name/identity/openness rows, the "
+            "cursor, and NO fold field)",
+            d1 && d2 && strcmp(d1, d2) == 0 &&
+            strcmp(d1,
+                   "{\"cursor\":6,\"machines\":{\"press\":\"pressed\"},"
+                   "\"protocols\":[[\"fetch\",5,\"open\"],"
+                   "[\"save\",2,\"closed\"]]}") == 0);
+        free(d2);
+
+        /* registration order is not digest input: a restored twin
+         * (a's own dump, still uncompacted) with the machinery
+         * re-attached in the OPPOSITE order digests identically */
+        b = acta_open("certify-b");
+        (void)acta_restore(b, acta_dump(a));
+        (void)acta_protocol_adopt(b, 5);      /* fetch — FIRST on b */
+        (void)acta_protocol_adopt(b, 2);      /* save  — second */
+        {
+            static const acta_transition click2[] = {
+                { "press", "idle", "press.begin", "pressed" },
+            };
+            (void)acta_interactor_new(b, "press", "idle", click2, 1);
+        }
+        d2 = acta_checkpoint(b);
+        LAW("L2.43 the digest is a function of the STATE, not of "
+            "registration or adoption order (the restored twin with "
+            "the machinery re-attached in the opposite order "
+            "digests identically)",
+            d2 && strcmp(d1, d2) == 0);
+        free(d2);
+        acta_close(b);
+        free(d1);
+
+        /* the certified fold itself: the digest recorded at fold
+         * time survives the fold unchanged (the guards keep every
+         * input invariant) — the compaction law, CHECKED */
+        f = acta_compact_k(a, 2, &seg);
+        rec = acta_checkpoint_recorded(a);
+        d1 = acta_checkpoint(a);
+        LAW("L2.44 the certified fold: compact_k records the "
+            "pre-fold digest, the floor advances, and the "
+            "recomputed digest still equals the record — the "
+            "compaction law, checked not trusted (certified() "
+            "answers true)",
+            f == 4 && acta_floor(a) == 4 &&
+            rec && d1 && strcmp(rec, d1) == 0 &&
+            acta_checkpoint_certified(a));
+        free(d1);
+        /* capture the record's text through a FRESH call — the
+         * certified() above re-ran recorded() and reused its
+         * buffer, so `rec` itself may already be dangling (the
+         * borrowed-buffer discipline, learned the hard way) */
+        d1 = dup_str(acta_checkpoint_recorded(a));
+
+        /* moving on: one more act past the folded state and the
+         * record no longer describes the visible state */
+        (void)acta_commit(a, "count.inc", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 7 */
+        LAW("L2.45 a session that commits past the fold decertifies "
+            "honestly (the record still names the folded state; "
+            "certified() answers false — the claim expired, it did "
+            "not silently follow)",
+            strcmp(acta_checkpoint_recorded(a), d1) == 0 &&
+            !acta_checkpoint_certified(a));
+        (void)acta_undo(a);                                       /* cursor 6 */
+        LAW("L2.46 undo back to the folded state re-certifies (the "
+            "digest sees the cursor; the record describes cursor 6 "
+            "and so does the session again)",
+            acta_checkpoint_certified(a));
+
+        /* the declined and caller-supplied checkpoints are not
+         * kernel claims: nothing recorded, nothing certified */
+        {
+            acta *c = acta_open("certify-c");
+            acta_protocol *pc;
+            (void)acta_commit(c, "x", "{}", NULL, 0, ACTA_HUMAN, NULL);
+            pc = acta_protocol_open(c, "s", "t");
+            (void)acta_protocol_complete(pc, "{}");
+            f = acta_compact(c, 0, NULL, NULL);
+            LAW("L2.47 a declined checkpoint records no kernel "
+                "claim (recorded NULL) and is certified by nobody",
+                f == 3 &&
+                acta_checkpoint_recorded(c) == NULL &&
+                !acta_checkpoint_certified(c));
+            /* re-fold with a caller text on the same session: the
+             * marker merges (re-compaction), the caller's text is
+             * readable back, certification stays honestly false */
+            (void)acta_commit(c, "y", "{}", NULL, 0, ACTA_HUMAN, NULL);
+            f = acta_compact(c, 0, "{\"app\":\"arbitrary\"}", NULL);
+            LAW("L2.47b the caller-supplied checkpoint rides the "
+                "marker verbatim (readable back) and is never "
+                "certified as a kernel digest",
+                f == 4 &&
+                acta_checkpoint_recorded(c) &&
+                strcmp(acta_checkpoint_recorded(c),
+                       "{\"app\":\"arbitrary\"}") == 0 &&
+                !acta_checkpoint_certified(c));
+            acta_close(c);
+        }
+
+        /* the end-to-end audit story: the archive the fold handed
+         * off + the dump's live tail restores to a session whose
+         * digest equals the record — the kernel vouches for its own
+         * checkpoint across the whole handoff */
+        r = acta_open("certify-r");
+        /* the dump at cursor 6 is the epoch line + live [5..6];
+         * the segment covers [1..4] — stitch = the full history */
+        dp = acta_dump(a);
+        while (*dp && *dp != '\n') dp++;       /* skip the epoch line */
+        if (*dp) dp++;
+        seg_len = seg ? strlen(seg) : 0;
+        stitch = (char *)malloc(seg_len + strlen(dp) + 1);
+        if (stitch) {
+            strcpy(stitch, seg ? seg : "");
+            strcat(stitch, dp);
+            (void)acta_restore(r, stitch);
+            (void)acta_protocol_adopt(r, 5);      /* fetch, open */
+            (void)acta_protocol_adopt(r, 2);      /* save, closed */
+            {
+                static const acta_transition click3[] = {
+                    { "press", "idle", "press.begin", "pressed" },
+                };
+                (void)acta_interactor_new(r, "press", "idle",
+                                          click3, 1);
+            }
+            ra = acta_checkpoint(r);
+            LAW("L2.48 the certification survives the handoff: the "
+                "stitched archive (the fold's segment + the dump's "
+                "live tail) restores a session whose digest, with "
+                "the machinery re-attached, equals the epoch's "
+                "record — the kernel vouches for its own checkpoint "
+                "end-to-end",
+                ra && strcmp(ra, d1) == 0);
+            free(ra);
+            free(stitch);
+        }
+        free(d1);
+        free(seg);
+        acta_close(r);
         acta_close(a);
     }
 
