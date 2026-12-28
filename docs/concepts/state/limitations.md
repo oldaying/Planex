@@ -1,12 +1,33 @@
 # Limitations and Known Gaps
 
-> **Applies to**: v0.7. What Planex claims vs. what Planex actually delivers. This document exists to keep the README's "seven abstractions" tagline honest by surfacing the gaps that the tagline hides.
+> **Applies to**: v0.13.0 — the Acta kernel's ledger first (the section below); the v0.7-era legacy sections after it are the retired tree's historical record. What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
 
 Research-grade projects gain credibility by being explicit about their limitations. seL4 lists which security properties are proven and which aren't. Lean lists which axioms are consistent and which are open. Planex must do the same.
 
 This document is the **canonical source of truth** for "what's not done yet." If a gap is not listed here, it's either (a) actually done or (b) a bug — file an issue.
 
 ---
+
+## The Acta kernel's limitations (v0.13.0 — the live ledger)
+
+The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); its gaps, each registered in the owning ADR's Known Issues:
+
+| # | Gap | Severity | Owner ADR | The honest statement |
+|---|-----|----------|-----------|----------------------|
+| A1 | No platform windows | High (capability) | [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) | "Planex can open a window" is FALSE for main and TRUE for the archive tag `legacy-band-kernel-2026-12-28`. The pixel channel (ADR-0099) renders software rasters + BMPs on every platform the battery runs on; x11/win32/cocoa integration is the registered window leg. |
+| A2 | One 8x16 bitmap face, ASCII 32–126 | Medium | [ADR-0099](../../decisions/proposed/ADR-0099-the-raster-leg.md) | No shaping, no IME, no fallback fonts; bytes outside the range advance the cursor and draw nothing. Typography is the shaping leg's question (the archived stack is its material). |
+| A3 | Full re-render per raster call | Medium (performance) | [ADR-0099](../../decisions/proposed/ADR-0099-the-raster-leg.md) | No incremental repair, no LOD wiring to the channel yet; L4's readout measures what changed, the app decides when to re-render. |
+| A4 | Compaction's checkpoint is caller-supplied | Medium (contract) | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | The kernel certifies the audit text's FNV, not the checkpoint's correctness — an app that writes a wrong checkpoint has a wrong state with a perfect audit trail of its wrongness. |
+| A5 | Compaction's protocol guard is conservative | Low | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | Even closed protocols whose open entry would fold are refused; a closure-aware guard is a registered future refinement. |
+| A6 | No archive persistence format | Medium (capability) | [ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md) | The archive is text in the caller's hands; a session-restore format (archive → new session) is not in the kernel. |
+| A7 | No fuzz campaign | Medium (verification) | [ADR-0090](../../decisions/proposed/ADR-0090-nightly-fuzzing-campaign-leg1.md) | The nightly slot is reserved (mutation baseline 6/6 + coverage snapshot run nightly); the Acta fuzz harness itself is not written. |
+| A8 | Trace diff is build-scoped, not cursor-scoped | Low | [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md) | After undo, the next frame's readout compares against the pre-undo build; treat `added/removed/changed` as build-pipeline metrics, not present-state metrics. |
+
+---
+
+## The legacy tree's ledger (v0.7-era record — the tree lives at the archive tag)
+
+The sections below are the seven-abstraction tree's limitations ledger, kept as the historical record of the retired surface (ADR-0098). Read them as v0.10-era history, not present-tense claims.
 
 ## L1: Perception — Phase 1 done, Phase 2 done as of v0.5
 

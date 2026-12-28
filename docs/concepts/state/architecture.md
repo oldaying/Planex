@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.11.0 — the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.13.0 — the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -9,14 +9,17 @@ Planex's entire architecture is one kernel: an append-only, attested ledger of a
 ## Module map
 
 ```
-include/planex/acta.h     The whole public face (~40 functions, law groups [L1]..[L8])
-src/acta/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump
+include/planex/acta.h     The whole public face (~50 functions, law groups [L1]..[L8])
+src/acta/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
+                          compaction (acta_compact, the epoch, the undo floor)
 src/acta/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
 src/acta/present.c        L4/L5/L6: the typed tree, canonical serialization, hit,
                           the trace readout, interactors, dispatch, typed commands
 src/acta/protocol.c       L7: the commitment protocol (open → complete/cancel)
-tests/test_acta.c         The 53-law battery
+src/acta/raster.c         L5's pixel channel: the declared-visuals raster + BMP writer
+tests/test_acta.c         The 75-law battery
 examples/acta_counter.c   The canonical tour (+ committed golden)
+examples/acta_pixels.c    The pixel tour (+ committed golden)
 ```
 
 Every source file is self-contained C17 (libc only); the kernel links nothing, not even `-lm`.

@@ -1,8 +1,8 @@
 # API Reference
 
-> **Applies to**: v0.11.0 — the Acta kernel ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.13.0 — the Acta kernel ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
-> The whole public face is one header — [acta.h](../../include/planex/acta.h) — ~40 functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
+> The whole public face is one header — [acta.h](../../include/planex/acta.h) — ~50 functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 
 ---
 
@@ -42,7 +42,9 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Why-chain | `size_t acta_why(const acta *a, acta_seq s, acta_seq *chain, size_t max)` | Walks the primary justification thread backwards; returns the chain length. |
 | Undo / redo | `acta_seq acta_undo(acta *a)` / `acta_redo(acta *a)` | Cursor motions; return the new cursor (0 at the boundary). Machine phases and promises fold back with them. |
 | Can-undo / can-redo | `bool acta_can_undo(const acta *a)` / `acta_can_redo` | Boundary probes. |
-| Dump | `const char *acta_dump(acta *a)` | The canonical one-line-per-entry text (deterministic; `wall_ms` excluded by contract). |
+| Dump | `const char *acta_dump(acta *a)` | The canonical one-line-per-entry text (deterministic; `wall_ms` excluded by contract). After compaction: one `acta.compact` line for the folded prefix. |
+| **Compact** | `acta_seq acta_compact(acta *a, size_t keep, const char *checkpoint_json, char **archive_out)` | **Law 2's memory management (ADR-0100).** Folds the confirmed prefix `[1..head-keep]` into ONE epoch marker. Seqs never renumber; the caller's checkpoint rides the marker; the folded segment's canonical dump is handed to the caller (free it) or explicitly declined (the FNV rides the marker either way). Returns the floor, 0 (window not full), or -1 (precondition: `cursor != head`, or a machine's last transition / a protocol's open entry inside the window). |
+| Floor | `acta_seq acta_floor(const acta *a)` | The compaction floor (0 = never compacted); `acta_undo` stops there. |
 
 ## [L3] Behavior — time-varying state
 
@@ -69,6 +71,10 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Serialize | `const char *acta_serialize(const acta *a)` | The last frame's canonical JSON text. |
 | Hit | `const acta_node *acta_hit(const acta *a, double x, double y)` | Typed hit-test: returns the node (with its path), not coordinates. |
 | Path | `const char *acta_node_path(const acta_node *n)` | The node's stable identity string. |
+| Raster | `acta_raster *acta_raster_new(int w, int h)` / `acta_raster_free` / `acta_raster_width` / `acta_raster_height` | The pixel channel (ADR-0099): a caller-owned software raster. |
+| Render | `void acta_raster_render(const acta *a, acta_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `acta_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `acta_hit`; tree order is paint order. |
+| Pixel | `uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
+| BMP | `int acta_raster_write_bmp(const acta_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
 
 ## [L6] Act — typed commands, mounted machines
 
@@ -102,6 +108,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 53-law battery, one law per claim.
-- `make check-examples` — the canonical tour vs its committed golden.
-- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 5/5 killed.
+- `make test_acta` — the 75-law battery, one law per claim.
+- `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
+- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).
