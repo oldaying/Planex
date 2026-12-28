@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.13.0 — the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.13.2 — the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -20,6 +20,7 @@ src/acta/raster.c         L5's pixel channel: the declared-visuals raster + BMP 
 tests/test_acta.c         The 75-law battery
 examples/acta_counter.c   The canonical tour (+ committed golden)
 examples/acta_pixels.c    The pixel tour (+ committed golden)
+examples/acta_window.c    The window tour (X11 consumer; conditional, + golden)
 ```
 
 Every source file is self-contained C17 (libc only); the kernel links nothing, not even `-lm`.

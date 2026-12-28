@@ -1,6 +1,6 @@
 # API Reference
 
-> **Applies to**: v0.13.0 — the Acta kernel ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.13.2 — the Acta kernel (window consumers like examples/acta_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
 > The whole public face is one header — [acta.h](../../include/planex/acta.h) — ~50 functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 

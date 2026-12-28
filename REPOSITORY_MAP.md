@@ -12,7 +12,7 @@
 | What you want | Where |
 | --- | --- |
 | The shipping kernel (the Acta kernel, ADR-0097/0098/0099) | `src/acta/` `include/planex/acta.h` `tests/test_acta.c` |
-| The canonical tour / the pixel tour | `examples/acta_counter.c` `examples/acta_pixels.c` |
+| The canonical tour / the pixel tour / the window tour | `examples/acta_counter.c` `examples/acta_pixels.c` `examples/acta_window.c` |
 | Theory docs, ADRs, concepts | `docs/` |
 | Research measurement data (append-only) | `instruments/intentflow/observations/` |
 | Quality scripts (auditors/checkers) | `scripts/` |
@@ -25,7 +25,7 @@
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
 | `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100** | 2026-12-27 → now | 5 src + 1 header + 1 battery (75 laws) | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
-| `examples/` | The canonical tour + the pixel tour | ADR-0097/0099 | 4 files (2 tours + 2 goldens) | ✓ golden regression | Active |
+| `examples/` | The canonical tour + the pixel tour + the window tour (X11, ADR-0102) | ADR-0097/0099/0102 | 6 files (3 tours + 3 goldens) | ✓ golden regression (+ the Xvfb window smoke) | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
 | `scripts/` | — | 15+ commits | ~18 files | ✓ callers + the inverted quarantine gate (ADR-0098) | Active |
@@ -52,10 +52,12 @@ ADR-0099) renders the committed frame's declared visuals. `Makefile` and
 
 ### 2. The examples layer (`examples/`)
 
-The canonical tour (`acta_counter.c`) and the pixel tour
-(`acta_pixels.c`), each with its committed golden — the eight laws
-exercised end to end, byte-identical across runs (wall time excluded by
-contract), plus one deterministic BMP. The 33 legacy demos are in the
+The canonical tour (`acta_counter.c`), the pixel tour (`acta_pixels.c`),
+and the window tour (`acta_window.c`, X11-only, conditionally built —
+the pixel channel's first platform consumer, ADR-0102), each with its
+committed golden — the eight laws exercised end to end, byte-identical
+across runs (wall time excluded by contract), plus one deterministic
+BMP and one real-window session. The 33 legacy demos are in the
 archive tag.
 
 ### 3. The docs layer (`docs/`)

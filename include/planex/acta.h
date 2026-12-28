@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.13.1 — the architecture face (v9 architecture line,
+ * Status: v0.13.2 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -76,6 +76,9 @@
  * v0.13.1 (ADR-0101): the fuzz campaign — the dual-driver harness
  * (tests/fuzz_acta.c): random API interleavings against the twin-
  * session determinism oracle and seven invariants, nightly.
+ * v0.13.2 (ADR-0102): the window leg, leg 1 — X11 as the pixel
+ * channel's first platform consumer (examples/acta_window.c; the
+ * kernel stays dependency-free — no API change).
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
@@ -89,8 +92,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 13
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.13.1"
+#define PLANEX_VERSION_PATCH 2
+#define PLANEX_VERSION "0.13.2"
 
 #ifdef __cplusplus
 extern "C" {

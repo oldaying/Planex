@@ -21,6 +21,7 @@ cmake -B build
 cmake --build build --config Release
 ./build/acta_counter                # the Acta kernel's canonical tour — eight laws, one counter
 ./build/acta_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
+./build/acta_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102)
 ./build/test_acta                  # the 75-law battery
 ```
 
@@ -99,13 +100,13 @@ cmake --build build --config Release
 make test    # the 75-law battery (make track)
 ```
 
-No backend matrix, no optional dependencies: the Acta kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; platform windows (x11/win32/cocoa) are a registered future leg absorbed from the archive tag (ADR-0098's Known Issues).
+No backend matrix, no optional dependencies: the Acta kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; the window tour (v0.13.2, ADR-0102) presents the raster on a real X11 window where X11 exists (built conditionally — the consumer pattern); win32/cocoa are the registered next legs.
 
 ---
 
 ## Roadmap
 
-The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/state/roadmap-matrix.md). The registered next legs (ADR-0097/0098/0099/0100): the window-backend leg (platform windows, the shaping/IME/a11y stack, absorbed from the archive tag) and the Acta fuzz campaign (the nightly slot ADR-0090 reserved). The pixel channel (ADR-0099) and the compaction leg (ADR-0100) have landed. Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) (ADR-0061: layout charter, seed protocol, coverage route, ASan gate, mutation baseline — the mutation baseline must stay 6/6 — M6 joined at ADR-0100).
+The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/state/roadmap-matrix.md). The registered next legs: the window leg's remaining platforms (win32/cocoa — the X11 consumer landed at v0.13.2, ADR-0102), the shaping/IME/a11y stack (absorbed from the archive tag), and the session-restore format (ADR-0100's Known Issues). The pixel channel (ADR-0099), compaction (ADR-0100), and the fuzz campaign (ADR-0101) have landed. Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) (ADR-0061: layout charter, seed protocol, coverage route, ASan gate, mutation baseline — the mutation baseline must stay 6/6 — M6 joined at ADR-0100).
 
 ---
 

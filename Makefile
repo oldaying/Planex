@@ -35,12 +35,20 @@ CORE_SRCS = $(SRC_DIR)/acta/core.c $(SRC_DIR)/acta/behavior.c \
 		    $(SRC_DIR)/acta/raster.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
-# The examples (the canonical tour + the pixel tour; check_build_sync
-# pairs this list with CMakeLists' STDOUT_DEMOS — the variable names
-# are the gate's contract, kept from the pre-removal tree).
+# The examples (the canonical tour + the pixel tour + the window
+# tour; check_build_sync pairs these lists with CMakeLists'
+# STDOUT_DEMOS / WINDOWED_DEMOS — the variable names are the gate's
+# contract, kept from the pre-removal tree).
 EXAMPLES_NO_X11 = acta_counter acta_pixels
 EXAMPLES        = $(EXAMPLES_NO_X11)
-EXAMPLES_WINDOWED =
+EXAMPLES_WINDOWED = acta_window
+
+# The window leg (ADR-0102): X11 only — the pixel channel's first
+# platform consumer. Built when pkg-config finds x11; skipped with
+# a notice elsewhere (the CMake track mirrors via X11_FOUND).
+HAVE_X11   := $(shell pkg-config --exists x11 2>/dev/null && echo 1 || echo 0)
+X11_CFLAGS := $(shell pkg-config --cflags x11 2>/dev/null)
+X11_LIBS   := $(shell pkg-config --libs x11 2>/dev/null)
 
 TEST_ACTA     = $(BUILD)/test_acta
 TEST_ACTA_SRC = $(TST_DIR)/test_acta.c
@@ -50,7 +58,15 @@ TEST_ACTA_SRC = $(TST_DIR)/test_acta.c
         coverage coverage-clean install uninstall lib \
 	        run-acta_counter run-acta_pixels
 
-all: examples test
+ifeq ($(HAVE_X11),1)
+ALL_EXTRA = $(BUILD)/acta_window
+else
+ALL_EXTRA =
+endif
+
+all: examples test $(ALL_EXTRA)
+
+window-examples: $(addprefix $(BUILD)/,$(EXAMPLES_WINDOWED))
 
 $(BUILD):
 	mkdir -p $(BUILD)/acta
@@ -73,7 +89,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.13.1/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.13.2/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -94,6 +110,17 @@ $(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_pixels.c $(CORE_OBJS) $(LDFLAGS)
 
 run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
+
+# The window tour builds only where X11 exists (ADR-0102).
+ifeq ($(HAVE_X11),1)
+$(BUILD)/acta_window: $(EX_DIR)/acta_window.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/acta_window.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
+
+run-acta_window: $(BUILD)/acta_window ; ./$(BUILD)/acta_window
+else
+$(BUILD)/acta_window:
+	@echo "(no X11: the window tour is skipped — cmake mirrors via X11_FOUND; ADR-0102)"
+endif
 
 # ============================================================
 # The 75-law battery (ADR-0097/0099/0100): one law per kernel claim,

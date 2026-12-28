@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0102: The window leg, leg 1 — X11 as the pixel channel's first platform consumer (v0.13.2)
+
+- **`examples/acta_window.c` lands** — a real X11 window presenting the raster (XPutImage per blit, per-pixel visual-mask conversion), an event loop whose ButtonPress compiles into the app's ONE click path (`acta_hit` → `acta_command` → the justified increment — a user's click and the scripted tour's click call the same handler), Expose/step-driven re-render through the fold, 'q' to quit. The kernel stays dependency-free (no API change, the battery stays 75 laws); the whole platform surface is one example file — **the consumer law**: the window blits the raster, holds no state, owns no render walk.
+- **The scripted tour is golden-pinned**: three frames, two clicks, the full visible ledger on stdout — byte-deterministic under Xvfb (verified locally: two runs `cmp`-identical; the cmake-built binary produces the same bytes as the make-built one). **CI smoke** (ci.yml): `libx11-dev` + `xvfb`; the tour runs under raw `Xvfb :99` (no xauth), its stdout diffed against the golden and a second run `cmp`'d — the determinism probe's windowed sibling.
+- **Build integration, both tracks, conditionally**: Makefile `EXAMPLES_WINDOWED = acta_window` behind a `pkg-config x11` probe (`HAVE_X11`; a skip notice where absent); CMakeLists `WINDOWED_DEMOS` behind `find_package(X11)` (Windows/MSVC stays green); `check_build_sync`'s windowed-demo contract returns to service (3 examples in both tracks).
+- The first draft's accumulator bug (a fold carried across frames — `state += fold`, the exact defect the architecture exists to prevent) was caught by the tour's own stdout before landing; the fix and the lesson are in the file.
+- The limitations ledger's A1 row narrows: pixels reach a real screen on X11; win32/cocoa remain the registered legs (the consumer pattern is their shape).
+
 ### Added — ADR-0101: the fuzz campaign, Acta leg — the twin-session oracle over random interleavings (v0.13.1)
 
 - **`tests/fuzz_acta.c` lands** — the dual-driver harness (ADR-0090's shape, kept): a `LLVMFuzzerTestOneInput` entry for the compiler campaign and a standalone splitmix64 main (seed + iteration budget) for gcc/local/nightly, both driving one `harness_one` core. The fuzzing slot's promise is real again — ADR-0098's removal emptied it when `fuzz_edit_visual` left with the legacy tree, and the limitations ledger's A7 row recorded the drift.

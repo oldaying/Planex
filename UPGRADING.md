@@ -91,6 +91,18 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.13.2 (ADR-0102: the window leg, leg 1 — X11)
+
+No API change (the kernel is untouched; the window is an example-level consumer of the pixel channel).
+
+#### `++ Build changes:`
+
+- `examples/acta_window.c` builds where X11 exists: Makefile `EXAMPLES_WINDOWED` behind `pkg-config --exists x11` (`make window-examples`), CMake behind `find_package(X11)`. No X11 → a skip notice, never an error (Windows/MSVC stays green). CI (linux-cmake) installs `libx11-dev` + `xvfb` and runs the tour's golden under a raw `Xvfb :99`.
+
+### v0.13.1 (ADR-0101: the fuzz campaign — verification surface)
+
+No API change. New nightly tenant: `make fuzz_acta` (bounded, seeded, the twin-session oracle); `tests/fuzz_acta.c` is NOT in tests/MANIFEST by design.
+
 ### v0.13.0 (ADR-0100: the compaction leg — the ledger folds)
 
 Additive; no existing call changes meaning. New API: `acta_compact(a, keep, checkpoint_json, archive_out)` + `acta_floor(a)`.

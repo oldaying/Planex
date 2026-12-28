@@ -15,7 +15,7 @@
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.13.1 LANGUAGES C)
+project(planex VERSION 0.13.2 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -57,11 +57,24 @@ set(STDOUT_DEMOS
     acta_counter
     acta_pixels
 )
-# (No WINDOWED_DEMOS set() on the Acta tree: the tour is stdout-only.
-# The variable is intentionally ABSENT rather than empty — the build-
-# sync gate's list parser terminates a set() block on its own closing
-# paren line, and a one-line empty set() would swallow the rest of
-# this file into the "windowed demos" list.)
+# The window tour (ADR-0102): X11 only — built when find_package(X11)
+# succeeds, skipped elsewhere (Windows/MSVC). check_build_sync pairs
+# this list with the Makefile's EXAMPLES_WINDOWED; the entry exists
+# on every platform, the BUILD is conditional.
+set(WINDOWED_DEMOS
+    acta_window
+)
+find_package(X11)
+if(X11_FOUND)
+    foreach(demo ${WINDOWED_DEMOS})
+        add_executable(${demo} examples/${demo}.c)
+        target_link_libraries(${demo} planex_lib ${X11_LIBRARIES})
+        target_include_directories(${demo} PRIVATE ${X11_INCLUDE_DIRS})
+    endforeach()
+    message(STATUS "X11 found: the window tour (ADR-0102) builds")
+else()
+    message(STATUS "no X11: the window tour (ADR-0102) is skipped")
+endif()
 
 foreach(demo ${STDOUT_DEMOS})
     add_executable(${demo} examples/${demo}.c)

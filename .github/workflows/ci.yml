@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev xvfb
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -108,6 +108,19 @@ jobs:
           cmake -B b -DCMAKE_PREFIX_PATH=/tmp/planex-inst >/dev/null
           cmake --build b >/dev/null
           ./b/demo
+      - name: The window tour smoke (ADR-0102 — the pixel channel's first platform consumer, under Xvfb)
+        # The X11 window example: builds via find_package(X11), runs
+        # its scripted session under a virtual display, and its
+        # stdout is diffed against the committed golden — the same
+        # determinism discipline as the stdout tours, one platform
+        # leg up (raw Xvfb, no xauth dependency).
+        run: |
+          Xvfb :99 -screen 0 320x240x24 &
+          sleep 1
+          DISPLAY=:99 ./build/acta_window > /tmp/window.out
+          diff examples/acta_window.expected /tmp/window.out && echo "golden: acta_window byte-identical"
+          DISPLAY=:99 ./build/acta_window > /tmp/window2.out
+          cmp /tmp/window.out /tmp/window2.out && echo "determinism: two window sessions identical"
       - name: Build-system sync gate (Gate 13)
         # Every examples/*.c in BOTH build lists, every src/*.c
         # referenced by both build systems — guards the LOCAL make
@@ -168,7 +181,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential
+        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev
       - name: Build with -Werror
         run: make CFLAGS_EXTRA="-Werror"
       - name: Run the battery
