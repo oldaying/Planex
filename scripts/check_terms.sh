@@ -35,6 +35,10 @@
 #                       are verb-noun not technical)
 #   - "confidence"    — Estimate field but generic English
 #   - "evaluation"    — generic English (Closure stage 7)
+#   - "archive"       — homonym: "the archive tag" (the legacy tree's
+#                       git tag) vs the compaction hand-off's archive
+#                       text (ADR-0100/0103); the tag sense has no
+#                       glossary entry and must not link to the other
 #
 # The remaining checked terms (closure, estimate, perception, relation,
 # semilattice) are Planex-specific enough to require glossary linking
@@ -87,7 +91,13 @@ if [[ ! -f "$GLOSSARY" ]]; then
 fi
 
 # Allowlist of term IDs that are exempt from the linking requirement.
-allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation)$'
+# 'archive' joined at ADR-0103 (the glossary gained the compaction
+# hand-off term): a homonym — canonical/ docs say "the archive tag"
+# (the git tag holding the retired legacy tree), which is NOT the
+# compaction archive the glossary entry defines; linking the tag
+# sense to the hand-off entry would be a lie. The compaction sense
+# is linked where it is the subject (its own ADRs, limitations).
+allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation|archive)$'
 
 # Default scope: only canonical/ docs (the Wave 4.1 acceptance scope).
 # Override with --scope=all to check every markdown file.
