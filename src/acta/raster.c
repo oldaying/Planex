@@ -300,6 +300,10 @@ struct acta_raster {
      * full render sets it to the whole raster. Not state between
      * calls — the raster's persistent truth is just the pixels. */
     int      cx0, cy0, cx1, cy1;
+    /* the frugality probe (ADR-0110): how many nodes the last walk
+     * VISITED. Observability for the culling law (the battery and
+     * profilers read it); not render state. */
+    int      walked;
 };
 
 acta_raster *acta_raster_new(int width, int height)
@@ -318,6 +322,7 @@ acta_raster *acta_raster_new(int width, int height)
     r->h = height;
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = width; r->cy1 = height;
+    r->walked = 0;
     for (i = 0; i < n; i++) r->px[i] = 0x00FFFFFFu;  /* white: the
         unrendered canvas IS a declared default, not garbage */
     return r;
@@ -417,18 +422,84 @@ static void draw_text(acta_raster *r, const acta_node *n,
     }
 }
 
+/* the REDUCED rung's placeholder bar (ADR-0110): one rect per
+ * text LINE, covering the line's cell extent (cells x 8 by 16) at
+ * the same anchor draw_text uses — wireframe honesty: cheaper than
+ * glyphs (one fill vs 128 pixel tests per glyph), the same
+ * footprint, so the degraded frame's layout is inspectable and the
+ * upgrade to FULL repaints exactly the bar area. */
+static void draw_text_bars(acta_raster *r, const acta_node *n,
+                           const char *s, uint32_t fg)
+{
+    int tx = (int)n->rx + 2, ty = (int)n->ry + 2;
+    int cy = ty;
+    int cells = 0;
+    const unsigned char *p = (const unsigned char *)s;
+    for (; ; p++) {
+        if (*p == '\n' || *p == '\0') {
+            if (cells > 0) {
+                /* the bar: the line's extent, clipped to the node's
+                 * own rect (text belongs to the box that declares
+                 * it — the same law draw_text obeys) */
+                double bx0 = (double)tx, by0 = (double)cy;
+                double bx1 = (double)(tx + cells * 8);
+                double by1 = (double)(cy + 16);
+                double nx0 = n->rx, ny0 = n->ry;
+                double nx1 = n->rx + n->rw, ny1 = n->ry + n->rh;
+                if (bx0 < nx0) bx0 = nx0;
+                if (by0 < ny0) by0 = ny0;
+                if (bx1 > nx1) bx1 = nx1;
+                if (by1 > ny1) by1 = ny1;
+                if (bx1 > bx0 && by1 > by0)
+                    fill_rect(r, bx0, by0, bx1 - bx0, by1 - by0, fg);
+            }
+            if (*p == '\0') break;
+            cy += 16; cells = 0;
+            continue;
+        }
+        cells++;
+    }
+}
+
 /* ================= law 5: the render ============================== */
 
-/* the shared walk (ADR-0106 split it out of render): clear the
- * CLIP to the canvas, then one pass, preorder == paint order —
- * later nodes over earlier (the same rule acta_hit's tie-breaking
- * encodes). The root is frame_nodes[0]: its bg sets the canvas, and
- * a root with no rect paints nothing else. Every write funnels
- * through raster_set, which enforces the transient clip: the full
- * render and the region render are the SAME code path, differing
- * only in the clip — the region law (inside the region, identical
- * pixels) is structural, not emergent. */
-static void render_walk(const acta *a, acta_raster *r)
+/* the walk's detail rung (ADR-0110) */
+typedef enum {
+    WALK_FULL = 0,      /* fills + text (the declared visuals) */
+    WALK_REDUCED,       /* fills + one placeholder bar per line */
+    WALK_SKELETAL       /* fills only (bare structure) */
+} walk_mode;
+
+/* does the node's SUBTREE bounds miss the clip? (the cull test —
+ * ADR-0110). A subtree with no rect anywhere paints nothing: it
+ * misses every clip (has_sb false -> cull). */
+static int subtree_misses(const acta_node *nd,
+                          const acta_raster *r)
+{
+    if (!nd->has_sb) return 1;
+    if (nd->sb_x1 <= (double)r->cx0) return 1;
+    if (nd->sb_y1 <= (double)r->cy0) return 1;
+    if (nd->sb_x0 >= (double)r->cx1) return 1;
+    if (nd->sb_y0 >= (double)r->cy1) return 1;
+    return 0;
+}
+
+/* the shared walk (ADR-0106 split it out of render; ADR-0110 gave
+ * it the cull and the mode): clear the CLIP to the canvas, then
+ * one pass, preorder == paint order — later nodes over earlier
+ * (the same rule acta_hit's tie-breaking encodes). The root is
+ * frame_nodes[0]: its bg sets the canvas, and a root with no rect
+ * paints nothing else. Every write funnels through raster_set,
+ * which enforces the transient clip: the full render and the
+ * region render are the SAME code path, differing only in the
+ * clip — the region law (inside the region, identical pixels) is
+ * structural, not emergent. Subtrees whose bounds miss the clip
+ * are skipped WHOLESALE (advance by nsub — the flat array holds
+ * each subtree contiguously): the ink a subtree can produce is
+ * exactly within its bounds, so the cull changes the WORK, never
+ * the pixels (walked counts the visits — the culling law's
+ * observable). */
+static void render_walk(const acta *a, acta_raster *r, walk_mode mode)
 {
     size_t i;
     int x, y;
@@ -448,17 +519,30 @@ static void render_walk(const acta *a, acta_raster *r)
      * visible guard so the channel's null-safety does not depend
      * on a cross-file proof (the db93fed lesson: the analyzer
      * reads THIS function, not the invariant's maintainer). */
-    if (!a->frame_nodes) return;
+    if (!a->frame_nodes) { r->walked = 0; return; }
 
-    for (i = 0; i < a->nframe; i++) {
+    r->walked = 0;
+    i = 0;
+    while (i < a->nframe) {
         const acta_node *nd = a->frame_nodes[i];
-        if (!nd->has_rect) continue;
-        fill_rect(r, nd->rx, nd->ry, nd->rw, nd->rh,
-                  node_bg(nd, 0x00FFFFFFu));
-        if (nd->text)
-            draw_text(r, nd, nd->text,
-                      parse_color(node_flag_get(nd, "fg"),
-                                  0x000000u));
+        if (subtree_misses(nd, r)) {
+            i += (size_t)(nd->nsub > 0 ? nd->nsub : 1);
+            continue;
+        }
+        r->walked++;
+        if (nd->has_rect) {
+            fill_rect(r, nd->rx, nd->ry, nd->rw, nd->rh,
+                      node_bg(nd, 0x00FFFFFFu));
+            if (nd->text && mode != WALK_SKELETAL) {
+                uint32_t fg = parse_color(node_flag_get(nd, "fg"),
+                                          0x000000u);
+                if (mode == WALK_REDUCED)
+                    draw_text_bars(r, nd, nd->text, fg);
+                else
+                    draw_text(r, nd, nd->text, fg);
+            }
+        }
+        i++;
     }
 }
 
@@ -467,7 +551,7 @@ void acta_raster_render(const acta *a, acta_raster *r)
     if (!a || !r || !r->px) return;
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = r->w; r->cy1 = r->h;
-    render_walk(a, r);
+    render_walk(a, r, WALK_FULL);
 }
 
 void acta_raster_render_region(const acta *a, acta_raster *r,
@@ -485,11 +569,45 @@ void acta_raster_render_region(const acta *a, acta_raster *r,
     if (x >= x1 || y >= y1) return;
     r->cx0 = x; r->cy0 = y;
     r->cx1 = x1; r->cy1 = y1;
-    render_walk(a, r);
+    render_walk(a, r, WALK_FULL);
     /* the clip is transient: the raster's persistent truth is the
      * pixels, and the next full render must not inherit it */
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = r->w; r->cy1 = r->h;
+}
+
+void acta_raster_render_lod(const acta *a, acta_raster *r,
+                            int x, int y, int w, int h, acta_lod lod)
+{
+    int x1, y1;
+    if (!a || !r || !r->px) return;
+    /* STALE drops the frame: the caller keeps the last raster (the
+     * ladder's own contract — ADR-0110's header); the probe reads
+     * zero visits, honestly */
+    if (lod == ACTA_LOD_STALE) { r->walked = 0; return; }
+    if (w < 0 || h < 0) {          /* the whole canvas */
+        x = 0; y = 0; w = r->w; h = r->h;
+    }
+    x1 = x + w; y1 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > r->w) x1 = r->w;
+    if (y1 > r->h) y1 = r->h;
+    if (x >= x1 || y >= y1) { r->walked = 0; return; }
+    r->cx0 = x; r->cy0 = y;
+    r->cx1 = x1; r->cy1 = y1;
+    render_walk(a, r,
+                lod == ACTA_LOD_SKELETAL ? WALK_SKELETAL :
+                lod == ACTA_LOD_REDUCED ? WALK_REDUCED : WALK_FULL);
+    /* the clip is transient: the raster's persistent truth is the
+     * pixels, and the next render must not inherit it */
+    r->cx0 = 0; r->cy0 = 0;
+    r->cx1 = r->w; r->cy1 = r->h;
+}
+
+int acta_raster_walked(const acta_raster *r)
+{
+    return r ? r->walked : 0;
 }
 
 /* ================= the BMP writer ================================= */

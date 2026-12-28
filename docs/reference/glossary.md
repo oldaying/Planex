@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.17.1. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.18.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >

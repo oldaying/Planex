@@ -40,6 +40,13 @@
 
 #define WIN_W 320
 #define WIN_H 240
+#define BUDGET_MS 16.6            /* 60 fps — the app's declared budget */
+
+/* the tour's declared cost model (ms per frame): step 0 within
+ * budget (FULL), step 1 within 2x (REDUCED — placeholder bars),
+ * step 2 within 4x (SKELETAL — bare fills). A real app measures
+ * its own render+blit time; the tour keeps the golden golden. */
+static const double COSTS[3] = { 12.0, 30.0, 80.0 };
 
 typedef struct {
     int      count;
@@ -163,10 +170,46 @@ int main(int argc, char **argv)
         /* render + blit the current state (state is a FRESH fold
          * each frame — the accumulator must not carry across
          * iterations; state ≡ fold, not state += fold) */
+        const acta_trace *tr;
+        double cost;
+        acta_lod lod;
+        int r;
+
         memset(&s, 0, sizeof(s));
         acta_fold(a, fold_state, &s);
         render_frame(a, s.count);
-        acta_raster_render(a, raster);
+
+        /* the ladder, wired (ADR-0110): the app declares its budget
+         * (60 fps) and its cost model. The tour's costs are
+         * DECLARED (deterministic for the golden); a real app
+         * measures its own render+blit wall time — the clock is the
+         * app's right, never the kernel's (L1). The rung decides
+         * HOW MUCH renders; the damage regions decide WHERE. */
+        cost = COSTS[steps % 3];
+        lod = acta_budget_decide(BUDGET_MS, cost);
+        tr = acta_trace_last(a);
+        if (lod == ACTA_LOD_STALE) {
+            printf("[ladder] step %d: cost %.1fms over 4x budget "
+                   "-- frame DROPPED (the last raster stays)\n",
+                   steps, cost);
+        } else if (tr && tr->nregions > 0) {
+            for (r = 0; r < tr->nregions; r++)
+                acta_raster_render_lod(a, raster,
+                                       (int)tr->regions[r][0],
+                                       (int)tr->regions[r][1],
+                                       (int)tr->regions[r][2],
+                                       (int)tr->regions[r][3], lod);
+            printf("[ladder] step %d: cost %.1fms -> rung %d, "
+                   "%d region(s) re-rendered, %d node(s) walked\n",
+                   steps, cost, (int)lod, tr->nregions,
+                   acta_raster_walked(raster));
+        } else {
+            acta_raster_render_lod(a, raster, -1, -1, -1, -1, lod);
+            printf("[ladder] step %d: cost %.1fms -> rung %d, full "
+                   "canvas, %d node(s) walked\n",
+                   steps, cost, (int)lod,
+                   acta_raster_walked(raster));
+        }
         {
             int x, y;
             for (y = 0; y < WIN_H; y++)

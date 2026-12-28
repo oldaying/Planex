@@ -412,7 +412,9 @@ static int sigrow_cmp(const void *pa, const void *pb)
     return strcmp(a->path, b->path);
 }
 
-/* flatten the building tree into the frame array (walk order) */
+/* flatten the building tree into the frame array (walk order);
+ * the subtree summaries are computed FIRST (post-order — ADR-0110:
+ * the raster's cull reads them off the committed nodes) */
 static void frame_push(acta *a, acta_node *n)
 {
     int i;
@@ -429,25 +431,139 @@ static void frame_push(acta *a, acta_node *n)
     for (i = 0; i < n->nchildren; i++) frame_push(a, n->children[i]);
 }
 
-/* The damage box's union step (ADR-0106): extend the bounds with a
- * rect. A rect with non-positive extent covers no pixels (the same
- * containment fill_rect and acta_hit use) — it paints nothing, so
- * it owes nothing and does not extend the box. */
-static void dmg_union(bool *has, double *x0, double *y0,
-                      double *x1, double *y1,
-                      double rx, double ry, double rw, double rh)
+static void subtree_summarize(acta_node *n)
 {
-    if (!(rw > 0.0) || !(rh > 0.0)) return;
-    if (!*has) {
-        *x0 = rx; *y0 = ry; *x1 = rx + rw; *y1 = ry + rh;
-        *has = true;
-        return;
+    int i;
+    if (!n) return;
+    n->nsub = 1;
+    n->has_sb = false;
+    for (i = 0; i < n->nchildren; i++)
+        subtree_summarize(n->children[i]);
+    if (n->has_rect && n->rw > 0.0 && n->rh > 0.0) {
+        n->sb_x0 = n->rx; n->sb_y0 = n->ry;
+        n->sb_x1 = n->rx + n->rw; n->sb_y1 = n->ry + n->rh;
+        n->has_sb = true;
     }
-    if (rx < *x0) *x0 = rx;
-    if (ry < *y0) *y0 = ry;
-    if (rx + rw > *x1) *x1 = rx + rw;
-    if (ry + rh > *y1) *y1 = ry + rh;
+    for (i = 0; i < n->nchildren; i++) {
+        acta_node *c = n->children[i];
+        n->nsub += c->nsub;
+        if (c->has_sb) {
+            if (!n->has_sb) {
+                n->sb_x0 = c->sb_x0; n->sb_y0 = c->sb_y0;
+                n->sb_x1 = c->sb_x1; n->sb_y1 = c->sb_y1;
+                n->has_sb = true;
+            } else {
+                if (c->sb_x0 < n->sb_x0) n->sb_x0 = c->sb_x0;
+                if (c->sb_y0 < n->sb_y0) n->sb_y0 = c->sb_y0;
+                if (c->sb_x1 > n->sb_x1) n->sb_x1 = c->sb_x1;
+                if (c->sb_y1 > n->sb_y1) n->sb_y1 = c->sb_y1;
+            }
+        }
+    }
 }
+
+/* ================= the damage region list (ADR-0110) ==============
+ *
+ * ADR-0106 answered WHERE with one bounding box — honest, but two
+ * disjoint changes (a status bar and a clock, say) forced a
+ * full-width repaint through no fault of either. The region list
+ * keeps them two boxes; the union box (damage_x/y/w/h) is kept as
+ * the list's fold for one-box consumers. Deterministic by
+ * construction: the merge order is array order, the cap merges the
+ * CLOSEST pair (smallest union-area increase, ties to the first
+ * pair in order). */
+
+typedef struct { double x0, y0, x1, y1; } drect;
+
+/* does r extend past the box [x0,y0,x1,y1]? (the union step) */
+static void dmg_grow(double *x0, double *y0, double *x1, double *y1,
+                     const drect *r)
+{
+    if (r->x0 < *x0) *x0 = r->x0;
+    if (r->y0 < *y0) *y0 = r->y0;
+    if (r->x1 > *x1) *x1 = r->x1;
+    if (r->y1 > *y1) *y1 = r->y1;
+}
+
+/* overlap OR touch: the union of the two is a rectangle (adjacent
+ * regions paint cheaper merged than as two clips) */
+static int dmg_touch(const drect *a, const drect *b)
+{
+    return a->x0 <= b->x1 && b->x0 <= a->x1 &&
+           a->y0 <= b->y1 && b->y0 <= a->y1;
+}
+
+static void dmg_merge_pair(drect *rs, int *nr, int i, int j)
+{
+    if (rs[i].x0 > rs[j].x0) rs[i].x0 = rs[j].x0;
+    if (rs[i].y0 > rs[j].y0) rs[i].y0 = rs[j].y0;
+    if (rs[i].x1 < rs[j].x1) rs[i].x1 = rs[j].x1;
+    if (rs[i].y1 < rs[j].y1) rs[i].y1 = rs[j].y1;
+    rs[j] = rs[*nr - 1];
+    (*nr)--;
+}
+
+/* add one owed rect (non-positive extent owes nothing — the same
+ * containment law as ADR-0106, kept); then merge what touches */
+static void dmg_add(drect *rs, int *nr,
+                    double rx, double ry, double rw, double rh)
+{
+    int i, j, again;
+    if (!(rw > 0.0) || !(rh > 0.0)) return;
+    rs[*nr].x0 = rx; rs[*nr].y0 = ry;
+    rs[*nr].x1 = rx + rw; rs[*nr].y1 = ry + rh;
+    (*nr)++;
+    do {
+        again = 0;
+        for (i = 0; i < *nr && !again; i++)
+            for (j = i + 1; j < *nr; j++)
+                if (dmg_touch(&rs[i], &rs[j])) {
+                    dmg_merge_pair(rs, nr, i, j);
+                    again = 1;
+                    break;
+                }
+    } while (again);
+}
+
+/* over the cap: merge the closest pair (smallest union-area
+ * increase; ties to the first pair in scan order). The union box
+ * is unaffected — only the region granularity pays. */
+static void dmg_cap(drect *rs, int *nr)
+{
+    while (*nr > ACTA_DAMAGE_MAX) {
+        int bi = 0, bj = 1, i, j;
+        double best = -1.0;
+        for (i = 0; i < *nr; i++)
+            for (j = i + 1; j < *nr; j++) {
+                double ux0 = rs[i].x0 < rs[j].x0 ? rs[i].x0 : rs[j].x0;
+                double uy0 = rs[i].y0 < rs[j].y0 ? rs[i].y0 : rs[j].y0;
+                double ux1 = rs[i].x1 > rs[j].x1 ? rs[i].x1 : rs[j].x1;
+                double uy1 = rs[i].y1 > rs[j].y1 ? rs[i].y1 : rs[j].y1;
+                double inc = (ux1 - ux0) * (uy1 - uy0) -
+                             (rs[i].x1 - rs[i].x0) * (rs[i].y1 - rs[i].y0) -
+                             (rs[j].x1 - rs[j].x0) * (rs[j].y1 - rs[j].y0);
+                if (best < 0.0 || inc < best) {
+                    best = inc;
+                    bi = i; bj = j;
+                }
+            }
+        dmg_merge_pair(rs, nr, bi, bj);
+    }
+}
+
+/* the diff loop's owed-rect step: grow the scratch, then add
+ * (which merges what touches). A macro because it closes over the
+ * frame's locals — the only such macro in the file. */
+#define DMG_ADD(RX, RY, RW, RH) do {                              \
+    if (ndmg == capdmg) {                                          \
+        int ncap = capdmg ? capdmg * 2 : 16;                       \
+        drect *nd = (drect *)realloc(dmg,                          \
+                                     (size_t)ncap * sizeof(*nd));  \
+        if (nd) { dmg = nd; capdmg = ncap; }                       \
+    }                                                              \
+    if (ndmg < capdmg)                                             \
+        dmg_add(dmg, &ndmg, (RX), (RY), (RW), (RH));               \
+} while (0)
 
 acta_seq acta_frame_end(acta *a)
 {
@@ -457,8 +573,10 @@ acta_seq acta_frame_end(acta *a)
     int max_depth = 0;
     acta_seq base_seq, entry_seq;
     acta_trace *t;
-    double dx0 = 0.0, dy0 = 0.0, dx1 = 0.0, dy1 = 0.0;  /* damage
-                                            * bounds (ADR-0106) */
+    drect *dmg = NULL;         /* the owed regions (ADR-0110): a
+                                * growable scratch, merged as they
+                                * arrive, capped at the end */
+    int ndmg = 0, capdmg = 0;
     const sigrow *old_rows = NULL;
     size_t n_old = 0;
 
@@ -505,48 +623,56 @@ acta_seq acta_frame_end(acta *a)
                  * painting where it was and paints where it is
                  * (ADR-0106 — the vacated area repaints too) */
                 if (old_rows[i].has_rect)
-                    dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                              old_rows[i].rx, old_rows[i].ry,
-                              old_rows[i].rw, old_rows[i].rh);
+                    DMG_ADD(old_rows[i].rx, old_rows[i].ry,
+                            old_rows[i].rw, old_rows[i].rh);
                 if (new_rows[j].has_rect)
-                    dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                              new_rows[j].rx, new_rows[j].ry,
-                              new_rows[j].rw, new_rows[j].rh);
+                    DMG_ADD(new_rows[j].rx, new_rows[j].ry,
+                            new_rows[j].rw, new_rows[j].rh);
             }
             i++; j++;
         } else if (c < 0) {
             t->removed++;
             if (old_rows[i].has_rect)
-                dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                          old_rows[i].rx, old_rows[i].ry,
-                          old_rows[i].rw, old_rows[i].rh);
+                DMG_ADD(old_rows[i].rx, old_rows[i].ry,
+                        old_rows[i].rw, old_rows[i].rh);
             i++;
         } else {
             t->added++;
             if (new_rows[j].has_rect)
-                dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                          new_rows[j].rx, new_rows[j].ry,
-                          new_rows[j].rw, new_rows[j].rh);
+                DMG_ADD(new_rows[j].rx, new_rows[j].ry,
+                        new_rows[j].rw, new_rows[j].rh);
             j++;
         }
     }
     for (; i < n_old; i++) {
         t->removed++;
         if (old_rows[i].has_rect)
-            dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                      old_rows[i].rx, old_rows[i].ry,
-                      old_rows[i].rw, old_rows[i].rh);
+            DMG_ADD(old_rows[i].rx, old_rows[i].ry,
+                    old_rows[i].rw, old_rows[i].rh);
     }
     for (; j < n_new; j++) {
         t->added++;
         if (new_rows[j].has_rect)
-            dmg_union(&t->has_damage, &dx0, &dy0, &dx1, &dy1,
-                      new_rows[j].rx, new_rows[j].ry,
-                      new_rows[j].rw, new_rows[j].rh);
+            DMG_ADD(new_rows[j].rx, new_rows[j].ry,
+                    new_rows[j].rw, new_rows[j].rh);
     }
+    dmg_cap(dmg, &ndmg);
+    t->nregions = ndmg;
+    t->has_damage = ndmg > 0;
     if (t->has_damage) {
-        t->damage_x = dx0; t->damage_y = dy0;
-        t->damage_w = dx1 - dx0; t->damage_h = dy1 - dy0;
+        double bx0 = dmg[0].x0, by0 = dmg[0].y0;
+        double bx1 = dmg[0].x1, by1 = dmg[0].y1;
+        int r;
+        for (r = 1; r < ndmg; r++) dmg_grow(&bx0, &by0, &bx1, &by1,
+                                            &dmg[r]);
+        t->damage_x = bx0; t->damage_y = by0;
+        t->damage_w = bx1 - bx0; t->damage_h = by1 - by0;
+        for (r = 0; r < ndmg; r++) {
+            t->regions[r][0] = dmg[r].x0;
+            t->regions[r][1] = dmg[r].y0;
+            t->regions[r][2] = dmg[r].x1 - dmg[r].x0;
+            t->regions[r][3] = dmg[r].y1 - dmg[r].y0;
+        }
     }
 
     /* the entry's seq is dense and predictable: truncation happens
@@ -563,13 +689,22 @@ acta_seq acta_frame_end(acta *a)
              "\"sampled\":%d,\"damage\":",
              (long long)t->from, (long long)t->to, t->nodes,
              t->added, t->removed, t->changed, t->depth, t->sampled);
-    if (t->has_damage)
+    if (t->has_damage) {
+        int r;
         acta_buf_printf(&a->serialized,
-                        "[%.17g,%.17g,%.17g,%.17g]},\"tree\":",
+                        "[%.17g,%.17g,%.17g,%.17g],\"regions\":[",
                         t->damage_x, t->damage_y,
                         t->damage_w, t->damage_h);
-    else
+        for (r = 0; r < t->nregions; r++)
+            acta_buf_printf(&a->serialized,
+                            "%s[%.17g,%.17g,%.17g,%.17g]",
+                            r ? "," : "",
+                            t->regions[r][0], t->regions[r][1],
+                            t->regions[r][2], t->regions[r][3]);
+        acta_buf_puts(&a->serialized, "]},\"tree\":");
+    } else {
         acta_buf_puts(&a->serialized, "null},\"tree\":");
+    }
     serialize_node(&a->serialized, a->building);
     acta_buf_putc(&a->serialized, '}');
 
@@ -587,7 +722,7 @@ acta_seq acta_frame_end(acta *a)
                                NULL, 0, ACTA_MACHINE,
                                NULL, NULL, NULL, NULL);
         }
-        if (!got) { free(new_rows); return 0; }   /* old_rows is
+        if (!got) { free(new_rows); free(dmg); return 0; }  /* old_rows is
                                           * BORROWED from the base
                                           * table (ADR-0108) */
     }
@@ -599,6 +734,9 @@ acta_seq acta_frame_end(acta *a)
     free(a->frame_nodes);
     a->frame_nodes = NULL;
     a->nframe = a->capframe = 0;
+    subtree_summarize(a->building);   /* the raster's cull reads
+                                       * the summaries off the
+                                       * committed nodes (ADR-0110) */
     frame_push(a, a->building);
     a->building = NULL;
 
@@ -608,6 +746,7 @@ acta_seq acta_frame_end(acta *a)
     fsig_store(a, entry_seq, new_rows, n_new);
 
     free(new_rows);
+    free(dmg);
     return entry_seq;
 }
 

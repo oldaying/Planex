@@ -72,6 +72,16 @@ struct acta_node {
     acta_node **children;
     int         nchildren, capchildren;
     acta_node  *parent;
+    /* the subtree's spatial summary (ADR-0110), computed once at
+     * frame_push time (post-order: children fold into the parent):
+     * the union of every rect in this subtree, and the subtree's
+     * node count. The raster's region walk culls a subtree whose
+     * bounds miss the clip — the ink a subtree can produce is
+     * exactly within its bounds (every node paints only inside
+     * its own rect), so the cull is structural, not heuristic. */
+    double      sb_x0, sb_y0, sb_x1, sb_y1;
+    bool        has_sb;
+    int         nsub;          /* this subtree's node count (>= 1) */
 };
 
 /* the committed frame's flat node array (a->frame_nodes[0..nframe)),

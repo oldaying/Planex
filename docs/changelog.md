@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0110: The frugal channel — regions, culling, and the ladder, wired (v0.18.0)
+
+- **The damage REGION LIST** ([src/acta/present.c](../src/acta/present.c)): `acta_trace` gains `regions[ACTA_DAMAGE_MAX][4]` + `nregions` — the owed ink as a merged list of up to 8 rectangles (touching regions merge; over the cap the CLOSEST pair merges, smallest union-area increase). `damage_x/y/w/h` remain the exact union of the list (the one-box consumers' convenience, unchanged). The regions ride the frame payload as `"regions":[...]` beside the box — ledger-first-class. Two disjoint changes finally cost two small repaints, not one full-width box.
+- **Subtree culling** ([src/acta/raster.c](../src/acta/raster.c)): each node carries its subtree's bounds + node count (one post-order pass at commit); the walk skips whole subtrees whose bounds miss the clip — the cull changes the WORK, never the pixels (L5.22, pinned by the `walked` probe: full render walks nframe nodes, a region that misses a subtree walks fewer). The region render's cost is now region-shaped, not tree-shaped.
+- **The ladder, wired**: `acta_raster_render_lod(a, r, x, y, w, h, lod)` — FULL (byte-identical to the classic renders), REDUCED (fills + one placeholder bar per text line — wireframe honesty: the layout stays inspectable), SKELETAL (bare fills), STALE (nothing — the caller keeps the last raster; a dropped frame drops pixels, never acts). The rung is the CALLER's measurement (`acta_budget_decide` + ACTA_CONSTANTS); the kernel stays clock-free (L1).
+- **The window consumer demonstrates the wiring**: the tour's declared cost model (12/30/80 ms vs a 16.6 ms budget) drives FULL(4 regions, 2 nodes walked) -> REDUCED(1 region) -> STALE(drop) across its three steps — the ladder lines join the golden.
+- **The battery grows 129 -> 139 laws** (L4.20–L4.23, L5.21–L5.26), **the mutation baseline 12 -> 14** (M13 on raster.c: the cull dropped, killed by L5.22; M14 on present.c: the cap dropped, killed by L4.22). The three tours' goldens regenerate (the payload gains `"regions"`). The A3 row of the limitations ledger resolves. Version v0.18.0 (`acta_trace` grew — recompile embedded consumers).
+
 ### Added — ADR-0109: The handle vocabulary — the campaign learns to keep promises (v0.17.1)
 
 - **The fuzz vocabulary gains the protocol HANDLE machinery** ([tests/fuzz_acta.c](../tests/fuzz_acta.c)): op 14 opens a promise through a live handle (a per-twin pool of four slots), op 15 completes/cancels through a random pool lens and always probes `is_open` — every touch twin-agrees on accept AND reject. The pool keeps its dead: completed and folded handles stay, so the states the deferred vocabulary owed (a closure through a closed lens, a touch on a folded promise, undo re-opening a promise) are reachable and checked.

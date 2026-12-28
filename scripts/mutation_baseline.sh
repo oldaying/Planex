@@ -29,7 +29,7 @@ cd "$REPO_ROOT"
 MODE="${1:---check}"
 BACKUP=/tmp/acta_mutant.mutbak
 
-# The twelve mutants: each "name|file|sed-script" triple (the sed
+# The fourteen mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
 # the script is everything after the second pipe). Patterns are
 # unique substrings of the target line in the pristine source.
@@ -54,6 +54,14 @@ BACKUP=/tmp/acta_mutant.mutbak
 # base lookup's cursor bound dropped — killed by battery law L4.14
 # (after an undo, the readout would diff against the pre-undo build
 # again — the build-pipeline metric the leg exists to retire).
+# M13 joined at ADR-0110 (the frugal channel, raster.c): the subtree
+# cull dropped — killed by battery law L5.22 (a region render that
+# misses a subtree would still visit every node; walked is the
+# culling law's observable).
+# M14 joined at ADR-0110 (the damage region list, present.c): the
+# cap dropped — killed by battery law L4.22 (twelve disjoint
+# changes would stay twelve regions; a list that grows with the
+# tree would be a second tree).
 MUTANTS=(
   "M1 operator-replace (undo cursor-- -> cursor++)|src/acta/core.c|s/a->cursor--;/a->cursor++;/"
   "M2 boundary-flip (redo guard >= -> >)|src/acta/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
@@ -67,6 +75,8 @@ MUTANTS=(
   "M10 guard-neutered (ADR-0106 zero-extent damage guard -> if (0))|src/acta/present.c|s/if (!(rw > 0.0) || !(rh > 0.0)) return;/if (0)/"
   "M11 compare-dropped (ADR-0107 certification -> unconditional true)|src/acta/core.c|s/eq = strcmp(recorded, got) == 0;/eq = true; \/\* mutant M11 \/*\//"
   "M12 base-descoped (ADR-0108 cursor bound dropped -> any last table)|src/acta/present.c|s/tab->seq <= (acta_seq)a->cursor)/1)/"
+  "M13 cull-dropped (ADR-0110 subtree cull -> if (0))|src/acta/raster.c|s/if (subtree_misses(nd, r)) {/if (0) {/"
+  "M14 cap-dropped (ADR-0110 region cap -> while (0))|src/acta/present.c|s/while (\\*nr > ACTA_DAMAGE_MAX) {/while (0) {/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

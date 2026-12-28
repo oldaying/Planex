@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.17.1 — the architecture face (v9 architecture line,
+ * Status: v0.18.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -97,9 +97,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 17
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.17.1"
+#define PLANEX_VERSION_MINOR 18
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.18.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -166,6 +166,14 @@ typedef enum {
 acta_lod acta_budget_decide(double budget_ms, double cost_ms);
 
 /* ---- Law 4: the propagation readout ----------------------------- */
+
+/* The damage region list's cap (ADR-0110): the trace carries at
+ * most this many merged rectangles — the honest frugality bound
+ * (a damage list that grew with the tree would be a second tree).
+ * Over the cap, the closest pair merges; the union box is always
+ * exact. */
+#define ACTA_DAMAGE_MAX 8
+
 typedef struct {
     acta_tick from;      /* tick of the previous frame (0 if first) */
     acta_tick to;        /* tick of this frame's entry */
@@ -188,6 +196,17 @@ typedef struct {
      * acta_raster_render_region. */
     double damage_x, damage_y, damage_w, damage_h;
     bool   has_damage;
+    /* L4's WHERE, at region granularity (ADR-0110): the owed ink
+     * as a MERGED LIST of up to ACTA_DAMAGE_MAX rectangles — two
+     * disjoint changes stay two regions (the channel re-renders
+     * each box) instead of one over-wide bounding box. damage_x/
+     * y/w/h remain the UNION of the regions (the blit's one-box
+     * convenience, unchanged since ADR-0106). Regions merge when
+     * they overlap or touch; over the cap, the closest pair merges
+     * (smallest union-area increase). nregions == 0 exactly when
+     * has_damage is false. */
+    int nregions;
+    double regions[ACTA_DAMAGE_MAX][4];   /* [i] = x, y, w, h */
 } acta_trace;
 
 /* ---- Law 2: the acta (ledger + cursor + fold) -------------------- */
@@ -482,6 +501,34 @@ void acta_raster_render(const acta *a, acta_raster *r);
  * raster; an empty or negative-extent region repaints nothing. */
 void acta_raster_render_region(const acta *a, acta_raster *r,
                                int x, int y, int w, int h);
+
+/* The ladder, wired to the channel (ADR-0110): render the region
+ * [x,y,w,h] (the whole canvas if w/h < 0) at the earned rung —
+ *   ACTA_LOD_FULL      fills + text (acta_raster_render's pixels)
+ *   ACTA_LOD_REDUCED   fills + one placeholder bar per text line
+ *                      (the bar covers the line's cell extent —
+ *                      wireframe honesty: cheaper than glyphs,
+ *                      same footprint)
+ *   ACTA_LOD_SKELETAL  fills only (bare structure — no text ink)
+ *   ACTA_LOD_STALE     nothing (the frame is dropped; the caller
+ *                      keeps the last raster — the budget ladder's
+ *                      own contract)
+ * Subtrees whose bounds miss the region are culled wholesale (the
+ * walk is region-shaped, not just the writes). The rung is the
+ * CALLER's decision: the app measures cost and budget against
+ * ACTA_CONSTANTS and calls acta_budget_decide; the kernel stays
+ * clock-free (L1 — wall_ms is display-only, and the ladder's
+ * inputs are the app's measurements, not the kernel's). */
+void acta_raster_render_lod(const acta *a, acta_raster *r,
+                            int x, int y, int w, int h, acta_lod lod);
+
+/* The frugality probe (ADR-0110): how many nodes the last render
+ * walk VISITED (painted or recursed into — a culled subtree's
+ * nodes are not visited). The culling law's observable: the full
+ * render visits nframe nodes; a region render that misses a
+ * subtree visits fewer. Observability for tests and profilers;
+ * apps do not need this. */
+int acta_raster_walked(const acta_raster *r);
 
 /* Pixel read (tests, goldens, channels): 0x00RRGGBB. Outside the
  * raster or before any render: the white default (the raster is

@@ -81,6 +81,8 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Pixel | `uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
 | BMP | `int acta_raster_write_bmp(const acta_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
 | **Region render** | `void acta_raster_render_region(const acta *a, acta_raster *r, int x, int y, int w, int h)` | **ADR-0106.** The same walk as the full render, every write (canvas clear included) clipped to `[x, y, x+w, y+h)`. The region law: inside the region, pixels identical to a full render; outside, untouched. The damage box is the natural region — the window consumer's pattern (L5.20): keep the old raster, region-render the damage, blit the damage. Bounds clip to the raster; an empty region repaints nothing. |
+| Render (ladder) | `void acta_raster_render_lod(const acta *a, acta_raster *r, int x, int y, int w, int h, acta_lod lod)` | **ADR-0110: the frame-budget ladder, wired to the channel.** The region `[x,y,w,h]` (`w/h < 0` = whole canvas) rendered at the earned rung: FULL (the declared visuals), REDUCED (fills + a placeholder bar per text line), SKELETAL (bare fills), STALE (nothing — the caller keeps the last raster). Subtrees whose bounds miss the region are culled wholesale. The RUNG is the caller's measurement (`acta_budget_decide`); the kernel stays clock-free. |
+| Walked | `int acta_raster_walked(const acta_raster *r)` | The frugality probe: nodes the last walk visited (a culled subtree's nodes are not). Observability for tests and profilers. |
 
 ## [L6] Act — typed commands, mounted machines
 
@@ -115,6 +117,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 129-law battery, one law per claim.
+- `make test_acta` — the 139-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

@@ -1543,6 +1543,257 @@ int main(void)
         acta_close(a);
     }
 
+    /* ============ L4 (cont.): the damage region list (ADR-0110) ============ */
+    {
+        acta *a = acta_open("regions");
+        const acta_trace *t;
+        acta_node *root, *n;
+        char payload_want[128];
+        const char *pl;
+
+        /* frame 1: two boxes at opposite corners */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "box", "tl");
+        acta_node_rect(n, 0, 0, 10, 10);
+        n = acta_node_child(root, "box", "br");
+        acta_node_rect(n, 100, 100, 10, 10);
+        (void)acta_frame_end(a);
+
+        /* frame 2: both boxes MOVE — two disjoint owed areas */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "box", "tl");
+        acta_node_rect(n, 0, 1, 10, 10);          /* moved down 1 */
+        n = acta_node_child(root, "box", "br");
+        acta_node_rect(n, 100, 101, 10, 10);      /* moved down 1 */
+        (void)acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.20 two disjoint changes stay TWO regions (the "
+            "channel re-renders two boxes, not one full-width "
+            "bounding box); the union box is the list's fold (the "
+            "list order is the sorted-row diff order: br before tl)",
+            t->has_damage && t->nregions == 2 &&
+            t->regions[0][0] == 100.0 && t->regions[0][1] == 100.0 &&
+            t->regions[0][2] == 10.0 && t->regions[0][3] == 11.0 &&
+            t->regions[1][0] == 0.0 && t->regions[1][1] == 0.0 &&
+            t->regions[1][2] == 10.0 && t->regions[1][3] == 11.0 &&
+            t->damage_x == 0.0 && t->damage_y == 0.0 &&
+            t->damage_w == 110.0 && t->damage_h == 111.0);
+
+        /* adjacent changes MERGE (touching regions paint cheaper
+         * as one clip): tl moves again (it owes), a NEW box
+         * touches tl's owed area — they become one region */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "box", "tl");
+        acta_node_rect(n, 0, 2, 10, 10);          /* moved: owes
+                                                    * (0,1,10,11) */
+        n = acta_node_child(root, "box", "br");
+        acta_node_rect(n, 100, 100, 10, 10);      /* moved back */
+        n = acta_node_child(root, "box", "adj");
+        acta_node_rect(n, 10, 3, 5, 5);           /* new, TOUCHES
+                                                    * tl's owed
+                                                    * area at x=10 */
+        (void)acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.21 regions that touch MERGE (the union of the two "
+            "is one rectangle — adjacency is cheap to paint); "
+            "disjoint regions stay separate",
+            t->nregions == 2 &&
+            t->regions[0][0] == 0.0 && t->regions[0][1] == 1.0 &&
+            t->regions[0][2] == 15.0 && t->regions[0][3] == 11.0 &&
+            t->regions[1][0] == 100.0);
+
+        /* the cap: more disjoint changes than ACTA_DAMAGE_MAX
+         * merge to the cap, closest pair first; the union box is
+         * unaffected */
+        {
+            acta *c = acta_open("regions-cap");
+            int k;
+            root = acta_frame_begin(c);
+            for (k = 0; k < ACTA_DAMAGE_MAX + 4; k++) {
+                n = acta_node_child(root, "box", "b");
+                if (!n) break;
+                acta_node_rect(n, 0.0 + 40.0 * k, 0, 10, 10);
+            }
+            (void)acta_frame_end(c);
+            root = acta_frame_begin(c);
+            for (k = 0; k < ACTA_DAMAGE_MAX + 4; k++) {
+                n = acta_node_child(root, "box", "b");
+                if (!n) break;
+                acta_node_rect(n, 0.0 + 40.0 * k, 1, 10, 10);
+            }
+            (void)acta_frame_end(c);
+            t = acta_trace_last(c);
+            LAW("L4.22 the region list is CAPPED at "
+                "ACTA_DAMAGE_MAX (a damage list that grew with the "
+                "tree would be a second tree): over the cap the "
+                "closest pair merges, and the union box still "
+                "covers everything owed",
+                t->nregions == ACTA_DAMAGE_MAX &&
+                t->damage_x == 0.0 &&
+                t->damage_w >= 40.0 * (ACTA_DAMAGE_MAX + 3) + 10.0);
+            acta_close(c);
+        }
+
+        /* the payload carries the regions (ledger-first-class like
+         * the box) */
+        pl = acta_at(a, (acta_seq)acta_len(a))->payload;
+        (void)pl;
+        /* find the last present.frame payload via the fold */
+        {
+            const acta_entry *fe = NULL;
+            acta_seq fs;
+            for (fs = 1; fs <= (acta_seq)acta_len(a); fs++) {
+                const acta_entry *e = acta_at(a, fs);
+                if (e && strcmp(e->kind, "present.frame") == 0)
+                    fe = e;
+            }
+            pl = fe ? fe->payload : "";
+        }
+        snprintf(payload_want, sizeof(payload_want),
+                 "\"regions\":[");
+        LAW("L4.23 the regions ride the frame entry's payload "
+            "beside the union box (ledger-first-class, replayable)",
+            strstr(pl, payload_want) != NULL &&
+            strstr(pl, "\"damage\"") != NULL);
+        acta_close(a);
+    }
+
+    /* ============ L5 (cont.): the frugal walk (ADR-0110) ============ */
+    {
+        acta *a = acta_open("frugal");
+        acta_raster *full, *part, *lod_full, *lod_sk, *lod_rd, *stale;
+        acta_node *root, *far;
+        int x, y, ok;
+
+        /* a tree with a text-bearing box at the left and a
+         * separate subtree at the right (ON the raster: the FULL
+         * render owes it a visit; a left-half region does not) */
+        root = acta_frame_begin(a);
+        {
+            acta_node *near_box = acta_node_child(root, "box", "near");
+            acta_node_rect(near_box, 0, 0, 30, 20);
+            acta_node_flag(near_box, "bg", "#2E5E4E");   /* ink for
+                                                    * SKELETAL */
+            acta_node_text(near_box, "HELLO");
+        }
+        far = acta_node_child(root, "panel", "far");
+        {
+            acta_node *f1 = acta_node_child(far, "box", "f1");
+            acta_node_rect(far, 32, 0, 60, 60);
+            acta_node_rect(f1, 34, 2, 28, 28);
+            acta_node_flag(f1, "bg", "#8C3B2E");
+        }
+        (void)acta_frame_end(a);
+        /* 4 nodes: root, near, far, f1 */
+
+        full = acta_raster_new(64, 32);
+        part = acta_raster_new(64, 32);
+        acta_raster_render(a, full);
+        LAW("L5.21 the full render walks every node (the culling "
+            "law's baseline: nothing is culled when the clip is "
+            "the whole canvas)",
+            acta_raster_walked(full) == 4);
+
+        acta_raster_render_region(a, part, 0, 0, 32, 32);
+        ok = 1;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 32; x++)
+                if (acta_raster_pixel(part, x, y) !=
+                    acta_raster_pixel(full, x, y)) ok = 0;
+        /* the left half misses the far subtree entirely (its
+         * bounds start at x=32): far AND f1 are culled together —
+         * walked counts root + near only */
+        LAW("L5.22 a region that misses a subtree CULLS it whole "
+            "(the subtree's nodes are not visited) and the region "
+            "law still holds — the cull changes the WORK, never "
+            "the pixels",
+            acta_raster_walked(part) == 2 && ok);
+
+        /* the LOD ladder, wired (ADR-0110) */
+        lod_full = acta_raster_new(64, 32);
+        acta_raster_render_lod(a, lod_full, 0, 0, 64, 32, ACTA_LOD_FULL);
+        ok = 1;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 64; x++)
+                if (acta_raster_pixel(lod_full, x, y) !=
+                    acta_raster_pixel(full, x, y)) ok = 0;
+        LAW("L5.23 render_lod at FULL is acta_raster_render's "
+            "pixels (the ladder's top rung is the declared visuals, "
+            "byte-identical)",
+            ok && acta_raster_walked(lod_full) == 4);
+
+        lod_sk = acta_raster_new(64, 32);
+        acta_raster_render_lod(a, lod_sk, -1, -1, -1, -1,
+                               ACTA_LOD_SKELETAL);
+        {
+            /* fg ink is BLACK on the colored fills; the metric is
+             * the BLACK count (a non-white count cannot see glyphs
+             * that recolor already-inked box pixels) */
+            int black_full = 0, black_sk = 0, ink_sk = 0;
+            for (y = 0; y < 32; y++)
+                for (x = 0; x < 64; x++) {
+                    if (acta_raster_pixel(full, x, y) == 0x000000u)
+                        black_full++;
+                    if (acta_raster_pixel(lod_sk, x, y) == 0x000000u)
+                        black_sk++;
+                    if (acta_raster_pixel(lod_sk, x, y) != 0x00FFFFFFu)
+                        ink_sk++;
+                }
+            LAW("L5.24 SKELETAL paints the structure and NOT the "
+                "text (the fills are there — ink on canvas — but "
+                "not one glyph pixel: the channel's one degradation "
+                "lever)",
+                ink_sk > 0 && black_full > 0 && black_sk == 0);
+        }
+
+        lod_rd = acta_raster_new(64, 32);
+        acta_raster_render_lod(a, lod_rd, -1, -1, -1, -1,
+                               ACTA_LOD_REDUCED);
+        {
+            /* "HELLO" = 5 cells x 8 = 40 wide, 16 tall, at the
+             * anchor (2,2), clipped to the node rect (30x20 at
+             * origin): the bar is [2,2,30x16) — 30*16 px of fg,
+             * the node bg fills 30x20 minus nothing... assert the
+             * bar's inner area is fg and the pixel right of the
+             * bar (past the clip) is the node bg */
+            uint32_t fgpx = acta_raster_pixel(lod_rd, 10, 10);
+            uint32_t past = acta_raster_pixel(lod_rd, 31, 10);
+            LAW("L5.25 REDUCED paints one placeholder bar per text "
+                "line (the line's cell extent as a solid rect — "
+                "wireframe honesty: cheaper than glyphs, the same "
+                "footprint)",
+                fgpx == 0x000000u &&          /* the bar is fg ink */
+                past != 0x000000u);           /* past the node's
+                                                * clip: no bar */
+        }
+
+        stale = acta_raster_new(64, 32);
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 64; x++)
+                ;                              /* the raster's ctor
+                                                * already set the
+                                                * white sentinel */
+        acta_raster_render_lod(a, stale, -1, -1, -1, -1,
+                               ACTA_LOD_STALE);
+        ok = 1;
+        for (y = 0; y < 32; y++)
+            for (x = 0; x < 64; x++)
+                if (acta_raster_pixel(stale, x, y) != 0x00FFFFFFu)
+                    ok = 0;
+        LAW("L5.26 STALE paints NOTHING (the frame is dropped; the "
+            "caller keeps the last raster — the budget ladder's "
+            "own contract, now the channel's too)",
+            ok && acta_raster_walked(stale) == 0);
+
+        acta_raster_free(full);
+        acta_raster_free(part);
+        acta_raster_free(lod_full);
+        acta_raster_free(lod_sk);
+        acta_raster_free(lod_rd);
+        acta_raster_free(stale);
+        acta_close(a);
+    }
+
     /* ============ L5 (cont.): the region render (ADR-0106) ============ */
     {
         acta *a = acta_open("region");
