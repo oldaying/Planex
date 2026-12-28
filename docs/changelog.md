@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0108: The cursor-scoped readout — the trace diff learns whose transition it is describing (v0.17.0)
+
+- **The diff base is cursor-scoped** ([src/acta/present.c](../src/acta/present.c)): the kernel keeps one signature table per frame it builds (sorted rows, owned paths, keyed by the frame's seq), and `acta_frame_end` diffs against the last table inside the VISIBLE prefix (`base < seq <= cursor`). After an undo, the readout describes the transition the LEDGER claims — a frame matching the visible state's own baseline owes NOTHING (L4.14) — instead of the build pipeline's accidental last output. `trace.from` and the frame entry's `just` name the same seq (L4.15): one citation discipline.
+- **The no-undo path is byte-identical** (the visible base IS the last built frame when cursor == head) — both tours stay golden untouched; the generalization moves only the post-undo case.
+- **Table lifecycle is exact**: folded frames retire at the fold (a folded frame is not a frame — `acta_at` answers the epoch, L4.18), truncated frames' tables die at store time (the seq-reuse corner the first draft caught as correctness-by-accident, ADR HISTORY), restored sessions start table-less (their first frame is a first-frame readout — over-wide, never under-wide; a payload deserializer was weighed and rejected as a second grammar, L4.19).
+- **The Makefile learns header dependencies** (`-MMD -MP` + the `.d` include): a struct layout change no longer links stale objects compiled against the old offsets — the segfault-a-fresh-build-cannot-reproduce hazard this leg's development hit (ADR HISTORY).
+- **The battery grows 121 → 129 laws** (L4.12–L4.19), **the mutation baseline 11 → 12** (M12 on present.c: the cursor bound dropped, killed by L4.14). The A8 row of the limitations ledger resolves. Version v0.17.0 (the readout's semantics change in the post-undo case — `trace.from`, the payload's `from`, the entry's `just`).
+
 ### Added — ADR-0107: The certified checkpoint — the kernel learns to vouch for a fold (v0.16.0)
 
 - **`acta_checkpoint(a)` lands** ([src/acta/core.c](../src/acta/core.c)) — the kernel-visible state digest: canonical JSON (`{"cursor":N,"machines":{"name":"state"},"protocols":[["name",open_seq,"open"|"closed"]]}`), every REGISTERED interactor's current state, every REGISTERED protocol's open/closed answer with its promise's identity, and the cursor. Alphabetical by name (a function of the STATE, not registration order), no fold field (restore rebuilds the pure form — the digest must not see the fold). Registry-scoped BY DESIGN: the registry is the machinery the guards protect, so its folds are the folds the fold preserves.

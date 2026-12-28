@@ -91,6 +91,10 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.17.0 (ADR-0108: the cursor-scoped readout)
+
+Behavioral in the post-undo case only. New internals: per-frame signature tables (opaque; not an API). After an undo, the next frame's `trace.from`, the frame payload's `"from"`, and the frame entry's `just[0]` name the VISIBLE prefix's last frame (previously: the pre-undo build); `added/removed/changed` and the damage box describe the visible transition (a matching frame owes nothing; the box can be over-wide — repaint-safe). No-undo behavior is byte-identical. The battery grows to 129 laws (L4.12–L4.19); the mutation baseline to 12 (M12).
+
 ### v0.16.0 (ADR-0107: the certified checkpoint — the kernel vouches for a fold)
 
 Additive. New API quartet in the law-2 memory group: `char *acta_checkpoint(const acta *a)` (the kernel-visible state digest; caller frees), `acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out)` (compaction whose checkpoint is the kernel digest), `const char *acta_checkpoint_recorded(const acta *a)` (the epoch marker's text; borrowed like `acta_dump`'s buffer — copy it if you hold it across calls), `bool acta_checkpoint_certified(const acta *a)` (recompute vs. record; true right after `acta_compact_k`, false once the session commits past the folded state, re-true on undo back to the folded cursor). `acta_compact` is UNCHANGED (the caller-checkpoint form rides beside the kernel's). The battery grows to 121 laws (L2.42–L2.48); the mutation baseline to 11 (M11).

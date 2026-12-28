@@ -72,7 +72,7 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 | Frame begin | `acta_node *acta_frame_begin(acta *a)` | Starts (or restarts) this frame's tree; resets the sample counter. |
 | Child | `acta_node *acta_node_child(acta_node *parent, const char *role, const char *name)` | Appends a typed child; its path is `/root/name/...` (path-stable identity). |
 | Content | `acta_node_text` / `acta_node_value` / `acta_node_rect` / `acta_node_flag` | Set the node's text, typed value, rectangle, or key/value flag. |
-| Frame end | `acta_seq acta_frame_end(acta *a)` | Commits the `present.frame` entry: the canonical serialization + the repair readout. Every channel drains these bytes. |
+| Frame end | `acta_seq acta_frame_end(acta *a)` | Commits the `present.frame` entry: the canonical serialization + the repair readout. Every channel drains these bytes. The readout's diff base is CURSOR-SCOPED (ADR-0108): `trace.from` and the entry's `just` name the visible prefix's last frame — after an undo, `added/removed/changed` and the damage box describe the transition the ledger claims (a frame matching the visible baseline owes nothing); with no undo, byte-identical to the classic behavior. |
 | Serialize | `const char *acta_serialize(const acta *a)` | The last frame's canonical JSON text. |
 | Hit | `const acta_node *acta_hit(const acta *a, double x, double y)` | Typed hit-test: returns the node (with its path), not coordinates. |
 | Path | `const char *acta_node_path(const acta_node *n)` | The node's stable identity string. |
@@ -115,6 +115,6 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ## Verification surface
 
-- `make test_acta` — the 121-law battery, one law per claim.
+- `make test_acta` — the 129-law battery, one law per claim.
 - `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).

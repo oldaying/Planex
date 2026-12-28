@@ -111,6 +111,15 @@ struct acta {
     acta_trace  trace;         /* the last frame's readout */
     acta_node  *building;      /* non-NULL between begin/end */
 
+    /* law 4: the per-frame signature tables (ADR-0108) — the
+     * cursor-scoped diff's bases. One table per present.frame entry
+     * the kernel itself built (sorted rows, owned path copies);
+     * the base lookup serves the last table inside the VISIBLE
+     * prefix (base < seq <= cursor). Opaque here; present.c owns
+     * the layout, the storage, and the teardown. */
+    struct acta_fsig *fsigs;
+    size_t            nfsig, capfsig;
+
     /* law 6: mounts (machine, path) — the declared affordances */
     struct acta_mount {
         acta_interactor *m;

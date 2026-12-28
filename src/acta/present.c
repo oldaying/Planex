@@ -285,6 +285,104 @@ typedef struct {
     bool has_rect;
 } sigrow;
 
+/* The per-frame signature table (ADR-0108): one sorted row set per
+ * present.frame entry the kernel built. The rows OWN their path
+ * copies (the tree they were collected from retires at the next
+ * frame; the table must outlive it). The cursor-scoped diff serves
+ * the last table inside the visible prefix — after an undo the
+ * readout describes the transition the LEDGER claims (the visible
+ * state's last frame -> the new frame), not the build pipeline's
+ * accidental last output. */
+struct acta_fsig {
+    acta_seq seq;      /* the frame entry's seq (the table's key) */
+    sigrow  *rows;     /* sorted by path, n of them */
+    size_t   n;
+};
+
+/* free one table's storage (paths + the row array) */
+static void fsig_free_one(struct acta_fsig *t)
+{
+    size_t i;
+    for (i = 0; i < t->n; i++) free((char *)t->rows[i].path);
+    free(t->rows);
+}
+
+/* the lazy GC (ADR-0108): drop tables whose entries no longer
+ * exist as visible-frame candidates —
+ *   seq <= base: folded (acta_at answers the epoch; the frame is
+ *     not a visible frame ever again),
+ *   seq > n: truncated away (a new act after undo killed the
+ *     entry; the table is a dangling key).
+ * The array is seq-ordered (append-only), so the survivors are one
+ * contiguous middle slice. Runs at every frame_end, before the
+ * base lookup — cheaper than hooking every truncation site. */
+static void fsig_gc(acta *a)
+{
+    size_t lo = 0, hi = a->nfsig, i;
+    while (lo < a->nfsig && a->fsigs[lo].seq <= (acta_seq)a->base)
+        lo++;
+    while (hi > lo && a->fsigs[hi - 1].seq > (acta_seq)a->n)
+        hi--;
+    if (lo == 0 && hi == a->nfsig) return;      /* nothing to drop */
+    for (i = 0; i < lo; i++) fsig_free_one(&a->fsigs[i]);
+    for (i = hi; i < a->nfsig; i++) fsig_free_one(&a->fsigs[i]);
+    if (hi > lo)
+        memmove(&a->fsigs[0], &a->fsigs[lo],
+                (hi - lo) * sizeof(*a->fsigs));
+    a->nfsig = hi - lo;
+}
+
+/* store the just-built frame's rows as a table under its seq (the
+ * rows are already sorted; the path copies are made here — the
+ * building tree retires but the table stays). Tables with seq >=
+ * the new seq describe entries the commit's truncation just killed
+ * (an undone tail, rebuilt at a lower seq): drop them here, where
+ * the replacement is known — the seq-keyed gc cannot tell an old
+ * frame@k from the new frame@k by seq alone. */
+static void fsig_store(acta *a, acta_seq seq, sigrow *rows, size_t n)
+{
+    struct acta_fsig *t;
+    size_t i, keep;
+    keep = 0;
+    for (i = 0; i < a->nfsig; i++) {
+        if (a->fsigs[i].seq < seq) {
+            if (keep != i) a->fsigs[keep] = a->fsigs[i];
+            keep++;
+        } else {
+            fsig_free_one(&a->fsigs[i]);
+        }
+    }
+    a->nfsig = keep;
+    if (a->nfsig == a->capfsig) {
+        size_t ncap = a->capfsig ? a->capfsig * 2 : 8;
+        struct acta_fsig *nf =
+            (struct acta_fsig *)realloc(a->fsigs,
+                                        ncap * sizeof(*nf));
+        if (!nf) return;                 /* OOM: the next diff falls
+                                          * back to an earlier base
+                                          * (conservative, honest) */
+        a->fsigs = nf;
+        a->capfsig = ncap;
+    }
+    t = &a->fsigs[a->nfsig];
+    t->seq = seq;
+    t->n = n;
+    t->rows = n ? (sigrow *)malloc(n * sizeof(*t->rows)) : NULL;
+    if (n && !t->rows) return;           /* same OOM stance */
+    for (i = 0; i < n; i++) {
+        t->rows[i] = rows[i];
+        t->rows[i].path = acta_strdup(rows[i].path);
+        if (!t->rows[i].path) {          /* partial failure: truncate
+                                          * the table here; a shorter
+                                          * base over-reports change
+                                          * (safe), never under */
+            t->n = i;
+            break;
+        }
+    }
+    a->nfsig++;
+}
+
 static void collect(const acta_node *n, sigrow **out, size_t *n_out,
                     size_t *cap, int depth, int *max_depth)
 {
@@ -353,26 +451,41 @@ static void dmg_union(bool *has, double *x0, double *y0,
 
 acta_seq acta_frame_end(acta *a)
 {
-    sigrow *old_rows = NULL, *new_rows = NULL;
-    size_t n_old = 0, cap_old = 0, n_new = 0, cap_new = 0;
+    sigrow *new_rows = NULL;
+    size_t n_new = 0, cap_new = 0;
     size_t i, j;
-    int max_depth = 0, prev_depth = 0;
+    int max_depth = 0;
     acta_seq base_seq, entry_seq;
     acta_trace *t;
     double dx0 = 0.0, dy0 = 0.0, dx1 = 0.0, dy1 = 0.0;  /* damage
                                             * bounds (ADR-0106) */
+    const sigrow *old_rows = NULL;
+    size_t n_old = 0;
 
     if (!a || !a->building) return 0;
 
-    /* the diff base is the last BUILT frame (the repair pipeline's
-     * readout; cursor-scoped diffing is a registered caveat). Its
-     * seq is the previous trace.to — 0 before the first frame. */
-    base_seq = a->trace.to;
+    /* ADR-0108: the diff base is CURSOR-SCOPED — the last frame
+     * table inside the VISIBLE prefix (base < seq <= cursor). The
+     * pre-ADR-0108 base (the last BUILT frame, even one in the
+     * undone tail) answered "what did the build pipeline output
+     * last", not "what is the present state's baseline"; after an
+     * undo the two disagree, and the ledger's readout must take
+     * the visible side. Tables for entries that died (folded or
+     * truncated) are GC'd first — a dangling key is never a base. */
+    fsig_gc(a);
+    base_seq = 0;
+    for (i = 0; i < a->nfsig; i++) {
+        struct acta_fsig *tab = &a->fsigs[i];
+        if ((acta_seq)a->base < tab->seq &&
+            tab->seq <= (acta_seq)a->cursor) {
+            base_seq = tab->seq;          /* seq-ordered: the last
+                                            * hit wins */
+            old_rows = tab->rows;
+            n_old = tab->n;
+        }
+    }
 
     collect(a->building, &new_rows, &n_new, &cap_new, 1, &max_depth);
-    collect(a->frame_nodes ? a->frame_nodes[0] : NULL,
-            &old_rows, &n_old, &cap_old, 1, &prev_depth);
-    if (n_old > 1) qsort(old_rows, n_old, sizeof(*old_rows), sigrow_cmp);
     if (n_new > 1) qsort(new_rows, n_new, sizeof(*new_rows), sigrow_cmp);
 
     t = &a->trace;
@@ -474,7 +587,9 @@ acta_seq acta_frame_end(acta *a)
                                NULL, 0, ACTA_MACHINE,
                                NULL, NULL, NULL, NULL);
         }
-        if (!got) { free(old_rows); free(new_rows); return 0; }
+        if (!got) { free(new_rows); return 0; }   /* old_rows is
+                                          * BORROWED from the base
+                                          * table (ADR-0108) */
     }
 
     /* the old frame retires; the new one becomes the last committed.
@@ -487,7 +602,11 @@ acta_seq acta_frame_end(acta *a)
     frame_push(a, a->building);
     a->building = NULL;
 
-    free(old_rows);
+    /* the new frame's table joins the bases (ADR-0108): the rows
+     * own their paths; the tree they were collected from retires
+     * at the NEXT frame, the table stays */
+    fsig_store(a, entry_seq, new_rows, n_new);
+
     free(new_rows);
     return entry_seq;
 }
@@ -711,6 +830,11 @@ void acta__close_present(acta *a)
     free(a->frame_nodes);
     a->frame_nodes = NULL;
     a->nframe = a->capframe = 0;
+    for (k = 0; k < a->nfsig; k++) fsig_free_one(&a->fsigs[k]);
+    free(a->fsigs);                       /* the diff-base tables
+                                           * (ADR-0108) */
+    a->fsigs = NULL;
+    a->nfsig = a->capfsig = 0;
     acta_buf_free(&a->serialized);
     for (k = 0; k < a->nmount; k++) free(a->mounts[k].path);
     free(a->mounts);

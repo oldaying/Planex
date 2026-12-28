@@ -12,7 +12,7 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_acta      # the 121-law battery
+# Verify:  make test_acta      # the 129-law battery
 #          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
@@ -25,6 +25,14 @@ BUILD    = build
 CC      ?= cc
 CFLAGS  ?= -std=c17 -Wall -Wextra -Wpedantic -g -O0
 CFLAGS  += $(CFLAGS_EXTRA)
+# Header-dependency tracking (ADR-0108's build lesson): -MMD -MP
+# writes a .d beside every object; the include at the file's foot
+# makes a header edit (a struct layout change, above all) rebuild
+# everything that includes it. Without this, a stale .o compiled
+# against the OLD struct acta layout links happily beside new
+# objects and the offsets disagree — a segfault a fresh-tree build
+# (CI, cmake) can never reproduce.
+DEPFLAGS = -MMD -MP
 LDFLAGS ?=
 
 # The Acta kernel: six files, zero external dependencies (C17
@@ -73,7 +81,7 @@ $(BUILD):
 	mkdir -p $(BUILD)/acta
 
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
 
 # ============================================================
 # The static library (consumers link -lplanex; cmake's config-file
@@ -90,7 +98,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.15.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.17.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -124,7 +132,7 @@ $(BUILD)/acta_window:
 endif
 
 # ============================================================
-# The 121-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim,
+# The 129-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim,
 # printing ALL LAWS VERIFIED. `make test` runs the manifest — which
 # since ADR-0098 names exactly this suite.
 # ============================================================
@@ -236,6 +244,10 @@ $(COV_DIR)/coverage-run: $(COV_OBJS) | $(COV_DIR)
 	    ./$(COV_DIR)/$$s >/dev/null || { echo "coverage: $$s FAILED"; exit 1; }; \
 	done
 	@touch $(COV_DIR)/coverage-run
+
+# the dependency files the DEPFLAGS wrote (missing ones are fine on
+# the first build — the wildcard guards the include)
+-include $(wildcard $(BUILD)/acta/*.d)
 
 clean:
 	rm -rf $(BUILD) $(COV_DIR)

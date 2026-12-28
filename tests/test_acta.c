@@ -1377,6 +1377,172 @@ int main(void)
         acta_close(a);
     }
 
+    /* ============ L4 (cont.): the cursor-scoped readout (ADR-0108) ============ */
+    {
+        acta *a = acta_open("cursordiff");
+        const acta_trace *t;
+        acta_seq f1, f2, f3, f4;
+        acta_node *root, *n;
+
+        /* frame 1 @ seq 1: a label at x=0 */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "label", "l");
+        acta_node_rect(n, 0, 0, 40, 16);
+        acta_node_text(n, "one");
+        f1 = acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.12 the first frame's readout has no base (from 0, "
+            "everything added)",
+            f1 == 1 && t->from == 0 && t->added == 2 &&
+            t->removed == 0 && t->changed == 0);
+
+        /* an act, then frame 2 @ seq 3: the label moved to x=100 */
+        (void)acta_commit(a, "app.act", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);                        /* 2 */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "label", "l");
+        acta_node_rect(n, 100, 0, 40, 16);
+        acta_node_text(n, "one");
+        f2 = acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.13 with no undo, the base is the previous frame "
+            "(from == its seq, the moved node counts changed once)",
+            f2 == 3 && t->from == 1 && t->changed == 1 &&
+            t->added == 0 && t->removed == 0 &&
+            t->has_damage && t->damage_x == 0.0 && t->damage_w == 140.0);
+
+        /* THE A8 SCENARIO: undo the act (cursor 1, frame 2's entry
+         * is in the invisible tail), then build frame 3. The
+         * pre-ADR-0108 readout diffed against the last BUILT frame
+         * (the pre-undo one — a build-pipeline metric); the
+         * cursor-scoped readout diffs against the VISIBLE
+         * prefix's last frame — frame 1 — and the readout's from
+         * names it. */
+        acta_undo(a);                                             /* cursor 1 */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "label", "l");
+        acta_node_rect(n, 0, 0, 40, 16);
+        acta_node_text(n, "one");
+        f3 = acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.14 after an undo, the readout is cursor-scoped: the "
+            "diff base is the VISIBLE prefix's last frame (from == "
+            "its seq), not the pre-undo build; a frame matching the "
+            "visible state's own baseline owes NOTHING (added/"
+            "removed/changed all zero, no damage)",
+            f3 == 3 && t->from == 1 &&
+            t->added == 0 && t->removed == 0 && t->changed == 0 &&
+            !t->has_damage);
+
+        /* the frame entry's justification cites the VISIBLE base
+         * (the readout's claim and its citation agree) */
+        {
+            const acta_entry *e = acta_at(a, f3);
+            LAW("L4.15 the frame entry's just names its readout's "
+                "base (the citation is the from field)",
+                e && e->njust == 1 && e->just[0] == 1);
+        }
+
+        /* redo restores the served base: undo past a frame, redo
+         * back, build — the base is the redone frame again */
+        acta_redo(a);                     /* cursor 2 */
+        acta_redo(a);                     /* cursor 3: frame 3 visible */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "label", "l");
+        acta_node_rect(n, 100, 0, 40, 16);
+        acta_node_text(n, "one");
+        f4 = acta_frame_end(a);
+        t = acta_trace_last(a);
+        LAW("L4.16 redo re-serves the base: after undo + redo, the "
+            "next frame diffs against the redone frame (from == its "
+            "seq, the moved node changed once — the visible "
+            "transition, described)",
+            f4 == 4 && t->from == 3 && t->changed == 1 &&
+            t->added == 0 && t->removed == 0);
+
+        /* truncation kills the tail's tables: undo past BOTH frames
+         * and commit a plain act — the tail entries die, their "
+         * tables go with them, and the next frame's base is the "
+         * oldest surviving frame */
+        acta_undo(a);                                             /* cursor 3 */
+        acta_undo(a);                                             /* cursor 2 */
+        acta_undo(a);                                             /* cursor 1 */
+        (void)acta_commit(a, "app.act2", "{}", NULL, 0,
+                          ACTA_HUMAN, NULL);              /* seq 2: the
+                                          * tail (frame@3) dies */
+        root = acta_frame_begin(a);
+        n = acta_node_child(root, "label", "l");
+        acta_node_rect(n, 0, 0, 40, 16);
+        acta_node_text(n, "one");
+        (void)acta_frame_end(a);                                 /* seq 3 */
+        t = acta_trace_last(a);
+        LAW("L4.17 a truncated frame's table dies with it: after "
+            "the tail is cut, the base falls back to the oldest "
+            "SURVIVING frame (from == its seq), never a dangling "
+            "key",
+            t->from == 1);
+
+        /* compaction folds frames like any entry: a frame inside
+         * the fold is not a visible frame ever again (acta_at
+         * answers the epoch), and its table retires — the next
+         * frame after a total fold is a first-frame readout */
+        {
+            acta *c = acta_open("cursordiff-fold");
+            acta_seq fr;
+            (void)acta_commit(c, "x", "{}", NULL, 0, ACTA_HUMAN, NULL);
+            root = acta_frame_begin(c);
+            n = acta_node_child(root, "label", "l");
+            acta_node_rect(n, 0, 0, 40, 16);
+            acta_node_text(n, "one");
+            fr = acta_frame_end(c);                              /* 2 */
+            (void)acta_commit(c, "y", "{}", NULL, 0, ACTA_HUMAN, NULL);
+            root = acta_frame_begin(c);
+            n = acta_node_child(root, "label", "l");
+            acta_node_rect(n, 0, 0, 40, 16);
+            acta_node_text(n, "one");
+            (void)acta_frame_end(c);                             /* 4 */
+            (void)fr;
+            /* fold everything: keep 0 */
+            LAW("L4.18 a folded frame is never a base again (its "
+                "table retires at the fold): the next frame is a "
+                "first-frame readout (from 0, everything added) — "
+                "the conservative, honest answer",
+                acta_compact(c, 0, NULL, NULL) == 4 &&
+                (root = acta_frame_begin(c),
+                 n = acta_node_child(root, "label", "l"),
+                 acta_node_rect(n, 0, 0, 40, 16),
+                 acta_node_text(n, "one"),
+                 (void)acta_frame_end(c),
+                 t = acta_trace_last(c),
+                 t->from == 0 && t->added == 2 && t->changed == 0));
+            acta_close(c);
+        }
+
+        /* a restored twin has NO tables (restore replays payloads,
+         * not derivations): its first frame is a first-frame
+         * readout — over-wide, never under-wide (safe for the
+         * damage-driven channel) */
+        {
+            acta *r = acta_open("cursordiff-restore");
+            char *dump = dup_str(acta_dump(a));
+            acta_restore(r, dump);
+            free(dump);
+            root = acta_frame_begin(r);
+            n = acta_node_child(root, "label", "l");
+            acta_node_rect(n, 0, 0, 40, 16);
+            acta_node_text(n, "one");
+            (void)acta_frame_end(r);
+            t = acta_trace_last(r);
+            LAW("L4.19 a restored session's first frame is a "
+                "first-frame readout (the tables are derivations, "
+                "not history — restore replays payloads) — the "
+                "over-wide diff is the honest conservative answer",
+                t->from == 0 && t->added == 2);
+            acta_close(r);
+        }
+        acta_close(a);
+    }
+
     /* ============ L5 (cont.): the region render (ADR-0106) ============ */
     {
         acta *a = acta_open("region");
