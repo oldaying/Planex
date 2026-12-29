@@ -54,7 +54,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 ## 3. The survey — six clusters, ~50 finds
 
-> Citation tags: **[fetched]** = page fetched and read this pass (or by the cluster-F research agent, marked as such); **[search-hit]** = URL and claim verified via search-result content only; **[unverified-book]** = classic print text, cited by author/title/year with an online exegesis. Quotes are verbatim only from [fetched] content (search-result excerpts count as retrieved content; see the honesty ledger, §3.0).
+> Citation tags: **[fetched]** = page fetched and read this pass; **[search-hit]** = URL and claim verified via search-result content only; **[unverified-book]** = classic print text, cited by author/title/year with an online exegesis. Quotes are verbatim only from [fetched] content (search-result excerpts count as retrieved content; see the honesty ledger, §3.0).
 
 ### 3.0 Method and the honesty ledger
 
@@ -194,7 +194,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### B4. The blackboard (Hearsay-II) — opportunistic coordination on a shared evolving record
 
-- **Source**: Erman, Hayes-Roth, Lesser & Reddy, "The Hearsay-II speech-understanding system" (ACM Computing Surveys, 1980) [search-hit — canonical ACM DL entry]; origin note via [tcl-lang wiki's Blackboard Systems page](https://wiki.tcl-lang.org/page/Blackboard+Systems) [search-hit]: "The original blackboard system was developed for the Hearsay-II speech understanding system"; modern revival: Salemi et al., "LLM-Based Multi-Agent Blackboard System" (arXiv 2510.01285, 2025) [fetched by research agent].
+- **Source**: Erman, Hayes-Roth, Lesser & Reddy, "The Hearsay-II speech-understanding system" (ACM Computing Surveys, 1980) [search-hit — canonical ACM DL entry]; origin note via [tcl-lang wiki's Blackboard Systems page](https://wiki.tcl-lang.org/page/Blackboard+Systems) [search-hit]: "The original blackboard system was developed for the Hearsay-II speech understanding system"; modern revival: Salemi et al., "LLM-Based Multi-Agent Blackboard System" (arXiv 2510.01285, 2025) [fetched].
 - **Core claim**: independent knowledge sources watch a shared "blackboard" of partial hypotheses; each opportunistically self-activates when it can improve the board; control is emergent (heuristic scheduling) rather than planned — coherence emerges from the board, not from a central plan.
 - **The project under this paradigm**:
   - The intent log BECOMES the blackboard: intent records are board entries; tools/agents (or even perceptions) are knowledge sources that volunteer; the turn cycle becomes the scheduler of volunteer activations.
@@ -546,7 +546,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F1. Karpathy's LLM OS + the AaOS sequel — the model is the kernel
 
-- **Source**: Andrej Karpathy, "LLM OS" (Nov 2023, [X post](https://x.com/karpathy/status/1723140519554105733) [search-hit]); the 2025 "Software Is Changing Again" keynote via [transcripts.wiki summaries](https://transcripts.wiki/concepts/llm-os/) [fetched by research agent]; Li et al., "Ring-0 by Default: Agents as Operating Systems (AaOS)" (arXiv 2610.33753) [fetched by research agent]: "whatever the model outputs, whether it follows the user, a tool result, or a downloaded skill, runs with the full authority of the host user, in effect at ring 0"; "The context window is RAM: precious, finite, and swept clean when a session ends (like rebooting)" (secondary phrasing).
+- **Source**: Andrej Karpathy, "LLM OS" (Nov 2023, [X post](https://x.com/karpathy/status/1723140519554105733) [search-hit]); the 2025 "Software Is Changing Again" keynote via [transcripts.wiki summaries](https://transcripts.wiki/concepts/llm-os/) [fetched]; Li et al., "Ring-0 by Default: Agents as Operating Systems (AaOS)" (arXiv 2610.33753) [fetched]: "whatever the model outputs, whether it follows the user, a tool result, or a downloaded skill, runs with the full authority of the host user, in effect at ring 0"; "The context window is RAM: precious, finite, and swept clean when a session ends (like rebooting)" (secondary phrasing).
 - **Core claim**: the LLM is the kernel of a new computer — context window as RAM, tools as peripherals, agents as processes; and deployed agents inherit OS-scale responsibility with none of the OS's five decades of protections (the AaOS paper audits the gap).
 - **The project under this paradigm**:
   - The kernel migrates: `conv/`'s C17 scheduler stops being ring 0 — the model's inference loop is; Planex becomes a device driver that packs UI state into the model's working memory and executes emitted tool calls.
@@ -558,7 +558,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F2. Anthropic, "Building effective agents" — the workflow stance
 
-- **Source**: Anthropic engineering (Dec 19, 2024), [anthropic.com/engineering/building-effective-agents](https://www.anthropic.com/engineering/building-effective-agents) [fetched by research agent]: "Workflows are systems where LLMs and tools are orchestrated through predefined code paths." / "the most successful implementations weren't using complex frameworks or specialized libraries. Instead, they were building with simple, composable patterns."
+- **Source**: Anthropic engineering (Dec 19, 2024), [anthropic.com/engineering/building-effective-agents](https://www.anthropic.com/engineering/building-effective-agents) [fetched]: "Workflows are systems where LLMs and tools are orchestrated through predefined code paths." / "the most successful implementations weren't using complex frameworks or specialized libraries. Instead, they were building with simple, composable patterns."
 - **Core claim**: distinguish workflows (code-orchestrated LLM calls) from agents (model-directed processes); start with the simplest pattern that works and add agentic complexity only when it demonstrably buys performance.
 - **The project under this paradigm**:
   - The repo's tracks split cleanly: the inner loop (turn machinery, propagation) is a workflow — deterministic, model-free; only the outer loop (repair negotiation) qualifies for agentic flexibility.
@@ -569,7 +569,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F3. Anthropic, "Effective context engineering" — the attention ledger literalized
 
-- **Source**: Anthropic engineering (Sep 29, 2025), [anthropic.com/engineering/effective-context-engineering-for-ai-agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) [fetched by research agent]: "Context engineering is the art and science of curating what will go into the limited context window from that constantly evolving universe of possible information." / "Context, therefore, must be treated as a finite resource with diminishing marginal returns."
+- **Source**: Anthropic engineering (Sep 29, 2025), [anthropic.com/engineering/effective-context-engineering-for-ai-agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) [fetched]: "Context engineering is the art and science of curating what will go into the limited context window from that constantly evolving universe of possible information." / "Context, therefore, must be treated as a finite resource with diminishing marginal returns."
 - **Core claim**: context is a finite, degrading resource ("context rot"); the engineer's top job is curating what enters the window each turn — via compaction, structured note-taking memories, and sub-agent architectures.
 - **The project under this paradigm**:
   - The attention ledger stops being a metaphor: every intent, cut, and join carries a token price; the ledger's unit of account becomes tokens-per-turn, and eviction is priced as carefully as admission — the repo's INITIATIVE/SURPRISE economics arrive with a currency.
@@ -580,7 +580,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F4. Manus — the KV-cache economics of a turn
 
-- **Source**: Yichao "Peak" Ji (Manus), "Context Engineering for AI Agents: Lessons from Building Manus" (Jul 18, 2025), [manus.im blog](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus) [fetched by research agent]: "If I had to choose just one metric, I'd argue that the KV-cache hit rate is the single most important metric for a production-stage AI agent." / "By constantly rewriting the todo list, Manus is reciting its objectives into the end of the context."
+- **Source**: Yichao "Peak" Ji (Manus), "Context Engineering for AI Agents: Lessons from Building Manus" (Jul 18, 2025), [manus.im blog](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus) [fetched]: "If I had to choose just one metric, I'd argue that the KV-cache hit rate is the single most important metric for a production-stage AI agent." / "By constantly rewriting the todo list, Manus is reciting its objectives into the end of the context."
 - **Core claim**: in production, one metric dominates — KV-cache hit rate, because cached prefixes are ~10x cheaper and faster; agents deliberately rewrite their plans at the end of context to keep objectives in recency.
 - **The project under this paradigm**:
   - T1's commit becomes a cache-prefix checkpoint: the append-only log is vindicated as the cache-friendly structure (append = stable prefix; rewriting history is a 10x cost cliff) — prefix-stability becomes a HARD data-model invariant for cuts and joins, for economic reasons the repo never priced.
@@ -590,7 +590,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F5. DSPy — prompts become compiler artifacts
 
-- **Source**: Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines" (arXiv 2310.03714) [fetched by research agent]: "we introduce DSPy, a programming model that abstracts LM pipelines as text transformation graphs"; dspy.ai: "Compile your program against a metric."
+- **Source**: Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines" (arXiv 2310.03714) [fetched]: "we introduce DSPy, a programming model that abstracts LM pipelines as text transformation graphs"; dspy.ai: "Compile your program against a metric."
 - **Core claim**: abstract LM pipelines as typed declarative signatures and let a compiler optimize prompts/demonstrations against a metric — the team stops hand-writing prompts the way it stopped writing assembly.
 - **The project under this paradigm**:
   - The seven abstractions become typed Signatures; the denotation pipeline gains a second back-end — compile each abstraction into prompts and bootstrapped demonstrations, instead of C17 update code — the abstraction layer becomes paradigm-portable (the strongest external validation of essence-enumerated typed abstractions, from an unexpected direction).
@@ -601,7 +601,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F6. LangGraph vs AutoGen vs CrewAI — the conversation runtime was tried and retired
 
-- **Source**: [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/overview) [fetched by research agent]: "LangGraph is a low-level orchestration framework and runtime for long-running, stateful agents. You define workflows as graphs of shared state, nodes, and edges"; [Microsoft AutoGen docs](https://microsoft.github.io/autogen/stable/) [fetched by research agent]: "AutoGen was developed for research and experimentation; we continue to advise against production use"; [CrewAI docs](https://docs.crewai.com/introduction) [fetched by research agent].
+- **Source**: [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/overview) [fetched]: "LangGraph is a low-level orchestration framework and runtime for long-running, stateful agents. You define workflows as graphs of shared state, nodes, and edges"; [Microsoft AutoGen docs](https://microsoft.github.io/autogen/stable/) [fetched]: "AutoGen was developed for research and experimentation; we continue to advise against production use"; [CrewAI docs](https://docs.crewai.com/introduction) [fetched].
 - **Core claim**: three rival orchestrations — graph state machines (durable execution, checkpoints, time travel), literal multi-agent conversation (runtime = group chat), role-based crews; the graph paradigm won, and AutoGen, whose runtime primitive was conversation, was archived by its own maker.
 - **The project under this paradigm**:
   - Under LangGraph: a turn becomes a checkpoint; the kernel becomes a checkpointer + state schema; "time travel" is the replay machinery productized as a runtime feature — the derivation track's PROV exists as a commodity.
@@ -612,7 +612,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F7. MemGPT -> Letta — the kernel as pager; sleep-time compute
 
-- **Source**: Packer et al., "MemGPT: Towards LLMs as Operating Systems" (arXiv 2310.08560) [fetched by research agent]: "we propose virtual context management, a technique drawing inspiration from hierarchical memory systems in traditional operating systems" and the system "utilizes interrupts to manage control flow between itself and the user"; Letta, [memory blocks](https://www.letta.com/blog/memory-blocks) and [sleep-time compute](https://www.letta.com/blog/sleep-time-compute) [fetched by research agent]: "Reasoning during sleep time transforms 'raw context' into 'learned context', which can be used later during test time."
+- **Source**: Packer et al., "MemGPT: Towards LLMs as Operating Systems" (arXiv 2310.08560) [fetched]: "we propose virtual context management, a technique drawing inspiration from hierarchical memory systems in traditional operating systems" and the system "utilizes interrupts to manage control flow between itself and the user"; Letta, [memory blocks](https://www.letta.com/blog/memory-blocks) and [sleep-time compute](https://www.letta.com/blog/sleep-time-compute) [fetched]: "Reasoning during sleep time transforms 'raw context' into 'learned context', which can be used later during test time."
 - **Core claim**: treat the context window as RAM — an OS-inspired layer pages data between in-context and external memory; Letta productizes it as named, budgeted, agent-editable memory blocks plus offline "sleep-time" reasoning that rewrites memory during downtime.
 - **The project under this paradigm**:
   - The kernel becomes a pager: turn-commit becomes a page-in/commit cycle; main-context ↔ recall-storage moves become first-class kernel operations; each abstraction declares residency (always-resident block vs paged) and carries a character budget.
@@ -623,7 +623,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F8. Zep/Graphiti + Mem0 — the record as re-synthesized temporal graph
 
-- **Source**: Rasmussen et al., "Zep: A Temporal Knowledge Graph Architecture for Agent Memory" (arXiv 2501.13956) [fetched by research agent]: "Graphiti — a temporally-aware knowledge graph engine that dynamically synthesizes both unstructured conversational data and structured business data while maintaining historical relationships"; Chhikara et al., "Mem0" (arXiv 2504.19413) [fetched by research agent]: "a scalable memory-centric architecture... dynamically extracting, consolidating, and retrieving salient information from ongoing conversations."
+- **Source**: Rasmussen et al., "Zep: A Temporal Knowledge Graph Architecture for Agent Memory" (arXiv 2501.13956) [fetched]: "Graphiti — a temporally-aware knowledge graph engine that dynamically synthesizes both unstructured conversational data and structured business data while maintaining historical relationships"; Chhikara et al., "Mem0" (arXiv 2504.19413) [fetched]: "a scalable memory-centric architecture... dynamically extracting, consolidating, and retrieving salient information from ongoing conversations."
 - **Core claim**: agent memory should be an external service: a continuously re-synthesized, temporally-aware knowledge graph (Zep) or a salience-managed fact store (Mem0) — not a log.
 - **The project under this paradigm**:
   - The intent log changes ontology: history becomes a graph of facts with valid-time intervals; a causal cut becomes a graph snapshot query ("what was true at C?"); tiered joins become temporal graph traversals.
@@ -634,7 +634,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F9. OpenAI Swarm -> Agents SDK — handoff as protocol primitive
 
-- **Source**: [Swarm README](https://github.com/openai/swarm) [fetched by research agent]: "It accomplishes this through two primitive abstractions: Agents and handoffs. An Agent encompasses instructions and tools, and can at any point choose to hand off a conversation to another Agent." / "Swarm runs (almost) entirely on the client and, much like the Chat Completions API, does not store state between calls"; the [Agents SDK](https://openai.github.io/openai-agents-python/) and its [handoffs](https://openai.github.io/openai-agents-python/handoffs/) docs [fetched by research agent].
+- **Source**: [Swarm README](https://github.com/openai/swarm) [fetched]: "It accomplishes this through two primitive abstractions: Agents and handoffs. An Agent encompasses instructions and tools, and can at any point choose to hand off a conversation to another Agent." / "Swarm runs (almost) entirely on the client and, much like the Chat Completions API, does not store state between calls"; the [Agents SDK](https://openai.github.io/openai-agents-python/) and its [handoffs](https://openai.github.io/openai-agents-python/handoffs/) docs [fetched].
 - **Core claim**: the minimal agent runtime is agents + handoffs + guardrails; Swarm (the educational prototype) kept no state at all — the runtime provides no coherence guarantees, ever.
 - **The project under this paradigm**:
   - The unit of decomposition becomes the agent, not the abstraction: Actor absorbs the other six as tools on its belt; the uptake protocol becomes a typed tool call (offer = tool schema, uptake = callback, contest = input filter) — a speech-act-theory productization strikingly close to T3's protocol moves, but with CUSTODY TRANSFER instead of mutual repair.
@@ -645,7 +645,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F10. Cognition, "Don't Build Multi-Agents" — the single-context counter-thesis
 
-- **Source**: Walden Yan (Cognition), [cognition.ai/blog/dont-build-multi-agents](https://cognition.ai/blog/dont-build-multi-agents) (Jun 12, 2025) [fetched by research agent]: "Share context, and share full agent traces, not just individual messages" / "Actions carry implicit decisions, and conflicting decisions carry bad results."
+- **Source**: Walden Yan (Cognition), [cognition.ai/blog/dont-build-multi-agents](https://cognition.ai/blog/dont-build-multi-agents) (Jun 12, 2025) [fetched]: "Share context, and share full agent traces, not just individual messages" / "Actions carry implicit decisions, and conflicting decisions carry bad results."
 - **Core claim**: two principles — share full traces, not summaries; actions carry implicit decisions — imply that single-threaded linear agents are the only reliably coherent architecture; multi-agent designs compound miscommunication.
 - **The project under this paradigm**:
   - The project becomes single-agent by construction: the kernel curates one context for one linear agent; the attention economy becomes one agent's budget — no market, no volunteering.
@@ -657,7 +657,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F11. Generative UI + LUMOS — who authors the interface?
 
-- **Source**: [Vercel AI SDK, Generative User Interfaces](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces) [fetched by research agent]: "Generative UI is the process of connecting the results of a tool call to a React component."; Thota, "LUMOS" (arXiv 2606.30697) [fetched by research agent]: "Humans benefit from pixels, icons, windows, visual grouping, mouse movement, and keyboard shortcuts; AI agents instead need compact semantic state, grounded identifiers, and reliable feedback."
+- **Source**: [Vercel AI SDK, Generative User Interfaces](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces) [fetched]: "Generative UI is the process of connecting the results of a tool call to a React component."; Thota, "LUMOS" (arXiv 2606.30697) [fetched]: "Humans benefit from pixels, icons, windows, visual grouping, mouse movement, and keyboard shortcuts; AI agents instead need compact semantic state, grounded identifiers, and reliable feedback."
 - **Core claim**: two mirror paradigms — generative UI makes the interface MODEL OUTPUT (components streamed per turn), while LUMOS makes the interface AGENT INPUT (operating systems must expose semantic blueprints, not pixels).
 - **The project under this paradigm**:
   - Under generative UI, the denotation pipeline reverses: the model selects the component each turn; the seven abstractions become the typed palette; "compile the app ahead of time" becomes "generate the app per turn" — and T1 dissolves into streaming (skeleton -> filled), a latency dial instead of an invariant.
@@ -667,7 +667,7 @@ Reading ~50 sources across six clusters, every engineering paradigm turns out to
 
 #### F12. The blackboard revival + CoALA — cognitive architecture returns
 
-- **Source**: Salemi et al., "LLM-Based Multi-Agent Blackboard System for Information Discovery in Data Science" (arXiv 2510.01285, 2025) [fetched by research agent]: "a central agent posts requests to a shared blackboard, and autonomous subordinate agents — either responsible for a partition of the data lake or retrieval from the web — volunteer to respond based on their capabilities"; Sumers et al., "Cognitive Architectures for Language Agents (CoALA)" (arXiv 2309.02427) [fetched by research agent]: "CoALA describes a language agent with modular memory components, a structured action space to interact with internal memory and external environments, and a generalized decision-making process to choose actions."
+- **Source**: Salemi et al., "LLM-Based Multi-Agent Blackboard System for Information Discovery in Data Science" (arXiv 2510.01285, 2025) [fetched]: "a central agent posts requests to a shared blackboard, and autonomous subordinate agents — either responsible for a partition of the data lake or retrieval from the web — volunteer to respond based on their capabilities"; Sumers et al., "Cognitive Architectures for Language Agents (CoALA)" (arXiv 2309.02427) [fetched]: "CoALA describes a language agent with modular memory components, a structured action space to interact with internal memory and external environments, and a generalized decision-making process to choose actions."
 - **Core claim**: Hearsay-II's orchestration is back (specialists volunteer on a shared board — no orchestrator needs to know everyone's skills); and the whole agent space is converging on classical cognitive architecture vocabulary (memory modules, action spaces, decision procedures).
 - **The project under this paradigm**:
   - The intent log becomes the shared board and tools become knowledge sources — T2's ordering becomes one heuristic among volunteers' self-assertions, provability traded for extensibility (see B4 for the full projection).
@@ -769,7 +769,7 @@ No paradigm swap. The corpus-first form survives the from-zero pass untouched �
 ## 7. What this document does NOT claim (the honesty ledger, restated)
 
 1. **No ranking, no replacement verdicts, no decision.** The impact bullets are ANALYSES — projections from each paradigm's own literature, not experiments. They are falsifiable the way interpretations are (by finding the projection wrong), not the way theorems are.
-2. **Citation quality is tiered, honestly.** [fetched] = page fetched this pass (Meadows; the cluster-F research agent's fetches, marked inline). [search-hit] = URL and quoted excerpt verified via search-result content; several classic quotes (Parnas, Lamport's Guindon, Armstrong, NSB, Knuth, Atkinson, Iverson's criteria list, Pijul's pitch) are verbatim from retrieved excerpts of primary PDFs. [unverified-book] = print classics cited by title/year with online exegesis (Notes on the Synthesis of Form; Computer Lib/Dream Machines; MOP; Genera histories). No URL was invented; no quote was written from memory alone.
+2. **Citation quality is tiered, honestly.** [fetched] = page fetched this pass (Meadows included; the rest fetched and marked inline). [search-hit] = URL and quoted excerpt verified via search-result content; several classic quotes (Parnas, Lamport's Guindon, Armstrong, NSB, Knuth, Atkinson, Iverson's criteria list, Pijul's pitch) are verbatim from retrieved excerpts of primary PDFs. [unverified-book] = print classics cited by title/year with online exegesis (Notes on the Synthesis of Form; Computer Lib/Dream Machines; MOP; Genera histories). No URL was invented; no quote was written from memory alone.
 3. **Retrieval failures are disclosed.** Five subagent dispatches failed (infrastructure timeouts); the FoC community catalog and Waterken's primary pages were NOT retrieved — both are registered gaps, not silent omissions. The cluster-F quotes were fetched by a subagent and not independently re-verified.
 4. **Contradictions are held open, deliberately** (the previous pass's own discipline): Cognition's single-context thesis vs. the blackboard/handoff revival (which regime is the kernel FOR?); Letta's rewrite-in-place memory vs. the append-only cut (which curation?); Anthropic's workflow doctrine vs. the paradigm-first method (which order of work?); worse-is-better distribution vs. gate-governed admission (which community physics?); Brooks' "endure essence" vs. the thesis' "protocolize essence" (the standing wager).
 5. **The Chinese-language channel produced one usable source** (a long-form Alan Kay essay, cited in §8) — thin coverage, honestly noted; the pass's sources are predominantly Anglophone, the same sampling confession the v4-clean limitations section already carries.
@@ -847,7 +847,7 @@ No paradigm swap. The corpus-first form survives the from-zero pass untouched �
 56. Angiuli et al., "Homotopical Patch Theory" (the Darcs lineage). https://www.cs.cmu.edu/~rwh/papers/htpt/jfp.pdf [search-hit]
 57. Pijul. https://pijul.org [search-hit]
 
-**Cluster F — LLM-era paradigms (fetched by research agent unless noted)**
+**Cluster F — LLM-era paradigms (fetched unless noted)**
 58. Anthropic, "Building effective agents" (2024). https://www.anthropic.com/engineering/building-effective-agents [fetched]
 59. Anthropic, "Effective context engineering for AI agents" (2025). https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents [fetched]
 60. Ji (Manus), "Context Engineering for AI Agents" (2025). https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus [fetched]

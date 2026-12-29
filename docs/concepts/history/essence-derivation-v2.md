@@ -1,6 +1,6 @@
 # Essence Derivation v2
 
-> **Status**: Replaces v1. Based on 6 parallel research agents' reports (`research/reports/00-summary.md`).
+> **Status**: Replaces v1. Based on six parallel research reports (`research/reports/00-summary.md`).
 >
 > **Method change from v1**: v1 was a single-author derivation from a minimal UI definition. v2 is grounded in 6 independent literature surveys covering: UI early history (Sketchpad → CUA), HCI theory (GOMS → Dourish), functional/reactive UI (Conal → re-frame), modern UI architecture (React → ImGui), phenomenology (Heidegger → Turkle), and mathematical formalization (denotational design → statecharts).
 >
@@ -14,7 +14,7 @@ v1 derived 3 essence categories (State / Communication / Presentation) from a mi
 
 This matters because Planex's claim is essence-driven. If the derivation rests on a single author's intuition, "essence" becomes marketing. v2 grounds the derivation in 60 years of UI literature across 6 traditions, then asks: **what categories actually emerge from this body of evidence?**
 
-The 6 agents' reports are archived in `research/reports/`. This document is the synthesis.
+The six reports are archived in `research/reports/`. This document is the synthesis.
 
 ---
 

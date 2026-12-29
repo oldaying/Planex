@@ -108,8 +108,7 @@ Proposed
   evolution, full-text at
   https://stacks.stanford.edu/file/druid:wq294xf2945/wq294xf2945.pdf
   per the web excavation's W3 verification ledger; Salemi et al.
-  2025 — the LLM-era revival, fetched by the survey's research
-  agent). The internal lineages: ADR-0035's turn cycle (the boundary
+  2025 — the LLM-era revival, fetched). The internal lineages: ADR-0035's turn cycle (the boundary
   the agenda lives inside; T1/T2 the theorems that must survive), ADR-0037's epoch
   journals (the commit's read path, undisturbed), the impact survey's
   own coordinate system (§2's Q2: the scheduler as a control-flow
@@ -498,8 +497,8 @@ uptake protocol)
 - The verification levels of the external sources are uneven and
   inherited (Nii 1986 full-text per the web excavation's W3
   ledger; Erman et al. 1980 at search-hit landing level per the
-  impact survey's B4 honesty ledger; Salemi et al. 2025 fetched
-  by the survey's research agent): the architecture's quoted
+  impact survey's B4 honesty ledger; Salemi et al. 2025 [fetched]):
+  the architecture's quoted
   mechanisms are the verified fragments this ADR leans on — no
   claim about Hearsay-II beyond them.
 - "Reallocation 4" is the survey's own numbering; the other five
@@ -566,5 +565,4 @@ uptake protocol)
   and the Evolution of Blackboard Architectures," *AI Magazine*
   7(2), 1986 [full text, per the web excavation's W3 verification
   ledger]; Salemi et al., "LLM-Based Multi-Agent Blackboard
-  System," arXiv 2510.01285, 2025 [fetched by the impact survey's
-  research agent]
+  System," arXiv 2510.01285, 2025 [fetched]

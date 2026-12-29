@@ -1,8 +1,8 @@
 # Planex Essence Derivation v3 — A First-Principles Audit
 
-> **Status**: Design analysis, not yet an ADR. Author: Super Z. Date: 2026-08-27.
+> **Status**: Design analysis, not yet an ADR. Date: 2026-08-27.
 >
-> Triggered by the user's directive (session continuation): "Planex's current design is not necessarily correct — we need to improve the design from the standpoint of 'derivation from UI essence'."
+> Triggered by the owner's directive: "Planex's current design is not necessarily correct — we need to improve the design from the standpoint of 'derivation from UI essence'."
 >
 > This document **does not patch docs**. It questions whether the existing 5 abstractions (Estimate / Closure / Perception / Relation / px_loop) are the right set after re-deriving UI essence from first principles — and proposes concrete API-level refactoring paths.
 >

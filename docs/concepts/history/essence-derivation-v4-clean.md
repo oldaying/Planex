@@ -1,6 +1,6 @@
 # Planex Essence Derivation v4 — Clean-Room
 
-> **Status**: Design + code verification, **with methodological caveat** (see Part VII). Author: Super Z. Date: 2026-08-27.
+> **Status**: Design + code verification, **with methodological caveat** (see Part VII). Date: 2026-08-27.
 >
 > Supersedes (as design direction, not as historical record): ADR-0009 (Proposed) and essence-derivation-v3.md § V (Path B).
 >

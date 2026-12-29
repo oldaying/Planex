@@ -189,7 +189,7 @@ Leaks are categorized into two tiers because not all leaks are equally damaging 
 | 10 | `px_loop_replay(loop, n)` | — | — | matches name |
 | 11 | `px_loop_audit_clear(loop)` | — | — | mutator, matches name |
 
-Wait — there are 11 operations, not 9. Let me recount: from the section output above, the px_loop section has: `px_loop_new`, `px_loop_free`, `px_loop_step`, `px_loop_step_view_only`, `px_loop_pause`, `px_loop_resume`, `px_loop_is_paused`, `px_loop_audit_count`, `px_loop_audit_get`, `px_loop_replay`, `px_loop_audit_clear` = 11 operations. Correcting:
+The px_loop section's public face is eleven operations — `px_loop_new`, `px_loop_free`, `px_loop_step`, `px_loop_step_view_only`, `px_loop_pause`, `px_loop_resume`, `px_loop_is_paused`, `px_loop_audit_count`, `px_loop_audit_get`, `px_loop_replay`, `px_loop_audit_clear`:
 
 **Public operations (11):**
 

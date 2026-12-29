@@ -1,6 +1,6 @@
 # Documenting Planex's Documentation: Organization, Lifecycle, and Migration Plan
 
-> **Status:** Proposed. Date: 2026-08-28. Author: Super Z.
+> **Status:** Proposed. Date: 2026-08-28.
 >
 > **Applies to:** Planex v0.5 onward. Supersedes no prior ADR; companion to ADR-0010 (honesty downgrade), ADR-0013 (v0.5 leak-budget retire), and `abstraction-form.md` Prerequisite 3 (falsifiability engineering mechanisms).
 >
@@ -76,7 +76,7 @@ A reader looking for "what Planex claims is canonically true" cannot distinguish
 
 ### 2.1 Surveyed projects
 
-The three research agents surveyed 13 projects across three categories. The summary table below maps each project to its doc tree location, decision recording mechanism, and lifecycle state vocabulary.
+The three research passes surveyed 13 projects across three categories. The summary table below maps each project to its doc tree location, decision recording mechanism, and lifecycle state vocabulary.
 
 | Project | Category | Doc tree location | Decision recording | Lifecycle state mechanism |
 |---------|----------|-------------------|---------------------|---------------------------|
