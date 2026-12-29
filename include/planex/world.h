@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.21.2 — the architecture face (v9 architecture line,
+ * Status: v0.21.3 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -120,6 +120,10 @@
  * past an open turn's base is refused (the read-set's baseline
  * must stay answerable); a floor at or below the base folds
  * freely (the epoch's world snapshot answers it).
+ * v0.21.3 (ADR-0120): the campaign's derive chain — a second
+ * derive reads the first through the tracked reader; invariant
+ * I12 (the chain's value twin-agrees, composes, and is clean
+ * after settle). Zero kernel lines.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -133,8 +137,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 21
-#define PLANEX_VERSION_PATCH 2
-#define PLANEX_VERSION "0.21.2"
+#define PLANEX_VERSION_PATCH 3
+#define PLANEX_VERSION "0.21.3"
 
 #ifdef __cplusplus
 extern "C" {

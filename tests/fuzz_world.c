@@ -68,6 +68,12 @@
  *      so create/act/erase and the turn's BUFFERED acts all move
  *      it: the presented world, mid-gesture, is a state the
  *      campaign owes.
+ *   I12 the derive chain (ADR-0120) — a second derive reads the
+ *      first through the tracked reader (the dependency is the
+ *      target's VALUE stamp): the chain's value twin-agrees,
+ *      composes (plus-one over the base), and is clean right
+ *      after settle — the derived-on-derived topology the battery
+ *      pins in isolation, now drawn under the twin oracle.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -193,6 +199,19 @@ static double d_total(void *ctx, world_read *r)
                                           * reader's NEXT call */
     }
     return sum;
+}
+
+/* ADR-0120: the chain — a derive reading ANOTHER derive through
+ * the tracked reader (world_read_derive ensures the dependency
+ * first, then the value; the dependency is recorded as the target
+ * derive's VALUE stamp, so an unchanged total propagates nothing
+ * — the early cutoff rides the chain). The topology the battery
+ * pins in isolation; the campaign now draws it. */
+static double d_total_plus(void *ctx, world_read *r)
+{
+    double base = world_read_derive(r, "total");
+    (void)ctx;
+    return base + 1.0;
 }
 
 /* ================= the invariant checker ======================== */
@@ -772,11 +791,18 @@ static void apply_op(world *x, world *y, world_interactor *mx,
         size_t ny = world_settle(y);
         double vx = world_derive_value(x, "total");
         double vy = world_derive_value(y, "total");
+        double cx = world_derive_value(x, "total-plus");
+        double cy = world_derive_value(y, "total-plus");
         CHECK(nx == ny, "twin settles agree (count evaluated)");
         CHECK(vx == vy, "twin derive values agree");
+        CHECK(cx == cy, "twin CHAIN values agree (I12)");
+        CHECK(cx == vx + 1.0, "I12 the chain composes (plus-one)");
         CHECK(!world_derive_dirty(x, "total") &&
               !world_derive_dirty(y, "total"),
               "I11 clean right after settle");
+        CHECK(!world_derive_dirty(x, "total-plus") &&
+              !world_derive_dirty(y, "total-plus"),
+              "I12 the chain is clean right after settle");
         break;
     }
     case 21: {                           /* K4: affordances — a
@@ -837,6 +863,10 @@ static void harness_one(unsigned long long seed)
     world_vocab_define(y, &rect_def);
     (void)world_derive_new(x, "total", d_total, NULL);   /* K3 */
     (void)world_derive_new(y, "total", d_total, NULL);
+    (void)world_derive_new(x, "total-plus", d_total_plus, NULL);  /* the
+                                        * chain (ADR-0120): a derive
+                                        * reading a derive */
+    (void)world_derive_new(y, "total-plus", d_total_plus, NULL);
     world_mount(x, mx, "/fuzz/b1");
     world_mount(y, my, "/fuzz/b1");
 

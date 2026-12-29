@@ -63,8 +63,11 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # the composite face's direct lineage). The list serves ADR-0011's
 # rule ("a specific paper or book citation"); a genuinely cited author
 # outside the original six belongs on it, or the mechanism narrows the
-# rule it serves.
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth"
+# rule it serves. Mokhov joined at ADR-0120: the build-systems lineage
+# (Build Systems à la Carte, JFP 2020 — tracked dependencies with
+# minimality is that tradition's own thesis, and the settle legs and
+# the campaign's derive chain cite it as their precedent).
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

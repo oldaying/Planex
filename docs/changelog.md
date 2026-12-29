@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0120: The campaign's derive chain — the derived-on-derived topology, drawn (v0.21.3)
+
+- **A second derive joins the campaign's registration** ([tests/fuzz_world.c](../tests/fuzz_world.c)): `"total-plus"` reads `"total"` through the tracked reader — `world_read_derive` inside the derive's own evaluation, the re-entrant ensure path, the chain's actual code shape. Plus-one over the base: the composition is checkable as an arithmetic relation, not just twin-equality. Zero kernel lines changed; the battery stays 203 (ADR-0116's registered residual — "one flat derive; chains are the battery's, not the campaign's" — closes).
+- **Invariant I12 extends the settle op**: the chain's value twin-agrees, composes (`total-plus == total + 1`), and is clean on both twins right after settle — the derived-on-derived topology under the twin oracle at every interleaving the campaign generates (undo, turns in flight, compaction refusals, restore). Verified: 20k iterations on two seeds; ASan+UBSan 5k clean.
+- Depth two is the honest scope (stated in the CAVEATS): the re-entrant ensure, the value-stamp dependency, and the cutoff-through-the-chain are all exercised; deeper chains repeat the same edges, they are not new mechanism.
+
+
 ### Changed — ADR-0119: The compaction guard's turn arm — a gesture in flight holds its base (v0.21.2)
 
 - **`world__turns_foldable(a, floor)`** ([src/world/world.c](../src/world/world.c), the guard's third arm beside the machine and promise arms): a fold that would pass an open or confirm-awaiting turn's base (`base < floor`) is REFUSED — the turn's read-set was validated against the world at its base, and a base below the floor is unanswerable (`world__at` returns -1 there), which made validation list *every* read as a conflict: an untouched object read as "another actor changed it". The repro: base 3, three machine acts crossing it, `world_compact(a, 0, …)` — pre-guard the commit refused with `conflicts=1` for an object nobody touched; post-guard `compact=-1`, nothing folded. A floor at or below the base folds freely — the epoch's world snapshot (ADR-0114's own hook) answers `[1..floor]`, so the base's stamps stay consultable (K2.18 pins a clean commit across such a fold).

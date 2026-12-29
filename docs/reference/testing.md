@@ -35,7 +35,7 @@ registered future leg.
 | Quantity | Value | Reproduce |
 |---|---|---|
 | The 203-law battery | ~0.1 s | `make test_world` |
-| The fuzz campaign (ADR-0101; vocabulary ADR-0109, ADR-0116) | seconds (20k iters) | `make fuzz_world` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 22 ops incl. the world session (K1–K4: create/act/erase, the turn across ops, settle, affordances — I10/I11), the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
+| The fuzz campaign (ADR-0101; vocabulary ADR-0109, ADR-0116, ADR-0120) | seconds (20k iters) | `make fuzz_world` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 22 ops incl. the world session (K1–K4: create/act/erase, the turn across ops, settle, affordances — I10/I11) and the derive chain (I12, ADR-0120), the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
 | The tour | ~0.05 s | `./build/world_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
 | Full local gate route | < 1 s | `make clean && make test check-examples check-build-sync` |
