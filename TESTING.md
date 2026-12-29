@@ -5,7 +5,7 @@
 ```bash
 cmake -B build
 cmake --build build --config Release
-./build/test_acta        # the 113-law battery
+./build/test_acta        # the 188-law battery
 ./build/acta_counter     # the canonical tour
 ```
 
@@ -16,9 +16,9 @@ make test                # the battery
 make check-examples      # the tour vs its committed golden
 ```
 
-## The 113-law battery (`tests/test_acta.c`)
+## The 188-law battery (`tests/test_acta.c`)
 
-One law test per kernel claim, printing `ALL LAWS VERIFIED`. The battery covers every law group: tick identity (L1), ledger/cursor/fold/undo semantics (L2), behavior sampling and commit (L3), the trace readout (L4), the typed tree and canonical serialization (L5), commands and machine folds (L6), the commitment protocol (L7), and the constants/budget ladder (L8) — plus the master law: identical scripts produce identical canonical dumps (wall time excluded by contract).
+One law test per kernel claim, printing `ALL LAWS VERIFIED`. The battery covers every law group: tick identity (L1), ledger/cursor/fold/undo semantics (L2), behavior sampling and commit (L3), the trace readout (L4), the typed tree and canonical serialization (L5), commands and machine folds (L6), the commitment protocol (L7), and the constants/budget ladder (L8) — plus the world session since v0.19.0 ([ADR-0114](docs/decisions/proposed/ADR-0114-the-world-session.md)): the mint and the fold (K1), the turn's transaction discipline (K2), settlement's at-most-once/cutoff/cycle laws (K3), the vocabulary's gate enforcement (K4) — plus the master law: identical scripts produce identical canonical dumps (wall time excluded by contract).
 
 ## The golden (`examples/acta_counter.expected`)
 

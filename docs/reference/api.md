@@ -109,6 +109,51 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 
 ---
 
+## [K1] World — objects on the single gate
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Create | `acta_obj_id acta_world_create(acta *a, const char *type, const char *fields_json, acta_actor who)` | One `world.create` entry `{"id":N,"type":...,"fields":...}`; the id is **kernel-minted** (monotonic, never reused — undo and abort do not rewind the mint). Refused (0, no entry) when the type is not in the vocabulary. |
+| Act | `acta_seq acta_world_act(acta *a, acta_obj_id id, const char *verb, const char *fields_json, acta_actor who)` | One `world.act` entry replacing the object's fields. Refused when absent in the visible present or the verb is not currently afforded (K4's law). |
+| Erase | `acta_seq acta_world_erase(acta *a, acta_obj_id id, acta_actor who)` | One `world.erase` entry `{"id":N}` — the built-in verb, afforded iff the object is present. |
+| Has | `bool acta_world_has(const acta *a, acta_obj_id id)` | The world is a fold over the visible prefix: every read is undo-correct and compaction-correct (the epoch carries the world snapshot in memory). |
+| Type / Fields | `const char *acta_world_type(acta *a, acta_obj_id id)` / `const char *acta_world_fields(acta *a, acta_obj_id id)` | NULL if absent; kernel-owned scratch, valid until the next world query (the same discipline as `acta_dump`). |
+| Stamp | `acta_seq acta_world_stamp(const acta *a, acta_obj_id id)` | The seq of the last world entry touching the object (0 if absent). |
+| Each | `size_t acta_world_each(const acta *a, acta_obj_id *out, size_t max)` | The present ids, ascending; the count is returned (may exceed `max`). |
+
+## [K2] Turn — the gesture as a transaction
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Open | `acta_turn *acta_turn_open(acta *a, acta_actor who)` | The ONE turn a session may hold (NULL if one is already open). The base is the visible present's seq at open. |
+| Status | `acta_turn_status_val acta_turn_status(const acta_turn *t)` | OPEN (buffering, nothing is history yet), CONFIRM (base validation refused; the actor decides), COMMITTED, ABORTED. |
+| Read | `const char *acta_turn_read(acta_turn *t, acta_obj_id id)` | The PROVISIONAL fields (visible present + buffered acts); reading enters the read-set that commit must prove unchanged since the base. |
+| Buffer | `acta_obj_id acta_turn_create(acta_turn *t, const char *type, const char *fields_json)` / `int acta_turn_act(acta_turn *t, acta_obj_id id, const char *verb, const char *fields_json)` / `int acta_turn_erase(acta_turn *t, acta_obj_id id)` | NO entry exists until commit (the dump does not move). Availability is checked against the PROVISIONAL state at buffer time (K4). |
+| Get | `const char *acta_turn_get(acta_turn *t, acta_obj_id id)` | The provisional fields of one object (NULL if absent). |
+| Commit | `int acta_turn_commit(acta_turn *t)` | Validates the read-set against the base (every read object present and last-touched at or before the base world), then appends the buffered acts through the single gate in order. 1 ok; 0 validation refused (CONFIRM, nothing applied, conflicts queryable); -1 bad state. The optimistic transaction — Harris, Marlow, Peyton Jones & Herlihy, PPoPP'05. |
+| Force | `int acta_turn_force(acta_turn *t)` | The actor's visible override: commit despite the conflicts. |
+| Conflicts | `size_t acta_turn_conflicts(const acta_turn *t, acta_obj_id *out, size_t max)` | Read-set members whose visible state differs from the base world. |
+| Abort | `void acta_turn_abort(acta_turn *t)` | The turn never happened — the ledger is byte-identical, and the minted ids are never handed out again. |
+
+## [K3] Settlement — derives, tracked dependencies
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Reader | `const char *acta_read_fields(...)` / `bool acta_read_has(...)` / `acta_seq acta_read_stamp(...)` / `size_t acta_read_each(...)` / `double acta_read_derive(...)` | The tracked reader (`acta_read *r`): every read is recorded as a dependency (object → stamp, the membership stamp, derive → value stamp). Values read through one reader are borrowed until its next call. |
+| Register | `acta_derive *acta_derive_new(acta *a, const char *name, acta_derive_fn fn, void *ctx)` | `fn` must be pure over what it reads through `r` (no commits, no turns — reading is all settlement gives it). One name, one value. |
+| Settle | `size_t acta_settle(acta *a)` | Recomputes exactly the dirty, against the PRESENTED world (visible present + the open turn's buffered acts), each AT MOST ONCE per settle, dependencies first. A dependency cycle refuses: the members read NaN until their inputs change. Returns the count evaluated. |
+| Value / Dirty / Error | `double acta_derive_value(const acta *a, const char *name)` / `bool acta_derive_dirty(...)` / `bool acta_derive_error(...)` | NaN when unknown or in error. `acta_frame_end` settles FIRST — present after settle is the law (the frame carries settled values by construction). |
+
+## [K4] Vocabulary — the gate's affordance check
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Define | `void acta_vocab_define(acta *a, const acta_type_def *def)` | Binds a type to its verb table (`acta_verb {verb, afforded}`); redefinition replaces. The table is borrowed, not copied — it must outlive the session. |
+| Affordances | `size_t acta_affordances(const acta *a, acta_obj_id id, const char **out, size_t max)` | The verbs afforded NOW — a function of the object's current fields, read from the same fold (no second store anywhere). |
+| Turn's list | `size_t acta_turn_affordances(const acta_turn *t, acta_obj_id id, const char **out, size_t max)` | The same list against the turn's PROVISIONAL world — what the turn may do next. |
+
+---
+
 ## Ownership and threading
 
 - An `acta` owns every behavior, interactor, protocol, node tree, and entry created through it. `acta_close` frees all of it; nothing else needs freeing.
@@ -118,5 +163,5 @@ Opaque handles: `acta` (the ledger), `acta_behavior`, `acta_node`, `acta_interac
 ## Verification surface
 
 - `make test_acta` — the 144-law battery, one law per claim.
-- `make check-examples` — both tours (canonical + pixel) vs their committed goldens.
-- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 6/6 killed (M6 joined at ADR-0100).
+- `make check-examples` — the stdout tours (canonical + pixel + world) vs their committed goldens; the window tours run in CI on their platforms.
+- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 17/17 killed (M16/M17 joined at ADR-0114).

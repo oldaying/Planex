@@ -35,20 +35,22 @@ CFLAGS  += $(CFLAGS_EXTRA)
 DEPFLAGS = -MMD -MP
 LDFLAGS ?=
 
-# The Acta kernel: six files, zero external dependencies (C17
+# The Acta kernel: eight files, zero external dependencies (C17
 # libc; the only floating-point surface is the raster's rect
 # containment — still no -lm). ADR-0099 added the pixel channel;
-# ADR-0103 added the persistence half (restore).
+# ADR-0103 added the persistence half (restore); ADR-0114 added
+# the world session (world.c, settle.c).
 CORE_SRCS = $(SRC_DIR)/acta/core.c $(SRC_DIR)/acta/behavior.c \
 		    $(SRC_DIR)/acta/present.c $(SRC_DIR)/acta/protocol.c \
-		    $(SRC_DIR)/acta/raster.c $(SRC_DIR)/acta/restore.c
+		    $(SRC_DIR)/acta/raster.c $(SRC_DIR)/acta/restore.c \
+		    $(SRC_DIR)/acta/world.c $(SRC_DIR)/acta/settle.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # The examples (the canonical tour + the pixel tour + the window
 # tour; check_build_sync pairs these lists with CMakeLists'
 # STDOUT_DEMOS / WINDOWED_DEMOS — the variable names are the gate's
 # contract, kept from the pre-removal tree).
-EXAMPLES_NO_X11 = acta_counter acta_pixels
+EXAMPLES_NO_X11 = acta_counter acta_pixels acta_world
 EXAMPLES        = $(EXAMPLES_NO_X11)
 EXAMPLES_WINDOWED = acta_window
 
@@ -79,7 +81,7 @@ TEST_ACTA_SRC = $(TST_DIR)/test_acta.c
 .PHONY: all clean test test_acta examples check-examples check-compression \
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
-	        run-acta_counter run-acta_pixels
+	        run-acta_counter run-acta_pixels run-acta_world
 
 ifeq ($(HAVE_X11),1)
 ALL_EXTRA = $(BUILD)/acta_window
@@ -112,7 +114,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.18.3/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.19.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -133,6 +135,13 @@ $(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_pixels.c $(CORE_OBJS) $(LDFLAGS)
 
 run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
+
+# The world tour (ADR-0114): the world session end to end — create,
+# a turn in flight, settlement, affordances — golden-pinned.
+$(BUILD)/acta_world: $(EX_DIR)/acta_world.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_world.c $(CORE_OBJS) $(LDFLAGS)
+
+run-acta_world: $(BUILD)/acta_world ; ./$(BUILD)/acta_world
 
 # The win32 tour builds only under native Windows make (ADR-0112);
 # elsewhere the sync-gated entry is inert (CMake's WIN32 branch and

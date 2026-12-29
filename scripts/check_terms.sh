@@ -102,7 +102,16 @@ fi
 # compaction archive the glossary entry defines; linking the tag
 # sense to the hand-off entry would be a lie. The compaction sense
 # is linked where it is the subject (its own ADRs, limitations).
-allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation|archive|adoption)$'
+allowlist_rx='^(px-rel|depends-on|triggers|declare|fail|intent|promise|execution|interpretation|behavior|goal|action|confidence|evaluation|archive|adoption|world|derive|turn|vocabulary)$'
+#   world      — generic English in the canonical docs (the
+#                constitutive questions' "world"); the K1 term links
+#                where it is the K1 term (ADR-0114)
+#   derive     — generic English verb ("derive the kernel from UI's
+#                essence"); the K3 noun links where it is the K3 noun
+#   turn       — generic English verb ("turn out"); the K2 noun
+#                links where it is the K2 noun
+#   vocabulary — generic English ("the kernel vocabulary"); the K4
+#                term links where it is the K4 term
 
 # Default scope: only canonical/ docs (the Wave 4.1 acceptance scope).
 # Override with --scope=all to check every markdown file.

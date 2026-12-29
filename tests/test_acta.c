@@ -69,6 +69,87 @@ static char *dup_str(const char *s)
     return d;
 }
 
+/* ---- the world session's shared fixtures (ADR-0114) ---------------- */
+
+/* a rect that locks: "move"/"lock" afforded while unlocked, "unlock"
+ * while locked (availability is a function of the fields text) */
+static bool afford_unlocked(void *ctx, acta_obj_id id,
+                            const char *fields)
+{
+    (void)ctx; (void)id;
+    return strstr(fields, "\"locked\":true") == NULL;
+}
+static bool afford_locked(void *ctx, acta_obj_id id,
+                          const char *fields)
+{
+    (void)ctx; (void)id;
+    return strstr(fields, "\"locked\":true") != NULL;
+}
+static const acta_verb rect_verbs[] = {
+    {"move",   afford_unlocked},
+    {"lock",   afford_unlocked},
+    {"unlock", afford_locked},
+    {NULL, NULL},
+};
+static const acta_type_def rect_def = {"rect", rect_verbs, NULL};
+
+/* a tiny JSON number extractor (the battery's own; the kernel
+ * never parses numbers) */
+static double json_num(const char *json, const char *key)
+{
+    char pat[24];
+    char *hit;
+    int sn = snprintf(pat, sizeof(pat), "\"%s\":", key);
+    if (sn <= 0 || (size_t)sn >= sizeof(pat)) return -999.0;
+    hit = strstr((char *)json, pat);
+    if (!hit) return -999.0;
+    return strtod(hit + sn, NULL);
+}
+
+static char *dup_cstr(const char *s)
+{
+    size_t n = strlen(s);
+    char *out = (char *)malloc(n + 1);
+    if (out) memcpy(out, s, n + 1);
+    return out;
+}
+
+/* derive contexts: an object reader, a derived reader, an
+ * enumerator — each counting its own evaluations */
+typedef struct { int evals; acta_obj_id id; const char *of; } dctx;
+
+static double d_obj(void *ctx, acta_read *r)
+{
+    dctx *d = (dctx *)ctx;
+    const char *f = acta_read_fields(r, d->id);
+    d->evals++;
+    return f ? json_num(f, "x") : -999.0;
+}
+static double d_derived(void *ctx, acta_read *r)
+{
+    dctx *d = (dctx *)ctx;
+    d->evals++;
+    return acta_read_derive(r, d->of) * 2.0;
+}
+static double d_count(void *ctx, acta_read *r)
+{
+    dctx *d = (dctx *)ctx;
+    acta_obj_id ids[32];
+    d->evals++;
+    return (double)acta_read_each(r, ids, 32);
+}
+static double d_cyc_a(void *ctx, acta_read *r)
+{
+    (void)ctx;
+    return acta_read_derive(r, "cyc-b");
+}
+static double d_cyc_b(void *ctx, acta_read *r)
+{
+    (void)ctx;
+    return acta_read_derive(r, "cyc-a");
+}
+
+
 int main(void)
 {
     /* ============ L2: the ledger and the cursor ============ */
@@ -1035,7 +1116,7 @@ int main(void)
         acta_close(a);
     }
 
-    /* ============ L7 (cont.): adoption (ADR-0105) ============ */
+    /* ============ L7 (cont.): adoption (ADR-0114) ============ */
     {
         acta *a = acta_open("adopt-src");
         acta *b;
@@ -2076,6 +2157,406 @@ int main(void)
         acta_close(y);
     }
 
+    /* ============ the world session (ADR-0114): K1-K4 ============
+     *
+     * The third-edition face on the ledger: the world is a fold of
+     * world.* entries (K1), an act is an optimistic transaction
+     * (K2), derived values settle by tracked dependency at most
+     * once and present happens after settle (K3), and affordances
+     * are a function of the world's state (K4). One law per claim,
+     * the battery's own discipline.
+     * ================================================== */
+
+    /* the fixtures live at file scope (C has no nested fns) */
+
+    /* ================= K1: the world of objects =============== */
+    {
+            acta *a = acta_open("k1");
+            acta_obj_id r1, r2, r3;
+            const char *d0, *d1;
+            acta_obj_id ids[8];
+            size_t n;
+
+            acta_vocab_define(a, &rect_def);
+
+            r1 = acta_world_create(a, "rect", "{\"x\":1,\"y\":1}", ACTA_HUMAN);
+            r2 = acta_world_create(a, "rect", "{\"x\":5,\"y\":1}", ACTA_HUMAN);
+            r3 = acta_world_create(a, "rect", "{\"x\":9,\"y\":3}", ACTA_HUMAN);
+            LAW("K1.1 create goes through the single gate and mints dense ids",
+                r1 == 1 && r2 == 2 && r3 == 3 &&
+                acta_len(a) == 3);
+            d0 = acta_dump(a);
+            LAW("K1.2 the dump carries the world entries",
+                strstr(d0, "world.create") != NULL &&
+                strstr(d0, "\"id\":2") != NULL);
+
+            LAW("K1.3 the world is a fold: undo un-creates, redo restores",
+                acta_undo(a) != 0 && !acta_world_has(a, 3) &&
+                acta_world_has(a, 2) &&
+                acta_redo(a) != 0 && acta_world_has(a, 3));
+
+            (void)acta_world_act(a, 2, "move", "{\"x\":7,\"y\":1}", ACTA_HUMAN);
+            LAW("K1.4 fields are the last visible act's fields",
+                acta_world_has(a, 2) &&
+                strcmp(acta_world_fields(a, 2), "{\"x\":7,\"y\":1}") == 0);
+
+            LAW("K1.5 the stamp is the last world entry's seq",
+                acta_world_stamp(a, 2) == 4);
+
+            (void)acta_world_erase(a, 1, ACTA_HUMAN);
+            LAW("K1.6 erase removes the object; acting on it refuses",
+                !acta_world_has(a, 1) &&
+                acta_world_act(a, 1, "move", "{\"x\":2}", ACTA_HUMAN) == 0 &&
+                acta_len(a) == 5);
+            n = acta_world_each(a, ids, 8);
+            LAW("K1.7 each enumerates the present ids ascending",
+                n == 2 && ids[0] == 2 && ids[1] == 3);
+
+            LAW("K1.8 an undefined type is refused at create",
+                acta_world_create(a, "circle", "{}", ACTA_HUMAN) == 0 &&
+                acta_len(a) == 5);
+            (void)d1;
+            acta_close(a);
+    }
+
+    {
+            /* K1.9: the world survives its own compaction — the
+             * epoch's in-memory snapshot answers the fold */
+            acta *a = acta_open("k1c");
+            acta_obj_id r;
+            char before[64];
+            size_t i;
+
+            acta_vocab_define(a, &rect_def);
+            for (i = 0; i < 6; i++)
+                (void)acta_world_create(a, "rect", "{\"x\":1}", ACTA_HUMAN);
+            r = acta_world_create(a, "rect", "{\"x\":42}", ACTA_HUMAN);
+            snprintf(before, sizeof(before), "%s", acta_world_fields(a, r));
+            LAW("K1.9a the world folds through compaction byte-identical",
+                acta_compact(a, 2, NULL, NULL) > 0 &&
+                acta_world_fields(a, r) != NULL &&
+                strcmp(acta_world_fields(a, r), before) == 0 &&
+                acta_world_has(a, 1) && !acta_world_has(a, 0));
+            LAW("K1.9b the mint survives compaction (never reused)",
+                acta_world_create(a, "rect", "{\"x\":2}", ACTA_HUMAN) == r + 1);
+            acta_close(a);
+    }
+
+    /* ================= K2: the turn ============================ */
+    {
+            acta *a = acta_open("k2");
+            acta_turn *t;
+            acta_obj_id r1, r2;
+            const char *d_before;
+
+            acta_vocab_define(a, &rect_def);
+            r1 = acta_world_create(a, "rect", "{\"x\":1,\"y\":1}", ACTA_HUMAN);
+            r2 = acta_world_create(a, "rect", "{\"x\":5,\"y\":1}", ACTA_HUMAN);
+            d_before = dup_cstr(acta_dump(a));
+
+            t = acta_turn_open(a, ACTA_HUMAN);
+            LAW("K2.10 one turn in flight: a second open refuses",
+                t != NULL && acta_turn_open(a, ACTA_HUMAN) == NULL);
+            (void)acta_turn_read(t, r1);
+            (void)acta_turn_act(t, r1, "move", "{\"x\":3,\"y\":1}");
+            LAW("K2.1 buffered acts are invisible to the ledger",
+                strcmp(acta_dump(a), d_before) == 0);
+            LAW("K2.2 the turn sees the provisional world; the present does not",
+                strcmp(acta_turn_get(t, r1), "{\"x\":3,\"y\":1}") == 0 &&
+                strcmp(acta_world_fields(a, r1), "{\"x\":1,\"y\":1}") == 0);
+            acta_turn_abort(t);
+            LAW("K2.3 abort: nothing happened (dump identical)",
+                strcmp(acta_dump(a), d_before) == 0);
+            LAW("K2.12 the aborted turn's minted ids are never reused",
+                acta_world_create(a, "rect", "{\"x\":2}", ACTA_HUMAN) == r2 + 1);
+            free((char *)d_before);
+
+            t = acta_turn_open(a, ACTA_HUMAN);
+            (void)acta_turn_read(t, r1);
+            (void)acta_turn_act(t, r1, "move", "{\"x\":4,\"y\":1}");
+            LAW("K2.4 commit appends the buffered acts through the gate",
+                acta_turn_commit(t) == 1 &&
+                strcmp(acta_world_fields(a, r1), "{\"x\":4,\"y\":1}") == 0 &&
+                acta_len(a) == 4);
+            LAW("K2.14 a committed turn cannot commit again",
+                acta_turn_commit(t) == -1);
+
+            /* the stale case: read, another actor acts, commit */
+            t = acta_turn_open(a, ACTA_HUMAN);
+            (void)acta_turn_read(t, r2);
+            (void)acta_world_act(a, r2, "move", "{\"x\":9,\"y\":1}", ACTA_MACHINE);
+            {
+                acta_obj_id conf[4];
+                int bok = acta_turn_act(t, r2, "move", "{\"x\":6,\"y\":1}");
+                int brc = acta_turn_commit(t);
+                size_t nconf = acta_turn_conflicts(t, conf, 4);
+                LAW("K2.5 a stale read refuses: conflicts listed, nothing applied",
+                    bok == 1 && brc == 0 &&
+                    nconf == 1 && conf[0] == r2 &&
+                    strcmp(acta_world_fields(a, r2), "{\"x\":9,\"y\":1}") == 0);
+                LAW("K2.9 the actor's override commits despite the conflict",
+                    acta_turn_force(t) == 1 &&
+                    strcmp(acta_world_fields(a, r2), "{\"x\":6,\"y\":1}") == 0);
+            }
+
+            /* the boundary: an object last touched exactly at the
+             * base world is NOT a conflict (mutant M10's killer) */
+            {
+                acta_obj_id r3;
+                acta *b = acta_open("k2b");
+                acta_turn *u;
+                acta_vocab_define(b, &rect_def);
+                r3 = acta_world_create(b, "rect", "{\"x\":1}", ACTA_HUMAN);
+                u = acta_turn_open(b, ACTA_HUMAN);
+                (void)acta_turn_read(u, r3);
+                (void)acta_turn_act(u, r3, "move", "{\"x\":2}");
+                LAW("K2.6 a read at the base is not a conflict",
+                    acta_turn_commit(u) == 1);
+                acta_close(b);
+            }
+
+            /* unread objects changing does not refuse the turn */
+            {
+                acta *b = acta_open("k2c");
+                acta_obj_id ra, rb;
+                acta_turn *u;
+                acta_vocab_define(b, &rect_def);
+                ra = acta_world_create(b, "rect", "{\"x\":1}", ACTA_HUMAN);
+                rb = acta_world_create(b, "rect", "{\"x\":2}", ACTA_HUMAN);
+                u = acta_turn_open(b, ACTA_HUMAN);
+                (void)acta_turn_read(u, ra);
+                (void)acta_world_act(b, rb, "move", "{\"x\":8}", ACTA_MACHINE);
+                (void)acta_turn_act(u, ra, "move", "{\"x\":4}");
+                LAW("K2.7 an unread object changing is not the turn's conflict",
+                    acta_turn_commit(u) == 1);
+                acta_close(b);
+            }
+
+            /* undo below the base between read and commit refuses */
+            {
+                acta *b = acta_open("k2d");
+                acta_obj_id rb;
+                acta_turn *u;
+                acta_vocab_define(b, &rect_def);
+                (void)acta_world_create(b, "rect", "{\"x\":1}", ACTA_HUMAN);
+                rb = acta_world_create(b, "rect", "{\"x\":2}", ACTA_HUMAN);
+                u = acta_turn_open(b, ACTA_HUMAN);
+                (void)acta_turn_read(u, rb);
+                (void)acta_turn_act(u, rb, "move", "{\"x\":5}");
+                acta_undo(b);               /* the base world includes
+                                              * rb's create; the visible
+                                              * present no longer does */
+                LAW("K2.8 an undo crossing the base refuses the turn",
+                    acta_turn_commit(u) == 0);
+                acta_close(b);
+            }
+
+            /* the empty turn and the created exemption */
+            {
+                acta *b = acta_open("k2e");
+                acta_turn *u;
+                acta_obj_id fresh;
+                acta_vocab_define(b, &rect_def);
+                u = acta_turn_open(b, ACTA_HUMAN);
+                LAW("K2.11 an empty turn is not an act",
+                    acta_turn_commit(u) == -1);
+                fresh = acta_turn_create(u, "rect", "{\"x\":9}");
+                (void)acta_turn_read(u, fresh);
+                (void)acta_turn_act(u, fresh, "move", "{\"x\":10}");
+                LAW("K2.13 a created object is exempt from validation; "
+                    "acting on it in the same turn works",
+                    fresh > 0 &&
+                    acta_turn_commit(u) == 1 &&
+                    strcmp(acta_world_fields(b, fresh), "{\"x\":10}") == 0);
+                acta_close(b);
+            }
+
+            /* the vocabulary gates the turn's buffered acts */
+            {
+                acta *b = acta_open("k2f");
+                acta_obj_id ra;
+                acta_turn *u;
+                acta_vocab_define(b, &rect_def);
+                ra = acta_world_create(b, "rect", "{\"x\":1}", ACTA_HUMAN);
+                (void)acta_world_act(b, ra, "lock",
+                                      "{\"x\":1,\"locked\":true}", ACTA_HUMAN);
+                u = acta_turn_open(b, ACTA_HUMAN);
+                LAW("K2.15 an unafforded verb is refused at buffer time",
+                    acta_turn_act(u, ra, "move", "{\"x\":2}") == 0 &&
+                    acta_turn_act(u, ra, "unlock",
+                                  "{\"x\":1,\"locked\":false}") == 1);
+                acta_turn_abort(u);
+                acta_close(b);
+            }
+            acta_close(a);
+    }
+
+    /* ================= K3: derived settlement ================== */
+    {
+            acta *a = acta_open("k3");
+            acta_obj_id ra, rb;
+            dctx da = {0, 0, NULL}, db = {0, 0, NULL}, dc = {0, 0, NULL};
+            dctx chain = {0, 0, NULL};
+            acta_derive *va, *vb, *vcnt;
+
+            acta_vocab_define(a, &rect_def);
+            ra = acta_world_create(a, "rect", "{\"x\":1}", ACTA_HUMAN);
+            rb = acta_world_create(a, "rect", "{\"x\":5}", ACTA_HUMAN);
+            da.id = ra; db.id = rb; dc.id = 0;
+            va = acta_derive_new(a, "xa", d_obj, &da);
+            vb = acta_derive_new(a, "xb", d_obj, &db);
+            LAW("K3.1 at-most-once: a clean world settles nothing",
+                acta_settle(a) == 2 &&
+                acta_derive_value(a, "xa") == 1.0 &&
+                acta_derive_value(a, "xb") == 5.0 &&
+                acta_settle(a) == 0 && da.evals == 1 && db.evals == 1);
+
+            (void)acta_world_act(a, ra, "move", "{\"x\":3}", ACTA_HUMAN);
+            LAW("K3.2 only the dependents of the changed object recompute",
+                acta_settle(a) == 1 && da.evals == 2 && db.evals == 1 &&
+                acta_derive_value(a, "xa") == 3.0);
+
+            /* early cutoff: an act that leaves the value unchanged */
+            (void)acta_world_act(a, ra, "move", "{\"x\":3}", ACTA_HUMAN);
+            LAW("K3.3 an unchanged value does not propagate",
+                acta_settle(a) == 1 && da.evals == 3 && db.evals == 1);
+
+            /* the value moves again (mutant M9's killer) */
+            (void)acta_world_act(a, ra, "move", "{\"x\":8}", ACTA_HUMAN);
+            LAW("K3.4 a changed value moves the stamp (downstream owes)",
+                acta_settle(a) == 1 && da.evals == 4 &&
+                acta_derive_value(a, "xa") == 8.0);
+
+            /* a chain: c reads b reads a */
+            va = va; vb = vb;
+            chain.of = "xa";
+            (void)acta_derive_new(a, "double", d_derived, &chain);
+            LAW("K3.5 a chain settles in order, each at most once",
+                acta_settle(a) == 1 &&
+                acta_derive_value(a, "double") == 16.0 &&
+                chain.evals == 1);
+
+            /* membership: creating an object dirties the enumerator */
+            vcnt = acta_derive_new(a, "count", d_count, &dc);
+            LAW("K3.6 enumerating depends on membership",
+                acta_settle(a) == 1 && acta_derive_value(a, "count") == 2 &&
+                dc.evals == 1);
+            (void)acta_world_create(a, "rect", "{\"x\":2}", ACTA_HUMAN);
+            LAW("K3.7 a create re-dirties the enumerator",
+                acta_settle(a) == 1 && acta_derive_value(a, "count") == 3);
+            (void)vcnt;
+
+            /* the cycle is refused */
+            (void)acta_derive_new(a, "cyc-a", d_cyc_a, NULL);
+            (void)acta_derive_new(a, "cyc-b", d_cyc_b, NULL);
+            (void)acta_settle(a);
+            /* the node where the cycle was DETECTED carries the error
+             * flag; every member of the cycle reads NaN (the refusal
+             * propagates as a value, the flag marks the cycle) */
+            LAW("K3.8 a dependency cycle is refused, loudly",
+                (acta_derive_error(a, "cyc-a") ||
+                 acta_derive_error(a, "cyc-b")) &&
+                acta_derive_value(a, "cyc-a") != acta_derive_value(a, "cyc-a") &&
+                acta_derive_value(a, "cyc-b") != acta_derive_value(a, "cyc-b"));
+
+            /* undo rolls the derived value with the world */
+            acta_undo(a);              /* undo the create */
+            LAW("K3.9 undo rolls the derived value back",
+                acta_settle(a) == 2 &&
+                acta_derive_value(a, "count") == 2 && dc.evals == 3);
+            acta_close(a);
+    }
+
+    {
+            /* the frame settles first (present after settle) */
+            acta *a = acta_open("k3f");
+            acta_obj_id ra;
+            dctx da = {0, 0, NULL};
+            acta_node *root, *label;
+
+            acta_vocab_define(a, &rect_def);
+            ra = acta_world_create(a, "rect", "{\"x\":1}", ACTA_HUMAN);
+            da.id = ra;
+            (void)acta_derive_new(a, "xa", d_obj, &da);
+            root = acta_frame_begin(a);
+            label = acta_node_child(root, "label", "x");
+            acta_node_text(label, "unset");
+            (void)acta_frame_end(a);
+            LAW("K3.10 frame_end settles before presenting",
+                acta_derive_dirty(a, "xa") == false);
+            (void)acta_world_act(a, ra, "move", "{\"x\":7}", ACTA_HUMAN);
+            root = acta_frame_begin(a);
+            label = acta_node_child(root, "label", "x");
+            acta_node_text(label, "set");
+            (void)acta_frame_end(a);
+            LAW("K3.11 the frame's derive is settled by construction",
+                acta_derive_dirty(a, "xa") == false &&
+                acta_derive_value(a, "xa") == 7.0);
+            acta_close(a);
+    }
+
+    {
+            /* the turn in flight moves the derived value; abort
+             * restores it */
+            acta *a = acta_open("k3t");
+            acta_obj_id ra;
+            dctx da = {0, 0, NULL};
+            acta_turn *t;
+
+            acta_vocab_define(a, &rect_def);
+            ra = acta_world_create(a, "rect", "{\"x\":1}", ACTA_HUMAN);
+            da.id = ra;
+            (void)acta_derive_new(a, "xa", d_obj, &da);
+            acta_settle(a);
+            t = acta_turn_open(a, ACTA_HUMAN);
+            (void)acta_turn_read(t, ra);
+            (void)acta_turn_act(t, ra, "move", "{\"x\":6}");
+            LAW("K3.12 settlement sees the turn's provisional world",
+                acta_settle(a) == 1 &&
+                acta_derive_value(a, "xa") == 6.0);
+            acta_turn_abort(t);
+            LAW("K3.13 abort restores the derived value",
+                acta_settle(a) == 1 &&
+                acta_derive_value(a, "xa") == 1.0 && da.evals == 3);
+            acta_close(a);
+    }
+
+    /* ================= K4: the vocabulary ==================== */
+    {
+            acta *a = acta_open("k4");
+            acta_obj_id ra;
+            const char *verbs[8];
+            size_t n;
+
+            acta_vocab_define(a, &rect_def);
+            ra = acta_world_create(a, "rect", "{\"x\":1}", ACTA_HUMAN);
+            n = acta_affordances(a, ra, verbs, 8);
+            LAW("K4.1 the affordance list is the declared, currently-true verbs",
+                n == 2 && strcmp(verbs[0], "move") == 0 &&
+                strcmp(verbs[1], "lock") == 0);
+
+            LAW("K4.2 an afforded verb commits",
+                acta_world_act(a, ra, "lock",
+                               "{\"x\":1,\"locked\":true}", ACTA_HUMAN) != 0);
+            n = acta_affordances(a, ra, verbs, 8);
+            LAW("K4.3 affordances are a function of the state",
+                n == 1 && strcmp(verbs[0], "unlock") == 0);
+
+            LAW("K4.4 an unafforded verb refuses (nothing written)",
+                acta_world_act(a, ra, "move", "{\"x\":2}", ACTA_HUMAN) == 0 &&
+                acta_world_act(a, ra, "nudge", "{\"x\":2}", ACTA_HUMAN) == 0 &&
+                strcmp(acta_world_fields(a, ra), "{\"x\":1,\"locked\":true}") == 0);
+
+            acta_undo(a);
+            n = acta_affordances(a, ra, verbs, 8);
+            LAW("K4.5 undo rolls the affordances back with the world",
+                n == 2 && strcmp(verbs[0], "move") == 0);
+
+            (void)acta_world_erase(a, ra, ACTA_HUMAN);
+            LAW("K4.6 an absent object affords nothing",
+                acta_affordances(a, ra, verbs, 8) == 0);
+            acta_close(a);
+    }
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

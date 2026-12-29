@@ -16,7 +16,7 @@
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.18.3 LANGUAGES C)
+project(planex VERSION 0.19.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -44,6 +44,8 @@ add_library(planex_lib STATIC
     src/acta/protocol.c
     src/acta/raster.c
     src/acta/restore.c
+    src/acta/world.c
+    src/acta/settle.c
 )
 target_include_directories(planex_lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -58,6 +60,7 @@ target_include_directories(planex_lib PUBLIC
 set(STDOUT_DEMOS
     acta_counter
     acta_pixels
+    acta_world
 )
 # The window tour (ADR-0102): X11 only — built when # The cocoa tour (ADR-0113): the pixel channel's macOS consumer —
 # the window leg's last platform. ObjC (.m): the platform wrapper

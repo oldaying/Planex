@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.18.3. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.19.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -193,6 +193,13 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 
 ---
 
+<a id="derive"></a>
+### Derive
+
+A registered derived value of the [world](#world) session (K3, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): a pure function of what it reads through the tracked reader `acta_read`, recomputed by `acta_settle` exactly when its tracked dependencies moved — each at most once per settle, dependencies before dependents, an unchanged value propagating nothing (the early cutoff: the value stamp moves only when the value moves). A dependency cycle is refused, loudly: the members read NaN until their inputs change. `acta_frame_end` settles FIRST, so the frame the human sees carries settled values by construction.
+
+---
+
 ## E
 
 <a id="epoch"></a>
@@ -361,6 +368,13 @@ Planex hook: the docs tree (README, how-to, intent.md, this glossary, limitation
 
 ---
 
+<a id="mint"></a>
+### Mint
+
+The kernel's identity authority for [world](#world) objects (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `acta_world_create` assigns the id — monotonic per session, starting at 1, never rewound by undo or abort, resynced past every restored id by `acta_restore`. A caller-supplied id is identity forged in a payload, uncheckable; the mint is one comparison per create and makes collision structurally impossible. The count an aborted create spends is gone forever — reclaiming it would rewind the mint, and a rewound mint can collide with a restored session's ids.
+
+---
+
 ## P
 
 <a id="paradigm"></a>
@@ -378,6 +392,13 @@ Planex hook: the four-schools choice in [alternative-perspectives.md](../concept
 The **4th first-class abstraction** (promoted v0.4, [ADR-0005](../decisions/accepted/ADR-0005-promote-perception-to-fourth-abstraction.md)) — the machine→user direction. A pure function that *denotes* state into a channel: pixels, a11y announcements, or log text. Multiple Perceptions can denote the same Estimates (multi-denotation is the a11y/test-snapshot differentiator — see `examples/multi_perception.c`).
 
 **Historical note:** until v0.4, Perception was a Closure stage described as a no-op placeholder (the superseded [ADR-0001](../decisions/superseded/ADR-0001-perception-currently-noop.md)); that era ended with the promotion. This entry tracked the old wording until the 2026-12 doc-alignment pass — the drift the doc-freshness gate now prevents.
+
+---
+
+<a id="presented-world"></a>
+### Presented world
+
+What settlement and the frame build against (K3, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): **the visible present PLUS the open [turn](#turn)'s buffered acts**. This is why a gesture in flight moves what the frame shows (the human sees the dragged object move) — the buffered acts are invisible to the LEDGER but visible to settlement and presentation, which is the whole difference between "committed" and "in flight". Committing or aborting moves the derived values back or forward through the same stamps; nothing is invalidated by hand anywhere.
 
 ---
 
@@ -477,6 +498,13 @@ Planex's Relation is a semilattice, not a tree. This is why Relation can express
 
 ---
 
+<a id="settlement"></a>
+### Settlement
+
+K3's discipline ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): [derives](#derive) recompute by tracked dependency, each at most once per settle, dependencies before dependents, unchanged values not propagated. The shape is the build systems' lesson (Mokhov, Mitchell & Peyton Jones, "Build Systems à la Carte", JFP 30, 2020 — scheduler and rebuilder separate; minimality is "at most once, only on changed inputs"), one stratum down in the kernel's C. `acta_frame_end` settles FIRST: present after settle is the law.
+
+---
+
 <a id="strong-concept"></a>
 ### Strong concept
 
@@ -519,6 +547,31 @@ px_declare(graph, submit_closure, PX_REL_TRIGGERS, save_closure); <!-- enum-allo
 ```
 
 Distinct from `DEPENDS_ON` (value derivation) — TRIGGERS is about causal flow, not data flow.
+
+---
+
+<a id="turn"></a>
+### Turn
+
+The world session's transaction (K2, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): one open turn per session holds the visible present's seq (the base), a read-set, and buffered acts — the gesture's atoms, invisible to the ledger until commit. Commit validates every read object still resolves to its base stamp (a stale read refuses loudly, nothing applied; Harris, Marlow, Peyton Jones & Herlihy, "Composable Memory Transactions", PPoPP'05); the conflicts are queryable; `acta_turn_force` is the actor's explicit override; abort leaves the ledger byte-identical. The direct-manipulation gesture — pick up, move, drop — is a turn (Hutchins, Hollan & Norman, 1985).
+
+---
+
+## V
+
+<a id="vocabulary"></a>
+### Vocabulary
+
+K4's verb table ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `acta_vocab_define` binds a type to its verbs; each verb's `afforded` predicate is a function of the object's CURRENT fields; the mutation faces (`acta_world_act`, `acta_turn_act`) check it at ACT time — a locked object refuses `move` at the gate, not later in the app. `acta_affordances` reads the same fold the world reads: **no second store exists to drift** (an app-side affordance table is exactly the mirror the design refuses).
+
+---
+
+## W
+
+<a id="world"></a>
+### World
+
+The kernel's noun (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): objects with [kernel-minted](#mint) identity, mutated only through the single gate (`world.create` / `world.act` / `world.erase` entries — auditable, undoable, foldable like everything else). **The world is a fold over entries**, not a store beside the ledger: `acta__world_at` resolves an object as the epoch's in-memory snapshot plus a scan of the live window; undo rolls the world for free (it is the cursor); compaction hands the epoch the world snapshot so the fold's cost stays O(live window); restore replays the entries and resyncs the mint. The third-edition thesis in one line: the interface is a world, the world is a ledger.
 
 ---
 

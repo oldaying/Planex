@@ -433,6 +433,10 @@ long acta_restore(acta *a, const char *archive_text)
 
     for (i = 0; i < nrs; i++) rline_scrub(&rs[i]);
     free(rs);
+    /* K1 (ADR-0114): the mint resyncs past every world.create id
+     * in the restored prefix — a restored world must never collide
+     * with a newly minted identity */
+    acta__world_resync_mint(a);
     return restored;
 
 refuse:

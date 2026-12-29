@@ -582,6 +582,11 @@ acta_seq acta_frame_end(acta *a)
 
     if (!a || !a->building) return 0;
 
+    /* settle FIRST, present after (ADR-0114's K3): the frame the
+     * human sees carries settled values by construction, not by
+     * the caller's remembering */
+    (void)acta__settle_frame(a);
+
     /* ADR-0108: the diff base is CURSOR-SCOPED — the last frame
      * table inside the VISIBLE prefix (base < seq <= cursor). The
      * pre-ADR-0108 base (the last BUILT frame, even one in the

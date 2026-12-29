@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.18.3 — the architecture face (v9 architecture line,
+ * Status: v0.19.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -85,6 +85,17 @@
  * the gate gains the ledger's text invariants (kinds are one
  * line without '|', payloads are one line, the epoch's kind is
  * reserved) so the dump stays a total round-trip format.
+ * v0.19.0 (ADR-0114): the world session — the ledger grows its
+ * noun. K1 the world of objects (kernel-minted identity, the
+ * world a fold, compaction carries the epoch's world snapshot
+ * in memory, restore resyncs the mint); K2 the turn (an
+ * optimistic transaction: buffered acts, stale reads refuse at
+ * commit, conflicts queryable, force overrides, abort leaves
+ * nothing); K3 settlement (the tracked reader, at most once per
+ * settle, the value-stamp cutoff, cycles refused loudly,
+ * frame_end settles FIRST); K4 the vocabulary (verbs belong to
+ * types, affordance a function of current fields, the gate
+ * enforces at act time, no second store).
  */
 #ifndef PLANEX_ACTA_H
 #define PLANEX_ACTA_H
@@ -97,9 +108,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 18
-#define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.18.3"
+#define PLANEX_VERSION_MINOR 19
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.19.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -143,6 +154,9 @@ typedef struct acta_behavior   acta_behavior;
 typedef struct acta_node       acta_node;
 typedef struct acta_interactor acta_interactor;
 typedef struct acta_protocol   acta_protocol;
+typedef struct acta_derive     acta_derive;   /* K3's registered value
+                                               * (ADR-0114); the layout
+                                               * is settle.c's own */
 
 /* ---- Law 8: the human contract ---------------------------------- */
 typedef struct {
@@ -615,6 +629,205 @@ bool acta_protocol_is_open(const acta_protocol *p);
  * twice yields two handles with the same answers — the fold is the
  * state, the handle is a lens. */
 acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq);
+
+/* ---- The world session (ADR-0114): K1 objects, K2 turns, K3
+ * settlement, K4 vocabulary --------------------------------------
+ *
+ * The third-edition face mounted on the ledger: the UI is a WORLD,
+ * not a conversation about one — the shown object IS the acted-on
+ * object. Four mechanisms, four laws:
+ *
+ *   K1 THE WORLD LEDGER   objects with kernel-minted identity;
+ *                         the world is a fold of world.* entries
+ *                         (undo-correct by construction, the same
+ *                         law 2 that owns every other fold).
+ *   K2 THE TURN           an act is an optimistic transaction:
+ *                         open at a base, buffer acts, validate the
+ *                         read-set against the base at commit —
+ *                         a stale world refuses, loudly.
+ *   K3 THE SETTLEMENT     derived values recompute by tracked
+ *                         dependency, AT MOST ONCE per settle, an
+ *                         unchanged value does not propagate, and
+ *                         present happens AFTER settle (frame_end
+ *                         settles first).
+ *   K4 THE VOCABULARY     verbs belong to types; what an object
+ *                         affords NOW is a function of its state —
+ *                         one source (the fold), never a second
+ *                         store, and the gate enforces it on every
+ *                         world act.
+ *
+ * v0.15.0 (ADR-0114): the face lands with its battery group
+ * K1.x/K2.x/K3.x/K4.x and the mutation baseline M16/M17. */
+
+/* ---- K1: the world of objects ------------------------------------ */
+
+typedef long long acta_obj_id;   /* 1.. kernel-minted; NEVER reused */
+
+/* Create a typed object through the single gate — exactly one
+ * "world.create" entry {"id":N,"type":...,"fields":...}. The id is
+ * minted by the kernel (monotonic per session; undo and abort do
+ * NOT rewind the counter — identity is never reused). Refused
+ * (0, no entry) when the type is not in the vocabulary. */
+acta_obj_id acta_world_create(acta *a, const char *type,
+                              const char *fields_json,
+                              acta_actor who);
+
+/* Act on an object through the single gate — one "world.act" entry
+ * {"id":N,"verb":...,"fields":...} replacing the object's fields.
+ * Refused (0, no entry) when the object is absent in the visible
+ * present, or the verb is not currently afforded (K4's law). */
+acta_seq acta_world_act(acta *a, acta_obj_id id, const char *verb,
+                        const char *fields_json,
+                        acta_actor who);
+
+/* Erase an object — one "world.erase" entry {"id":N}; the built-in
+ * verb, afforded iff the object is present. */
+acta_seq acta_world_erase(acta *a, acta_obj_id id,
+                          acta_actor who);
+
+/* The world is a FOLD over the visible prefix: these read the
+ * present (undo-correct, compaction-correct — the epoch carries
+ * the world snapshot in memory). */
+bool        acta_world_has(const acta *a, acta_obj_id id);
+const char *acta_world_type(acta *a, acta_obj_id id);   /* NULL if absent;
+                                             kernel-owned scratch, valid
+                                             until the next world query */
+const char *acta_world_fields(acta *a, acta_obj_id id); /* the same scratch
+                                             discipline as acta_dump */
+acta_seq    acta_world_stamp(const acta *a, acta_obj_id id);  /* last world entry
+                                                  touching it; 0 if absent */
+size_t      acta_world_each(const acta *a, acta_obj_id *out,
+                            size_t max);   /* ids present now, ascending;
+                                             count returned (may exceed max) */
+
+/* ---- K2: the turn -------------------------------------------------- */
+
+typedef struct acta_turn acta_turn;
+
+typedef enum {
+    ACTA_TURN_OPEN = 0,     /* buffering acts; nothing is history yet */
+    ACTA_TURN_CONFIRM,      /* base validation refused; the actor decides */
+    ACTA_TURN_COMMITTED,
+    ACTA_TURN_ABORTED
+} acta_turn_status_val;      /* (name avoids the clash with the
+                              * acta_turn_status() query below) */
+
+/* Open the ONE turn a session may hold (NULL if one is already
+ * open — a user has one act in flight at a time). The base is the
+ * visible present's seq (acta_now) at open. */
+acta_turn *acta_turn_open(acta *a, acta_actor who);
+acta_turn_status_val acta_turn_status(const acta_turn *t);
+
+/* Read an object in the turn's PROVISIONAL world (the visible
+ * present + the turn's buffered acts). Reading enters the
+ * read-set: commit must prove the object present and unchanged
+ * since the base. */
+const char *acta_turn_read(acta_turn *t, acta_obj_id id);
+
+/* Buffer acts — NO entry exists until commit (the ledger is
+ * untouched; the dump does not move). Availability is checked
+ * against the PROVISIONAL state at buffer time (K4). Returns the
+ * minted id (creates), 1 (acts/erases), or 0 on refusal. */
+acta_obj_id acta_turn_create(acta_turn *t, const char *type,
+                              const char *fields_json);
+int         acta_turn_act(acta_turn *t, acta_obj_id id,
+                           const char *verb, const char *fields_json);
+int         acta_turn_erase(acta_turn *t, acta_obj_id id);
+
+/* The provisional fields of one object (NULL if absent). */
+const char *acta_turn_get(acta_turn *t, acta_obj_id id);
+
+/* Commit: validate the read-set against the base (every read
+ * object present and last-touched at or before the base world),
+ * then append the buffered acts through the single gate in order.
+ * Returns 1 ok, 0 validation refused (the turn moves to CONFIRM,
+ * nothing applied, conflicts queryable), -1 bad state (closed or
+ * empty turn, NULL). The turn is an optimistic transaction —
+ * Harris, Marlow, Peyton Jones & Herlihy, PPoPP'05. */
+int acta_turn_commit(acta_turn *t);
+
+/* The actor's visible override: commit despite the conflicts. */
+int acta_turn_force(acta_turn *t);
+
+/* The conflicts: read-set members whose visible state differs
+ * from the base world. Written to out (up to max); count
+ * returned. */
+size_t acta_turn_conflicts(const acta_turn *t, acta_obj_id *out,
+                            size_t max);
+
+/* Abort: the turn never happened — nothing was committed, and the
+ * minted ids are never handed out again. */
+void acta_turn_abort(acta_turn *t);
+
+/* ---- K3: derived settlement --------------------------------------- */
+
+/* The tracked reader: settlement's measurement instrument. Every
+ * read is recorded as a dependency (object -> its stamp, the
+ * membership version, derive -> its value stamp), so the next
+ * settle recomputes exactly what a change dirties. Values read
+ * through one reader are borrowed until its next call. */
+typedef struct acta_read acta_read;
+
+const char *acta_read_fields(acta_read *r, acta_obj_id id);
+bool        acta_read_has(acta_read *r, acta_obj_id id);
+acta_seq    acta_read_stamp(acta_read *r, acta_obj_id id);
+size_t      acta_read_each(acta_read *r, acta_obj_id *out,
+                           size_t max);   /* the world's ids — the
+                                             membership dependency */
+double      acta_read_derive(acta_read *r, const char *name);
+
+typedef double (*acta_derive_fn)(void *ctx, acta_read *r);
+
+/* Register a derived value. fn must be a pure function of what it
+ * reads through r (it must not touch the kernel: no commits, no
+ * turns — reading is all settlement gives it). */
+acta_derive *acta_derive_new(acta *a, const char *name,
+                              acta_derive_fn fn, void *ctx);
+
+/* Settle every dirty derive against the PRESENTED world (the
+ * visible present + the open turn's buffered acts), each AT MOST
+ * ONCE per settle, dependencies first. A dependency cycle refuses:
+ * the cycling derives are flagged in error and read NaN until
+ * their inputs change. Returns the count evaluated. */
+size_t acta_settle(acta *a);
+
+double acta_derive_value(const acta *a, const char *name); /* NaN when
+                                                  unknown or in error */
+bool   acta_derive_dirty(const acta *a, const char *name);
+bool   acta_derive_error(const acta *a, const char *name);
+
+/* acta_frame_end settles FIRST: present after settle is the law
+ * (the frame the human sees carries settled values). */
+
+/* ---- K4: the verb vocabulary -------------------------------------- */
+
+typedef struct {
+    const char *verb;         /* NULL terminates the table */
+    /* availability over the object's CURRENT fields; NULL = the
+     * declaration is the affordance (always available). */
+    bool (*afforded)(void *ctx, acta_obj_id id,
+                     const char *fields_json);
+} acta_verb;
+
+typedef struct {
+    const char *type;
+    const acta_verb *verbs;  /* static const table; must outlive
+                              * the session (the kernel borrows it) */
+    void *ctx;                /* passed to every afforded() */
+} acta_type_def;
+
+void acta_vocab_define(acta *a, const acta_type_def *def);
+
+/* The affordance list of an object NOW (the fold is the single
+ * source: no second store anywhere). Verbs borrowed from the
+ * caller's table; count returned (may exceed max). */
+size_t acta_affordances(const acta *a, acta_obj_id id,
+                         const char **out, size_t max);
+/* The same list against the turn's PROVISIONAL world (what the
+ * turn may do next). */
+size_t acta_turn_affordances(const acta_turn *t, acta_obj_id id,
+                              const char **out, size_t max);
+
 
 #ifdef __cplusplus
 }

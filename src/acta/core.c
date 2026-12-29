@@ -148,6 +148,11 @@ acta *acta_open(const char *name)
     acta *a = (acta *)calloc(1, sizeof(*a));
     if (!a) return NULL;
     a->name = acta_strdup(name ? name : "acta");
+    a->next_obj_id = 1;   /* K1 (ADR-0114): ids are 1.., never 0 —
+                           * the first draft's mint started at 0 and
+                           * the first object read as "absent"
+                           * everywhere (id 0 IS the kernel's
+                           * not-found) */
     return a;
 }
 
@@ -160,6 +165,9 @@ void acta_close(acta *a)
     acta__close_present(a);
     acta__close_behavior(a);
     acta__close_protocol(a);
+    acta__close_settle(a);           /* K3: the derives (ADR-0114) */
+    acta__close_world(a);            /* K1/K2/K4: the turn, the epoch
+                                      * snapshot, the vocabulary */
     for (i = 0; i < a->n - a->base; i++)
         acta_free_rec(&a->entries[i]);
     free(a->entries);
@@ -490,6 +498,23 @@ acta_seq acta_compact(acta *a, size_t keep,
     acta_buf_putc(&pb, '}');
     a->epoch.pub.payload = pb.p;    /* ownership transfers */
     a->epoch.pub.actor = ACTA_MACHINE;
+
+    /* 2b. hand the epoch the world IN MEMORY (ADR-0114, K1): the
+     * fold's cost stays O(live window) — the world snapshot rides
+     * the marker the way the checkpoint does; the archive still
+     * holds every entry as text. Computed while the folded records
+     * are still alive (step 3 frees them). */
+    {
+        acta__wobj *snap = NULL;
+        size_t nsnap = 0;
+        if (acta__world_snapshot(a, floor, &snap, &nsnap) == 0) {
+            for (i = 0; i < a->n_world_epoch; i++)
+                acta__wobj_free(&a->world_epoch[i]);
+            free(a->world_epoch);
+            a->world_epoch = snap;
+            a->n_world_epoch = nsnap;
+        }
+    }
 
     /* 3. free the folded records' strings, move the live window to
      * the front, re-base. memmove, not memcpy: the regions are

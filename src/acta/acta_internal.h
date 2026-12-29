@@ -89,6 +89,86 @@ struct acta_node {
  * (the serializer in present.c, the raster in raster.c); NULL or
  * nframe==0 before the first acta_frame_end. */
 
+/* ---- the world session's internal faces (ADR-0114) ---------------- */
+
+/* one resolved world object (owned copies; free with wobj_free) */
+typedef struct {
+    acta_obj_id id;
+    char       *type;    /* owned; NULL when absent */
+    char       *fields; /* owned; NULL when absent */
+    acta_seq     stamp;  /* the seq of the last world entry that
+                         * touched it (provisional: base + act index) */
+} acta__wobj;
+
+void acta__wobj_free(acta__wobj *w);
+void acta__wobj_clear(acta__wobj *w);
+
+/* Resolve one object as of the visible prefix [1..upto] (the
+ * epoch snapshot + the live window; upto >= a->base). Returns 1
+ * present, 0 absent, -1 the prefix is folded away (upto < base).
+ * Fields borrowed? NO — out receives owned copies. */
+int acta__world_at(const acta *a, acta_obj_id id, acta_seq upto,
+                   acta__wobj *out);
+
+/* The provisional resolution: the visible present + the open
+ * turn's buffered acts (the PRESENTED world — what settle and
+ * frame build against). Same returns. */
+int acta__world_prov(const acta *a, acta_obj_id id, acta__wobj *out);
+
+/* The world's membership stamp: the seq of the last visible
+ * create/erase (provisional: + the turn's buffered create/erase
+ * count). Enumerating is a dependency on this. */
+acta_seq acta__member_stamp(const acta *a, int provisional);
+
+/* The vocabulary lookup (K4): the type def, or NULL. */
+const acta_type_def *acta__type_find(const acta *a, const char *type);
+
+/* Restore resync: raise the mint past every world.create id in
+ * the VISIBLE prefix (restored identity must not collide). */
+void acta__world_resync_mint(acta *a);
+
+/* K3: the settle faces live in settle.c (frame_end calls the
+ * first; acta_close calls the second). */
+size_t acta__settle_frame(acta *a);
+void   acta__close_settle(acta *a);
+
+/* The world at upto as a full map (compaction's snapshot: the
+ * epoch carries the world IN MEMORY; the archive keeps the text).
+ * Takes ownership of *out on success. */
+int acta__world_snapshot(const acta *a, acta_seq upto,
+                         acta__wobj **out, size_t *nout);
+
+
+
+/* the turn's buffered act and the turn itself (ADR-0114, K2) —
+ * shared by world.c (owner) and settle.c (the reader enumerates
+ * the turn's buffered creates) */
+typedef enum { TACT_CREATE = 0, TACT_ACT, TACT_ERASE } tact_kind;
+
+typedef struct {
+    tact_kind   kind;
+    acta_obj_id id;      /* the target; creates: the minted id */
+    char       *verb;    /* owned; acts only */
+    char       *type;    /* owned; creates only */
+    char       *fields; /* owned */
+} tact;
+
+struct acta_turn {
+    acta         *a;
+    acta_actor    who;
+    acta_seq     base;          /* the visible present's seq at open */
+    acta_obj_id  *reads;        /* the read-set (deduped, in order) */
+    size_t        nreads, capreads;
+    tact         *acts;         /* the buffered acts, in order */
+    size_t        nacts, capacts;
+    acta_obj_id  *created;      /* ids minted by buffered creates */
+    size_t        ncreated, capcreated;
+    int           status;       /* acta_turn_status_val */
+    acta_obj_id  *conflicts;    /* filled at validation */
+    size_t        nconflicts, capconflicts;
+    acta__wobj    scratch;      /* the borrow discipline's storage */
+};
+
 struct acta {
     char        *name;
     acta_rec    *entries;   /* physical array; seq s lives at [s-1-base] */
@@ -142,6 +222,27 @@ struct acta {
 
     acta_protocol **protocols;       /* registry for close() */
     size_t          nproto, capproto;
+    /* the world session (ADR-0114): K1-K4 above the ledger */
+    struct acta_turn *open_turn;    /* K2: the ONE turn in flight */
+    struct acta_turn *turn_free;    /* K2: the turn object, reused
+                                      * (session-scoped: one live
+                                      * instance, reset at open) */
+    acta__wobj   wscratch;          /* K1: world_type/fields borrow
+                                      * storage (the dump's own
+                                      * buffer discipline) */
+    acta__wobj   *world_epoch;      /* K1: the fold's world snapshot
+                                      * (compaction hands the world to
+                                      * the epoch; the archive still
+                                      * holds the entries as text) */
+    size_t        n_world_epoch;
+    acta_obj_id   next_obj_id;       /* K1: the mint; never rewound */
+    acta_type_def *types;            /* K4: the vocabulary (type names
+                                      * copied; verb tables borrowed) */
+    size_t        ntypes, captypes;
+    acta_derive **derives;           /* K3: registered derived values */
+    size_t        nder, capder;
+    size_t        settle_gen;         /* K3: settle generation (the
+                                       * at-most-once clock) */
 };
 
 /* ---- core.c faces (used by the derived files) ---- */
@@ -205,5 +306,8 @@ void acta__close_present(acta *a);   /* trees, serialized, mounts,
                                       * interactors */
 void acta__close_behavior(acta *a);  /* the behavior registry */
 void acta__close_protocol(acta *a);  /* the protocol registry */
+void acta__close_settle(acta *a);  /* the derives (ADR-0114, K3) */
+void acta__close_world(acta *a);   /* the turn, the epoch snapshot,
+                                      * the vocabulary (ADR-0114, K1/K2/K4) */
 
 #endif /* PLANEX_ACTA_INTERNAL_H */

@@ -9,12 +9,12 @@
 
 | Asset class | Location | Governed by | CI consumer |
 |---|---|---|---|
-| The law battery | `tests/test_acta.c` (144 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
+| The law battery | `tests/test_acta.c` (188 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
 | The golden byte-compare (tour) | `examples/acta_counter.expected` | ADR-0097's tour contract | ci.yml cmake job + `make check-examples` |
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
 | Measurement data (E-series) | `instruments/intentflow/observations/e-series/` | ADR-0028 F12 runbook gate | ci.yml (the e-series account gate) |
-| Mutation baseline | `scripts/mutation_baseline.sh` — five mutants in `src/acta/core.c` (repointed by ADR-0098; the v0.10 baseline mutated the retired `src/act/tape_kernel.c`) | ADR-0061 P2c | nightly (must stay 5/5 killed) |
+| Mutation baseline | `scripts/mutation_baseline.sh` — seventeen one-line mutants across the kernel's files (M1–M7 on `src/acta/core.c`; M8+ joined leg by leg, M16/M17 at ADR-0114 on settle.c/world.c) | ADR-0061 P2c | nightly (must stay 17/17 killed) |
 | Coverage snapshot | `make coverage` (gcov route over `src/acta/`) | ADR-0061 P1b — measure-first, no threshold | nightly |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
@@ -34,7 +34,7 @@ registered future leg.
 
 | Quantity | Value | Reproduce |
 |---|---|---|
-| The 144-law battery | ~0.1 s | `make test_acta` |
+| The 188-law battery | ~0.1 s | `make test_acta` |
 | The fuzz campaign (ADR-0101; vocabulary ADR-0109) | seconds (20k iters) | `make fuzz_acta` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 16 ops incl. the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
 | The tour | ~0.05 s | `./build/acta_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
@@ -82,15 +82,17 @@ gate-relevant use is the nightly trend, printed into the run log.
 bash scripts/mutation_baseline.sh
 ```
 
-Fifteen one-line mutants across the kernel's files (M1–M7 on
+Seventeen one-line mutants across the kernel's files (M1–M7 on
 `src/acta/core.c`: operator replace, boundary flip, constant offset,
 guard neuters, dropped clamp, the ledger's text-invariant guard;
 M8/M9 on `src/acta/protocol.c`: the split-refusal and the adopt
 kind-check; M10/M12/M14 on `src/acta/present.c`: the zero-extent
 damage guard, the readout's cursor bound, the region cap; M11 on
 `src/acta/core.c`: the checkpoint certification's compare; M13/M15
-on `src/acta/raster.c`: the subtree cull and the synthesis lookup);
-the 144-law battery must kill each (nonzero exit or a failed law).
+on `src/acta/raster.c`: the subtree cull and the synthesis lookup; M16/M17 on
+`src/acta/settle.c` + `src/acta/world.c` (ADR-0114): the value-stamp clock
+and the turn's base validation);
+the 188-law battery must kill each (nonzero exit or a failed law).
 The script restores the pristine source after every mutant
-(cmp-verified) and reports `15 killed / 15 mutants`. A survivor is
+(cmp-verified) and reports `17 killed / 17 mutants`. A survivor is
 a registered KNOWN GAP, printed in the summary — never hidden.

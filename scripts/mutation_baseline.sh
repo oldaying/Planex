@@ -82,6 +82,8 @@ MUTANTS=(
   "M13 cull-dropped (ADR-0110 subtree cull -> if (0))|src/acta/raster.c|s/if (subtree_misses(nd, r)) {/if (0) {/"
   "M14 cap-dropped (ADR-0110 region cap -> while (0))|src/acta/present.c|s/while (\\*nr > ACTA_DAMAGE_MAX) {/while (0) {/"
   "M15 synth-neutered (ADR-0111 synthesis lookup -> if (0))|src/acta/raster.c|s/base = synth_base(cp, &ov);/if (0) base = 0; else base = synth_base(cp, &ov);/"
+  "M16 dropped-clock (ADR-0114 the value stamp frozen)|src/acta/settle.c|s/d->vstamp++;/\/\* mutant M16: vstamp frozen \*\//"
+  "M17 boundary-flip (ADR-0114 base validation != -> >=)|src/acta/world.c|s/v.stamp != b.stamp/v.stamp >= b.stamp/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.
