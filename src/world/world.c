@@ -855,6 +855,29 @@ void world_turn_abort(world_turn *t)
     if (t->a->open_turn == t) t->a->open_turn = NULL;
 }
 
+/* The compaction guard's TURN arm (ADR-0119): an open (or
+ * confirm-awaiting) turn's read-set was validated against the
+ * world AT ITS BASE; a fold that would pass the base (base <
+ * floor) makes the base unanswerable (world__at answers -1
+ * below the floor), and the validation would list every read as
+ * a conflict — conflating "another actor changed it" with
+ * "cannot prove". The refusal is the ADR-0100 stance applied to
+ * the turn: the fold waits one gesture. A floor at or below the
+ * base is fine: the epoch's world snapshot answers [1..floor],
+ * and the live window covers the rest. */
+bool world__turns_foldable(const world *a, world_seq floor)
+{
+    const struct world_turn *t;
+
+    if (!a) return true;
+    t = a->open_turn;
+    if (!t) return true;               /* no gesture in flight */
+    if (t->status != WORLD_TURN_OPEN &&
+        t->status != WORLD_TURN_CONFIRM)
+        return true;                   /* spent turns hold no reads */
+    return (world_seq)t->base >= floor;
+}
+
 /* ================= K4: the vocabulary ============================= */
 
 void world_vocab_define(world *a, const world_type_def *def)

@@ -14,7 +14,7 @@
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
 | Measurement data (E-series) | `instruments/intentflow/observations/e-series/` | ADR-0028 F12 runbook gate | ci.yml (the e-series account gate) |
-| Mutation baseline | `scripts/mutation_baseline.sh` — seventeen one-line mutants across the kernel's files (M1–M7 on `src/world/core.c`; M8+ joined leg by leg, M16/M17 at ADR-0114 on settle.c/world.c) | ADR-0061 P2c | nightly (must stay 19/19 killed) |
+| Mutation baseline | `scripts/mutation_baseline.sh` — seventeen one-line mutants across the kernel's files (M1–M7 on `src/world/core.c`; M8+ joined leg by leg, M16/M17 at ADR-0114 on settle.c/world.c) | ADR-0061 P2c | nightly (must stay 20/20 killed) |
 | Coverage snapshot | `make coverage` (gcov route over `src/world/`) | ADR-0061 P1b — measure-first, no threshold | nightly |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
@@ -34,7 +34,7 @@ registered future leg.
 
 | Quantity | Value | Reproduce |
 |---|---|---|
-| The 200-law battery | ~0.1 s | `make test_world` |
+| The 203-law battery | ~0.1 s | `make test_world` |
 | The fuzz campaign (ADR-0101; vocabulary ADR-0109, ADR-0116) | seconds (20k iters) | `make fuzz_world` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 22 ops incl. the world session (K1–K4: create/act/erase, the turn across ops, settle, affordances — I10/I11), the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
 | The tour | ~0.05 s | `./build/world_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
@@ -82,7 +82,7 @@ gate-relevant use is the nightly trend, printed into the run log.
 bash scripts/mutation_baseline.sh
 ```
 
-Nineteen one-line mutants across the kernel's files (M1–M7 on
+Twenty one-line mutants across the kernel's files (M1–M7 on
 `src/world/core.c`: operator replace, boundary flip, constant offset,
 guard neuters, dropped clamp, the ledger's text-invariant guard;
 M8/M9 on `src/world/protocol.c`: the split-refusal and the adopt
@@ -94,5 +94,5 @@ on `src/world/raster.c`: the subtree cull and the synthesis lookup; M16/M17 on
 and the turn's base validation);
 the 188-law battery must kill each (nonzero exit or a failed law).
 The script restores the pristine source after every mutant
-(cmp-verified) and reports `19 killed / 19 mutants`. A survivor is
+(cmp-verified) and reports `20 killed / 20 mutants`. A survivor is
 a registered KNOWN GAP, printed in the summary — never hidden.

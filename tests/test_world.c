@@ -2651,6 +2651,73 @@ int main(void)
         world_close(a);
     }
 
+    /* ============ K2 (ADR-0119): the compaction guard's turn arm ==
+     *
+     * An open turn's read-set was validated against the world AT
+     * ITS BASE; a fold that would pass the base makes that world
+     * unanswerable and the validation would list every read as a
+     * conflict (unprovable, not divergent). The guard refuses the
+     * fold, ADR-0100's stance applied to the gesture. One law per
+     * claim.
+     * ================================================== */
+    {
+        world *a = world_open("k2guard");
+        world_obj_id r;
+        world_turn *t;
+        world_seq c;
+        int k;
+
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        for (k = 0; k < 2; k++)
+            (void)world_act(a, r, "move", "{\"x\":2}", WORLD_HUMAN);
+        t = world_turn_open(a, WORLD_HUMAN);        /* base = 3 */
+        (void)world_turn_read(t, r);
+        (void)world_turn_act(t, r, "move", "{\"x\":9}");
+        for (k = 0; k < 3; k++)
+            (void)world_act(a, r, "move", "{\"x\":3}", WORLD_MACHINE);
+        c = world_compact(a, 0, NULL, NULL);        /* floor 6 > base 3 */
+        LAW("K2.16 the guard: a fold past an open turn's base is "
+            "refused",
+            c == -1 && world_floor(a) == 0 &&
+            world_len(a) == 6);
+        world_turn_abort(t);
+        c = world_compact(a, 0, NULL, NULL);       /* the gesture is
+                                                    * spent: the fold
+                                                    * proceeds */
+        LAW("K2.17 the fold proceeds once the turn is spent "
+            "(abort or commit)",
+            c == 6 && world_floor(a) == 6);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k2guard2");
+        world_obj_id r;
+        world_turn *t;
+        world_seq c;
+        int k2;
+
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        for (k2 = 0; k2 < 5; k2++)
+            (void)world_act(a, r, "move", "{\"x\":2}", WORLD_HUMAN);
+        t = world_turn_open(a, WORLD_HUMAN);        /* base = 6 */
+        (void)world_turn_read(t, r);
+        (void)world_turn_act(t, r, "move", "{\"x\":9}");
+        c = world_compact(a, 3, NULL, NULL);       /* floor = 3 <=
+                                                    * base: legal —
+                                                    * the epoch's
+                                                    * snapshot answers
+                                                    * [1..3], the
+                                                    * window covers
+                                                    * the rest */
+        LAW("K2.18 a floor at or below the turn's base folds "
+            "freely (the base stays answerable)",
+            c == 3 && world_floor(a) == 3 &&
+            world_turn_commit(t) == 1);
+        world_close(a);
+    }
+
     /* ============ K5 (ADR-0118): the consistency audit ==========
      *
      * The book's verification clause, executable: the picture's

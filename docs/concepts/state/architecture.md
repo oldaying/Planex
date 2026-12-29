@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.21.1 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.21.2 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -23,7 +23,7 @@ src/world/restore.c        L2's persistence half: replay an archive through the 
                          gate (ADR-0103) — dump . restore = identity
 src/world/world.c          K1/K2/K4 (ADR-0114): the world fold, the turn, the vocabulary
 src/world/settle.c         K3 (ADR-0114): the tracked reader, derives, settlement
-tests/test_world.c         The 200-law battery
+tests/test_world.c         The 203-law battery
 examples/world_counter.c   The canonical tour (+ committed golden)
 examples/world_pixels.c    The pixel tour (+ committed golden)
 examples/world_session.c     The world tour (ADR-0114; + committed golden)
@@ -73,4 +73,4 @@ The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are
 
 ## The verification architecture
 
-The battery (200 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (19/19), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (203 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (20/20), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

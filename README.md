@@ -22,13 +22,13 @@ cmake --build build --config Release
 ./build/world_counter                # the world kernel's canonical tour — eight laws, one counter
 ./build/world_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
 ./build/world_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102; the win32 twin builds on Windows, ADR-0112)
-./build/test_world                  # the 200-law battery
+./build/test_world                  # the 203-law battery
 ```
 
 Zero external dependencies. The canonical tour is stdout-only; the pixel tour renders the same committed frames to a software raster and (optionally) a 24-bit BMP file — the frame entry's payload is the complete recipe for the pixels (the declared-visuals law, ADR-0099). The canonical tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
 ```bash
-make test_world                      # the 200-law battery, make track
+make test_world                      # the 203-law battery, make track
 make check-examples                 # the tour vs its committed golden
 make check-build-sync               # both build systems agree with the tree
 ```

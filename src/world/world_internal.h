@@ -277,6 +277,9 @@ world_seq world__machine_last(const world *a, const char *name);
  * lives in the file that owns the struct it reads. */
 bool world__machines_foldable(const world *a, world_seq floor);
 bool world__protocols_foldable(const world *a, world_seq floor);
+bool world__turns_foldable(const world *a, world_seq floor);  /* ADR-0119:
+                                      * an open turn's base refuses
+                                      * the fold (world.c owns it) */
 
 /* Is there, in [open_seq..cursor], a protocol.complete/cancel entry
  * whose just[0] == open_seq? (the closure pointer walk) */

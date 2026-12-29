@@ -451,6 +451,8 @@ world_seq world_compact(world *a, size_t keep,
      * wrong prefix would silently reset them) */
     if (!world__machines_foldable(a, floor)) return -1;
     if (!world__protocols_foldable(a, floor)) return -1;
+    if (!world__turns_foldable(a, floor)) return -1;   /* ADR-0119: a
+                                    * gesture in flight holds its base */
 
     /* 1. the audit handoff FIRST: the newly folded segment's
      * canonical dump, built before anything is freed. The kernel

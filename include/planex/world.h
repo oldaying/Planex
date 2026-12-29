@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.21.1 — the architecture face (v9 architecture line,
+ * Status: v0.21.2 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -116,6 +116,10 @@
  * left the presented world; withdrawn provenance: a picture whose
  * frame entry is no longer visible) — the book's verification
  * clause, executable.
+ * v0.21.2 (ADR-0119): the compaction guard's turn arm — a fold
+ * past an open turn's base is refused (the read-set's baseline
+ * must stay answerable); a floor at or below the base folds
+ * freely (the epoch's world snapshot answers it).
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -129,8 +133,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 21
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.21.1"
+#define PLANEX_VERSION_PATCH 2
+#define PLANEX_VERSION "0.21.2"
 
 #ifdef __cplusplus
 extern "C" {
