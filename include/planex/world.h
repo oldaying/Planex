@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.20.0 — the architecture face (v9 architecture line,
+ * Status: v0.20.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -96,6 +96,14 @@
  * frame_end settles FIRST); K4 the vocabulary (verbs belong to
  * types, affordance a function of current fields, the gate
  * enforces at act time, no second store).
+ * v0.20.0 (ADR-0115): the kernel takes its thesis's name — Acta
+ * becomes World (the mechanical map: the type, every prefix, the
+ * files; the epoch marker's kind acta.compact -> world.epoch —
+ * the one wire string the old name owned; restore never parsed
+ * it).
+ * v0.20.1 (ADR-0116): the campaign's world vocabulary — the fuzz
+ * harness draws the world session's ops (K1-K4) and feeds the
+ * fold's parser adversarial raw payloads; invariants I10/I11.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -109,8 +117,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 20
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.20.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.20.1"
 
 #ifdef __cplusplus
 extern "C" {

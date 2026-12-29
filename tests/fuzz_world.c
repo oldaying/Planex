@@ -53,6 +53,21 @@
  *      op (the pool keeps completed handles: a closure through a
  *      closed lens and a fold-past-a-folded-promise are states the
  *      campaign owes).
+ *   I10 the turn (ADR-0114, K2) — while a turn is open its state
+ *      and status twin-agree after EVERY op; a buffered create's
+ *      minted id twin-agrees (the mint is deterministic even when
+ *      the id will be spent by an abort); abort leaves the ledger
+ *      byte-identical (dump before == dump after); the raw gate's
+ *      world.* kinds feed the fold's parser hand-forged payloads
+ *      (absurd ids, truncations, non-JSON) — the world must fold
+ *      them without crashing and stay twin-deterministic.
+ *   I11 the settlement (ADR-0114, K3) — settle twin-agrees on the
+ *      count evaluated and on the derive's value; right after a
+ *      settle the derive is clean on both twins. The registered
+ *      derive ("total") tracks the membership and the x fields,
+ *      so create/act/erase and the turn's BUFFERED acts all move
+ *      it: the presented world, mid-gesture, is a state the
+ *      campaign owes.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -87,6 +102,10 @@ static const char *const KINDS[] = {
     "count.inc", "note", "act.command", "behavior.commit",
     "press.begin", "press.commit", "protocol.open",
     "protocol.complete", "protocol.cancel", "present.frame",
+    /* the fold's own kinds, committed RAW: the parser meets
+     * hand-forged payloads (I10) — the mint is never consulted
+     * on this path, exactly the app-misuse the fold must survive */
+    "world.create", "world.act", "world.erase",
 };
 #define NKINDS ((int)(sizeof(KINDS) / sizeof(KINDS[0])))
 
@@ -111,6 +130,58 @@ static const world_transition PRESS_TABLE[] = {
     { "press",   "idle",    "press.begin",  "pressed" },
     { "release", "pressed", "press.commit", "idle"    },
 };
+
+/* ================= the world session's fixtures (ADR-0114) ========
+ * The same rect vocabulary the battery pins: affordance is a
+ * function of the CURRENT fields (locked hides move/lock, shows
+ * unlock), and one derive ("total") tracks the membership and the
+ * x fields — the settle op (I11) reads it, the turn's buffered
+ * acts move it. */
+static double json_num(const char *json, const char *key)
+{
+    char pat[24];
+    char *hit;
+    int sn = snprintf(pat, sizeof(pat), "\"%s\":", key);
+    if (sn <= 0 || (size_t)sn >= sizeof(pat)) return -1.0;
+    hit = strstr((char *)json, pat);
+    if (!hit) return -1.0;
+    return strtod(hit + sn, NULL);
+}
+
+static bool afford_unlocked(void *ctx, world_obj_id id,
+                             const char *fields)
+{
+    (void)ctx; (void)id;
+    return strstr(fields, "\"locked\":true") == NULL;
+}
+static bool afford_locked(void *ctx, world_obj_id id,
+                          const char *fields)
+{
+    (void)ctx; (void)id;
+    return strstr(fields, "\"locked\":true") != NULL;
+}
+static const world_verb rect_verbs[] = {
+    {"move",   afford_unlocked},
+    {"lock",   afford_unlocked},
+    {"unlock", afford_locked},
+    {NULL, NULL},
+};
+static const world_type_def rect_def = {"rect", rect_verbs, NULL};
+
+static double d_total(void *ctx, world_read *r)
+{
+    world_obj_id ids[32];
+    size_t n = world_read_each(r, ids, 32), i;
+    double sum = 0.0;
+    (void)ctx;
+    for (i = 0; i < n && i < 32; i++) {
+        const char *f = world_read_fields(r, ids[i]);
+        if (f) sum += json_num(f, "x");  /* extract NOW: a read's
+                                          * borrow ends at the
+                                          * reader's NEXT call */
+    }
+    return sum;
+}
 
 /* ================= the invariant checker ======================== */
 
@@ -247,20 +318,46 @@ static void check_raster(world *x, world *y)
 static void apply_op(world *x, world *y, world_interactor *mx,
                      world_interactor *my, unsigned long long *seed,
                      char **acc, size_t *acc_len,
-                     world_protocol *px[POOL], world_protocol *py[POOL])
+                     world_protocol *px[POOL], world_protocol *py[POOL],
+                     world_turn **tx, world_turn **ty,
+                     world_obj_id *max_id)
 {
-    unsigned long long op = pick(seed, 16);
+    unsigned long long op = pick(seed, 22);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
                                         * justification */
-        char payload[48];
+        char payload[64];
         const char *kind = KINDS[pick(seed, NKINDS)];
         world_seq just = 0;
         int njust = 0;
         int actor = (int)pick(seed, 2);
-        snprintf(payload, sizeof(payload), "{\"n\":%llu}",
-                 pick(seed, 100));
+        if (strncmp(kind, "world.", 6) == 0) {
+            /* the raw gate feeding the fold's parser (I10): valid
+             * shapes with absurd ids, truncations, non-JSON — the
+             * world must fold whatever the ledger holds, and the
+             * twins must fold it identically */
+            static const char *const WP[] = {
+                "{\"id\":1,\"type\":\"rect\",\"fields\":{\"x\":3}}",
+                "{\"id\":0,\"type\":\"rect\",\"fields\":{}}",
+                "{\"id\":-9,\"verb\":\"move\",\"fields\":{\"x\":1}}",
+                "{\"id\":999999}",
+                "not json",
+                "{\"id\":",
+                "{\"fields\":{}}",
+                "{}",
+            };
+            if (pick(seed, 2))
+                snprintf(payload, sizeof(payload), "%s",
+                         WP[pick(seed, 8)]);
+            else
+                snprintf(payload, sizeof(payload),
+                         "{\"id\":%llu,\"fields\":{\"x\":%llu}}",
+                         pick(seed, 40), pick(seed, 100));
+        } else {
+            snprintf(payload, sizeof(payload), "{\"n\":%llu}",
+                     pick(seed, 100));
+        }
         if (pick(seed, 2)) {
             just = (world_seq)(1 + pick(seed,
                     (unsigned long long)world_len(x) + 4));
@@ -507,6 +604,176 @@ static void apply_op(world *x, world *y, world_interactor *mx,
               "twin lenses agree on is_open after the touch");
         break;
     }
+    case 16: {                           /* K1: create — the mint is
+                                          * the identity authority;
+                                          * "blob" is unregistered
+                                          * (the refusal path) */
+        const char *type = pick(seed, 8) ? "rect" : "blob";
+        char fields[48];
+        world_obj_id ix, iy;
+        world_actor who = (world_actor)pick(seed, 2);
+        if (pick(seed, 4))
+            snprintf(fields, sizeof(fields),
+                     "{\"x\":%llu,\"y\":1,\"locked\":true}",
+                     pick(seed, 100));
+        else
+            snprintf(fields, sizeof(fields),
+                     "{\"x\":%llu,\"y\":1}", pick(seed, 100));
+        ix = world_create(x, type, fields, who);
+        iy = world_create(y, type, fields, who);
+        CHECK(ix == iy, "twin mints agree (the mint is deterministic)");
+        CHECK((ix > 0) == (iy > 0), "twin creates agree (accept/refuse)");
+        if (ix > *max_id) *max_id = ix;
+        break;
+    }
+    case 17: {                           /* K1/K4: act — the verb may
+                                          * be unafforded or the id
+                                          * absent; refusals twin-agree */
+        static const char *const VERBS[] = {
+            "move", "lock", "unlock", "teleport" };
+        char fields[48];
+        world_obj_id id = (world_obj_id)pick(seed,
+                (unsigned long long)*max_id + 4);
+        const char *verb = VERBS[pick(seed, 4)];
+        world_actor who = (world_actor)pick(seed, 2);
+        world_seq sx, sy;
+        if (strcmp(verb, "lock") == 0)
+            snprintf(fields, sizeof(fields),
+                     "{\"x\":%llu,\"locked\":true}", pick(seed, 100));
+        else
+            snprintf(fields, sizeof(fields), "{\"x\":%llu}",
+                     pick(seed, 100));
+        sx = world_act(x, id, verb, fields, who);
+        sy = world_act(y, id, verb, fields, who);
+        CHECK(sx == sy, "twin world acts agree (accept or refuse)");
+        break;
+    }
+    case 18: {                           /* K1: erase — the built-in
+                                           * verb, afforded iff present */
+        world_obj_id id = (world_obj_id)pick(seed,
+                (unsigned long long)*max_id + 4);
+        world_actor who = (world_actor)pick(seed, 2);
+        world_seq sx = world_erase(x, id, who);
+        world_seq sy = world_erase(y, id, who);
+        CHECK(sx == sy, "twin erases agree");
+        break;
+    }
+    case 19: {                           /* K2: the turn — the gesture
+                                          * as a transaction, OPEN
+                                          * ACROSS OPS (machine acts
+                                          * may cross its base: the
+                                          * stale-read refusal is a
+                                          * state the campaign owes).
+                                          * Every result twin-agrees;
+                                          * abort leaves the ledger
+                                          * byte-identical (I10) */
+        if (*tx == NULL) {
+            world_actor who = (world_actor)pick(seed, 2);
+            *tx = world_turn_open(x, who);
+            *ty = world_turn_open(y, who);
+            CHECK((*tx != NULL) == (*ty != NULL),
+                  "twin turn opens agree");
+            if (!*tx || !*ty) { *tx = *ty = NULL; break; }
+        }
+        {
+            unsigned sub = (unsigned)pick(seed, 7);
+            if (sub == 0 || sub == 1) {      /* buffer an act: the
+                                              * ledger does not move */
+                static const char *const VERBS[] = {
+                    "move", "lock", "unlock" };
+                char fields[48];
+                world_obj_id id = (world_obj_id)pick(seed,
+                        (unsigned long long)*max_id + 4);
+                const char *verb = VERBS[pick(seed, 3)];
+                int bx, by;
+                snprintf(fields, sizeof(fields), "{\"x\":%llu}",
+                         pick(seed, 100));
+                bx = world_turn_act(*tx, id, verb, fields);
+                by = world_turn_act(*ty, id, verb, fields);
+                CHECK(bx == by, "twin buffered acts agree");
+            } else if (sub == 2) {           /* a buffered create: the
+                                              * id mints at buffer time
+                                              * and is spent even on
+                                              * abort (K1's law) */
+                world_obj_id ix = world_turn_create(*tx, "rect",
+                                                    "{\"x\":7}");
+                world_obj_id iy = world_turn_create(*ty, "rect",
+                                                    "{\"x\":7}");
+                CHECK(ix == iy, "twin buffered mints agree");
+                if (ix > *max_id) *max_id = ix;
+            } else if (sub == 3) {           /* a read: enters the
+                                              * read-set commit must
+                                              * prove unchanged */
+                world_obj_id id = (world_obj_id)pick(seed,
+                        (unsigned long long)*max_id + 4);
+                const char *fx = world_turn_read(*tx, id);
+                const char *fy = world_turn_read(*ty, id);
+                CHECK((fx == NULL) == (fy == NULL),
+                      "twin turn reads agree");
+            } else if (sub == 4 || sub == 5) {  /* commit, or the
+                                              * actor's override */
+                int force = sub == 5;
+                int sx = force ? world_turn_force(*tx)
+                               : world_turn_commit(*tx);
+                int sy = force ? world_turn_force(*ty)
+                               : world_turn_commit(*ty);
+                CHECK(sx == sy,
+                      "twin turn commits agree (refuse included)");
+                if (sx == 1) { *tx = *ty = NULL; }   /* spent */
+                /* a refused commit leaves CONFIRM alive: force or
+                 * abort are the next honest moves, drawn later */
+            } else {                         /* abort: byte-identity */
+                const char *dx = world_dump(x);
+                char *before = (char *)malloc(strlen(dx) + 1);
+                if (before) {
+                    strcpy(before, dx);
+                    world_turn_abort(*tx);
+                    world_turn_abort(*ty);
+                    CHECK(strcmp(before, world_dump(x)) == 0,
+                          "I10 abort leaves the ledger byte-identical");
+                    free(before);
+                }
+                *tx = *ty = NULL;
+            }
+            if (*tx && *ty)
+                CHECK(world_turn_status(*tx) == world_turn_status(*ty),
+                      "twin turn statuses agree");
+        }
+        break;
+    }
+    case 20: {                           /* K3: settle — the derive
+                                          * recomputes by tracked
+                                          * dependency against the
+                                          * PRESENTED world (buffered
+                                          * acts included) */
+        size_t nx = world_settle(x);
+        size_t ny = world_settle(y);
+        double vx = world_derive_value(x, "total");
+        double vy = world_derive_value(y, "total");
+        CHECK(nx == ny, "twin settles agree (count evaluated)");
+        CHECK(vx == vy, "twin derive values agree");
+        CHECK(!world_derive_dirty(x, "total") &&
+              !world_derive_dirty(y, "total"),
+              "I11 clean right after settle");
+        break;
+    }
+    case 21: {                           /* K4: affordances — a
+                                          * function of current
+                                          * fields, read from the
+                                          * same fold (no second
+                                          * store to drift) */
+        const char *vx[8], *vy[8];
+        world_obj_id id = (world_obj_id)pick(seed,
+                (unsigned long long)*max_id + 4);
+        size_t nx = world_affordances(x, id, vx, 8);
+        size_t ny = world_affordances(y, id, vy, 8);
+        size_t i;
+        CHECK(nx == ny, "twin affordance counts agree");
+        for (i = 0; i < nx && i < 8; i++)
+            CHECK(strcmp(vx[i], vy[i]) == 0,
+                  "twin affordance verbs agree");
+        break;
+    }
     default: break;
     }
 }
@@ -533,15 +800,32 @@ static void harness_one(unsigned long long seed)
                                         * handles themselves are
                                         * session-registered and
                                         * freed by world_close */
+    world_turn *tx = NULL, *ty = NULL; /* the open turn (I10): the
+                                        * session's own single-turn
+                                        * state, OPEN ACROSS OPS so
+                                        * machine acts can cross its
+                                        * base; freed by world_close */
+    world_obj_id max_id = 0;           /* the mint ceiling the ids
+                                        * are drawn under (twin-
+                                        * agreed by construction) */
     int step;
 
     for (step = 0; step < POOL; step++) { px[step] = NULL; py[step] = NULL; }
+    world_vocab_define(x, &rect_def);   /* K4's vocabulary, both twins */
+    world_vocab_define(y, &rect_def);
+    (void)world_derive_new(x, "total", d_total, NULL);   /* K3 */
+    (void)world_derive_new(y, "total", d_total, NULL);
     world_mount(x, mx, "/fuzz/b1");
     world_mount(y, my, "/fuzz/b1");
 
     for (step = 0; step < 64 && g_fail == 0; step++) {
-        apply_op(x, y, mx, my, &s, &acc, &acc_len, px, py);
+        apply_op(x, y, mx, my, &s, &acc, &acc_len, px, py, &tx, &ty,
+                 &max_id);
         check_invariants(x, y);
+        CHECK((tx == NULL) == (ty == NULL), "I10 twin turn state agrees");
+        if (tx && ty)
+            CHECK(world_turn_status(tx) == world_turn_status(ty),
+                  "I10 twin turn statuses agree");
     }
     check_raster(x, y);
     free(acc);
