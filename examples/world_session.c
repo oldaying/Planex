@@ -236,6 +236,34 @@ int main(void)
     printf("[K1] undo: affordances roll back with the world (%zu: "
            "%s ...)\n\n", n, n ? verbs[0] : "-");
 
+    /* --- the consistency audit (ADR-0118): the book's
+     * verification clause, demonstrated live --------------------- */
+    printf("[K5] the audit is quiet on a fresh picture: %zu\n",
+           world_frame_audit(a));
+    (void)world_erase(a, rb, WORLD_HUMAN);   /* the world moved; the
+                                              * picture still shows
+                                              * the erased rect */
+    printf("[K5] the audit flags the ghost (an erased rect still "
+           "on the picture): %zu\n", world_frame_audit(a));
+    render_frame(a, &e);                     /* the picture catches
+                                              * up: the audit clears */
+    printf("[K5] re-framed, the audit clears: %zu\n",
+           world_frame_audit(a));
+    world_undo(a);                           /* undo the erase */
+    (void)world_settle(a);
+    render_frame(a, &e);
+    printf("[K5] undo restored the rect, the audit stays quiet: "
+           "%zu\n", world_frame_audit(a));
+    world_undo(a); world_undo(a);            /* roll past the frame's
+                                              * own entry: the ledger
+                                              * withdrew the picture's
+                                              * provenance */
+    printf("[K5] the audit flags withdrawn provenance (undo past "
+           "the picture's own entry): %zu\n", world_frame_audit(a));
+    world_redo(a); world_redo(a);            /* the entry returns */
+    printf("[K5] redo restores the provenance: %zu\n\n",
+           world_frame_audit(a));
+
     printf("[K1] the whole ledger, one history:\n%s\n", world_dump(a));
     world_close(a);
     return 0;

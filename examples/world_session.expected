@@ -35,6 +35,13 @@
 [K4] the turn refuses to move a locked rect: 1
 [K1] undo: affordances roll back with the world (2: move ...)
 
+[K5] the audit is quiet on a fresh picture: 0
+[K5] the audit flags the ghost (an erased rect still on the picture): 1
+[K5] re-framed, the audit clears: 0
+[K5] undo restored the rect, the audit stays quiet: 0
+[K5] the audit flags withdrawn provenance (undo past the picture's own entry): 1
+[K5] redo restores the provenance: 0
+
 [K1] the whole ledger, one history:
 1|1|human|world.create|just=[]|{"id":1,"type":"rect","fields":{"x":1,"y":1}}
 2|2|human|world.create|just=[]|{"id":2,"type":"rect","fields":{"x":5,"y":1}}
@@ -43,4 +50,6 @@
 5|5|human|world.act|just=[]|{"id":1,"verb":"move","fields":{"x":3,"y":1}}
 6|6|machine|world.act|just=[]|{"id":2,"verb":"move","fields":{"x":9,"y":1}}
 7|7|human|world.act|just=[]|{"id":2,"verb":"move","fields":{"x":6,"y":1}}
+8|8|human|world.erase|just=[]|{"id":2}
+9|9|machine|present.frame|just=[4]|{"trace":{"from":4,"to":9,"nodes":3,"added":0,"removed":1,"changed":2,"depth":2,"sampled":0,"damage":[30,10,58,8],"regions":[[80,10,8,8],[30,10,8,8],[50,10,8,8]]},"tree":{"role":"app","name":"world","children":[{"role":"object","name":"1","text":"x=3","rect":[30,10,8,8]},{"role":"label","name":"edge","text":"edge = 3"}]}}
 
