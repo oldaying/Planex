@@ -57,7 +57,7 @@ world_commit(a, "count.inc", "{}", &cmd, 1, WORLD_HUMAN, NULL);
 /* undo rolls the increment, the machine phases, and the promises back — one cursor */
 ```
 
-The full API is [world.h](include/planex/world.h) — one header, ~40 functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-27-acta-comparison.md) records how the three generations (world / the archived legacy surface / the mainstream GUI libraries) differ.
+The full API is [world.h](include/planex/world.h) — one header, ~40 functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-29-world-session-comparison.md) records how the world kernel, its Acta predecessor, and the mainstream GUI libraries differ (the [first edition](docs/research/2026-12-27-acta-comparison.md) covers the legacy surface too).
 
 ---
 
