@@ -1,8 +1,8 @@
 # Glossary
 
-> **Applies to**: v0.19.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.20.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
-> Since v0.11.0 (ADR-0098) the shipping kernel is Acta; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The Acta kernel's own core vocabulary (acta, entry, cursor, fold, justification, tick) has machine-paired entries below.
+> Since v0.11.0 (ADR-0098) the shipping kernel is world; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The world kernel's own core vocabulary (world, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
 > Refreshed from v0.4 to the v0.8 vocabulary by the 2026-12 doc-alignment pass (see [ADR-0030](../decisions/proposed/ADR-0030-affordance-visual-differentiation.md) and the changelog): the Closure is 5-stage, the abstraction count is 7, Perception is a first-class abstraction, and the intent-compilation terms (Region / AFFORDS / px_loop / px_interaction) now have entries.
 >
@@ -28,7 +28,7 @@ The third stage of a Closure. A function (`px_action_fn`) that mutates Estimates
 <a id="adoption"></a>
 ### Adoption
 
-The continuation path for a restored conversation ([ADR-0105](../decisions/proposed/ADR-0105-the-adopt-leg.md)): `acta_protocol_adopt(a, open_seq)` wraps a `protocol.open` entry that is already history in a live handle. The handle is a **lens, not a store** — every answer (is_open, complete, cancel, the compaction guard) is the same fold a fresh handle's answers come from; adoption caches nothing, so undo re-opens an adopted promise exactly as it re-opens a fresh one. Refuses invisible seqs, wrong kinds, folded lifecycles (the [epoch](#epoch) answers as itself), and nameless opens. The lens vocabulary is the documented contract for every handle, fresh ones included.
+The continuation path for a restored conversation ([ADR-0105](../decisions/proposed/ADR-0105-the-adopt-leg.md)): `world_protocol_adopt(a, open_seq)` wraps a `protocol.open` entry that is already history in a live handle. The handle is a **lens, not a store** — every answer (is_open, complete, cancel, the compaction guard) is the same fold a fresh handle's answers come from; adoption caches nothing, so undo re-opens an adopted promise exactly as it re-opens a fresh one. Refuses invisible seqs, wrong kinds, folded lifecycles (the [epoch](#epoch) answers as itself), and nameless opens. The lens vocabulary is the documented contract for every handle, fresh ones included.
 
 ---
 
@@ -44,7 +44,7 @@ Planex hook: every Perception channel is (formally) a semiotic morphism from the
 <a id="archive"></a>
 ### Archive
 
-The folded prefix as TEXT in the caller's hands: when [compaction](#compaction) folds `[1..floor]`, it hands out the segment's canonical dump lines (`seq|tick|actor|kind|just=[..]|payload`, one line per entry, true seqs, stitchable in order across repeated compactions — ADR-0100). Since [ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md) the archive is a recovery asset, not a receipt: `acta_restore` replays stitched archive text (plus the dump's live tail) back through the single gate, and `dump . restore = identity`. The caller owns the archive's custody — the kernel certifies each segment's FNV in the epoch marker but stores nothing.
+The folded prefix as TEXT in the caller's hands: when [compaction](#compaction) folds `[1..floor]`, it hands out the segment's canonical dump lines (`seq|tick|actor|kind|just=[..]|payload`, one line per entry, true seqs, stitchable in order across repeated compactions — ADR-0100). Since [ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md) the archive is a recovery asset, not a receipt: `world_restore` replays stitched archive text (plus the dump's live tail) back through the single gate, and `dump . restore = identity`. The caller owns the archive's custody — the kernel certifies each segment's FNV in the epoch marker but stores nothing.
 
 ---
 
@@ -53,14 +53,14 @@ The folded prefix as TEXT in the caller's hands: when [compaction](#compaction) 
 <a id="acta"></a>
 ### Acta
 
-The kernel since v9/v0.11.0 ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an append-only, attested ledger of acts where **state ≡ fold over the visible prefix** and the entry's identity IS its logical instant ([tick](#tick)). The name is Latin for "the recorded acts" (the Acta Diurna, Rome 59 BC — history's first public daily record). One mutation gate (`acta_commit`), one clock, one serializer per frame; undo/redo are [cursor](#cursor) motions that behavior machines and machine promises fold back with. The public face is [acta.h](../../include/planex/acta.h); the 53-law battery (`make test_acta`) pins it. See also: [band](#band) (the predecessor substrate).
+*Historical term (v0.11.0–v0.19.0; the kernel took its thesis's name at v0.20.0, [ADR-0115](../decisions/proposed/ADR-0115-the-kernel-name-leg.md)).* The kernel's name through the Acta era ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an append-only, attested ledger of acts where **state ≡ fold over the visible prefix** and the entry's identity IS its logical instant ([tick](#tick)) — Latin for "the recorded acts" (the *Acta Diurna*, Rome 59 BC — history's first public daily record). The public face was `planex/acta.h` (now [world.h](../../include/planex/world.h)). The substrate's ontology survived every rename; the name did not survive the world session ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)) — the ledger became the world's medium, not its identity. See also: [Band](#band), [Tape](#tape) (the earlier substrates' names), [World](#world) (the successor name).
 
 ---
 
 <a id="band"></a>
 ### Band
 
-*Historical term (v0.6–v0.10; the archived tree lives at tag `legacy-band-kernel-2026-12-28`).* The kernel substrate of the legacy line ([ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md)): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every legacy kernel operation was expressed over; the seven-abstraction public API ran on it. Its successor is the [Acta](#acta) ledger — same ontology (append-only entries + cursor + fold + justification), new face, new laws. See also: Tape.
+*Historical term (v0.6–v0.10; the archived tree lives at tag `legacy-band-kernel-2026-12-28`).* The kernel substrate of the legacy line ([ADR-0056](../decisions/proposed/ADR-0056-tape-kernel-retirement-stage4-migration-into-src.md)): an append-only array of [Entries](#entry) with a [cursor](#cursor) — the one-primitive ontology (Entry / append-only tape / cursor / fold / justification) that every legacy kernel operation was expressed over; the seven-abstraction public API ran on it. Its successor is the [world](#world) ledger — same ontology (append-only entries + cursor + fold + justification), new face, new laws. See also: Tape.
 
 ---
 
@@ -87,7 +87,7 @@ Planex hook: intent-as-value is the repo's boundary object — the same `px_inte
 <a id="compaction"></a>
 ### Compaction
 
-Law 2's memory management ([ADR-0100](../decisions/proposed/ADR-0100-the-compaction-leg.md)): `acta_compact(a, keep, checkpoint, &archive)` folds the confirmed prefix [1..head-keep] into ONE `acta.compact` epoch marker, keeping the newest `keep` entries live. Seqs are never renumbered (an entry's identity is its instant — the band kernel renumbered; Acta refuses); the caller's state checkpoint rides the marker's payload (the band's snapshot lesson, ADR-0051 §4b); the folded segment's canonical dump is handed to the caller (the kernel never silently destroys audit data — its FNV-1a rides the marker either way); live machinery is guarded (a machine's last transition or a protocol's open entry inside the window refuses the fold); the fold is the undo floor. The band-tail compaction's Acta successor, as ADR-0097 registered.
+Law 2's memory management ([ADR-0100](../decisions/proposed/ADR-0100-the-compaction-leg.md)): `world_compact(a, keep, checkpoint, &archive)` folds the confirmed prefix [1..head-keep] into ONE `world.epoch` epoch marker, keeping the newest `keep` entries live. Seqs are never renumbered (an entry's identity is its instant — the band kernel renumbered; world refuses); the caller's state checkpoint rides the marker's payload (the band's snapshot lesson, ADR-0051 §4b); the folded segment's canonical dump is handed to the caller (the kernel never silently destroys audit data — its FNV-1a rides the marker either way); live machinery is guarded (a machine's last transition or a protocol's open entry inside the window refuses the fold); the fold is the undo floor. The band-tail compaction's world successor, as ADR-0097 registered.
 
 ---
 
@@ -95,7 +95,7 @@ Law 2's memory management ([ADR-0100](../decisions/proposed/ADR-0100-the-compact
 <a id="checkpoint"></a>
 ### Checkpoint
 
-The fold's state claim, recorded in the [epoch](#epoch) marker's payload. Two kinds, deliberately distinct ([ADR-0107](../decisions/proposed/ADR-0107-the-certified-checkpoint.md)): the CALLER's checkpoint (`acta_compact`'s `checkpoint_json`, arbitrary JSON the kernel records verbatim and never vouches for — the app's state domain is the app's) and the KERNEL's digest (`acta_checkpoint`: registered machines' states, registered protocols' name/identity/openness, the cursor — the folds the compaction guards keep invariant, so the digest before a fold equals the digest after it). `acta_compact_k` records the kernel's; `acta_checkpoint_certified` re-checks it (true right after the fold, false once the session commits past it, re-true on undo back to the folded cursor). The certification detects DRIFT, not forgery — the FNV family's honesty, restated.
+The fold's state claim, recorded in the [epoch](#epoch) marker's payload. Two kinds, deliberately distinct ([ADR-0107](../decisions/proposed/ADR-0107-the-certified-checkpoint.md)): the CALLER's checkpoint (`world_compact`'s `checkpoint_json`, arbitrary JSON the kernel records verbatim and never vouches for — the app's state domain is the app's) and the KERNEL's digest (`world_checkpoint`: registered machines' states, registered protocols' name/identity/openness, the cursor — the folds the compaction guards keep invariant, so the digest before a fold equals the digest after it). `world_compact_k` records the kernel's; `world_checkpoint_certified` re-checks it (true right after the fold, false once the session commits past it, re-true on undo back to the folded cursor). The certification detects DRIFT, not forgery — the FNV family's honesty, restated.
 
 ---
 
@@ -138,7 +138,7 @@ Planex hook: the public API is a notation, and the repo has run the audit — se
 <a id="cursor"></a>
 ### Cursor
 
-The ledger's "now": the position in the entry sequence that separates the settled past from the hypothetical future. Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); replay re-reads from it. On the Acta kernel the cursor is the fold bound (`acta_fold` reads `prefix[1..cursor]`; `acta_undo`/`acta_redo` move it) and a new act after undo truncates the unconfirmed tail — one history, never two.
+The ledger's "now": the position in the entry sequence that separates the settled past from the hypothetical future. Undo and redo are cursor moves — O(1), no inverse operations (the undo-is-cursor law); replay re-reads from it. On the world kernel the cursor is the fold bound (`world_fold` reads `prefix[1..cursor]`; `world_undo`/`world_redo` move it) and a new act after undo truncates the unconfirmed tail — one history, never two.
 
 ---
 
@@ -147,7 +147,7 @@ The ledger's "now": the position in the entry sequence that separates the settle
 <a id="damage"></a>
 ### Damage
 
-The repair readout's WHERE ([ADR-0106](../decisions/proposed/ADR-0106-the-damage-leg.md)): the bounding box of everything that owes ink after a frame — every added/removed/changed node's declared [rect](#raster), unioned, with a changed node contributing BOTH its old and its new area (the vacated area repaints too). Rectless nodes and zero-extent rects owe nothing. The box rides the frame entry's payload (`"damage":[x,y,w,h]` or `null`) — ledger-first-class like the rest of the readout — and is the natural region for `acta_raster_render_region`: what changed is all that owes ink. Not the platform compositors' damage region: derived from the tree's typed diff, never from pixel memory.
+The repair readout's WHERE ([ADR-0106](../decisions/proposed/ADR-0106-the-damage-leg.md)): the bounding box of everything that owes ink after a frame — every added/removed/changed node's declared [rect](#raster), unioned, with a changed node contributing BOTH its old and its new area (the vacated area repaints too). Rectless nodes and zero-extent rects owe nothing. The box rides the frame entry's payload (`"damage":[x,y,w,h]` or `null`) — ledger-first-class like the rest of the readout — and is the natural region for `world_raster_render_region`: what changed is all that owes ink. Not the platform compositors' damage region: derived from the tree's typed diff, never from pixel memory.
 
 ---
 
@@ -196,7 +196,7 @@ Used for async workflows — when the system finishes an async operation (e.g. f
 <a id="derive"></a>
 ### Derive
 
-A registered derived value of the [world](#world) session (K3, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): a pure function of what it reads through the tracked reader `acta_read`, recomputed by `acta_settle` exactly when its tracked dependencies moved — each at most once per settle, dependencies before dependents, an unchanged value propagating nothing (the early cutoff: the value stamp moves only when the value moves). A dependency cycle is refused, loudly: the members read NaN until their inputs change. `acta_frame_end` settles FIRST, so the frame the human sees carries settled values by construction.
+A registered derived value of the [world](#world) session (K3, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): a pure function of what it reads through the tracked reader `world_read`, recomputed by `world_settle` exactly when its tracked dependencies moved — each at most once per settle, dependencies before dependents, an unchanged value propagating nothing (the early cutoff: the value stamp moves only when the value moves). A dependency cycle is refused, loudly: the members read NaN until their inputs change. `world_frame_end` settles FIRST, so the frame the human sees carries settled values by construction.
 
 ---
 
@@ -205,14 +205,14 @@ A registered derived value of the [world](#world) session (K3, [ADR-0114](../dec
 <a id="epoch"></a>
 ### Epoch
 
-The single marker record compaction leaves for a folded prefix (ADR-0100): kind `acta.compact`, seq = the fold floor, no justification (why-chains end at it, honestly), payload `{"folded":N,"segments":K,"fnv":"...","checkpoint":...}`. Every act inside the folded range answers `acta_at` as the epoch — one atomic record, never renumbered lies. Repeated compactions merge into the same marker (the payload counts the segments; the per-call archives stitch in order).
+The single marker record compaction leaves for a folded prefix (ADR-0100): kind `world.epoch`, seq = the fold floor, no justification (why-chains end at it, honestly), payload `{"folded":N,"segments":K,"fnv":"...","checkpoint":...}`. Every act inside the folded range answers `world_at` as the epoch — one atomic record, never renumbered lies. Repeated compactions merge into the same marker (the payload counts the segments; the per-call archives stitch in order).
 
 ---
 
 <a id="entry"></a>
 ### Entry
 
-One append-only record of one act — on the Acta kernel: a kind string ("count.inc", "act.command", "present.frame"), a payload, an actor (human/machine), and a [justification](#justification) pointing at prior entries (`acta_entry` is the machine form). Strictly monotone sequence, never reused — the entry's sequence number IS its [tick](#tick) (L1: one causal order).
+One append-only record of one act — on the world kernel: a kind string ("count.inc", "act.command", "present.frame"), a payload, an actor (human/machine), and a [justification](#justification) pointing at prior entries (`world_entry` is the machine form). Strictly monotone sequence, never reused — the entry's sequence number IS its [tick](#tick) (L1: one causal order).
 
 ---
 
@@ -371,7 +371,7 @@ Planex hook: the docs tree (README, how-to, intent.md, this glossary, limitation
 <a id="mint"></a>
 ### Mint
 
-The kernel's identity authority for [world](#world) objects (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `acta_world_create` assigns the id — monotonic per session, starting at 1, never rewound by undo or abort, resynced past every restored id by `acta_restore`. A caller-supplied id is identity forged in a payload, uncheckable; the mint is one comparison per create and makes collision structurally impossible. The count an aborted create spends is gone forever — reclaiming it would rewind the mint, and a rewound mint can collide with a restored session's ids.
+The kernel's identity authority for [world](#world) objects (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `world_create` assigns the id — monotonic per session, starting at 1, never rewound by undo or abort, resynced past every restored id by `world_restore`. A caller-supplied id is identity forged in a payload, uncheckable; the mint is one comparison per create and makes collision structurally impossible. The count an aborted create spends is gone forever — reclaiming it would rewind the mint, and a rewound mint can collide with a restored session's ids.
 
 ---
 
@@ -456,7 +456,7 @@ Planex hook: the channel×form matrix is the repo's variety ledger. Each compile
 <a id="raster"></a>
 ### Raster
 
-Law 5's display channel ([ADR-0099](../decisions/proposed/ADR-0099-the-raster-leg.md)): a deterministic software raster (`acta_raster_*`) that projects the last committed frame — the SAME tree walk `acta_serialize` renders — into pixels and a byte-deterministic 24-bit BMP. The channel's law is **declared visuals**: it invents nothing; a node paints a box iff it declared a rect (flag `bg`, default white), ink iff it declared text (flag `fg`, default black, the 8x16 bitmap face), the canvas clears to the root's `bg`. Tree order is paint order (the same rule the hit tie-break encodes), and a rect covers exactly the pixels `acta_hit` would hit. Ported from the archived `fb.c`/`font.c` at tag `legacy-band-kernel-2026-12-28` — a deliberate port, not an inheritance.
+Law 5's display channel ([ADR-0099](../decisions/proposed/ADR-0099-the-raster-leg.md)): a deterministic software raster (`world_raster_*`) that projects the last committed frame — the SAME tree walk `world_serialize` renders — into pixels and a byte-deterministic 24-bit BMP. The channel's law is **declared visuals**: it invents nothing; a node paints a box iff it declared a rect (flag `bg`, default white), ink iff it declared text (flag `fg`, default black, the 8x16 bitmap face), the canvas clears to the root's `bg`. Tree order is paint order (the same rule the hit tie-break encodes), and a rect covers exactly the pixels `world_hit` would hit. Ported from the archived `fb.c`/`font.c` at tag `legacy-band-kernel-2026-12-28` — a deliberate port, not an inheritance.
 
 ---
 
@@ -474,7 +474,7 @@ See [ADR-0002](../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md
 <a id="restore"></a>
 ### Restore
 
-Law 2's persistence half ([ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md)): `acta_restore(a, archive_text)` replays canonical dump lines into the session THROUGH THE SINGLE GATE — every restored entry is a real entry (auditable, undoable, re-dumpable), assigned the seq the archive claims. The parser refuses, atomically: a first seq that is not `head+1` (a foreign history), a tick that disagrees with its seq (L1: no second clock), an epoch line (a compacted dump is not a stitched archive — hand the segments plus the live tail), a malformed line, or a future-citing justification; the operation requires the confirmed present. The typed header is rebuilt from the payload (the writers' inverse table), so machine-state folds land where the original's did. What restore does not rebuild: projections, mounts, protocol handles — history is the medium; live objects are re-derived.
+Law 2's persistence half ([ADR-0103](../decisions/proposed/ADR-0103-the-restore-leg.md)): `world_restore(a, archive_text)` replays canonical dump lines into the session THROUGH THE SINGLE GATE — every restored entry is a real entry (auditable, undoable, re-dumpable), assigned the seq the archive claims. The parser refuses, atomically: a first seq that is not `head+1` (a foreign history), a tick that disagrees with its seq (L1: no second clock), an epoch line (a compacted dump is not a stitched archive — hand the segments plus the live tail), a malformed line, or a future-citing justification; the operation requires the confirmed present. The typed header is rebuilt from the payload (the writers' inverse table), so machine-state folds land where the original's did. What restore does not rebuild: projections, mounts, protocol handles — history is the medium; live objects are re-derived.
 
 ---
 
@@ -501,7 +501,7 @@ Planex's Relation is a semilattice, not a tree. This is why Relation can express
 <a id="settlement"></a>
 ### Settlement
 
-K3's discipline ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): [derives](#derive) recompute by tracked dependency, each at most once per settle, dependencies before dependents, unchanged values not propagated. The shape is the build systems' lesson (Mokhov, Mitchell & Peyton Jones, "Build Systems à la Carte", JFP 30, 2020 — scheduler and rebuilder separate; minimality is "at most once, only on changed inputs"), one stratum down in the kernel's C. `acta_frame_end` settles FIRST: present after settle is the law.
+K3's discipline ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): [derives](#derive) recompute by tracked dependency, each at most once per settle, dependencies before dependents, unchanged values not propagated. The shape is the build systems' lesson (Mokhov, Mitchell & Peyton Jones, "Build Systems à la Carte", JFP 30, 2020 — scheduler and rebuilder separate; minimality is "at most once, only on changed inputs"), one stratum down in the kernel's C. `world_frame_end` settles FIRST: present after settle is the law.
 
 ---
 
@@ -533,7 +533,7 @@ Pure data — a rectangle plus a label (`px_region_new`). It exists to be the `a
 <a id="tick"></a>
 ### Tick
 
-The Acta kernel's single causal order (L1, [ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an [entry](#entry)'s identity IS its logical instant — there is no second time source (the synchronous-languages lesson: order suffices; a second clock corrupts). Wall-clock milliseconds are display-only metadata on the entry, never causal order. `acta_now` reads the cursor as the current tick; behaviors are pure functions of the tick (L3).
+The world kernel's single causal order (L1, [ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): an [entry](#entry)'s identity IS its logical instant — there is no second time source (the synchronous-languages lesson: order suffices; a second clock corrupts). Wall-clock milliseconds are display-only metadata on the entry, never causal order. `world_now` reads the cursor as the current tick; behaviors are pure functions of the tick (L3).
 
 ---
 
@@ -553,7 +553,7 @@ Distinct from `DEPENDS_ON` (value derivation) — TRIGGERS is about causal flow,
 <a id="turn"></a>
 ### Turn
 
-The world session's transaction (K2, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): one open turn per session holds the visible present's seq (the base), a read-set, and buffered acts — the gesture's atoms, invisible to the ledger until commit. Commit validates every read object still resolves to its base stamp (a stale read refuses loudly, nothing applied; Harris, Marlow, Peyton Jones & Herlihy, "Composable Memory Transactions", PPoPP'05); the conflicts are queryable; `acta_turn_force` is the actor's explicit override; abort leaves the ledger byte-identical. The direct-manipulation gesture — pick up, move, drop — is a turn (Hutchins, Hollan & Norman, 1985).
+The world session's transaction (K2, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): one open turn per session holds the visible present's seq (the base), a read-set, and buffered acts — the gesture's atoms, invisible to the ledger until commit. Commit validates every read object still resolves to its base stamp (a stale read refuses loudly, nothing applied; Harris, Marlow, Peyton Jones & Herlihy, "Composable Memory Transactions", PPoPP'05); the conflicts are queryable; `world_turn_force` is the actor's explicit override; abort leaves the ledger byte-identical. The direct-manipulation gesture — pick up, move, drop — is a turn (Hutchins, Hollan & Norman, 1985).
 
 ---
 
@@ -562,7 +562,7 @@ The world session's transaction (K2, [ADR-0114](../decisions/proposed/ADR-0114-t
 <a id="vocabulary"></a>
 ### Vocabulary
 
-K4's verb table ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `acta_vocab_define` binds a type to its verbs; each verb's `afforded` predicate is a function of the object's CURRENT fields; the mutation faces (`acta_world_act`, `acta_turn_act`) check it at ACT time — a locked object refuses `move` at the gate, not later in the app. `acta_affordances` reads the same fold the world reads: **no second store exists to drift** (an app-side affordance table is exactly the mirror the design refuses).
+K4's verb table ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): `world_vocab_define` binds a type to its verbs; each verb's `afforded` predicate is a function of the object's CURRENT fields; the mutation faces (`world_act`, `world_turn_act`) check it at ACT time — a locked object refuses `move` at the gate, not later in the app. `world_affordances` reads the same fold the world reads: **no second store exists to drift** (an app-side affordance table is exactly the mirror the design refuses).
 
 ---
 
@@ -571,7 +571,7 @@ K4's verb table ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)
 <a id="world"></a>
 ### World
 
-The kernel's noun (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): objects with [kernel-minted](#mint) identity, mutated only through the single gate (`world.create` / `world.act` / `world.erase` entries — auditable, undoable, foldable like everything else). **The world is a fold over entries**, not a store beside the ledger: `acta__world_at` resolves an object as the epoch's in-memory snapshot plus a scan of the live window; undo rolls the world for free (it is the cursor); compaction hands the epoch the world snapshot so the fold's cost stays O(live window); restore replays the entries and resyncs the mint. The third-edition thesis in one line: the interface is a world, the world is a ledger.
+The kernel itself since v0.20.0 ([ADR-0115](../decisions/proposed/ADR-0115-the-kernel-name-leg.md)): `world_open` opens a world — an append-only, attested ledger of acts where **state ≡ fold over the visible prefix**, one mutation gate (`world_commit`), one clock, one serializer per frame; undo/redo are [cursor](#cursor) motions that behavior machines and machine promises fold back with; the public face is [world.h](../../include/planex/world.h) and the 188-law battery (`make test_world`) pins it. The name is the thesis's own: the interface is a world, the world is a ledger (through v0.19.0 the kernel was named [Acta](#acta)). And the kernel's noun (K1, [ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): objects with [kernel-minted](#mint) identity, mutated only through the single gate (`world.create` / `world.act` / `world.erase` entries — auditable, undoable, foldable like everything else). **The world is a fold over entries**, not a store beside the ledger: `world__at` resolves an object as the epoch's in-memory snapshot plus a scan of the live window; undo rolls the world for free (it is the cursor); compaction hands the epoch the world snapshot so the fold's cost stays O(live window); restore replays the entries and resyncs the mint. The third-edition thesis in one line: the interface is a world, the world is a ledger.
 
 ---
 

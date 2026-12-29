@@ -1,8 +1,8 @@
-# The Acta route — a named road, not a fourth letter
+# The world route — a named road, not a fourth letter
 
-> Vocabulary: [Acta](../../reference/glossary.md#acta), the [tick](../../reference/glossary.md#tick).
+> Vocabulary: [world](../../reference/glossary.md#world), the [tick](../../reference/glossary.md#tick), and [acta](../../reference/glossary.md#acta) — the kernel's name through v0.19.0, kept by the historical ADR file names this note links.
 
-> **Status**: Canonical design note, dated 2026-12-27. The shipping decision is [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md); the law battery ([test_acta.c](../../../tests/test_acta.c), 53 laws) and the canonical tour ([acta_counter.c](../../../examples/acta_counter.c)) are the implementation half of this note. It consumes the [2026-12-25 buried-lineage excavation](../../research/2026-12-25-buried-lineage-excavation.md) and completes the mechanism redesign ([2026-12-25-mechanism-redesign.md](2026-12-25-mechanism-redesign.md)) by taking the last step that work left open: the face itself.
+> **Status**: Canonical design note, dated 2026-12-27. The shipping decision is [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md); the law battery ([test_world.c](../../../tests/test_world.c), 53 laws) and the canonical tour ([world_counter.c](../../../examples/world_counter.c)) are the implementation half of this note. It consumes the [2026-12-25 buried-lineage excavation](../../research/2026-12-25-buried-lineage-excavation.md) and completes the mechanism redesign ([2026-12-25-mechanism-redesign.md](2026-12-25-mechanism-redesign.md)) by taking the last step that work left open: the face itself.
 >
 [> Vocabulary note: this note uses the kernel substrate's terms with their glossary meanings — entry](../../reference/glossary.md#entry)[, cursor](../../reference/glossary.md#cursor)[, fold](../../reference/glossary.md#fold)[, behavior](../../reference/glossary.md#behavior)[, justification](../../reference/glossary.md#justification)[, band](../../reference/glossary.md#band)[ — plus action](../../reference/glossary.md#action)[ and paradigm](../../reference/glossary.md#paradigm) where the argument touches them.
 
@@ -14,9 +14,9 @@ The [path-C lineage](../background/path-C-lineage.md) sorts sixty years of UI im
 
 The commissioned route (2026-12: abandon the Path C assumptions entirely, derive the kernel and its mechanisms from UI's essence, converge the mechanism count to that essence) starts one level lower, at *"what is a UI?"* — and its answer does not mention widgets at all. What it names is the **medium**, not the method. So the route takes the medium's name:
 
-> **Acta** — Latin: *things done; the record of acts.*
+> **world** — Latin: *things done; the record of acts.*
 
-The Acta Diurna ("daily acts"), published in Rome from 59 BC under Julius Caesar and recorded in Pliny the Elder's *Natural History*, was the first public, ordered, dated record of what was done in the city — posted in the Forum, readable by every party, the reference both sides could hold each other to. It is, functionally, history's first commit log. That is precisely this kernel's thesis of what a UI is (§2): the only medium the human–machine coupling has is a shared, ordered record of confirmed acts. The kernel is that record and the laws that keep it honest.
+The world Diurna ("daily acts"), published in Rome from 59 BC under Julius Caesar and recorded in Pliny the Elder's *Natural History*, was the first public, ordered, dated record of what was done in the city — posted in the Forum, readable by every party, the reference both sides could hold each other to. It is, functionally, history's first commit log. That is precisely this kernel's thesis of what a UI is (§2): the only medium the human–machine coupling has is a shared, ordered record of confirmed acts. The kernel is that record and the laws that keep it honest.
 
 [The name is also deliberately modest. The record does not claim to be the state, the semantics, or the vision — it is the *acts*, and everything else is derived. An honest name for an architecture whose central operation is the fold](../../reference/glossary.md#fold).
 
@@ -33,7 +33,7 @@ From that sentence, four requirements (inherited verbatim from the mechanism red
 - **R3** — propagation is deterministic and incremental (the synchronous languages' logical instant **[opened]**; Acar, Blelloch & Harper, "Adaptive Functional Programming", POPL 2002 **[opened]**).
 - **R4** — presentation is typed (Genera's presentation types and output recording, Symbolics 1986 **[opened]**).
 
-And from the requirements, eight laws — the whole kernel. Each law below states what it is, which requirement breaks without it (the default-refusal gate), the alternatives it eliminates (the exclusivity gate), and its API face in [acta.h](../../../include/planex/acta.h).
+And from the requirements, eight laws — the whole kernel. Each law below states what it is, which requirement breaks without it (the default-refusal gate), the alternatives it eliminates (the exclusivity gate), and its API face in [world.h](../../../include/planex/world.h).
 
 ### L1 · Tick — one causal order
 
@@ -43,11 +43,11 @@ And from the requirements, eight laws — the whole kernel. Each law below state
 |---|---|
 | Wall-clock stamps | non-reproducible; causality inverts under skew |
 | Frame numbers | a second, competing order source |
-| Separate tick + seq counters | the same corruption, one level up — the Acta kernel merges them where the band kept two notions |
+| Separate tick + seq counters | the same corruption, one level up — the world kernel merges them where the band kept two notions |
 
-### L2 · Acta — the ledger, the cursor, the fold
+### L2 · world — the ledger, the cursor, the fold
 
-[Append-only; state ≡ fold](../../reference/glossary.md#fold)[(prefix[1..cursor]); undo = cursor](../../reference/glossary.md#cursor) left, redo = right; a new act after undo **truncates** the unconfirmed tail — one history, never two. `acta_commit` is the single mutation gate of the entire kernel. Without the ledger there is no medium at all (R1 fails).
+[Append-only; state ≡ fold](../../reference/glossary.md#fold)[(prefix[1..cursor]); undo = cursor](../../reference/glossary.md#cursor) left, redo = right; a new act after undo **truncates** the unconfirmed tail — one history, never two. `world_commit` is the single mutation gate of the entire kernel. Without the ledger there is no medium at all (R1 fails).
 
 Memory management within the law (ADR-0100): the confirmed prefix may fold into one [epoch](../../reference/glossary.md#epoch) marker — [compaction](../../reference/glossary.md#compaction) keeps seqs stable, rides the caller's [checkpoint](../../reference/glossary.md#checkpoint), hands the audit text to the caller, and becomes the undo floor. The ledger is append-only in the live window; the fold is a custody transfer, not a rewrite.
 
@@ -77,7 +77,7 @@ Every frame commits exactly one `present.frame`[ entry](../../reference/glossary
 
 ### L5 · Present — one tree, every channel
 
-What the human perceives is one typed presentation tree with path identity (`/counter/inc`); `acta_serialize` renders it once to canonical bytes, and the frame entry's payload IS those bytes — display, a11y, and test snapshots all drain the same render, so channels cannot drift (Genera's law; the 2025 M5 unification, now the whole presentation story). Without typed presentation, a click is a coordinate (R4 fails).
+What the human perceives is one typed presentation tree with path identity (`/counter/inc`); `world_serialize` renders it once to canonical bytes, and the frame entry's payload IS those bytes — display, a11y, and test snapshots all drain the same render, so channels cannot drift (Genera's law; the 2025 M5 unification, now the whole presentation story). Without typed presentation, a click is a coordinate (R4 fails).
 
 | Alternative | Rejected because |
 |---|---|
@@ -87,7 +87,7 @@ What the human perceives is one typed presentation tree with path identity (`/co
 
 ### L6 · Act — typed commands, behavior machines as folds
 
-Input compiles to a typed command on a named object (`acta_command`); interaction behaviors are state machines **mounted** on presentation paths (many-to-many, idempotent); a machine's current state is a **fold of its transition entries** in the visible prefix — so undo rolls behavior machines back with zero bookkeeping. GARNET's interactor insight (Myers, CMU, 1990 **[opened]**) plus the transitions-are-entries discipline (ADR-0095's M7), unified. Without it, behavior embeds in objects and is neither reusable nor auditable (R4's decode side fails).
+Input compiles to a typed command on a named object (`world_command`); interaction behaviors are state machines **mounted** on presentation paths (many-to-many, idempotent); a machine's current state is a **fold of its transition entries** in the visible prefix — so undo rolls behavior machines back with zero bookkeeping. GARNET's interactor insight (Myers, CMU, 1990 **[opened]**) plus the transitions-are-entries discipline (ADR-0095's M7), unified. Without it, behavior embeds in objects and is neither reusable nor auditable (R4's decode side fails).
 
 | Alternative | Rejected because |
 |---|---|
@@ -116,7 +116,7 @@ One config object the kernel consults: 70/100/70 ms cycles, 7000 ms attention de
 
 The commission's baseline: the mechanism total must **converge** toward the essence, not inflate toward a feature list. The count here is **eight laws for four requirements**, and each law names the requirement that breaks without it — the same count the 2025 mechanism redesign settled (M1–M8), now expressed as the architecture itself rather than machinery beneath an older face:
 
-| 2025 mechanism | Acta law | What changed |
+| 2025 mechanism | world law | What changed |
 |---|---|---|
 | M1 tick | L1 | seq and tick are **one counter** now (the band kept two notions) |
 | M2 ledger + cursor | L2 | truncation semantics made explicit (one history, never two) |
@@ -141,7 +141,7 @@ The seven-abstraction face (Estimate, Relation, Closure, Perception, px_loop, in
 - intent compilation → L6's typed command
 - px_interaction → L6's mounted machines
 
-The legacy surface keeps compiling until its removal leg ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md) registers the schedule); nothing in Acta calls it, and nothing in it knows Acta exists.
+The legacy surface keeps compiling until its removal leg ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md) registers the schedule); nothing in world calls it, and nothing in it knows world exists.
 
 ## 5. Sources
 
@@ -156,4 +156,4 @@ The legacy surface keeps compiling until its removal leg ([ADR-0097](../../decis
 - Genera Dynamic Windows / presentation types, Symbolics, 1986 — [opened] (carried, the Genera encyclopedia entry).
 - Myers, GARNET interactors, CMU, 1990 — [opened] (carried, the CMU GARNET page).
 - Fowler, "Event Sourcing", martinfowler.com, 2005 — [opened] (carried).
-- The Acta Diurna: Pliny the Elder, *Natural History*; the 1911 *Encyclopædia Britannica* entry "Acta Diurna" — [opened] (Wikisource).
+- The world Diurna: Pliny the Elder, *Natural History*; the 1911 *Encyclopædia Britannica* entry "world Diurna" — [opened] (Wikisource).

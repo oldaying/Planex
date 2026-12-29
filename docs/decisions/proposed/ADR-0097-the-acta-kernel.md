@@ -14,11 +14,11 @@ The user's direction (2026-12-27) is explicit on three points: the new route get
 
 The repo this decision lands in: ADR-0094's three planes are shipped and CI-checked; ADR-0095's eight mechanisms (M1–M8) have all shipped at least their registered minimal leg *underneath* the public seven-abstraction face (Estimate / Relation / Closure / Perception / px_loop / intent compilation / px_interaction — planex.h (`../../../include/planex/planex.h`, in the archive tag), 194 public symbols). That face is the last Path C structure standing: it is the constraint graph + time function + speech-act trinity plus four more, inherited from the project's origin, and every mechanism redesign so far preserved it ("No public API shape changes", ADR-0095 Leg A).
 
-So the open question this ADR answers is not mechanism-level (that is settled) but architectural: **what is the face of a kernel whose entire claim is derivation from UI's essence — the Path C abstractions, or the essence-derived laws themselves?** The commissioned route ([the Acta route](../../concepts/canonical/2026-12-27-acta-route.md)) answers: the laws. This ADR records that decision and its honest ledger.
+So the open question this ADR answers is not mechanism-level (that is settled) but architectural: **what is the face of a kernel whose entire claim is derivation from UI's essence — the Path C abstractions, or the essence-derived laws themselves?** The commissioned route ([the Acta route](https://github.com/oldaying/Planex/blob/76db42f/docs/concepts/canonical/2026-12-27-acta-route.md)) answers: the laws. This ADR records that decision and its honest ledger.
 
 ## Decision
 
-Planex v9 adopts the **Acta kernel** ([include/planex/acta.h](../../../include/planex/acta.h), `src/acta/`) as the architecture's public face:
+Planex v9 adopts the **Acta kernel** ([include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h), `src/acta/`) as the architecture's public face:
 
 1. **Self-contained by design.** The Acta sources call no `px_*` and no `v6_tape_*` face and include no plane header; they own their own ledger, clock, and serializer. Zero coupling to the legacy tree, in either direction.
 2. **The eight laws are the API.** Tick (L1), the acta/fold/cursor (L2), behaviors (L3), the trace readout (L4), the presentation tree (L5), the act path (L6), the commitment protocol (L7), the constants contract (L8) — each law's API group is marked in the header, each law has its alternatives table in the route note, and each is pinned by the law battery.
@@ -153,7 +153,7 @@ One typed presentation tree, serialized once to canonical bytes; every channel d
 
 ## References
 
-- Code: [include/planex/acta.h](../../../include/planex/acta.h); [src/acta/](../../../src/acta/); [tests/test_acta.c](../../../tests/test_acta.c); [examples/acta_counter.c](../../../examples/acta_counter.c)
-- Design: [the Acta route](../../concepts/canonical/2026-12-27-acta-route.md) (naming, derivation, per-law alternatives tables)
+- Code: [include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h); [src/acta/](https://github.com/oldaying/Planex/blob/76db42f/src/acta); [tests/test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c); [examples/acta_counter.c](https://github.com/oldaying/Planex/blob/76db42f/examples/acta_counter.c)
+- Design: [the Acta route](https://github.com/oldaying/Planex/blob/76db42f/docs/concepts/canonical/2026-12-27-acta-route.md) (naming, derivation, per-law alternatives tables)
 - Evidence: [2026-12-25-buried-lineage-excavation.md](../../research/2026-12-25-buried-lineage-excavation.md); [2026-12-27-acta-comparison.md](../../research/2026-12-27-acta-comparison.md) (the multi-dimensional comparison)
 - Related ADRs: ADR-0094 (the planes the legacy tree keeps), ADR-0095 (the mechanisms this face expresses), ADR-0093 (the deprecation system the removal leg will use), ADR-0056 (the band-kernel retirement this ADR's discipline mirrors)

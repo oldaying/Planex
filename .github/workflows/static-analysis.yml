@@ -10,8 +10,8 @@ name: Static Analysis
 #           (the compression-metric precedent: WARN tracked).
 #   Gate 2  clang-tidy (curated set)       — clang diagnostics beyond
 #           -Wall -Wextra over the portable library surface. The
-#           2026-12-27 round (the Acta landing) left this gate red
-#           with seven findings in src/acta — five real allocation/
+#           2026-12-27 round (the world landing) left this gate red
+#           with seven findings in src/world — five real allocation/
 #           hashing shapes, fixed at the source level in 9b9311f;
 #           the fixes are why the curated set runs clean today.
 #   Gate 3  UBSan strict                   — runtime UB over the
@@ -23,7 +23,7 @@ name: Static Analysis
 #           LeakSanitizer over the battery + the tour.
 #
 # Scope note (applies to Gates 1-2): since ADR-0098 the portable
-# surface IS the whole shipping tree — src/acta (four files, no
+# surface IS the whole shipping tree — src/world (four files, no
 # platform faces, no optional dependencies). The v0.10 exclusion
 # lists (win32/cocoa/x11/font_ttf) retired with the backends they
 # named.
@@ -125,7 +125,7 @@ jobs:
           echo "UBSan: the battery"
           make CFLAGS_EXTRA="$UBSAN" test >/dev/null
           echo "UBSan: the tour"
-          timeout 30 ./build/acta_counter >/dev/null 2>/tmp/ub_run.err
+          timeout 30 ./build/world_counter >/dev/null 2>/tmp/ub_run.err
           grep -q "runtime error" /tmp/ub_run.err && { cat /tmp/ub_run.err; exit 1; } || true
           echo "UBSan strict: all clean"
 
@@ -168,6 +168,6 @@ jobs:
           echo "ASan: the battery"
           timeout 120 make CFLAGS_EXTRA="$ASAN" test >/dev/null
           echo "ASan: the tour"
-          timeout 30 ./build/acta_counter >/dev/null 2>/tmp/asan_run.err
+          timeout 30 ./build/world_counter >/dev/null 2>/tmp/asan_run.err
           grep -q "AddressSanitizer\|LeakSanitizer" /tmp/asan_run.err && { cat /tmp/asan_run.err; exit 1; } || true
           echo "ASan strict (incl. LeakSanitizer): all clean"

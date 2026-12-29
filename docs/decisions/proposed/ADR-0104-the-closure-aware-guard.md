@@ -139,7 +139,7 @@ One typed presentation tree, unchanged. The difference is durability and bounded
 
 ## References
 
-- Code: [src/acta/protocol.c](../../../src/acta/protocol.c) (the closure-aware guard + the three epoch rules); [include/planex/acta.h](../../../include/planex/acta.h) (the compaction precondition's protocol clause, the is_open/complete contract notes); [tests/test_acta.c](../../../tests/test_acta.c) (L2.38–L2.41b); [scripts/mutation_baseline.sh](../../../scripts/mutation_baseline.sh) (M8, the multi-file restructure)
+- Code: [src/acta/protocol.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/protocol.c) (the closure-aware guard + the three epoch rules); [include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h) (the compaction precondition's protocol clause, the is_open/complete contract notes); [tests/test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c) (L2.38–L2.41b); [scripts/mutation_baseline.sh](../../../scripts/mutation_baseline.sh) (M8, the multi-file restructure)
 - The stance it refines: ADR-0100 Decision 5 (the conservative guard and its registered reasoning); the limitations ledger's A5 row (closed by this leg)
 - The law it serves: ADR-0097 (L7 — the commitment protocol); the route doc's L7 table (closure by justification pointer)
 - The atomicity precedent: ADR-0100 ("the folded past is one atomic record"); Winograd & Flores, *Understanding Computers and Cognition*, Addison-Wesley, 1986, Ch. 5 (the conversation for action's two terminal moves — why the promise is the atom)

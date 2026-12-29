@@ -1,26 +1,26 @@
 # Examples Catalog
 
-> What each demo proves. Since v0.11.0 (ADR-0098) the catalog is the Acta kernel's canonical tour; the 33 legacy demos (the seven-abstraction catalog below v0.11) live in the archived tree at tag `legacy-band-kernel-2026-12-28`.
+> What each demo proves. Since v0.11.0 (ADR-0098) the catalog is the world kernel's canonical tour; the 33 legacy demos (the seven-abstraction catalog below v0.11) live in the archived tree at tag `legacy-band-kernel-2026-12-28`.
 
-## The canonical tour (`acta_counter.c`)
+## The canonical tour (`world_counter.c`)
 
-**The Acta kernel's hello world — one counter, one button, every law exercised once** ([ADR-0097](../docs/decisions/proposed/ADR-0097-the-acta-kernel.md)).
+**The world kernel's hello world — one counter, one button, every law exercised once** ([ADR-0097](../docs/decisions/proposed/ADR-0097-the-world-kernel.md)).
 
 What it proves, law by law:
 
 - **L1 Tick** — every printed entry carries its seq; there is no wall-clock column in the dump (display-only by contract).
-- **L2 Acta** — the app's state is a fold of the ledger (`fold_state`), nothing else; undo/redo are cursor motions; a new act after undo truncates the tail.
+- **L2 world** — the app's state is a fold of the ledger (`fold_state`), nothing else; undo/redo are cursor motions; a new act after undo truncates the tail.
 - **L3 Behavior** — the meter's wave is a pure function of the tick, sampled during the frame build, committed only when the machine says so.
 - **L4 Trace** — every `present.frame` entry carries the repair readout: nodes added/removed/changed, depth, samples taken.
 - **L5 Present** — one typed tree (`label`, `meter`, `button`), serialized once; the golden pins the canonical bytes.
 - **L6 Act** — the click is a typed command on `/counter/btn`; the press machine's phases are entries; its state is a fold.
 - **L7 Protocol** — the save runs the commitment protocol; the completion cites the promise; undo re-opens it.
-- **L8 Constants** — the frame budget decision cites `ACTA_CONSTANTS`, never a magic number.
+- **L8 Constants** — the frame budget decision cites `WORLD_CONSTANTS`, never a magic number.
 
 Run it:
 
 ```bash
-make check-examples   # builds the tour and diffs against examples/acta_counter.expected
+make check-examples   # builds the tour and diffs against examples/world_counter.expected
 ```
 
 The `.expected` golden is the regression contract: normalized timestamps/addresses aside, any output drift fails CI. Two runs of the tour are byte-identical (the determinism master law; wall time excluded).

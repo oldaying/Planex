@@ -16,7 +16,7 @@ build-cmake/
 # Runtime residue: crash dumps and profiler samples never belong in the tree
 # (core dumps from failed test runs; gmon.out from gprof -pg profiling rounds).
 # Root-anchored since ADR-0097's landing: the bare `core.*` pattern silently
-# swallowed src/acta/core.c — the Acta kernel's L1/L2 core — from the first
+# swallowed src/world/core.c — the world kernel's L1/L2 core — from the first
 # push (git add never saw it; the battery could not build without it). Crash
 # dumps land where the tests run (the repo root), never inside src/.
 /core

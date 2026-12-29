@@ -1,5 +1,5 @@
 /*
- * acta_window_win32.c — the Acta kernel's win32 window tour
+ * world_window_win32.c — the world kernel's win32 window tour
  * (ADR-0112): the pixel channel's second platform consumer. The
  * SAME consumer pattern as the X11 leg (ADR-0102), one platform
  * over: the kernel stays dependency-free; the window is a
@@ -9,7 +9,7 @@
  * platform surface lives in this one example file — SetDIBitsToDevice
  * drains the raster (through a 32bpp top-down DIB, the raster's
  * 0x00RRGGBB converted to the DIB's BGRA byte order per pixel,
- * honestly), WM_LBUTTONDOWN becomes acta_hit -> acta_command (a
+ * honestly), WM_LBUTTONDOWN becomes world_hit -> world_command (a
  * click is a command to a typed object, never a coordinate), the
  * fold rebuilds the frame, the raster re-renders (the ladder's
  * regions + rung — ADR-0110's wiring, same as the X11 tour), the
@@ -28,7 +28,7 @@
  * under native Windows make). CI (the windows runner) builds it
  * with MSVC /WX, runs the scripted session, and diffs the golden.
  */
-#include "planex/acta.h"
+#include "planex/world.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -49,10 +49,10 @@ static const double COSTS[3] = { 12.0, 30.0, 80.0 };
 
 typedef struct {
     int      count;
-    acta_seq last_cmd;
+    world_seq last_cmd;
 } app_state;
 
-static void fold_state(void *acc, const acta_entry *e)
+static void fold_state(void *acc, const world_entry *e)
 {
     app_state *s = (app_state *)acc;
     if (strcmp(e->kind, "count.inc") == 0) s->count++;
@@ -61,62 +61,62 @@ static void fold_state(void *acc, const acta_entry *e)
 
 /* the frame: declared visuals only — the channel invents nothing
  * (the SAME app content as the X11 tour: the ledger bytes match) */
-static void render_frame(acta *a, int count)
+static void render_frame(world *a, int count)
 {
-    acta_node *root, *title, *inc, *dec, *status;
+    world_node *root, *title, *inc, *dec, *status;
     char text[40];
 
-    root = acta_frame_begin(a);
-    acta_node_flag(root, "bg", "#F4F1EA");
+    root = world_frame_begin(a);
+    world_node_flag(root, "bg", "#F4F1EA");
 
-    title = acta_node_child(root, "label", "title");
-    acta_node_rect(title, 8, 8, 260, 24);
-    acta_node_flag(title, "bg", "#E8E4DA");
-    acta_node_text(title, "the acta window (ADR-0102)");
+    title = world_node_child(root, "label", "title");
+    world_node_rect(title, 8, 8, 260, 24);
+    world_node_flag(title, "bg", "#E8E4DA");
+    world_node_text(title, "the world window (ADR-0102)");
 
-    inc = acta_node_child(root, "button", "inc");
-    acta_node_rect(inc, 24, 56, 48, 28);
-    acta_node_flag(inc, "bg", "#2E5E4E");
-    acta_node_flag(inc, "fg", "#F4F1EA");
-    acta_node_text(inc, "+1");
+    inc = world_node_child(root, "button", "inc");
+    world_node_rect(inc, 24, 56, 48, 28);
+    world_node_flag(inc, "bg", "#2E5E4E");
+    world_node_flag(inc, "fg", "#F4F1EA");
+    world_node_text(inc, "+1");
 
-    dec = acta_node_child(root, "button", "dec");
-    acta_node_rect(dec, 88, 56, 48, 28);
-    acta_node_flag(dec, "bg", "#8C3B2E");
-    acta_node_flag(dec, "fg", "#F4F1EA");
-    acta_node_text(dec, "-1");
+    dec = world_node_child(root, "button", "dec");
+    world_node_rect(dec, 88, 56, 48, 28);
+    world_node_flag(dec, "bg", "#8C3B2E");
+    world_node_flag(dec, "fg", "#F4F1EA");
+    world_node_text(dec, "-1");
 
-    status = acta_node_child(root, "label", "status");
-    acta_node_rect(status, 8, 180, 200, 20);
+    status = world_node_child(root, "label", "status");
+    world_node_rect(status, 8, 180, 200, 20);
     snprintf(text, sizeof(text), "count = %d", count);
-    acta_node_text(status, text);
+    world_node_text(status, text);
 
-    (void)acta_frame_end(a);
+    (void)world_frame_end(a);
 }
 
 /* the app's ONE click path: the wndproc's WM_LBUTTONDOWN handler
  * and the scripted tour call the same function — a click is a
  * typed command on a named object (L6), never a bare coordinate */
-static void app_click(acta *a, double x, double y)
+static void app_click(world *a, double x, double y)
 {
-    const acta_node *hit = acta_hit(a, x, y);
+    const world_node *hit = world_hit(a, x, y);
     if (!hit) return;
     {
-        const char *path = acta_node_path(hit);
-        acta_seq cmd = acta_command(a, path, "activate", x, y);
+        const char *path = world_node_path(hit);
+        world_seq cmd = world_command(a, path, "activate", x, y);
         if (strcmp(path, "/window/inc") == 0)
-            (void)acta_commit(a, "count.inc", "{\"n\":1}", &cmd, 1,
-                              ACTA_HUMAN, NULL);
+            (void)world_commit(a, "count.inc", "{\"n\":1}", &cmd, 1,
+                              WORLD_HUMAN, NULL);
         else if (strcmp(path, "/window/dec") == 0)
-            (void)acta_commit(a, "count.dec", "{\"n\":1}", &cmd, 1,
-                              ACTA_HUMAN, NULL);
+            (void)world_commit(a, "count.dec", "{\"n\":1}", &cmd, 1,
+                              WORLD_HUMAN, NULL);
     }
 }
 
 /* the wndproc's dispatch targets (the loop owns the session; the
  * proc only compiles events into the same app calls) */
-static acta         *g_acta;
-static acta_raster  *g_raster;
+static world         *g_world;
+static world_raster  *g_raster;
 static unsigned char *g_dib;       /* WIN_W*WIN_H*4, BGRA top-down */
 static BITMAPINFO    g_bmi;
 static int           g_done;
@@ -129,7 +129,7 @@ static void blit(HDC hdc)
     int x, y;
     for (y = 0; y < WIN_H; y++)
         for (x = 0; x < WIN_W; x++) {
-            uint32_t p = acta_raster_pixel(g_raster, x, y);
+            uint32_t p = world_raster_pixel(g_raster, x, y);
             unsigned char *d =
                 g_dib + ((size_t)y * WIN_W + (size_t)x) * 4;
             d[0] = (unsigned char)(p & 0xFF);          /* B */
@@ -156,7 +156,7 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp,
     case WM_LBUTTONDOWN:
         /* the client point arrives packed in lp — unpack to the
          * same doubles the scripted tour hands app_click */
-        app_click(g_acta, (double)(short)LOWORD(lp),
+        app_click(g_world, (double)(short)LOWORD(lp),
                   (double)(short)HIWORD(lp));
         return 0;
     case WM_KEYDOWN:
@@ -172,8 +172,8 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp,
 
 int main(int argc, char **argv)
 {
-    acta *a = acta_open("window");
-    acta_raster *raster = acta_raster_new(WIN_W, WIN_H);
+    world *a = world_open("window");
+    world_raster *raster = world_raster_new(WIN_W, WIN_H);
     app_state s = { 0, 0 };
     WNDCLASSA wc;
     HWND hwnd;
@@ -184,17 +184,17 @@ int main(int argc, char **argv)
     if (argc > 1) max_steps = atoi(argv[1]);
 
     if (!raster) {
-        fprintf(stderr, "acta_window_win32: no raster\n");
+        fprintf(stderr, "world_window_win32: no raster\n");
         return 1;
     }
-    g_acta = a;
+    g_world = a;
     g_raster = raster;
 
     /* the DIB: 32bpp BI_RGB, top-down (negative height — the
      * raster's row order, no flip at blit time) */
     g_dib = (unsigned char *)malloc((size_t)WIN_W * WIN_H * 4);
     if (!g_dib) {
-        fprintf(stderr, "acta_window_win32: dib alloc failed\n");
+        fprintf(stderr, "world_window_win32: dib alloc failed\n");
         return 1;
     }
     memset(&g_bmi, 0, sizeof(g_bmi));
@@ -209,43 +209,43 @@ int main(int argc, char **argv)
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = wndproc;
     wc.hInstance = GetModuleHandleA(NULL);
-    wc.lpszClassName = "acta_window_win32";
+    wc.lpszClassName = "world_window_win32";
     wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
     if (!RegisterClassA(&wc)) {
-        fprintf(stderr, "acta_window_win32: register class failed\n");
+        fprintf(stderr, "world_window_win32: register class failed\n");
         return 1;
     }
-    hwnd = CreateWindowExA(0, "acta_window_win32",
-                           "acta window (win32)",
+    hwnd = CreateWindowExA(0, "world_window_win32",
+                           "world window (win32)",
                            WS_OVERLAPPEDWINDOW,
                            CW_USEDEFAULT, CW_USEDEFAULT,
                            WIN_W, WIN_H,
                            NULL, NULL, wc.hInstance, NULL);
     if (!hwnd) {
-        fprintf(stderr, "acta_window_win32: create window failed\n");
+        fprintf(stderr, "world_window_win32: create window failed\n");
         return 1;
     }
     ShowWindow(hwnd, SW_SHOWNORMAL);
     hdc = GetDC(hwnd);
     if (!hdc) {
-        fprintf(stderr, "acta_window_win32: no dc\n");
+        fprintf(stderr, "world_window_win32: no dc\n");
         return 1;
     }
 
-    puts("== the Acta window: the pixel channel's win32 consumer "
+    puts("== the world window: the pixel channel's win32 consumer "
          "(ADR-0112) ==\n");
 
     while (!g_done) {
         /* render + blit the current state (state is a FRESH fold
          * each frame — the accumulator must not carry across
          * iterations; state ≡ fold, not state += fold) */
-        const acta_trace *tr;
+        const world_trace *tr;
         double cost;
-        acta_lod lod;
+        world_lod lod;
         int r;
 
         memset(&s, 0, sizeof(s));
-        acta_fold(a, fold_state, &s);
+        world_fold(a, fold_state, &s);
         render_frame(a, s.count);
 
         /* the ladder, wired (ADR-0110): the app declares its
@@ -253,15 +253,15 @@ int main(int argc, char **argv)
          * (deterministic for the golden). The rung decides HOW
          * MUCH renders; the damage regions decide WHERE. */
         cost = COSTS[steps % 3];
-        lod = acta_budget_decide(BUDGET_MS, cost);
-        tr = acta_trace_last(a);
-        if (lod == ACTA_LOD_STALE) {
+        lod = world_budget_decide(BUDGET_MS, cost);
+        tr = world_trace_last(a);
+        if (lod == WORLD_LOD_STALE) {
             printf("[ladder] step %d: cost %.1fms over 4x budget "
                    "-- frame DROPPED (the last raster stays)\n",
                    steps, cost);
         } else if (tr && tr->nregions > 0) {
             for (r = 0; r < tr->nregions; r++)
-                acta_raster_render_lod(a, raster,
+                world_raster_render_lod(a, raster,
                                        (int)tr->regions[r][0],
                                        (int)tr->regions[r][1],
                                        (int)tr->regions[r][2],
@@ -269,13 +269,13 @@ int main(int argc, char **argv)
             printf("[ladder] step %d: cost %.1fms -> rung %d, "
                    "%d region(s) re-rendered, %d node(s) walked\n",
                    steps, cost, (int)lod, tr->nregions,
-                   acta_raster_walked(raster));
+                   world_raster_walked(raster));
         } else {
-            acta_raster_render_lod(a, raster, -1, -1, -1, -1, lod);
+            world_raster_render_lod(a, raster, -1, -1, -1, -1, lod);
             printf("[ladder] step %d: cost %.1fms -> rung %d, full "
                    "canvas, %d node(s) walked\n",
                    steps, cost, (int)lod,
-                   acta_raster_walked(raster));
+                   world_raster_walked(raster));
         }
         blit(hdc);
 
@@ -296,12 +296,12 @@ int main(int argc, char **argv)
     }
 
     printf("\n== the visible ledger (wall time excluded) ==\n%s",
-           acta_dump(a));
+           world_dump(a));
 
     ReleaseDC(hwnd, hdc);
     DestroyWindow(hwnd);
     free(g_dib);
-    acta_raster_free(raster);
-    acta_close(a);
+    world_raster_free(raster);
+    world_close(a);
     return 0;
 }

@@ -1,5 +1,5 @@
 /*
- * protocol.c — the Acta kernel's law L7: the commitment protocol.
+ * protocol.c — the world kernel's law L7: the commitment protocol.
  *
  * A machine-side promise is an open→complete/cancel protocol machine
  * (Winograd & Flores, *Understanding Computers and Cognition*,
@@ -9,21 +9,21 @@
  * is a fold of the visible prefix — undo before the completion
  * re-opens the promise, no bookkeeping anywhere.
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <stdio.h>
 
-struct acta_protocol {
-    acta     *a;
+struct world_protocol {
+    world     *a;
     char     *name;
-    acta_seq  open_seq;   /* the protocol.open entry's seq */
+    world_seq  open_seq;   /* the protocol.open entry's seq */
 };
 
 /* The handle's promise identity: its open entry's seq (the instant
  * the promise was made — L1's identity discipline applied to the
  * conversation). The checkpoint digest reads it (ADR-0107); the
  * handle itself stays opaque in the public face. */
-acta_seq acta__protocol_open_seq(const acta_protocol *p)
+world_seq world__protocol_open_seq(const world_protocol *p)
 {
     return p ? p->open_seq : 0;
 }
@@ -31,12 +31,12 @@ acta_seq acta__protocol_open_seq(const acta_protocol *p)
 /* The registry walk the checkpoint digest reads (ADR-0107): the
  * struct stays private to this file (the interactor walk in
  * present.c follows the same discipline). */
-size_t acta__protocol_count(const acta *a)
+size_t world__protocol_count(const world *a)
 {
     return a ? a->nproto : 0;
 }
 
-const char *acta__protocol_name(const acta *a, size_t i)
+const char *world__protocol_name(const world *a, size_t i)
 {
     if (!a || i >= a->nproto || !a->protocols[i]) return NULL;
     return a->protocols[i]->name;
@@ -44,14 +44,14 @@ const char *acta__protocol_name(const acta *a, size_t i)
 
 /* register a handle on the session (shared by open and adopt —
  * ADR-0105): the registry is what the compaction guard walks and
- * what acta_close frees. Returns 0 on allocation failure (the
+ * what world_close frees. Returns 0 on allocation failure (the
  * handle's fields stay owned by the caller). */
-static int register_protocol(acta *a, acta_protocol *p)
+static int register_protocol(world *a, world_protocol *p)
 {
     if (a->nproto == a->capproto) {
         size_t ncap = a->capproto ? a->capproto * 2 : 8;
-        acta_protocol **np =
-            (acta_protocol **)realloc(a->protocols,
+        world_protocol **np =
+            (world_protocol **)realloc(a->protocols,
                                       ncap * sizeof(*np));
         if (!np) return 0;
         a->protocols = np;
@@ -61,23 +61,23 @@ static int register_protocol(acta *a, acta_protocol *p)
     return 1;
 }
 
-acta_protocol *acta_protocol_open(acta *a, const char *name,
+world_protocol *world_protocol_open(world *a, const char *name,
                                   const char *expects)
 {
     char payload[256];
-    acta_protocol *p;
-    acta_seq s;
+    world_protocol *p;
+    world_seq s;
     if (!a || !name) return NULL;
 
-    p = (acta_protocol *)calloc(1, sizeof(*p));
+    p = (world_protocol *)calloc(1, sizeof(*p));
     if (!p) return NULL;
     p->a = a;
-    p->name = acta_strdup(name);
+    p->name = world_strdup(name);
 
     snprintf(payload, sizeof(payload), "{\"name\":\"%s\",\"kind\":\"%s\"}",
              name, expects ? expects : "");
-    s = acta__commit(a, "protocol.open", payload, NULL, 0,
-                     ACTA_MACHINE, name, NULL, NULL, NULL);
+    s = world__commit(a, "protocol.open", payload, NULL, 0,
+                     WORLD_MACHINE, name, NULL, NULL, NULL);
     if (!s) { free(p->name); free(p); return NULL; }
     p->open_seq = s;
 
@@ -92,30 +92,30 @@ acta_protocol *acta_protocol_open(acta *a, const char *name,
  * Restore rebuilds the FOLD (the entries, the closure pointers);
  * adopt re-attaches the CONVERSATION (a handle that answers and
  * closes through the same folds a fresh handle does). */
-acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)
+world_protocol *world_protocol_adopt(world *a, world_seq open_seq)
 {
-    const acta_entry *e;
+    const world_entry *e;
     const char *v;
     size_t nlen;
-    acta_protocol *p;
+    world_protocol *p;
     if (!a) return NULL;
     /* visible history only: the cursor bounds the answer, and a
-     * folded promise refuses for free — acta_at answers the epoch
-     * (kind acta.compact), so the kind check below is the epoch
+     * folded promise refuses for free — world_at answers the epoch
+     * (kind world.epoch), so the kind check below is the epoch
      * rule (a folded lifecycle is atomic; there is no conversation
      * left to attach) */
-    if (open_seq < 1 || open_seq > (acta_seq)a->cursor) return NULL;
-    e = acta_at(a, open_seq);
+    if (open_seq < 1 || open_seq > (world_seq)a->cursor) return NULL;
+    e = world_at(a, open_seq);
     if (!e || strcmp(e->kind, "protocol.open") != 0) return NULL;
     /* the name rides the payload (the writer's own shape; the same
      * scanner restore uses for the meta reconstruction). An entry
      * without one is not nameable: the kernel's writers always
      * write it, and a hand-committed open without a name could not
      * close honestly (the closure payload names its promise) */
-    v = acta__payload_value(e->payload, "name", &nlen);
+    v = world__payload_value(e->payload, "name", &nlen);
     if (!v) return NULL;
 
-    p = (acta_protocol *)calloc(1, sizeof(*p));
+    p = (world_protocol *)calloc(1, sizeof(*p));
     if (!p) return NULL;
     p->a = a;
     p->name = (char *)malloc(nlen + 1);
@@ -130,14 +130,14 @@ acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq)
     return p;
 }
 
-acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json)
+world_seq world_protocol_complete(world_protocol *p, const char *payload_json)
 {
     char stack[192];
     char *payload = stack;
     char *heap = NULL;
     const char *inner = payload_json ? payload_json : "";
     size_t need;
-    acta_seq s;
+    world_seq s;
     if (!p) return 0;
     /* the epoch rule (ADR-0104): an open entry inside the fold is
      * the guard's proof the promise closed BEFORE the fold — its
@@ -145,8 +145,8 @@ acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json)
      * closure walk below cannot see it. Refuse here, the same
      * answer a visible closure gives (the promise is done; the
      * atom is the epoch). */
-    if (p->open_seq <= (acta_seq)p->a->base) return 0;
-    if (acta__protocol_closed(p->a, p->open_seq)) return 0;
+    if (p->open_seq <= (world_seq)p->a->base) return 0;
+    if (world__protocol_closed(p->a, p->open_seq)) return 0;
 
     need = strlen(p->name) + strlen(inner) + 32;
     if (need > sizeof(stack)) {
@@ -156,48 +156,48 @@ acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json)
     }
     snprintf(payload, need, "{\"name\":\"%s\",\"payload\":%s}",
              p->name, inner);
-    s = acta__commit(p->a, "protocol.complete", payload,
-                     &p->open_seq, 1, ACTA_MACHINE,
+    s = world__commit(p->a, "protocol.complete", payload,
+                     &p->open_seq, 1, WORLD_MACHINE,
                      p->name, NULL, NULL, NULL);
     free(heap);
     return s;
 }
 
-acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason)
+world_seq world_protocol_cancel(world_protocol *p, const char *reason)
 {
     char payload[192];
-    acta_seq s;
+    world_seq s;
     if (!p) return 0;
     /* the epoch rule (ADR-0104), same as complete: a folded open
      * entry is the proof of a folded closure — nothing to cancel */
-    if (p->open_seq <= (acta_seq)p->a->base) return 0;
-    if (acta__protocol_closed(p->a, p->open_seq)) return 0;
+    if (p->open_seq <= (world_seq)p->a->base) return 0;
+    if (world__protocol_closed(p->a, p->open_seq)) return 0;
 
     snprintf(payload, sizeof(payload), "{\"name\":\"%s\",\"reason\":\"%s\"}",
              p->name, reason ? reason : "");
-    s = acta__commit(p->a, "protocol.cancel", payload,
-                     &p->open_seq, 1, ACTA_MACHINE,
+    s = world__commit(p->a, "protocol.cancel", payload,
+                     &p->open_seq, 1, WORLD_MACHINE,
                      p->name, NULL, NULL, NULL);
     return s;
 }
 
-bool acta_protocol_is_open(const acta_protocol *p)
+bool world_protocol_is_open(const world_protocol *p)
 {
     if (!p || !p->a) return false;
     /* a fold of the visible prefix: the promise is open iff its
      * closure entry is not visible (undo re-opens, redo re-closes). */
-    if (p->open_seq > (acta_seq)p->a->cursor) return false;
+    if (p->open_seq > (world_seq)p->a->cursor) return false;
     /* the epoch rule (ADR-0104): the compaction guard folds a
      * promise's lifecycle WHOLE — open AND closure inside the
      * window, or neither. An open entry inside the fold is
      * therefore the guard's own proof the promise closed before
      * the fold; the closure walk cannot see it (it lives in the
      * archive), so the answer comes from the invariant. */
-    if (p->open_seq <= (acta_seq)p->a->base) return false;
-    return !acta__protocol_closed(p->a, p->open_seq);
+    if (p->open_seq <= (world_seq)p->a->base) return false;
+    return !world__protocol_closed(p->a, p->open_seq);
 }
 
-void acta__close_protocol(acta *a)
+void world__close_protocol(world *a)
 {
     size_t i;
     for (i = 0; i < a->nproto; i++) {
@@ -224,14 +224,14 @@ void acta__close_protocol(acta *a)
  * refused outright (ADR-0100's stance, kept: completing a promise
  * whose open entry folded would strand the closure's just-pointer
  * at the epoch while the archive holds the real target). */
-bool acta__protocols_foldable(const acta *a, acta_seq floor)
+bool world__protocols_foldable(const world *a, world_seq floor)
 {
     size_t i;
     if (!a) return false;
     for (i = 0; i < a->nproto; i++) {
-        acta_protocol *p = a->protocols[i];
-        acta_seq s, closure = 0;
-        if (p->open_seq <= (acta_seq)a->base) continue;  /* already
+        world_protocol *p = a->protocols[i];
+        world_seq s, closure = 0;
+        if (p->open_seq <= (world_seq)a->base) continue;  /* already
             * folded WHOLE by a previous fold (the invariant this
             * guard maintains): the lifecycle is atomic inside the
             * epoch, and the scan below must not index before the
@@ -243,8 +243,8 @@ bool acta__protocols_foldable(const acta *a, acta_seq floor)
          * runs pre-fold, so a visible closure is a live record
          * (the old guard's invariant kept every open entry — and
          * therefore every closure above it — above the base) */
-        for (s = p->open_seq + 1; s <= (acta_seq)a->cursor; s++) {
-            const acta_entry *e = &a->entries[s - 1 - a->base].pub;
+        for (s = p->open_seq + 1; s <= (world_seq)a->cursor; s++) {
+            const world_entry *e = &a->entries[s - 1 - a->base].pub;
             if (e->njust >= 1 && e->just[0] == p->open_seq &&
                 (strcmp(e->kind, "protocol.complete") == 0 ||
                  strcmp(e->kind, "protocol.cancel") == 0)) {

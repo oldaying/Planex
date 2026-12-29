@@ -13,8 +13,8 @@ A "how-to" doc:
 
 | Doc | What it shows |
 |-----|----------------|
-| [`create-a-button.md`](create-a-button.md) | How a clickable button is expressed on the Acta kernel: a typed command, a behavior machine, and the commitment protocol — the canonical "hello world" of UI, end to end. |
-| [`derived-estimates.md`](derived-estimates.md) | *Legacy-era recipe (v0.4–v0.10).* How the archived surface's `DEPENDS_ON` relation declared derived Estimates. Kept as a frozen record of the retired API; the Acta successor mechanism is the behavior (L3) + the trace readout (L4). |
+| [`create-a-button.md`](create-a-button.md) | How a clickable button is expressed on the world kernel: a typed command, a behavior machine, and the commitment protocol — the canonical "hello world" of UI, end to end. |
+| [`derived-estimates.md`](derived-estimates.md) | *Legacy-era recipe (v0.4–v0.10).* How the archived surface's `DEPENDS_ON` relation declared derived Estimates. Kept as a frozen record of the retired API; the world successor mechanism is the behavior (L3) + the trace readout (L4). |
 
 ## When to add a how-to
 
@@ -28,4 +28,4 @@ If the recipe is too small (one-line API call), it goes in [`../reference/api.md
 
 ## Relationship to tutorials
 
-Tutorials are learning-oriented (a path through the basics); how-tos are goal-oriented (a recipe for one task). The [getting-started tutorial](../tutorials/getting-started.md) teaches the acta/fold/undo core; each how-to then assumes it.
+Tutorials are learning-oriented (a path through the basics); how-tos are goal-oriented (a recipe for one task). The [getting-started tutorial](../tutorials/getting-started.md) teaches the world/fold/undo core; each how-to then assumes it.

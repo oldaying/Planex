@@ -1,5 +1,5 @@
 /*
- * raster.c — the Acta kernel's pixel channel (ADR-0099): law L5's
+ * raster.c — the world kernel's pixel channel (ADR-0099): law L5's
  * display projection, the first pixel path since ADR-0098 retired
  * the legacy backends to the archive tag.
  *
@@ -19,11 +19,11 @@
  * bitmap font (public-domain console glyphs, ported from the
  * archived font.c at tag legacy-band-kernel-2026-12-28 — a
  * deliberate port, not an inheritance: the archived file's font
- * data is byte-identical, the drawing law is Acta's own). Text is
+ * data is byte-identical, the drawing law is world's own). Text is
  * clipped to the node's own rect and to the raster. The canvas
  * clears to the root's "bg" flag (default white). Tree order is
  * paint order: later nodes paint over earlier ones — the same rule
- * acta_hit applies to ties.
+ * world_hit applies to ties.
  *
  * Colors parse as "#RRGGBB" (six hex digits, case-insensitive); an
  * unparseable color is treated as absent (the declared default
@@ -43,7 +43,7 @@
  * output recorder (Symbolics, 1986) — the same bytes, every
  * channel.
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -276,7 +276,7 @@ static uint32_t parse_color(const char *s, uint32_t fallback)
 }
 
 /* a node's flag value, or NULL when the flag is absent */
-static const char *node_flag_get(const acta_node *n, const char *key)
+static const char *node_flag_get(const world_node *n, const char *key)
 {
     int i;
     for (i = 0; i < n->nflags; i++)
@@ -285,14 +285,14 @@ static const char *node_flag_get(const acta_node *n, const char *key)
     return NULL;
 }
 
-static uint32_t node_bg(const acta_node *n, uint32_t fallback)
+static uint32_t node_bg(const world_node *n, uint32_t fallback)
 {
     return parse_color(node_flag_get(n, "bg"), fallback);
 }
 
 /* ================= the raster ===================================== */
 
-struct acta_raster {
+struct world_raster {
     int      w, h;
     uint32_t *px;    /* w*h pixels, 0x00RRGGBB, row-major, top-down */
     /* the transient clip (ADR-0106): render_region narrows every
@@ -306,14 +306,14 @@ struct acta_raster {
     int      walked;
 };
 
-acta_raster *acta_raster_new(int width, int height)
+world_raster *world_raster_new(int width, int height)
 {
-    acta_raster *r;
+    world_raster *r;
     size_t n, i;
     if (width < 1 || height < 1) return NULL;
     if ((size_t)width > SIZE_MAX / sizeof(uint32_t) / (size_t)height)
         return NULL;
-    r = (acta_raster *)malloc(sizeof(*r));
+    r = (world_raster *)malloc(sizeof(*r));
     if (!r) return NULL;
     n = (size_t)width * (size_t)height;
     r->px = (uint32_t *)malloc(n * sizeof(uint32_t));
@@ -328,24 +328,24 @@ acta_raster *acta_raster_new(int width, int height)
     return r;
 }
 
-void acta_raster_free(acta_raster *r)
+void world_raster_free(world_raster *r)
 {
     if (!r) return;
     free(r->px);
     free(r);
 }
 
-int acta_raster_width(const acta_raster *r)  { return r ? r->w : 0; }
-int acta_raster_height(const acta_raster *r) { return r ? r->h : 0; }
+int world_raster_width(const world_raster *r)  { return r ? r->w : 0; }
+int world_raster_height(const world_raster *r) { return r ? r->h : 0; }
 
-uint32_t acta_raster_pixel(const acta_raster *r, int x, int y)
+uint32_t world_raster_pixel(const world_raster *r, int x, int y)
 {
     if (!r || !r->px) return 0x00FFFFFFu;
     if (x < 0 || y < 0 || x >= r->w || y >= r->h) return 0x00FFFFFFu;
     return r->px[(size_t)y * (size_t)r->w + (size_t)x];
 }
 
-static void raster_set(acta_raster *r, int x, int y, uint32_t c)
+static void raster_set(world_raster *r, int x, int y, uint32_t c)
 {
     if (x < 0 || y < 0 || x >= r->w || y >= r->h) return;
     if (x < r->cx0 || y < r->cy0 || x >= r->cx1 || y >= r->cy1)
@@ -364,9 +364,9 @@ static int iceil_pos(double d)
 }
 
 /* A rect covers the integer pixels whose top-left corner lies in
- * [rx, rx+rw) x [ry, ry+rh) — the same containment acta_hit uses,
+ * [rx, rx+rw) x [ry, ry+rh) — the same containment world_hit uses,
  * so what you can hit is what you can see. */
-static void fill_rect(acta_raster *r, double rx, double ry,
+static void fill_rect(world_raster *r, double rx, double ry,
                       double rw, double rh, uint32_t c)
 {
     int x, y, x0, y0, x1, y1;
@@ -537,7 +537,7 @@ static char synth_base(uint32_t cp, const dot **ov)
 
 /* one glyph cell: 8x16, clipped to the node's own rect and the
  * raster (text belongs to the box that declares it). */
-static void draw_text(acta_raster *r, const acta_node *n,
+static void draw_text(world_raster *r, const world_node *n,
                       const char *s, uint32_t fg)
 {
     /* the anchor: 2px inside the rect — a margin the channel's law
@@ -596,7 +596,7 @@ static void draw_text(acta_raster *r, const acta_node *n,
  * glyphs (one fill vs 128 pixel tests per glyph), the same
  * footprint, so the degraded frame's layout is inspectable and the
  * upgrade to FULL repaints exactly the bar area. */
-static void draw_text_bars(acta_raster *r, const acta_node *n,
+static void draw_text_bars(world_raster *r, const world_node *n,
                            const char *s, uint32_t fg)
 {
     int tx = (int)n->rx + 2, ty = (int)n->ry + 2;
@@ -654,8 +654,8 @@ typedef enum {
 /* does the node's SUBTREE bounds miss the clip? (the cull test —
  * ADR-0110). A subtree with no rect anywhere paints nothing: it
  * misses every clip (has_sb false -> cull). */
-static int subtree_misses(const acta_node *nd,
-                          const acta_raster *r)
+static int subtree_misses(const world_node *nd,
+                          const world_raster *r)
 {
     if (!nd->has_sb) return 1;
     if (nd->sb_x1 <= (double)r->cx0) return 1;
@@ -668,7 +668,7 @@ static int subtree_misses(const acta_node *nd,
 /* the shared walk (ADR-0106 split it out of render; ADR-0110 gave
  * it the cull and the mode): clear the CLIP to the canvas, then
  * one pass, preorder == paint order — later nodes over earlier
- * (the same rule acta_hit's tie-breaking encodes). The root is
+ * (the same rule world_hit's tie-breaking encodes). The root is
  * frame_nodes[0]: its bg sets the canvas, and a root with no rect
  * paints nothing else. Every write funnels through raster_set,
  * which enforces the transient clip: the full render and the
@@ -680,7 +680,7 @@ static int subtree_misses(const acta_node *nd,
  * exactly within its bounds, so the cull changes the WORK, never
  * the pixels (walked counts the visits — the culling law's
  * observable). */
-static void render_walk(const acta *a, acta_raster *r, walk_mode mode)
+static void render_walk(const world *a, world_raster *r, walk_mode mode)
 {
     size_t i;
     int x, y;
@@ -705,7 +705,7 @@ static void render_walk(const acta *a, acta_raster *r, walk_mode mode)
     r->walked = 0;
     i = 0;
     while (i < a->nframe) {
-        const acta_node *nd = a->frame_nodes[i];
+        const world_node *nd = a->frame_nodes[i];
         if (subtree_misses(nd, r)) {
             i += (size_t)(nd->nsub > 0 ? nd->nsub : 1);
             continue;
@@ -727,7 +727,7 @@ static void render_walk(const acta *a, acta_raster *r, walk_mode mode)
     }
 }
 
-void acta_raster_render(const acta *a, acta_raster *r)
+void world_raster_render(const world *a, world_raster *r)
 {
     if (!a || !r || !r->px) return;
     r->cx0 = 0; r->cy0 = 0;
@@ -735,7 +735,7 @@ void acta_raster_render(const acta *a, acta_raster *r)
     render_walk(a, r, WALK_FULL);
 }
 
-void acta_raster_render_region(const acta *a, acta_raster *r,
+void world_raster_render_region(const world *a, world_raster *r,
                                int x, int y, int w, int h)
 {
     int x1, y1;
@@ -757,15 +757,15 @@ void acta_raster_render_region(const acta *a, acta_raster *r,
     r->cx1 = r->w; r->cy1 = r->h;
 }
 
-void acta_raster_render_lod(const acta *a, acta_raster *r,
-                            int x, int y, int w, int h, acta_lod lod)
+void world_raster_render_lod(const world *a, world_raster *r,
+                            int x, int y, int w, int h, world_lod lod)
 {
     int x1, y1;
     if (!a || !r || !r->px) return;
     /* STALE drops the frame: the caller keeps the last raster (the
      * ladder's own contract — ADR-0110's header); the probe reads
      * zero visits, honestly */
-    if (lod == ACTA_LOD_STALE) { r->walked = 0; return; }
+    if (lod == WORLD_LOD_STALE) { r->walked = 0; return; }
     if (w < 0 || h < 0) {          /* the whole canvas */
         x = 0; y = 0; w = r->w; h = r->h;
     }
@@ -778,15 +778,15 @@ void acta_raster_render_lod(const acta *a, acta_raster *r,
     r->cx0 = x; r->cy0 = y;
     r->cx1 = x1; r->cy1 = y1;
     render_walk(a, r,
-                lod == ACTA_LOD_SKELETAL ? WALK_SKELETAL :
-                lod == ACTA_LOD_REDUCED ? WALK_REDUCED : WALK_FULL);
+                lod == WORLD_LOD_SKELETAL ? WALK_SKELETAL :
+                lod == WORLD_LOD_REDUCED ? WALK_REDUCED : WALK_FULL);
     /* the clip is transient: the raster's persistent truth is the
      * pixels, and the next render must not inherit it */
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = r->w; r->cy1 = r->h;
 }
 
-int acta_raster_walked(const acta_raster *r)
+int world_raster_walked(const world_raster *r)
 {
     return r ? r->walked : 0;
 }
@@ -809,7 +809,7 @@ static void put32(unsigned char *p, unsigned long long v)
     p[3] = (unsigned char)((v >> 24) & 0xFFu);
 }
 
-int acta_raster_write_bmp(const acta_raster *r, const char *path)
+int world_raster_write_bmp(const world_raster *r, const char *path)
 {
     FILE *f;
     unsigned char hdr[54];

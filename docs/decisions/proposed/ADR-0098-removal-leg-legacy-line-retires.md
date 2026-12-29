@@ -162,7 +162,7 @@ One typed presentation tree, one canonical serialization. For a human reading th
 
 ## References
 
-- Code: [include/planex/acta.h](../../../include/planex/acta.h); [src/acta/](../../../src/acta/); [tests/test_acta.c](../../../tests/test_acta.c)
+- Code: [include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h); [src/acta/](https://github.com/oldaying/Planex/blob/76db42f/src/acta); [tests/test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c)
 - The face being removed: ADR-0097 (its own Decision 3 scheduled this leg); ADR-0093 (the window system this removal short-circuits, and why that is honest here); ADR-0056 (the band-kernel retirement whose gate pattern this ADR inverts); ADR-0057 / ADR-0058 (the whole-stratum archive precedents)
 - Evidence: the adoption Stage-0 standing record (`scripts/check_adoption_quarantine.sh` LEG 2, UNMET since 2026-12-10 — the no-consumers claim, machine-witnessed)
 - Owner direction: 2026-12-28 — greenfield adoption of the new kernel and mechanisms; the legacy kernel file's presence questioned directly

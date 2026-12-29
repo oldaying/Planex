@@ -1,6 +1,6 @@
-# Planex — the Acta kernel tree (v9 architecture, ADR-0097/0098)
+# Planex — the world kernel tree (v9 architecture, ADR-0097/0098)
 #
-# One shipping kernel: include/planex/acta.h + src/acta/ (six files,
+# One shipping kernel: include/planex/world.h + src/world/ (six files,
 # zero external dependencies; ADR-0099 added the pixel channel — the
 # raster + BMP writer; ADR-0103 added the persistence half — restore).
 # The legacy band-kernel line is retired
@@ -12,11 +12,11 @@
 # with the legacy face it called (ADR-0098 Decision 1).
 #
 # Build:   cmake -B build && cmake --build build
-# Verify:  ./build/test_acta          # the 144-law battery
+# Verify:  ./build/test_world          # the 144-law battery
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.19.0 LANGUAGES C)
+project(planex VERSION 0.20.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -35,17 +35,17 @@ else()
 endif()
 
 # ============================================================
-# The Acta kernel library
+# The world kernel library
 # ============================================================
 add_library(planex_lib STATIC
-    src/acta/core.c
-    src/acta/behavior.c
-    src/acta/present.c
-    src/acta/protocol.c
-    src/acta/raster.c
-    src/acta/restore.c
-    src/acta/world.c
-    src/acta/settle.c
+    src/world/core.c
+    src/world/behavior.c
+    src/world/present.c
+    src/world/protocol.c
+    src/world/raster.c
+    src/world/restore.c
+    src/world/world.c
+    src/world/settle.c
 )
 target_include_directories(planex_lib PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -53,14 +53,14 @@ target_include_directories(planex_lib PUBLIC
 )
 
 # ============================================================
-# The canonical tour (examples/acta_counter.c, ADR-0097) — the
+# The canonical tour (examples/world_counter.c, ADR-0097) — the
 # STDOUT_DEMOS list is check_build_sync's pairing contract (the
 # variable name is the gate's, kept from the pre-removal tree).
 # ============================================================
 set(STDOUT_DEMOS
-    acta_counter
-    acta_pixels
-    acta_world
+    world_counter
+    world_pixels
+    world_session
 )
 # The window tour (ADR-0102): X11 only — built when # The cocoa tour (ADR-0113): the pixel channel's macOS consumer —
 # the window leg's last platform. ObjC (.m): the platform wrapper
@@ -69,7 +69,7 @@ set(STDOUT_DEMOS
 # pairs with the Makefile's EXAMPLES_COCOA (the sync gate's
 # contract — the gate counts examples/*.m like examples/*.c).
 set(COCOA_DEMOS
-    acta_window_cocoa
+    world_window_cocoa
 )
 if(APPLE)
     enable_language(OBJC)
@@ -87,7 +87,7 @@ endif()
 # diffs its golden. This list pairs with the Makefile's
 # EXAMPLES_WIN32 (the build-sync gate's contract).
 set(WIN32_DEMOS
-    acta_window_win32
+    world_window_win32
 )
 if(WIN32)
     foreach(demo ${WIN32_DEMOS})
@@ -102,7 +102,7 @@ find_package(X11)
 # this list with the Makefile's EXAMPLES_WINDOWED; the entry exists
 # on every platform, the BUILD is conditional.
 set(WINDOWED_DEMOS
-    acta_window
+    world_window
 )
 find_package(X11)
 if(X11_FOUND)
@@ -125,9 +125,9 @@ endforeach()
 # The 144-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim.
 # ============================================================
 enable_testing()
-add_executable(test_acta tests/test_acta.c)
-target_link_libraries(test_acta planex_lib)
-add_test(NAME acta_law_tests COMMAND test_acta)
+add_executable(test_world tests/test_world.c)
+target_link_libraries(test_world planex_lib)
+add_test(NAME world_law_tests COMMAND test_world)
 
 # ============================================================
 # The intent-flow vertical slice (ADR-0025) — the research arm.
@@ -227,7 +227,7 @@ add_test(NAME if5c_calc_golden_cmp COMMAND
 
 # ============================================================
 # Install (ADR-0065/0080): headers, the static lib, planex.pc, and
-# the config-file mode (find_package(planex)). The Acta lib has no
+# the config-file mode (find_package(planex)). The world lib has no
 # optional dependencies, so the config file carries no
 # find_dependency calls — the dependency-free-ness is itself the
 # consumer contract (ADR-0097 Decision 1).
@@ -255,7 +255,7 @@ write_basic_package_version_file(
 # survive verbatim — @ONLY would expand it HERE into a source-dir path.
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/planexConfig.cmake
 "# planexConfig - consumers find_package(planex) and link planex::planex_lib.
-# The Acta kernel is dependency-free (C17 libc only; ADR-0097): no
+# The world kernel is dependency-free (C17 libc only; ADR-0097): no
 # find_dependency calls belong here.
 if(NOT TARGET planex::planex_lib)
   include(\"\${CMAKE_CURRENT_LIST_DIR}/planexTargets.cmake\")

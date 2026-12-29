@@ -1,4 +1,4 @@
-# Planex Makefile — the Acta kernel tree (v9 architecture, ADR-0097/0098)
+# Planex Makefile — the world kernel tree (v9 architecture, ADR-0097/0098)
 #
 # One kernel, one header, one battery, one tour. The legacy band-kernel
 # line (src/act|meaning|present, the seven-abstraction face, the
@@ -12,7 +12,7 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_acta      # the 144-law battery
+# Verify:  make test_world      # the 144-law battery
 #          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
@@ -29,44 +29,44 @@ CFLAGS  += $(CFLAGS_EXTRA)
 # writes a .d beside every object; the include at the file's foot
 # makes a header edit (a struct layout change, above all) rebuild
 # everything that includes it. Without this, a stale .o compiled
-# against the OLD struct acta layout links happily beside new
+# against the OLD struct world layout links happily beside new
 # objects and the offsets disagree — a segfault a fresh-tree build
 # (CI, cmake) can never reproduce.
 DEPFLAGS = -MMD -MP
 LDFLAGS ?=
 
-# The Acta kernel: eight files, zero external dependencies (C17
+# The world kernel: eight files, zero external dependencies (C17
 # libc; the only floating-point surface is the raster's rect
 # containment — still no -lm). ADR-0099 added the pixel channel;
 # ADR-0103 added the persistence half (restore); ADR-0114 added
 # the world session (world.c, settle.c).
-CORE_SRCS = $(SRC_DIR)/acta/core.c $(SRC_DIR)/acta/behavior.c \
-		    $(SRC_DIR)/acta/present.c $(SRC_DIR)/acta/protocol.c \
-		    $(SRC_DIR)/acta/raster.c $(SRC_DIR)/acta/restore.c \
-		    $(SRC_DIR)/acta/world.c $(SRC_DIR)/acta/settle.c
+CORE_SRCS = $(SRC_DIR)/world/core.c $(SRC_DIR)/world/behavior.c \
+		    $(SRC_DIR)/world/present.c $(SRC_DIR)/world/protocol.c \
+		    $(SRC_DIR)/world/raster.c $(SRC_DIR)/world/restore.c \
+		    $(SRC_DIR)/world/world.c $(SRC_DIR)/world/settle.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # The examples (the canonical tour + the pixel tour + the window
 # tour; check_build_sync pairs these lists with CMakeLists'
 # STDOUT_DEMOS / WINDOWED_DEMOS — the variable names are the gate's
 # contract, kept from the pre-removal tree).
-EXAMPLES_NO_X11 = acta_counter acta_pixels acta_world
+EXAMPLES_NO_X11 = world_counter world_pixels world_session
 EXAMPLES        = $(EXAMPLES_NO_X11)
-EXAMPLES_WINDOWED = acta_window
+EXAMPLES_WINDOWED = world_window
 
 # The cocoa leg (ADR-0113): the pixel channel's macOS consumer —
 # declared for the build-sync gate, BUILT only under Darwin (native
 # macOS make + clang -x objective-c); the CMake track builds it
 # behind if(APPLE) with OBJC enabled, and CI's macos runner runs
 # its golden. On every other host the entry is inert.
-EXAMPLES_COCOA = acta_window_cocoa
+EXAMPLES_COCOA = world_window_cocoa
 
 # The win32 leg (ADR-0112): the pixel channel's win32 consumer —
 # declared for the build-sync gate (both lists must agree with
 # examples/), BUILT only under native Windows make (OS=Windows_NT);
 # the CMake track builds it behind if(WIN32), and CI's windows
 # runner runs its golden. On every other host the entry is inert.
-EXAMPLES_WIN32 = acta_window_win32
+EXAMPLES_WIN32 = world_window_win32
 
 # The window leg (ADR-0102): X11 only — the pixel channel's first
 # platform consumer. Built when pkg-config finds x11; skipped with
@@ -75,16 +75,16 @@ HAVE_X11   := $(shell pkg-config --exists x11 2>/dev/null && echo 1 || echo 0)
 X11_CFLAGS := $(shell pkg-config --cflags x11 2>/dev/null)
 X11_LIBS   := $(shell pkg-config --libs x11 2>/dev/null)
 
-TEST_ACTA     = $(BUILD)/test_acta
-TEST_ACTA_SRC = $(TST_DIR)/test_acta.c
+TEST_WORLD     = $(BUILD)/test_world
+TEST_WORLD_SRC = $(TST_DIR)/test_world.c
 
-.PHONY: all clean test test_acta examples check-examples check-compression \
+.PHONY: all clean test test_world examples check-examples check-compression \
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
-	        run-acta_counter run-acta_pixels run-acta_world
+	        run-world_counter run-world_pixels run-world_session
 
 ifeq ($(HAVE_X11),1)
-ALL_EXTRA = $(BUILD)/acta_window
+ALL_EXTRA = $(BUILD)/world_window
 else
 ALL_EXTRA =
 endif
@@ -94,7 +94,7 @@ all: examples test $(ALL_EXTRA)
 window-examples: $(addprefix $(BUILD)/,$(EXAMPLES_WINDOWED))
 
 $(BUILD):
-	mkdir -p $(BUILD)/acta
+	mkdir -p $(BUILD)/world
 
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
@@ -113,43 +113,43 @@ PREFIX ?= /usr/local
 install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
-	install -m 644 $(INC_DIR)/planex/acta.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.19.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
+	@sed 's/@VERSION@/0.20.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/lib/libplanex.a \
-	      $(DESTDIR)$(PREFIX)/include/planex/acta.h \
+	      $(DESTDIR)$(PREFIX)/include/planex/world.h \
 	      $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc
 
 # ============================================================
-# The canonical tour (examples/acta_counter.c, ADR-0097)
+# The canonical tour (examples/world_counter.c, ADR-0097)
 # ============================================================
 examples: $(addprefix $(BUILD)/,$(EXAMPLES))
 
-$(BUILD)/acta_counter: $(EX_DIR)/acta_counter.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_counter.c $(CORE_OBJS) $(LDFLAGS)
+$(BUILD)/world_counter: $(EX_DIR)/world_counter.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_counter.c $(CORE_OBJS) $(LDFLAGS)
 
 # The pixel tour (ADR-0099): the raster + BMP writer, golden-pinned.
-$(BUILD)/acta_pixels: $(EX_DIR)/acta_pixels.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_pixels.c $(CORE_OBJS) $(LDFLAGS)
+$(BUILD)/world_pixels: $(EX_DIR)/world_pixels.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_pixels.c $(CORE_OBJS) $(LDFLAGS)
 
-run-acta_pixels: $(BUILD)/acta_pixels ; ./$(BUILD)/acta_pixels
+run-world_pixels: $(BUILD)/world_pixels ; ./$(BUILD)/world_pixels
 
 # The world tour (ADR-0114): the world session end to end — create,
 # a turn in flight, settlement, affordances — golden-pinned.
-$(BUILD)/acta_world: $(EX_DIR)/acta_world.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_world.c $(CORE_OBJS) $(LDFLAGS)
+$(BUILD)/world_session: $(EX_DIR)/world_session.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_session.c $(CORE_OBJS) $(LDFLAGS)
 
-run-acta_world: $(BUILD)/acta_world ; ./$(BUILD)/acta_world
+run-world_session: $(BUILD)/world_session ; ./$(BUILD)/world_session
 
 # The win32 tour builds only under native Windows make (ADR-0112);
 # elsewhere the sync-gated entry is inert (CMake's WIN32 branch and
 # the CI windows runner are its builders and its verifiers).
 ifeq ($(OS),Windows_NT)
 win32-examples: $(addprefix $(BUILD)/,$(EXAMPLES_WIN32))
-$(BUILD)/acta_window_win32: $(EX_DIR)/acta_window_win32.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/acta_window_win32.c $(CORE_OBJS) -lgdi32 -luser32 $(LDFLAGS)
+$(BUILD)/world_window_win32: $(EX_DIR)/world_window_win32.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_window_win32.c $(CORE_OBJS) -lgdi32 -luser32 $(LDFLAGS)
 else
 win32-examples:
 	@echo "(win32 examples: skipped — not a Windows host; CI's windows runner builds and runs them)"
@@ -160,8 +160,8 @@ endif
 # runner are its builders and its verifiers). .m file: ObjC.
 ifeq ($(shell uname),Darwin)
 cocoa-examples: $(addprefix $(BUILD)/,$(EXAMPLES_COCOA))
-$(BUILD)/acta_window_cocoa: $(EX_DIR)/acta_window_cocoa.m $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -x objective-c -I$(INC_DIR) -o $@ $(EX_DIR)/acta_window_cocoa.m $(CORE_OBJS) -framework Cocoa $(LDFLAGS)
+$(BUILD)/world_window_cocoa: $(EX_DIR)/world_window_cocoa.m $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -x objective-c -I$(INC_DIR) -o $@ $(EX_DIR)/world_window_cocoa.m $(CORE_OBJS) -framework Cocoa $(LDFLAGS)
 else
 cocoa-examples:
 	@echo "(cocoa examples: skipped — not a macOS host; CI's macos runner builds and runs them)"
@@ -169,12 +169,12 @@ endif
 
 # The window tour builds only where X11 exists (ADR-0102).
 ifeq ($(HAVE_X11),1)
-$(BUILD)/acta_window: $(EX_DIR)/acta_window.c $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/acta_window.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
+$(BUILD)/world_window: $(EX_DIR)/world_window.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/world_window.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
 
-run-acta_window: $(BUILD)/acta_window ; ./$(BUILD)/acta_window
+run-world_window: $(BUILD)/world_window ; ./$(BUILD)/world_window
 else
-$(BUILD)/acta_window:
+$(BUILD)/world_window:
 	@echo "(no X11: the window tour is skipped — cmake mirrors via X11_FOUND; ADR-0102)"
 endif
 
@@ -183,29 +183,29 @@ endif
 # printing ALL LAWS VERIFIED. `make test` runs the manifest — which
 # since ADR-0098 names exactly this suite.
 # ============================================================
-test: $(TEST_ACTA)
-	./$(TEST_ACTA)
+test: $(TEST_WORLD)
+	./$(TEST_WORLD)
 
-test_acta: $(TEST_ACTA)
-	./$(TEST_ACTA)
+test_world: $(TEST_WORLD)
+	./$(TEST_WORLD)
 
 # ============================================================
 # The fuzz campaign (ADR-0101, ADR-0090's dual-driver shape):
 # NOT in tests/MANIFEST by design — the manifest is the per-push
 # battery; the campaign is the nightly trend gate. ITERS/SEED
-# override on the command line (make fuzz_acta ITERS=100000).
+# override on the command line (make fuzz_world ITERS=100000).
 # ============================================================
-FUZZ_ACTA = $(BUILD)/fuzz_acta
+FUZZ_WORLD = $(BUILD)/fuzz_world
 
-fuzz_acta: $(FUZZ_ACTA)
-	./$(FUZZ_ACTA) $(SEED) $(ITERS)
+fuzz_world: $(FUZZ_WORLD)
+	./$(FUZZ_WORLD) $(SEED) $(ITERS)
 
-$(FUZZ_ACTA): $(TST_DIR)/fuzz_acta.c $(CORE_OBJS) | $(BUILD)
+$(FUZZ_WORLD): $(TST_DIR)/fuzz_world.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -DFUZZ_STANDALONE -DFUZZ_NO_LIBFUZZER \
-	    -o $@ $(TST_DIR)/fuzz_acta.c $(CORE_OBJS) $(LDFLAGS)
+	    -o $@ $(TST_DIR)/fuzz_world.c $(CORE_OBJS) $(LDFLAGS)
 
-$(TEST_ACTA): $(TEST_ACTA_SRC) $(CORE_OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(TEST_ACTA_SRC) $(CORE_OBJS) $(LDFLAGS)
+$(TEST_WORLD): $(TEST_WORLD_SRC) $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(TEST_WORLD_SRC) $(CORE_OBJS) $(LDFLAGS)
 
 # ============================================================
 # Examples-as-regression-tests: the tour's stdout diffed against its
@@ -258,12 +258,12 @@ check-deprecation:
 
 # ============================================================
 # Coverage (ADR-0061 Phase 1) — measure-first, NO threshold. The
-# battery is the only runner now; the table covers src/acta.
+# battery is the only runner now; the table covers src/world.
 # ============================================================
 COV_DIR  = build-cov
 COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR)
 COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(CORE_SRCS))
-COV_SUITES = test_acta
+COV_SUITES = test_world
 
 .PHONY: coverage coverage-clean
 
@@ -271,17 +271,17 @@ coverage-clean:
 	rm -rf $(COV_DIR)
 
 $(COV_DIR):
-	mkdir -p $(COV_DIR)/acta
+	mkdir -p $(COV_DIR)/world
 
 $(COV_DIR)/%.o: $(SRC_DIR)/%.c | $(COV_DIR)
 	@mkdir -p $(@D)
 	$(COV_CC) -c $< -o $@
 
 coverage: $(COV_DIR)/coverage-run
-	@echo "=== line coverage of the shipping kernel (src/acta), the battery ==="
+	@echo "=== line coverage of the shipping kernel (src/world), the battery ==="
 	@./scripts/coverage_report.sh $(COV_DIR)
 	@rm -f $(COV_DIR)/*.gcov $(COV_DIR)/*.c.gcov 2>/dev/null || true
-	@echo "(src/acta = the shipping kernel; measure-first, no quota — see docs/reference/testing.md)"
+	@echo "(src/world = the shipping kernel; measure-first, no quota — see docs/reference/testing.md)"
 
 $(COV_DIR)/coverage-run: $(COV_OBJS) | $(COV_DIR)
 	@rm -f $(COV_DIR)/*.gcda
@@ -294,7 +294,7 @@ $(COV_DIR)/coverage-run: $(COV_OBJS) | $(COV_DIR)
 
 # the dependency files the DEPFLAGS wrote (missing ones are fine on
 # the first build — the wildcard guards the include)
--include $(wildcard $(BUILD)/acta/*.d)
+-include $(wildcard $(BUILD)/world/*.d)
 
 clean:
 	rm -rf $(BUILD) $(COV_DIR)

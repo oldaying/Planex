@@ -156,7 +156,7 @@ The nightly log: one line per green campaign (iterations, seed), a named seed on
 
 ## References
 
-- Code: [tests/fuzz_acta.c](../../../tests/fuzz_acta.c); [Makefile](../../../Makefile) (`fuzz_acta`); [.github/workflows/nightly.yml](../../../.github/workflows/nightly.yml) (the campaign step)
+- Code: [tests/fuzz_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/fuzz_acta.c); [Makefile](../../../Makefile) (`fuzz_acta`); [.github/workflows/nightly.yml](../../../.github/workflows/nightly.yml) (the campaign step)
 - The template: ADR-0090 (the dual-driver shape, the budget discipline, the manifest rule — all kept); ADR-0098 (the removal that emptied the slot this leg re-tenants)
 - The find that proved the interleaving class real: ADR-0100's HISTORY (the size_t underflow every individual law survived)
 - The gap this closes: the limitations ledger's A7 row (v0.13.0)

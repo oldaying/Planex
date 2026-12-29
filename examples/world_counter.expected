@@ -1,4 +1,4 @@
-== the Acta kernel: one counter, eight laws ==
+== the world kernel: one counter, eight laws ==
 
 [L5] frame 1 serialized (canonical bytes):
   {"trace":{"from":0,"to":1,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":1,"damage":[0,0,20,10],"regions":[[0,0,20,10]]},"tree":{"role":"app","name":"counter","children":[{"role":"label","name":"count","text":"count = 0","value":0},{"role":"meter","name":"wave","value":0},{"role":"button","name":"inc","text":"+1","rect":[0,0,20,10]}]}}

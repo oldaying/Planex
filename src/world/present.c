@@ -1,5 +1,5 @@
 /*
- * present.c — the Acta kernel's laws L4 (trace), L5 (presentation),
+ * present.c — the world kernel's laws L4 (trace), L5 (presentation),
  * L6 (the act path): the typed presentation tree, its canonical
  * serialization, hit-testing, the frame repair readout, interactor
  * mounting, dispatch, and typed commands.
@@ -14,17 +14,17 @@
  * rebuild + diff readout, ledger-first-class); incremental repair is
  * the registered next depth under the same contract.
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <stdio.h>
 
 /* ================= law 5: the node =============================== */
-/* (the node layout lives in acta_internal.h since ADR-0099: the
+/* (the node layout lives in world_internal.h since ADR-0099: the
  * pixel channel reads the committed frame's nodes directly — one
  * walk, one tree, every channel. present.c remains the only file
  * that MUTATES nodes.) */
 
-static void node_free(acta_node *n)
+static void node_free(world_node *n)
 {
     int i;
     if (!n) return;
@@ -52,34 +52,34 @@ static char *join_path(const char *parent, const char *child)
     return p;
 }
 
-acta_node *acta_frame_begin(acta *a)
+world_node *world_frame_begin(world *a)
 {
     if (!a) return NULL;
     node_free(a->building);
-    a->building = (acta_node *)calloc(1, sizeof(acta_node));
+    a->building = (world_node *)calloc(1, sizeof(world_node));
     if (!a->building) return NULL;
-    a->building->role = acta_strdup("app");
-    a->building->name = acta_strdup(a->name ? a->name : "acta");
+    a->building->role = world_strdup("app");
+    a->building->name = world_strdup(a->name ? a->name : "world");
     a->building->path = join_path("", a->building->name);
     a->samples_this_frame = 0;      /* law 4's counter resets per frame */
     return a->building;
 }
 
-acta_node *acta_node_child(acta_node *parent, const char *role,
+world_node *world_node_child(world_node *parent, const char *role,
                            const char *name)
 {
-    acta_node *c;
+    world_node *c;
     if (!parent || !role || !name) return NULL;
-    c = (acta_node *)calloc(1, sizeof(*c));
+    c = (world_node *)calloc(1, sizeof(*c));
     if (!c) return NULL;
     c->parent = parent;
-    c->role = acta_strdup(role);
-    c->name = acta_strdup(name);
+    c->role = world_strdup(role);
+    c->name = world_strdup(name);
     c->path = join_path(parent->path, name);
     if (parent->nchildren == parent->capchildren) {
         int ncap = parent->capchildren ? parent->capchildren * 2 : 4;
-        acta_node **nc =
-            (acta_node **)realloc(parent->children,
+        world_node **nc =
+            (world_node **)realloc(parent->children,
                                   (size_t)ncap * sizeof(*nc));
         if (!nc) { node_free(c); return NULL; }
         parent->children = nc;
@@ -89,35 +89,35 @@ acta_node *acta_node_child(acta_node *parent, const char *role,
     return c;
 }
 
-void acta_node_text(acta_node *n, const char *text)
+void world_node_text(world_node *n, const char *text)
 {
     if (!n) return;
     free(n->text);
-    n->text = acta_strdup(text);
+    n->text = world_strdup(text);
 }
 
-void acta_node_value(acta_node *n, double value)
+void world_node_value(world_node *n, double value)
 {
     if (!n) return;
     n->value = value;
     n->has_value = true;
 }
 
-void acta_node_rect(acta_node *n, double x, double y, double w, double h)
+void world_node_rect(world_node *n, double x, double y, double w, double h)
 {
     if (!n) return;
     n->rx = x; n->ry = y; n->rw = w; n->rh = h;
     n->has_rect = true;
 }
 
-void acta_node_flag(acta_node *n, const char *key, const char *value)
+void world_node_flag(world_node *n, const char *key, const char *value)
 {
     int i;
     if (!n || !key || !value) return;
     for (i = 0; i < n->nflags; i++)
         if (strcmp(n->flag_keys[i], key) == 0) {
             free(n->flag_vals[i]);
-            n->flag_vals[i] = acta_strdup(value);
+            n->flag_vals[i] = world_strdup(value);
             return;
         }
     if (n->nflags == n->capflags) {
@@ -152,76 +152,76 @@ void acta_node_flag(acta_node *n, const char *key, const char *value)
      * path it is a no-op: the growth block above exits with
      * nflags < capflags. */
     if (n->nflags < 0 || n->nflags >= n->capflags) return;
-    n->flag_keys[n->nflags] = acta_strdup(key);
-    n->flag_vals[n->nflags] = acta_strdup(value);
+    n->flag_keys[n->nflags] = world_strdup(key);
+    n->flag_vals[n->nflags] = world_strdup(value);
     n->nflags++;
 }
 
-const char *acta_node_path(const acta_node *n)
+const char *world_node_path(const world_node *n)
 {
     return n ? n->path : NULL;
 }
 
 /* ================= serialization (one render, every channel) ====== */
 
-static void json_escape(acta_buf *b, const char *s)
+static void json_escape(world_buf *b, const char *s)
 {
     const unsigned char *p = (const unsigned char *)s;
     for (; *p; p++) {
         switch (*p) {
-        case '"':  acta_buf_puts(b, "\\\""); break;
-        case '\\': acta_buf_puts(b, "\\\\"); break;
-        case '\n': acta_buf_puts(b, "\\n");  break;
-        case '\r': acta_buf_puts(b, "\\r");  break;
-        case '\t': acta_buf_puts(b, "\\t");  break;
+        case '"':  world_buf_puts(b, "\\\""); break;
+        case '\\': world_buf_puts(b, "\\\\"); break;
+        case '\n': world_buf_puts(b, "\\n");  break;
+        case '\r': world_buf_puts(b, "\\r");  break;
+        case '\t': world_buf_puts(b, "\\t");  break;
         default:
             if (*p < 0x20)
-                acta_buf_printf(b, "\\u%04x", (unsigned)*p);
+                world_buf_printf(b, "\\u%04x", (unsigned)*p);
             else
-                acta_buf_putc(b, (char)*p);
+                world_buf_putc(b, (char)*p);
         }
     }
 }
 
-static void serialize_node(acta_buf *b, const acta_node *n)
+static void serialize_node(world_buf *b, const world_node *n)
 {
     int i;
-    acta_buf_puts(b, "{\"role\":\"");
+    world_buf_puts(b, "{\"role\":\"");
     json_escape(b, n->role);
-    acta_buf_puts(b, "\",\"name\":\"");
+    world_buf_puts(b, "\",\"name\":\"");
     json_escape(b, n->name);
-    acta_buf_puts(b, "\"");
+    world_buf_puts(b, "\"");
     if (n->text) {
-        acta_buf_puts(b, ",\"text\":\"");
+        world_buf_puts(b, ",\"text\":\"");
         json_escape(b, n->text);
-        acta_buf_putc(b, '"');
+        world_buf_putc(b, '"');
     }
     if (n->has_value)
-        acta_buf_printf(b, ",\"value\":%.17g", n->value);
+        world_buf_printf(b, ",\"value\":%.17g", n->value);
     if (n->has_rect)
-        acta_buf_printf(b, ",\"rect\":[%.17g,%.17g,%.17g,%.17g]",
+        world_buf_printf(b, ",\"rect\":[%.17g,%.17g,%.17g,%.17g]",
                         n->rx, n->ry, n->rw, n->rh);
     if (n->nflags > 0) {
-        acta_buf_puts(b, ",\"flags\":{");
+        world_buf_puts(b, ",\"flags\":{");
         for (i = 0; i < n->nflags; i++) {
-            if (i) acta_buf_putc(b, ',');
-            acta_buf_putc(b, '"');
+            if (i) world_buf_putc(b, ',');
+            world_buf_putc(b, '"');
             json_escape(b, n->flag_keys[i]);
-            acta_buf_puts(b, "\":\"");
+            world_buf_puts(b, "\":\"");
             json_escape(b, n->flag_vals[i]);
-            acta_buf_putc(b, '"');
+            world_buf_putc(b, '"');
         }
-        acta_buf_putc(b, '}');
+        world_buf_putc(b, '}');
     }
     if (n->nchildren > 0) {
-        acta_buf_puts(b, ",\"children\":[");
+        world_buf_puts(b, ",\"children\":[");
         for (i = 0; i < n->nchildren; i++) {
-            if (i) acta_buf_putc(b, ',');
+            if (i) world_buf_putc(b, ',');
             serialize_node(b, n->children[i]);
         }
-        acta_buf_putc(b, ']');
+        world_buf_putc(b, ']');
     }
-    acta_buf_putc(b, '}');
+    world_buf_putc(b, '}');
 }
 
 /* ================= law 4: the repair readout ====================== */
@@ -253,7 +253,7 @@ static void sig_double(unsigned long long *h, double d)
     }
 }
 
-static unsigned long long node_sig(const acta_node *n)
+static unsigned long long node_sig(const world_node *n)
 {
     unsigned long long h = 1469598103934665603ULL;
     int i;
@@ -293,14 +293,14 @@ typedef struct {
  * readout describes the transition the LEDGER claims (the visible
  * state's last frame -> the new frame), not the build pipeline's
  * accidental last output. */
-struct acta_fsig {
-    acta_seq seq;      /* the frame entry's seq (the table's key) */
+struct world_fsig {
+    world_seq seq;      /* the frame entry's seq (the table's key) */
     sigrow  *rows;     /* sorted by path, n of them */
     size_t   n;
 };
 
 /* free one table's storage (paths + the row array) */
-static void fsig_free_one(struct acta_fsig *t)
+static void fsig_free_one(struct world_fsig *t)
 {
     size_t i;
     for (i = 0; i < t->n; i++) free((char *)t->rows[i].path);
@@ -309,19 +309,19 @@ static void fsig_free_one(struct acta_fsig *t)
 
 /* the lazy GC (ADR-0108): drop tables whose entries no longer
  * exist as visible-frame candidates —
- *   seq <= base: folded (acta_at answers the epoch; the frame is
+ *   seq <= base: folded (world_at answers the epoch; the frame is
  *     not a visible frame ever again),
  *   seq > n: truncated away (a new act after undo killed the
  *     entry; the table is a dangling key).
  * The array is seq-ordered (append-only), so the survivors are one
  * contiguous middle slice. Runs at every frame_end, before the
  * base lookup — cheaper than hooking every truncation site. */
-static void fsig_gc(acta *a)
+static void fsig_gc(world *a)
 {
     size_t lo = 0, hi = a->nfsig, i;
-    while (lo < a->nfsig && a->fsigs[lo].seq <= (acta_seq)a->base)
+    while (lo < a->nfsig && a->fsigs[lo].seq <= (world_seq)a->base)
         lo++;
-    while (hi > lo && a->fsigs[hi - 1].seq > (acta_seq)a->n)
+    while (hi > lo && a->fsigs[hi - 1].seq > (world_seq)a->n)
         hi--;
     if (lo == 0 && hi == a->nfsig) return;      /* nothing to drop */
     for (i = 0; i < lo; i++) fsig_free_one(&a->fsigs[i]);
@@ -339,9 +339,9 @@ static void fsig_gc(acta *a)
  * (an undone tail, rebuilt at a lower seq): drop them here, where
  * the replacement is known — the seq-keyed gc cannot tell an old
  * frame@k from the new frame@k by seq alone. */
-static void fsig_store(acta *a, acta_seq seq, sigrow *rows, size_t n)
+static void fsig_store(world *a, world_seq seq, sigrow *rows, size_t n)
 {
-    struct acta_fsig *t;
+    struct world_fsig *t;
     size_t i, keep;
     keep = 0;
     for (i = 0; i < a->nfsig; i++) {
@@ -355,8 +355,8 @@ static void fsig_store(acta *a, acta_seq seq, sigrow *rows, size_t n)
     a->nfsig = keep;
     if (a->nfsig == a->capfsig) {
         size_t ncap = a->capfsig ? a->capfsig * 2 : 8;
-        struct acta_fsig *nf =
-            (struct acta_fsig *)realloc(a->fsigs,
+        struct world_fsig *nf =
+            (struct world_fsig *)realloc(a->fsigs,
                                         ncap * sizeof(*nf));
         if (!nf) return;                 /* OOM: the next diff falls
                                           * back to an earlier base
@@ -371,7 +371,7 @@ static void fsig_store(acta *a, acta_seq seq, sigrow *rows, size_t n)
     if (n && !t->rows) return;           /* same OOM stance */
     for (i = 0; i < n; i++) {
         t->rows[i] = rows[i];
-        t->rows[i].path = acta_strdup(rows[i].path);
+        t->rows[i].path = world_strdup(rows[i].path);
         if (!t->rows[i].path) {          /* partial failure: truncate
                                           * the table here; a shorter
                                           * base over-reports change
@@ -383,7 +383,7 @@ static void fsig_store(acta *a, acta_seq seq, sigrow *rows, size_t n)
     a->nfsig++;
 }
 
-static void collect(const acta_node *n, sigrow **out, size_t *n_out,
+static void collect(const world_node *n, sigrow **out, size_t *n_out,
                     size_t *cap, int depth, int *max_depth)
 {
     int i;
@@ -415,13 +415,13 @@ static int sigrow_cmp(const void *pa, const void *pb)
 /* flatten the building tree into the frame array (walk order);
  * the subtree summaries are computed FIRST (post-order — ADR-0110:
  * the raster's cull reads them off the committed nodes) */
-static void frame_push(acta *a, acta_node *n)
+static void frame_push(world *a, world_node *n)
 {
     int i;
     if (a->nframe == a->capframe) {
         size_t ncap = a->capframe ? a->capframe * 2 : 32;
-        acta_node **nf =
-            (acta_node **)realloc(a->frame_nodes,
+        world_node **nf =
+            (world_node **)realloc(a->frame_nodes,
                                   ncap * sizeof(*nf));
         if (!nf) return;
         a->frame_nodes = nf;
@@ -431,7 +431,7 @@ static void frame_push(acta *a, acta_node *n)
     for (i = 0; i < n->nchildren; i++) frame_push(a, n->children[i]);
 }
 
-static void subtree_summarize(acta_node *n)
+static void subtree_summarize(world_node *n)
 {
     int i;
     if (!n) return;
@@ -445,7 +445,7 @@ static void subtree_summarize(acta_node *n)
         n->has_sb = true;
     }
     for (i = 0; i < n->nchildren; i++) {
-        acta_node *c = n->children[i];
+        world_node *c = n->children[i];
         n->nsub += c->nsub;
         if (c->has_sb) {
             if (!n->has_sb) {
@@ -530,7 +530,7 @@ static void dmg_add(drect *rs, int *nr,
  * is unaffected — only the region granularity pays. */
 static void dmg_cap(drect *rs, int *nr)
 {
-    while (*nr > ACTA_DAMAGE_MAX) {
+    while (*nr > WORLD_DAMAGE_MAX) {
         int bi = 0, bj = 1, i, j;
         double best = -1.0;
         for (i = 0; i < *nr; i++)
@@ -565,14 +565,14 @@ static void dmg_cap(drect *rs, int *nr)
         dmg_add(dmg, &ndmg, (RX), (RY), (RW), (RH));               \
 } while (0)
 
-acta_seq acta_frame_end(acta *a)
+world_seq world_frame_end(world *a)
 {
     sigrow *new_rows = NULL;
     size_t n_new = 0, cap_new = 0;
     size_t i, j;
     int max_depth = 0;
-    acta_seq base_seq, entry_seq;
-    acta_trace *t;
+    world_seq base_seq, entry_seq;
+    world_trace *t;
     drect *dmg = NULL;         /* the owed regions (ADR-0110): a
                                 * growable scratch, merged as they
                                 * arrive, capped at the end */
@@ -585,7 +585,7 @@ acta_seq acta_frame_end(acta *a)
     /* settle FIRST, present after (ADR-0114's K3): the frame the
      * human sees carries settled values by construction, not by
      * the caller's remembering */
-    (void)acta__settle_frame(a);
+    (void)world__settle_frame(a);
 
     /* ADR-0108: the diff base is CURSOR-SCOPED — the last frame
      * table inside the VISIBLE prefix (base < seq <= cursor). The
@@ -598,9 +598,9 @@ acta_seq acta_frame_end(acta *a)
     fsig_gc(a);
     base_seq = 0;
     for (i = 0; i < a->nfsig; i++) {
-        struct acta_fsig *tab = &a->fsigs[i];
-        if ((acta_seq)a->base < tab->seq &&
-            tab->seq <= (acta_seq)a->cursor) {
+        struct world_fsig *tab = &a->fsigs[i];
+        if ((world_seq)a->base < tab->seq &&
+            tab->seq <= (world_seq)a->cursor) {
             base_seq = tab->seq;          /* seq-ordered: the last
                                             * hit wins */
             old_rows = tab->rows;
@@ -688,7 +688,7 @@ acta_seq acta_frame_end(acta *a)
     /* serialize once: the canonical bytes every channel drains */
     a->serialized.n = 0;
     if (a->serialized.p) a->serialized.p[0] = '\0';
-    acta_buf_printf(&a->serialized,
+    world_buf_printf(&a->serialized,
              "{\"trace\":{\"from\":%lld,\"to\":%lld,\"nodes\":%d,"
              "\"added\":%d,\"removed\":%d,\"changed\":%d,\"depth\":%d,"
              "\"sampled\":%d,\"damage\":",
@@ -696,35 +696,35 @@ acta_seq acta_frame_end(acta *a)
              t->added, t->removed, t->changed, t->depth, t->sampled);
     if (t->has_damage) {
         int r;
-        acta_buf_printf(&a->serialized,
+        world_buf_printf(&a->serialized,
                         "[%.17g,%.17g,%.17g,%.17g],\"regions\":[",
                         t->damage_x, t->damage_y,
                         t->damage_w, t->damage_h);
         for (r = 0; r < t->nregions; r++)
-            acta_buf_printf(&a->serialized,
+            world_buf_printf(&a->serialized,
                             "%s[%.17g,%.17g,%.17g,%.17g]",
                             r ? "," : "",
                             t->regions[r][0], t->regions[r][1],
                             t->regions[r][2], t->regions[r][3]);
-        acta_buf_puts(&a->serialized, "]},\"tree\":");
+        world_buf_puts(&a->serialized, "]},\"tree\":");
     } else {
-        acta_buf_puts(&a->serialized, "null},\"tree\":");
+        world_buf_puts(&a->serialized, "null},\"tree\":");
     }
     serialize_node(&a->serialized, a->building);
-    acta_buf_putc(&a->serialized, '}');
+    world_buf_putc(&a->serialized, '}');
 
     {
-        acta_seq got;
+        world_seq got;
         if (base_seq) {
-            acta_seq just = base_seq;
-            got = acta__commit(a, "present.frame",
+            world_seq just = base_seq;
+            got = world__commit(a, "present.frame",
                                a->serialized.p ? a->serialized.p : "",
-                               &just, 1, ACTA_MACHINE,
+                               &just, 1, WORLD_MACHINE,
                                NULL, NULL, NULL, NULL);
         } else {
-            got = acta__commit(a, "present.frame",
+            got = world__commit(a, "present.frame",
                                a->serialized.p ? a->serialized.p : "",
-                               NULL, 0, ACTA_MACHINE,
+                               NULL, 0, WORLD_MACHINE,
                                NULL, NULL, NULL, NULL);
         }
         if (!got) { free(new_rows); free(dmg); return 0; }  /* old_rows is
@@ -755,13 +755,13 @@ acta_seq acta_frame_end(acta *a)
     return entry_seq;
 }
 
-const char *acta_serialize(const acta *a)
+const char *world_serialize(const world *a)
 {
     if (!a || !a->serialized.p) return NULL;
     return a->serialized.p;
 }
 
-const acta_trace *acta_trace_last(const acta *a)
+const world_trace *world_trace_last(const world *a)
 {
     if (!a || a->trace.to == 0) return NULL;
     return &a->trace;
@@ -769,9 +769,9 @@ const acta_trace *acta_trace_last(const acta *a)
 
 /* ================= law 5: hit ===================================== */
 
-typedef struct { const acta_node *best; int best_depth; } hit_best;
+typedef struct { const world_node *best; int best_depth; } hit_best;
 
-static void hit_walk(const acta_node *n, double x, double y,
+static void hit_walk(const world_node *n, double x, double y,
                      hit_best *hb)
 {
     int i;
@@ -780,7 +780,7 @@ static void hit_walk(const acta_node *n, double x, double y,
         x >= n->rx && x < n->rx + n->rw &&
         y >= n->ry && y < n->ry + n->rh) {
         int depth = 0;
-        const acta_node *p;
+        const world_node *p;
         for (p = n; p->parent; p = p->parent) depth++;
         /* deepest wins; later sibling wins the same-depth tie
          * (paint order) — the >= does both. */
@@ -793,7 +793,7 @@ static void hit_walk(const acta_node *n, double x, double y,
         hit_walk(n->children[i], x, y, hb);
 }
 
-const acta_node *acta_hit(const acta *a, double x, double y)
+const world_node *world_hit(const world *a, double x, double y)
 {
     hit_best hb = { NULL, -1 };
     if (!a || a->nframe == 0 || !a->frame_nodes) return NULL;
@@ -803,10 +803,10 @@ const acta_node *acta_hit(const acta *a, double x, double y)
 
 /* ================= law 6: interactors ============================= */
 
-struct acta_interactor {
+struct world_interactor {
     char *name;
     char *initial_state;
-    acta_transition *table;    /* deep copy (owned strings) */
+    world_transition *table;    /* deep copy (owned strings) */
     int n;
 };
 
@@ -814,43 +814,43 @@ struct acta_interactor {
  * struct stays private to this file (the same discipline the
  * compaction guard's accessors follow), the digest gets borrowed
  * name/state pairs in registration order. state_at folds through
- * acta__machine_state — the digest claims exactly what dispatch
+ * world__machine_state — the digest claims exactly what dispatch
  * would see, nothing cached. */
-size_t acta__interactor_count(const acta *a)
+size_t world__interactor_count(const world *a)
 {
     return a ? a->ninter : 0;
 }
 
-const char *acta__interactor_name(const acta *a, size_t i)
+const char *world__interactor_name(const world *a, size_t i)
 {
     if (!a || i >= a->ninter || !a->interactors[i]) return NULL;
     return a->interactors[i]->name;
 }
 
-const char *acta__interactor_state(const acta *a, size_t i)
+const char *world__interactor_state(const world *a, size_t i)
 {
-    const acta_interactor *m;
+    const world_interactor *m;
     if (!a || i >= a->ninter || !a->interactors[i]) return NULL;
     m = a->interactors[i];
-    return acta__machine_state(a, m->name, m->initial_state);
+    return world__machine_state(a, m->name, m->initial_state);
 }
 
-acta_interactor *acta_interactor_new(acta *a, const char *name,
+world_interactor *world_interactor_new(world *a, const char *name,
                                      const char *initial_state,
-                                     const acta_transition *table,
+                                     const world_transition *table,
                                      int n)
 {
-    acta_interactor *m;
+    world_interactor *m;
     int i;
     if (!a || !name || !initial_state || (!table && n > 0)) return NULL;
 
-    m = (acta_interactor *)calloc(1, sizeof(*m));
+    m = (world_interactor *)calloc(1, sizeof(*m));
     if (!m) return NULL;
-    m->name = acta_strdup(name);
-    m->initial_state = acta_strdup(initial_state);
+    m->name = world_strdup(name);
+    m->initial_state = world_strdup(initial_state);
     m->n = n;
     if (n > 0) {
-        m->table = (acta_transition *)calloc((size_t)n,
+        m->table = (world_transition *)calloc((size_t)n,
                                              sizeof(*m->table));
         if (!m->table || !m->name || !m->initial_state) {
             free(m->table); free(m->name); free(m->initial_state);
@@ -858,17 +858,17 @@ acta_interactor *acta_interactor_new(acta *a, const char *name,
             return NULL;
         }
         for (i = 0; i < n; i++) {
-            m->table[i].event = acta_strdup(table[i].event);
-            m->table[i].from = acta_strdup(table[i].from);
-            m->table[i].entry_kind = acta_strdup(table[i].entry_kind);
-            m->table[i].to = acta_strdup(table[i].to);
+            m->table[i].event = world_strdup(table[i].event);
+            m->table[i].from = world_strdup(table[i].from);
+            m->table[i].entry_kind = world_strdup(table[i].entry_kind);
+            m->table[i].to = world_strdup(table[i].to);
         }
     }
 
     if (a->ninter == a->capinter) {
         size_t ncap = a->capinter ? a->capinter * 2 : 8;
-        acta_interactor **nm =
-            (acta_interactor **)realloc(a->interactors,
+        world_interactor **nm =
+            (world_interactor **)realloc(a->interactors,
                                         ncap * sizeof(*nm));
         if (!nm) return m;   /* unregistered handle still works; only
                               * its strings would leak at close — the
@@ -881,7 +881,7 @@ acta_interactor *acta_interactor_new(acta *a, const char *name,
     return m;
 }
 
-void acta_mount(acta *a, acta_interactor *m, const char *node_path)
+void world_mount(world *a, world_interactor *m, const char *node_path)
 {
     size_t i;
     if (!a || !m || !node_path) return;
@@ -891,19 +891,19 @@ void acta_mount(acta *a, acta_interactor *m, const char *node_path)
             return;                       /* idempotent */
     if (a->nmount == a->capmount) {
         size_t ncap = a->capmount ? a->capmount * 2 : 8;
-        struct acta_mount *nm =
-            (struct acta_mount *)realloc(a->mounts,
+        struct world_mount *nm =
+            (struct world_mount *)realloc(a->mounts,
                                          ncap * sizeof(*nm));
         if (!nm) return;
         a->mounts = nm;
         a->capmount = ncap;
     }
     a->mounts[a->nmount].m = m;
-    a->mounts[a->nmount].path = acta_strdup(node_path);
+    a->mounts[a->nmount].path = world_strdup(node_path);
     a->nmount++;
 }
 
-void acta_unmount(acta *a, acta_interactor *m, const char *node_path)
+void world_unmount(world *a, world_interactor *m, const char *node_path)
 {
     size_t i;
     if (!a || !m || !node_path) return;
@@ -918,7 +918,7 @@ void acta_unmount(acta *a, acta_interactor *m, const char *node_path)
     }
 }
 
-acta_seq acta_dispatch(acta *a, acta_interactor *m, const char *event,
+world_seq world_dispatch(world *a, world_interactor *m, const char *event,
                        const char *node_path)
 {
     size_t i;
@@ -934,7 +934,7 @@ acta_seq acta_dispatch(acta *a, acta_interactor *m, const char *event,
             break;
     if (i == a->nmount) return 0;
 
-    state = acta__machine_state(a, m->name, m->initial_state);
+    state = world__machine_state(a, m->name, m->initial_state);
     for (k = 0; k < m->n; k++)
         if (strcmp(m->table[k].from, state) == 0 &&
             strcmp(m->table[k].event, event) == 0)
@@ -945,12 +945,12 @@ acta_seq acta_dispatch(acta *a, acta_interactor *m, const char *event,
              "{\"machine\":\"%s\",\"on\":\"%s\",\"from\":\"%s\","
              "\"to\":\"%s\"}",
              m->name, node_path, state, m->table[k].to);
-    return acta__commit(a, m->table[k].entry_kind, payload,
-                        NULL, 0, ACTA_HUMAN,
+    return world__commit(a, m->table[k].entry_kind, payload,
+                        NULL, 0, WORLD_HUMAN,
                         m->name, node_path, state, m->table[k].to);
 }
 
-acta_seq acta_command(acta *a, const char *node_path,
+world_seq world_command(world *a, const char *node_path,
                       const char *command, double x, double y)
 {
     char payload[256];
@@ -958,13 +958,13 @@ acta_seq acta_command(acta *a, const char *node_path,
     snprintf(payload, sizeof(payload),
              "{\"on\":\"%s\",\"command\":\"%s\",\"x\":%.17g,"
              "\"y\":%.17g}", node_path, command, x, y);
-    return acta__commit(a, "act.command", payload, NULL, 0,
-                        ACTA_HUMAN, NULL, node_path, NULL, NULL);
+    return world__commit(a, "act.command", payload, NULL, 0,
+                        WORLD_HUMAN, NULL, node_path, NULL, NULL);
 }
 
 /* ================= close faces ==================================== */
 
-void acta__close_present(acta *a)
+void world__close_present(world *a)
 {
     size_t k;
     node_free(a->building);
@@ -979,13 +979,13 @@ void acta__close_present(acta *a)
                                            * (ADR-0108) */
     a->fsigs = NULL;
     a->nfsig = a->capfsig = 0;
-    acta_buf_free(&a->serialized);
+    world_buf_free(&a->serialized);
     for (k = 0; k < a->nmount; k++) free(a->mounts[k].path);
     free(a->mounts);
     a->mounts = NULL;
     a->nmount = a->capmount = 0;
     for (k = 0; k < a->ninter; k++) {
-        acta_interactor *m = a->interactors[k];
+        world_interactor *m = a->interactors[k];
         int i;
         if (!m) continue;
         for (i = 0; i < m->n; i++) {
@@ -1011,17 +1011,17 @@ void acta__close_present(acta *a)
  * entries (L6); if its LAST transition lies inside the fold window,
  * compaction would silently reset it to the initial state — the one
  * behavioral drift the band kernel never risked (its machines held
- * their own state) and Acta's guard exists to forbid (ADR-0100).
+ * their own state) and world's guard exists to forbid (ADR-0100).
  * Machines with no visible transitions have nothing to orphan. */
-bool acta__machines_foldable(const acta *a, acta_seq floor)
+bool world__machines_foldable(const world *a, world_seq floor)
 {
     size_t i;
     if (!a) return false;
     for (i = 0; i < a->ninter; i++) {
-        acta_interactor *m = a->interactors[i];
-        acta_seq last;
+        world_interactor *m = a->interactors[i];
+        world_seq last;
         if (!m || !m->name) continue;
-        last = acta__machine_last(a, m->name);
+        last = world__machine_last(a, m->name);
         if (last > 0 && last <= floor) return false;
     }
     return true;

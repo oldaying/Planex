@@ -11,12 +11,12 @@
 #      exempt from FAIL.
 #
 # v0.2 (ADR-0098): the abstraction event is a call into the SHIPPING
-# kernel's face — `acta_*` on the Acta tree (the `px_*` recognizer is
+# kernel's face — `world_*` on the world tree (the `px_*` recognizer is
 # kept for the archive tag's tree shape, where this script's history
 # lives). The v0.1 crash class is fixed with it: a file with ZERO
 # kernel calls made grep exit 1, and under `set -euo pipefail` the
 # command substitution killed the whole script after one row — the
-# first acta_counter-only example run surfaced it in CI
+# first world_counter-only example run surfaced it in CI
 # (run 52144526146). grep now runs guarded (|| true).
 #
 #   B. Aggregate Library-App Leverage (LLE):
@@ -97,13 +97,13 @@ END { print code + 0 }
 }
 
 # distinct_kernel_calls(file) = number of distinct kernel-face
-# identifiers in the file: acta_* on the Acta tree (px_* recognized
+# identifiers in the file: world_* on the world tree (px_* recognized
 # for the archived legacy tree). grep -oE with (|| true): a file with
 # no match makes grep exit 1, and under pipefail that must not kill
-# the script (the v0.1 crash — acta_counter.c has no px_ call).
+# the script (the v0.1 crash — world_counter.c has no px_ call).
 distinct_kernel_calls() {
     local f="$1"
-    { grep -oE 'acta_[a-z_][a-z_0-9]*' "$f" 2>/dev/null || true; } \
+    { grep -oE 'world_[a-z_][a-z_0-9]*' "$f" 2>/dev/null || true; } \
         | sort -u | wc -l
 }
 
@@ -117,8 +117,8 @@ SRC_DIR="$REPO_ROOT/src"
 # Application layer = all examples/*.c
 mapfile -t APP_FILES < <(find "$EXAMPLES_DIR" -maxdepth 1 -name '*.c' -type f | sort)
 
-# Abstraction layer = the shipping kernel: src/*/*.c (the Acta tree:
-# src/acta/*.c — four files, zero external dependencies; the v0.1
+# Abstraction layer = the shipping kernel: src/*/*.c (the world tree:
+# src/world/*.c — four files, zero external dependencies; the v0.1
 # backend-exclusion regex retired with the backends, ADR-0098)
 mapfile -t LIB_FILES < <(find "$SRC_DIR" -maxdepth 2 -name '*.c' -type f | sort)
 

@@ -41,7 +41,7 @@
 #                       glossary entry and must not link to the other
 #   - "adoption"      — homonym: canonical/ docs' "adoption wedge"
 #                       (technology adoption, the diffusion sense)
-#                       vs protocol adoption (acta_protocol_adopt,
+#                       vs protocol adoption (world_protocol_adopt,
 #                       ADR-0105); the wedge sense has no glossary
 #                       entry and must not link to the other
 #

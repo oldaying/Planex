@@ -155,7 +155,7 @@ One typed presentation tree, unchanged. The human-facing difference is durabilit
 
 ## References
 
-- Code: [src/acta/restore.c](../../../src/acta/restore.c) (the parser + the replay); [include/planex/acta.h](../../../include/planex/acta.h) (the restore group); [src/acta/core.c](../../../src/acta/core.c) (the gate's text invariants); [tests/test_acta.c](../../../tests/test_acta.c) (L2.23–L2.37); [tests/fuzz_acta.c](../../../tests/fuzz_acta.c) (I8, the round-trip oracle)
+- Code: [src/acta/restore.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/restore.c) (the parser + the replay); [include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h) (the restore group); [src/acta/core.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/core.c) (the gate's text invariants); [tests/test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c) (L2.23–L2.37); [tests/fuzz_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/fuzz_acta.c) (I8, the round-trip oracle)
 - The write side it completes: ADR-0100 (the compaction leg — the archive hand-off this leg reads back)
 - The law it serves: ADR-0097 (L1 the clock, L2 the ledger); the route doc's §2 (R1: the history is attestable — now also recoverable)
 - The lineage: Fowler, "Event Sourcing", martinfowler.com, 2005 (replay as the recovery walk); O'Neil et al., "The Log-Structured Merge-Tree", Acta Informatica 33(1), 1996 (ADR-0100's citation — the cold tier that must be re-readable)

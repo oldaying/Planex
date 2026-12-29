@@ -1,6 +1,6 @@
 # planex.pc.in — pkg-config file template (freedesktop.org pkg-config
 # convention, v0.10 ADR-0065; simplified at v0.11 by ADR-0098 — the
-# Acta kernel links nothing beyond libc). @VERSION@ is substituted at
+# world kernel links nothing beyond libc). @VERSION@ is substituted at
 # install time (make sed / cmake configure_file @ONLY). The prefix is
 # ${pcfiledir}-relative — the installed pc file relocates with the tree.
 prefix=${pcfiledir}/../..
@@ -9,7 +9,7 @@ libdir=${prefix}/lib
 includedir=${prefix}/include
 
 Name: planex
-Description: Planex — essence-first UI library (the Acta kernel: state ≡ fold over an attested history of acts)
+Description: Planex — essence-first UI library (the world kernel: state ≡ fold over an attested history of acts)
 Version: @VERSION@
 Libs: -L${libdir} -lplanex
 Cflags: -I${includedir}

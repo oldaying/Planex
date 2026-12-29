@@ -1,4 +1,4 @@
-== the Acta kernel: the world session, four mechanisms ==
+== the world kernel: the world session, four mechanisms ==
 
 [K1] two rects minted: ids 1, 2 (kernel-minted, never reused)
 [K1] the world is a fold:
@@ -25,7 +25,7 @@
 
 [K3] the edge follows: 5
 
-[K2] the machine moved rect 2 under the turn (buffered=1): commit=0 conflicts=1 [2]
+[K2] the machine moved rect 2 under the turn (buffered=1): commit=TS conflicts=1 [2]
 [K2] nothing was applied: rect 2 is at {"x":9,"y":1}
 [K2] the actor overrides visibly: force=1
 [K3] the edge is now 6

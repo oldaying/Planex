@@ -50,7 +50,7 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # docs/concepts/canonical/why-four-abstractions.md. Any of these surnames
 # in Essence Check or Context satisfies criterion 1 (tradition citation).
 # O'Neil joined at ADR-0100: the database-systems lineage (the LSM-Tree,
-# Acta Informatica 1996 — append-only logs with bounded memory is that
+# world Informatica 1996 — append-only logs with bounded memory is that
 # community's solved problem, and the compaction leg cites it as its
 # precedent). Fowler joined at ADR-0103: the event-sourcing lineage
 # (martinfowler.com, 2005 — replay-as-recovery is that tradition's

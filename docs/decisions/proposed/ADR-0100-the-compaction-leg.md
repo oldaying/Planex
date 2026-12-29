@@ -161,7 +161,7 @@ The dump: one `acta.compact` line where N lines were. The undo stack: shallower 
 
 ## References
 
-- Code: [src/acta/core.c](../../../src/acta/core.c) (acta_compact, acta_floor, the offset-aware accessors); [src/acta/present.c](../../../src/acta/present.c) + [src/acta/protocol.c](../../../src/acta/protocol.c) (the foldable guards); [include/planex/acta.h](../../../include/planex/acta.h) (the compaction section); [tests/test_acta.c](../../../tests/test_acta.c) (L2.13–L2.22); [scripts/mutation_baseline.sh](../../../scripts/mutation_baseline.sh) (M6)
+- Code: [src/acta/core.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/core.c) (acta_compact, acta_floor, the offset-aware accessors); [src/acta/present.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/present.c) + [src/acta/protocol.c](https://github.com/oldaying/Planex/blob/76db42f/src/acta/protocol.c) (the foldable guards); [include/planex/acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h) (the compaction section); [tests/test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c) (L2.13–L2.22); [scripts/mutation_baseline.sh](../../../scripts/mutation_baseline.sh) (M6)
 - The precedent: the archived `px_tape_compact` (tag `legacy-band-kernel-2026-12-28`, `src/act/tape_kernel.c` §4b) and ADR-0051 (the tape paradigm's derivation direction — the compaction's research lineage)
 - The registration this leg closes: ADR-0097 (its Verification section's compaction leg; its Known Issues' "no compaction" entry)
 - The laws kept: ADR-0097's L1/L2 (identity ≡ instant; state ≡ fold) — the two laws the band's renumbering shape would have broken

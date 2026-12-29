@@ -106,13 +106,13 @@
    grep -rn 'Relation + Estimate + Closure + Perception' docs/ README.md examples/README.md
    ```
    The second grep catches the missing-`px_loop` form of the stale reference. Both must return zero hits on v0.5-current docs (ADR/changelog/research files are historical snapshots and are exempt).
-9. If the change adds or retires a kernel law or mechanism, also run `make test_acta` and update the battery — one law test per claim is the contract (ADR-0097).
+9. If the change adds or retires a kernel law or mechanism, also run `make test_world` and update the battery — one law test per claim is the contract (ADR-0097).
 
 **Checklist before commit**:
 - [ ] All docs updated?
 - [ ] grep found no stale references in v0.5-current docs?
 - [ ] changelog.md has an entry?
-- [ ] `make test_acta` passes with the new/retired claim's law test updated (if the kernel changed)?
+- [ ] `make test_world` passes with the new/retired claim's law test updated (if the kernel changed)?
 
 ---
 

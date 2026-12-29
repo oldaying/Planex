@@ -1,8 +1,8 @@
 # Planex
 
-> **Plane + X** — a UI library whose kernel is **Acta**: an append-only, attested record of acts where **state ≡ fold over the record** and eight essence-derived laws ([ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md), [the Acta route](docs/concepts/canonical/2026-12-27-acta-route.md)) are the whole public face. One clock (an entry's identity is its logical instant), one mutation gate, one serializer per frame; undo is a cursor motion that behavior machines and machine promises fold back with for free.
+> **Plane + X** — a UI library whose kernel is **world**: an append-only, attested record of acts where **state ≡ fold over the record** and eight essence-derived laws ([ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md), [the world route](docs/concepts/canonical/2026-12-27-world-route.md)) are the whole public face. One clock (an entry's identity is its logical instant), one mutation gate, one serializer per frame; undo is a cursor motion that behavior machines and machine promises fold back with for free.
 >
-> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. Since v0.12.0 ([ADR-0099](docs/decisions/proposed/ADR-0099-the-raster-leg.md)) the pixel channel is back: the raster renders the committed frame's declared visuals to a deterministic software canvas and a byte-exact BMP. Since v0.13.0 ([ADR-0100](docs/decisions/proposed/ADR-0100-the-compaction-leg.md)) the ledger compacts: the confirmed prefix folds into one epoch marker, seqs never renumbered, the audit text handed to the caller. Since v0.14.0 ([ADR-0103](docs/decisions/proposed/ADR-0103-the-restore-leg.md)) the archive comes back: `acta_restore` replays stitched dump lines through the single gate — `dump . restore = identity`, so a session survives its process. Since v0.14.1 ([ADR-0104](docs/decisions/proposed/ADR-0104-the-closure-aware-guard.md)) promises fold whole: the compaction guard is closure-aware, and a promise's lifecycle is the fold's atom. Since v0.14.2 ([ADR-0105](docs/decisions/proposed/ADR-0105-the-adopt-leg.md)) restored promises continue: `acta_protocol_adopt` re-attaches a conversation to its history — the handle is a lens, not a store. Since v0.15.0 ([ADR-0106](docs/decisions/proposed/ADR-0106-the-damage-leg.md)) the readout answers WHERE: the damage box (ledger-first-class) plus `acta_raster_render_region` — the writes and the blit shrink to what changed. Since v0.16.0 ([ADR-0107](docs/decisions/proposed/ADR-0107-the-certified-checkpoint.md)) the kernel vouches for a fold: `acta_checkpoint` digests the kernel-visible state, `acta_compact_k` records it, `acta_checkpoint_certified` re-checks it — the compaction law, checked not trusted. Since v0.17.0 ([ADR-0108](docs/decisions/proposed/ADR-0108-the-cursor-scoped-readout.md)) the readout honors the cursor: the diff base is the visible prefix's last frame — after an undo, `added/removed/changed` describe the transition the ledger claims, not the build pipeline's accident. Since v0.17.1 ([ADR-0109](docs/decisions/proposed/ADR-0109-the-handle-vocabulary.md)) the fuzz campaign keeps promises (the handle vocabulary, invariant I9). Since v0.18.0 ([ADR-0110](docs/decisions/proposed/ADR-0110-the-frugal-channel.md)) the channel is frugal: the damage answer is a REGION list, the walk culls whole subtrees, and the LOD ladder commands the channel — degradation drops detail, never the ledger. Since v0.18.1 ([ADR-0111](docs/decisions/proposed/ADR-0111-the-composite-face.md)) the face reads UTF-8 and synthesizes the Latin-1 accented block from the glyphs it already owns. Since v0.18.2 ([ADR-0112](docs/decisions/proposed/ADR-0112-the-win32-window-leg.md)) the window opens on win32 too, and since v0.18.3 ([ADR-0113](docs/decisions/proposed/ADR-0113-the-cocoa-window-leg.md)) on cocoa — the consumer pattern proven three times (X11, GDI, AppKit), the three tours' goldens differing pairwise only in the banner, the battery green on three compilers (gcc/linux, MSVC/windows, clang/macos). The platform-depth legs (DPI/Retina, SHM/GPU, IME) remain registered against the archive tag. Since v0.19.0 ([ADR-0114](docs/decisions/proposed/ADR-0114-the-world-session.md)) the ledger grows its noun — the **world session**: objects with kernel-minted identity mutated through the one gate (K1), gestures as atomic turns with stale-read refusal (K2), tracked-dependency settlement before every present (K3), and a verb vocabulary the gate itself enforces (K4).
+> Since v0.11.0 ([ADR-0098](docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)) the legacy band-kernel line (the seven-abstraction face, the platform backends, their suites and examples) is **removed from the tree** and archived at tag `legacy-band-kernel-2026-12-28` — the greenfield adoption the route commissioned. Since v0.12.0 ([ADR-0099](docs/decisions/proposed/ADR-0099-the-raster-leg.md)) the pixel channel is back: the raster renders the committed frame's declared visuals to a deterministic software canvas and a byte-exact BMP. Since v0.13.0 ([ADR-0100](docs/decisions/proposed/ADR-0100-the-compaction-leg.md)) the ledger compacts: the confirmed prefix folds into one epoch marker, seqs never renumbered, the audit text handed to the caller. Since v0.14.0 ([ADR-0103](docs/decisions/proposed/ADR-0103-the-restore-leg.md)) the archive comes back: `world_restore` replays stitched dump lines through the single gate — `dump . restore = identity`, so a session survives its process. Since v0.14.1 ([ADR-0104](docs/decisions/proposed/ADR-0104-the-closure-aware-guard.md)) promises fold whole: the compaction guard is closure-aware, and a promise's lifecycle is the fold's atom. Since v0.14.2 ([ADR-0105](docs/decisions/proposed/ADR-0105-the-adopt-leg.md)) restored promises continue: `world_protocol_adopt` re-attaches a conversation to its history — the handle is a lens, not a store. Since v0.15.0 ([ADR-0106](docs/decisions/proposed/ADR-0106-the-damage-leg.md)) the readout answers WHERE: the damage box (ledger-first-class) plus `world_raster_render_region` — the writes and the blit shrink to what changed. Since v0.16.0 ([ADR-0107](docs/decisions/proposed/ADR-0107-the-certified-checkpoint.md)) the kernel vouches for a fold: `world_checkpoint` digests the kernel-visible state, `world_compact_k` records it, `world_checkpoint_certified` re-checks it — the compaction law, checked not trusted. Since v0.17.0 ([ADR-0108](docs/decisions/proposed/ADR-0108-the-cursor-scoped-readout.md)) the readout honors the cursor: the diff base is the visible prefix's last frame — after an undo, `added/removed/changed` describe the transition the ledger claims, not the build pipeline's accident. Since v0.17.1 ([ADR-0109](docs/decisions/proposed/ADR-0109-the-handle-vocabulary.md)) the fuzz campaign keeps promises (the handle vocabulary, invariant I9). Since v0.18.0 ([ADR-0110](docs/decisions/proposed/ADR-0110-the-frugal-channel.md)) the channel is frugal: the damage answer is a REGION list, the walk culls whole subtrees, and the LOD ladder commands the channel — degradation drops detail, never the ledger. Since v0.18.1 ([ADR-0111](docs/decisions/proposed/ADR-0111-the-composite-face.md)) the face reads UTF-8 and synthesizes the Latin-1 accented block from the glyphs it already owns. Since v0.18.2 ([ADR-0112](docs/decisions/proposed/ADR-0112-the-win32-window-leg.md)) the window opens on win32 too, and since v0.18.3 ([ADR-0113](docs/decisions/proposed/ADR-0113-the-cocoa-window-leg.md)) on cocoa — the consumer pattern proven three times (X11, GDI, AppKit), the three tours' goldens differing pairwise only in the banner, the battery green on three compilers (gcc/linux, MSVC/windows, clang/macos). The platform-depth legs (DPI/Retina, SHM/GPU, IME) remain registered against the archive tag. Since v0.19.0 ([ADR-0114](docs/decisions/proposed/ADR-0114-the-world-session.md)) the ledger grows its noun — the **world session**: objects with kernel-minted identity mutated through the one gate (K1), gestures as atomic turns with stale-read refusal (K2), tracked-dependency settlement before every present (K3), and a verb vocabulary the gate itself enforces (K4).
 
 [![CI](https://github.com/oldaying/Planex/actions/workflows/ci.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/ci.yml)
 [![Static Analysis](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/oldaying/Planex/actions/workflows/static-analysis.yml)
@@ -19,16 +19,16 @@ git clone https://github.com/oldaying/Planex.git
 cd Planex
 cmake -B build
 cmake --build build --config Release
-./build/acta_counter                # the Acta kernel's canonical tour — eight laws, one counter
-./build/acta_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
-./build/acta_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102; the win32 twin builds on Windows, ADR-0112)
-./build/test_acta                  # the 188-law battery
+./build/world_counter                # the world kernel's canonical tour — eight laws, one counter
+./build/world_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
+./build/world_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102; the win32 twin builds on Windows, ADR-0112)
+./build/test_world                  # the 188-law battery
 ```
 
 Zero external dependencies. The canonical tour is stdout-only; the pixel tour renders the same committed frames to a software raster and (optionally) a 24-bit BMP file — the frame entry's payload is the complete recipe for the pixels (the declared-visuals law, ADR-0099). The canonical tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
 ```bash
-make test_acta                      # the 188-law battery, make track
+make test_world                      # the 188-law battery, make track
 make check-examples                 # the tour vs its committed golden
 make check-build-sync               # both build systems agree with the tree
 ```
@@ -37,10 +37,10 @@ make check-build-sync               # both build systems agree with the tree
 
 ## What is Planex?
 
-Planex is a UI library whose **architecture is the Acta kernel** (v9, [ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md)): a coupling medium between a ~10-bits/s intentional system and a GHz computational system, where the only thing the two sides share is a growing record of acts both sides have confirmed. Eight laws, each essence-derived, each with its alternatives table, each pinned by the battery:
+Planex is a UI library whose **architecture is the world kernel** (v9, [ADR-0097](docs/decisions/proposed/ADR-0097-the-acta-kernel.md)): a coupling medium between a ~10-bits/s intentional system and a GHz computational system, where the only thing the two sides share is a growing record of acts both sides have confirmed. Eight laws, each essence-derived, each with its alternatives table, each pinned by the battery:
 
 1. **Tick** — one causal order: an entry's identity is its logical instant; wall time is display metadata
-2. **Acta** — the ledger: state ≡ fold of the visible prefix; undo/redo are cursor motions; one mutation gate
+2. **world** — the ledger: state ≡ fold of the visible prefix; undo/redo are cursor motions; one mutation gate
 3. **Behavior** — time-varying state is a pure function of the tick; sampled per frame, an entry only on commit
 4. **Trace** — every frame's repair readout is an entry: what changed, how far, at what sampled cost
 5. **Present** — one typed, path-stable presentation tree; one canonical serialization behind every channel
@@ -49,21 +49,21 @@ Planex is a UI library whose **architecture is the Acta kernel** (v9, [ADR-0097]
 8. **Constants** — the coupling's physics in one cited config (70/100/70 ms, 4±1 chunks, 10 bits/s)
 
 ```c
-#include "planex/acta.h"
+#include "planex/world.h"
 
-acta *a = acta_open("counter");
-acta_seq cmd = acta_command(a, "/counter/inc", "activate", 10, 5);
-acta_commit(a, "count.inc", "{}", &cmd, 1, ACTA_HUMAN, NULL);
+world *a = world_open("counter");
+world_seq cmd = world_command(a, "/counter/inc", "activate", 10, 5);
+world_commit(a, "count.inc", "{}", &cmd, 1, WORLD_HUMAN, NULL);
 /* undo rolls the increment, the machine phases, and the promises back — one cursor */
 ```
 
-The full API is [acta.h](include/planex/acta.h) — one header, ~40 functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-27-acta-comparison.md) records how the three generations (Acta / the archived legacy surface / the mainstream GUI libraries) differ.
+The full API is [world.h](include/planex/world.h) — one header, ~40 functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-27-acta-comparison.md) records how the three generations (world / the archived legacy surface / the mainstream GUI libraries) differ.
 
 ---
 
 ## Repository Map
 
-First visit? The repo holds the shipping kernel plus **research instruments**, not one flat project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/acta/` + `include/planex/acta.h` + `tests/test_acta.c` is the shipping kernel; `instruments/intentflow/` holds the frozen and derived arms of the intent-flow differential the CI gates depend on (do not touch; ADR-0062/0063's functional names — `baseline/`, `derivation/`, `observations/`); the legacy line's history is preserved at tag `legacy-band-kernel-2026-12-28` (the retired `v4/` stratum at `e993588`, the `conv/` line at `2ccdc65`).
+First visit? The repo holds the shipping kernel plus **research instruments**, not one flat project — see [REPOSITORY_MAP.md](REPOSITORY_MAP.md) for the one-page map. In brief: `src/world/` + `include/planex/world.h` + `tests/test_world.c` is the shipping kernel; `instruments/intentflow/` holds the frozen and derived arms of the intent-flow differential the CI gates depend on (do not touch; ADR-0062/0063's functional names — `baseline/`, `derivation/`, `observations/`); the legacy line's history is preserved at tag `legacy-band-kernel-2026-12-28` (the retired `v4/` stratum at `e993588`, the `conv/` line at `2ccdc65`).
 
 ## Documentation
 
@@ -71,9 +71,9 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 
 | Section | What it covers |
 |---|---|
-| [Getting Started](docs/tutorials/getting-started.md) | From zero to your first Acta program in 10 minutes |
+| [Getting Started](docs/tutorials/getting-started.md) | From zero to your first world program in 10 minutes |
 | [API Reference](docs/reference/api.md) | Every function: parameters, return values, usage |
-| [How-to Guides](docs/how-to/) | Common tasks on the Acta kernel |
+| [How-to Guides](docs/how-to/) | Common tasks on the world kernel |
 | [FAQ](docs/faq.md) | Frequently asked questions |
 | [Changelog](docs/changelog.md) | What changed in each version |
 
@@ -85,7 +85,7 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 |---|---|
 | [UI Essence Layers](docs/concepts/background/ui-essence-layers.md) | Six-layer nested structure of UI essence; Planex implements layers 1-3 |
 | [Path C Lineage](docs/concepts/background/path-C-lineage.md) | Planex's place in 60-year Path C history (Sketchpad → Eve → Planex) |
-| [The Acta Route](docs/concepts/canonical/2026-12-27-acta-route.md) | The named route's derivation: eight laws, per-law alternatives tables |
+| [The world Route](docs/concepts/canonical/2026-12-27-world-route.md) | The named route's derivation: eight laws, per-law alternatives tables |
 | [Alternative Perspectives](docs/concepts/background/alternative-perspectives.md) | Four academic schools; Planex adopts Cognitive + Mathematical/Linguistic |
 | [Roadmap Matrix](docs/concepts/state/roadmap-matrix.md) | Per-abstraction maturity matrix — what's done vs. what's missing |
 | [Non-Goals](docs/concepts/canonical/non-goals.md) | What Planex deliberately does NOT aim to |
@@ -100,7 +100,7 @@ cmake --build build --config Release
 make test    # the 75-law battery (make track)
 ```
 
-No backend matrix, no optional dependencies: the Acta kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; the window tour (v0.13.2, ADR-0102) presents the raster on a real X11 window where X11 exists (built conditionally — the consumer pattern); win32/cocoa are the registered next legs.
+No backend matrix, no optional dependencies: the world kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; the window tour (v0.13.2, ADR-0102) presents the raster on a real X11 window where X11 exists (built conditionally — the consumer pattern); win32/cocoa are the registered next legs.
 
 ---
 

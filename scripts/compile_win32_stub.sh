@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compile_win32_stub.sh — LOCAL syntax check for the win32 window
-# tour (ADR-0112): compile examples/acta_window_win32.c against a
+# tour (ADR-0112): compile examples/world_window_win32.c against a
 # minimal API stub (scripts/win32_stub/win32_stub.h) with the
 # kernel's real objects. The stub is NOT functional (every API is
 # a declaration); the check catches typos, wrong arities, and type
@@ -24,6 +24,6 @@ ln -s "$PWD/$STUB" "$TMP/windows.h"
 # -fsyntax-only: no linking (the stub has no bodies), strict flags
 $CC -std=c17 -Wall -Wextra -Wpedantic -Werror \
     -I"$TMP" -Iinclude \
-    -fsyntax-only examples/acta_window_win32.c
+    -fsyntax-only examples/world_window_win32.c
 echo "compile_win32_stub: syntax/arity check clean (MSVC /WX is CI's to prove)"
 rm -rf "$TMP"

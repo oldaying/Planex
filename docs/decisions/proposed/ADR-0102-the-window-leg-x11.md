@@ -154,7 +154,7 @@ One typed presentation tree — serialized for machines, rastered for files, and
 
 ## References
 
-- Code: [examples/acta_window.c](../../../examples/acta_window.c) + [examples/acta_window.expected](../../../examples/acta_window.expected); [Makefile](../../../Makefile) (`EXAMPLES_WINDOWED`, `HAVE_X11`); [CMakeLists.txt](../../../CMakeLists.txt) (`WINDOWED_DEMOS`, `find_package(X11)`); [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (the window smoke)
+- Code: [examples/acta_window.c](https://github.com/oldaying/Planex/blob/76db42f/examples/acta_window.c) + [examples/acta_window.expected](https://github.com/oldaying/Planex/blob/76db42f/examples/acta_window.expected); [Makefile](../../../Makefile) (`EXAMPLES_WINDOWED`, `HAVE_X11`); [CMakeLists.txt](../../../CMakeLists.txt) (`WINDOWED_DEMOS`, `find_package(X11)`); [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (the window smoke)
 - The channel it consumes: ADR-0099 (the raster — the declared-visuals law this window blits)
 - The gap it narrows: the limitations ledger's A1 row; ADR-0098's Known Issues (the removal that opened it)
 - The archived material for the NEXT legs: `src/present/x11.c` / `win32.c` / `cocoa.c` at tag `legacy-band-kernel-2026-12-28` (EWMH, struts, per-platform presentation — the surface this consumer pattern will absorb when their legs come)

@@ -1,16 +1,16 @@
 /*
- * settle.c — the Acta kernel's law of settlement (ADR-0114): K3,
+ * settle.c — the world kernel's law of settlement (ADR-0114): K3,
  * the derived values and their discipline.
  *
  * THE LAW. What the frame presents must be settled FIRST: derived
  * values recompute by tracked dependency, each AT MOST ONCE per
  * settle, dependencies before dependents, an unchanged value does
  * not propagate (the early cutoff), and present happens AFTER
- * settle — acta_frame_end settles at its top, so the frame the
+ * settle — world_frame_end settles at its top, so the frame the
  * human sees carries settled values by construction, not by the
  * caller's remembering.
  *
- * THE INSTRUMENT. acta_read is the tracked reader: every read a
+ * THE INSTRUMENT. world_read is the tracked reader: every read a
  * derive performs is recorded as a dependency — the object's
  * stamp, the world's membership stamp (enumerating), or another
  * derive's value stamp. The next settle compares the recorded
@@ -34,26 +34,26 @@
  * battery pins the refusal — the spreadsheet's "utterly breaks"
  * stance, made law here).
  *
- * Plane tag: ACTA-DERIVED (pure machinery; its only mutation is
+ * Plane tag: WORLD-DERIVED (pure machinery; its only mutation is
  * the caches the settle itself maintains).
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <math.h>
 
 /* ================= the derive, internal form ======================== */
 
-struct acta_derive {
+struct world_derive {
     char          *name;
-    acta_derive_fn fn;
+    world_derive_fn fn;
     void          *ctx;
     /* the last evaluation's recorded dependencies */
-    acta_obj_id   *dep_ids;        /* objects read -> their stamps */
-    acta_seq      *dep_stamps;
+    world_obj_id   *dep_ids;        /* objects read -> their stamps */
+    world_seq      *dep_stamps;
     size_t         ndep, capdep;
     int            tracks_member;  /* it enumerated the world */
-    acta_seq       dep_member;
-    struct acta_derive **dep_ds;  /* derived-on-derived deps ->
+    world_seq       dep_member;
+    struct world_derive **dep_ds;  /* derived-on-derived deps ->
                                      * their value stamps */
     long long     *dep_dvs;
     size_t         ndepd, capdepd;
@@ -70,13 +70,13 @@ struct acta_derive {
 
 /* ================= the tracked reader ============================== */
 
-struct acta_read {
-    acta         *a;
-    acta_derive  *into;            /* the derive being evaluated */
-    acta__wobj    scratch;         /* the borrow discipline's storage */
+struct world_read {
+    world         *a;
+    world_derive  *into;            /* the derive being evaluated */
+    world__wobj    scratch;         /* the borrow discipline's storage */
 };
 
-static acta_derive *derive_find(const acta *a, const char *name)
+static world_derive *derive_find(const world *a, const char *name)
 {
     size_t i;
     if (!a || !name) return NULL;
@@ -87,21 +87,21 @@ static acta_derive *derive_find(const acta *a, const char *name)
 }
 
 /* note an object dependency into the derive being evaluated */
-static void note_obj(acta_read *r, acta_obj_id id, acta_seq stamp)
+static void note_obj(world_read *r, world_obj_id id, world_seq stamp)
 {
-    acta_derive *d = r->into;
-    acta_obj_id *ni;
-    acta_seq *ns;
+    world_derive *d = r->into;
+    world_obj_id *ni;
+    world_seq *ns;
     size_t ncap;
 
     if (!d) return;
     if (d->ndep == d->capdep) {
         ncap = d->capdep ? d->capdep * 2 : 8;
-        ni = (acta_obj_id *)realloc(d->dep_ids, ncap * sizeof(*ni));
+        ni = (world_obj_id *)realloc(d->dep_ids, ncap * sizeof(*ni));
         if (!ni) return;            /* allocation-only loss: the read
                                      * happened, the dep is unrecorded
                                      * (next settle re-derives) */
-        ns = (acta_seq *)realloc(d->dep_stamps, ncap * sizeof(*ns));
+        ns = (world_seq *)realloc(d->dep_stamps, ncap * sizeof(*ns));
         if (!ns) {
             d->dep_ids = ni;
             return;
@@ -115,17 +115,17 @@ static void note_obj(acta_read *r, acta_obj_id id, acta_seq stamp)
     d->ndep++;
 }
 
-static void note_derive(acta_read *r, acta_derive *target)
+static void note_derive(world_read *r, world_derive *target)
 {
-    acta_derive *d = r->into;
-    acta_derive **nt;
+    world_derive *d = r->into;
+    world_derive **nt;
     long long *nv;
     size_t ncap;
 
     if (!d) return;
     if (d->ndepd == d->capdepd) {
         ncap = d->capdepd ? d->capdepd * 2 : 8;
-        nt = (acta_derive **)realloc(d->dep_ds, ncap * sizeof(*nt));
+        nt = (world_derive **)realloc(d->dep_ds, ncap * sizeof(*nt));
         if (!nt) return;
         nv = (long long *)realloc(d->dep_dvs, ncap * sizeof(*nv));
         if (!nv) {
@@ -141,73 +141,73 @@ static void note_derive(acta_read *r, acta_derive *target)
     d->ndepd++;
 }
 
-const char *acta_read_fields(acta_read *r, acta_obj_id id)
+const char *world_read_fields(world_read *r, world_obj_id id)
 {
-    acta__wobj w;
+    world__wobj w;
     int p;
 
     if (!r || !r->a) return NULL;
-    p = acta__world_prov(r->a, id, &w);
+    p = world__prov(r->a, id, &w);
     note_obj(r, id, p == 1 ? w.stamp : 0);
     if (p != 1) {
-        acta__wobj_free(&w);
+        world__wobj_free(&w);
         return NULL;
     }
-    acta__wobj_free(&r->scratch);
+    world__wobj_free(&r->scratch);
     r->scratch = w;                 /* ownership: the borrow lives
                                       * until the next read call */
     return r->scratch.fields;
 }
 
-bool acta_read_has(acta_read *r, acta_obj_id id)
+bool world_read_has(world_read *r, world_obj_id id)
 {
-    acta__wobj w;
+    world__wobj w;
     int p;
 
     if (!r || !r->a) return false;
-    p = acta__world_prov(r->a, id, &w);
+    p = world__prov(r->a, id, &w);
     note_obj(r, id, p == 1 ? w.stamp : 0);
     p = (p == 1);
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return p;
 }
 
-acta_seq acta_read_stamp(acta_read *r, acta_obj_id id)
+world_seq world_read_stamp(world_read *r, world_obj_id id)
 {
-    acta__wobj w;
-    acta_seq s;
+    world__wobj w;
+    world_seq s;
     int p;
 
     if (!r || !r->a) return 0;
-    p = acta__world_prov(r->a, id, &w);
+    p = world__prov(r->a, id, &w);
     note_obj(r, id, p == 1 ? w.stamp : 0);
     s = p == 1 ? w.stamp : 0;
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return s;
 }
 
 /* enumerate the presented world's objects (the membership
  * dependency): the visible present's ids + the turn's buffered
  * creates - its buffered erases */
-size_t acta_read_each(acta_read *r, acta_obj_id *out, size_t max)
+size_t world_read_each(world_read *r, world_obj_id *out, size_t max)
 {
-    acta__wobj *map = NULL;
+    world__wobj *map = NULL;
     size_t n = 0, i, written = 0;
-    const struct acta_turn *t;
+    const struct world_turn *t;
     size_t j;
 
     if (!r || !r->a) return 0;
-    (void)acta__world_snapshot(r->a, (acta_seq)r->a->cursor,
+    (void)world__snapshot(r->a, (world_seq)r->a->cursor,
                                 &map, &n);
     if (r->into) {
         r->into->tracks_member = 1;
-        r->into->dep_member = acta__member_stamp(r->a, 1);
+        r->into->dep_member = world__member_stamp(r->a, 1);
     }
     for (i = 0; i < n; i++) {
-        acta_obj_id id = map[i].id;
+        world_obj_id id = map[i].id;
         int gone = 0;
         t = r->a->open_turn;
-        if (t && t->status == ACTA_TURN_OPEN) {
+        if (t && t->status == WORLD_TURN_OPEN) {
             for (j = 0; j < t->nacts; j++) {
                 if (t->acts[j].id != id) continue;
                 if (t->acts[j].kind == TACT_ERASE) gone = 1;
@@ -219,7 +219,7 @@ size_t acta_read_each(acta_read *r, acta_obj_id *out, size_t max)
         }
     }
     t = r->a ? r->a->open_turn : NULL;
-    if (t && t->status == ACTA_TURN_OPEN) {
+    if (t && t->status == WORLD_TURN_OPEN) {
         for (j = 0; j < t->nacts; j++) {
             if (t->acts[j].kind == TACT_CREATE) {
                 if (out && written < max)
@@ -228,7 +228,7 @@ size_t acta_read_each(acta_read *r, acta_obj_id *out, size_t max)
             }
         }
     }
-    for (i = 0; i < n; i++) acta__wobj_free(&map[i]);
+    for (i = 0; i < n; i++) world__wobj_free(&map[i]);
     free(map);
     return written;
 }
@@ -236,21 +236,21 @@ size_t acta_read_each(acta_read *r, acta_obj_id *out, size_t max)
 /* ================= settle ========================================== */
 
 /* is the derive dirty against the presented world? */
-static int derive_dirty(const acta *a, acta_derive *d)
+static int derive_dirty(const world *a, world_derive *d)
 {
     size_t i;
 
     if (!d->has_value) return 1;
     for (i = 0; i < d->ndep; i++) {
-        acta__wobj w;
-        acta_seq cur;
-        int p = acta__world_prov(a, d->dep_ids[i], &w);
+        world__wobj w;
+        world_seq cur;
+        int p = world__prov(a, d->dep_ids[i], &w);
         cur = p == 1 ? w.stamp : 0;
-        acta__wobj_free(&w);
+        world__wobj_free(&w);
         if (cur != d->dep_stamps[i]) return 1;
     }
     if (d->tracks_member &&
-        d->dep_member != acta__member_stamp(a, 1))
+        d->dep_member != world__member_stamp(a, 1))
         return 1;
     for (i = 0; i < d->ndepd; i++)
         if (d->dep_ds[i]->vstamp != d->dep_dvs[i]) return 1;
@@ -259,9 +259,9 @@ static int derive_dirty(const acta *a, acta_derive *d)
 
 /* ensure one derive is settled for this generation (dependencies
  * first, by recursion through the reader). */
-static void derive_ensure(acta *a, acta_derive *d)
+static void derive_ensure(world *a, world_derive *d)
 {
-    acta_read r;
+    world_read r;
     double v;
 
     if (d->settle_gen == a->settle_gen) return;   /* ensured already
@@ -285,7 +285,7 @@ static void derive_ensure(acta *a, acta_derive *d)
     r.a = a;
     r.into = d;
     v = d->fn(d->ctx, &r);
-    acta__wobj_free(&r.scratch);
+    world__wobj_free(&r.scratch);
     /* a cycle detected DURING this evaluation (our own state was
      * flipped to 2 by a re-entrant reader) stays set: the error is
      * the answer until the inputs change */
@@ -300,7 +300,7 @@ static void derive_ensure(acta *a, acta_derive *d)
     d->evals++;
 }
 
-size_t acta_settle(acta *a)
+size_t world_settle(world *a)
 {
     size_t i, before = 0, after = 0;
 
@@ -316,31 +316,31 @@ size_t acta_settle(acta *a)
 
 /* frame_end's hook: settle BEFORE the frame — present after
  * settle is the law. */
-size_t acta__settle_frame(acta *a)
+size_t world__settle_frame(world *a)
 {
-    return acta_settle(a);
+    return world_settle(a);
 }
 
 /* ================= the public derive face ========================== */
 
-acta_derive *acta_derive_new(acta *a, const char *name,
-                             acta_derive_fn fn, void *ctx)
+world_derive *world_derive_new(world *a, const char *name,
+                             world_derive_fn fn, void *ctx)
 {
-    acta_derive *d;
+    world_derive *d;
 
     if (!a || !name || !*name || !fn) return NULL;
     if (derive_find(a, name)) return NULL;   /* one name, one value */
     if (a->nder == a->capder) {
         size_t ncap = a->capder ? a->capder * 2 : 8;
-        acta_derive **nd = (acta_derive **)realloc(a->derives,
+        world_derive **nd = (world_derive **)realloc(a->derives,
                                             ncap * sizeof(*nd));
         if (!nd) return NULL;
         a->derives = nd;
         a->capder = ncap;
     }
-    d = (acta_derive *)calloc(1, sizeof(*d));
+    d = (world_derive *)calloc(1, sizeof(*d));
     if (!d) return NULL;
-    d->name = acta_strdup(name);
+    d->name = world_strdup(name);
     if (!d->name) {
         free(d);
         return NULL;
@@ -351,32 +351,32 @@ acta_derive *acta_derive_new(acta *a, const char *name,
     return d;
 }
 
-double acta_derive_value(const acta *a, const char *name)
+double world_derive_value(const world *a, const char *name)
 {
-    acta_derive *d = derive_find(a, name);
+    world_derive *d = derive_find(a, name);
     if (!d || d->state == 2) return (double)NAN;
     return d->has_value ? d->value : (double)NAN;
 }
 
-bool acta_derive_dirty(const acta *a, const char *name)
+bool world_derive_dirty(const world *a, const char *name)
 {
-    acta_derive *d = derive_find(a, name);
+    world_derive *d = derive_find(a, name);
     if (!d) return false;
     if (d->settle_gen == 0) return true;    /* never settled */
     return derive_dirty(a, d) != 0;
 }
 
-bool acta_derive_error(const acta *a, const char *name)
+bool world_derive_error(const world *a, const char *name)
 {
-    acta_derive *d = derive_find(a, name);
+    world_derive *d = derive_find(a, name);
     return d ? d->state == 2 : false;
 }
 
 /* the reader's derived-on-derived read: ensure the target FIRST
  * (dependencies before dependents), then read its value */
-double acta_read_derive(acta_read *r, const char *name)
+double world_read_derive(world_read *r, const char *name)
 {
-    acta_derive *d;
+    world_derive *d;
 
     if (!r || !r->a) return (double)NAN;
     d = derive_find(r->a, name);
@@ -389,13 +389,13 @@ double acta_read_derive(acta_read *r, const char *name)
 
 /* ================= close =========================================== */
 
-void acta__close_settle(acta *a)
+void world__close_settle(world *a)
 {
     size_t i;
 
     if (!a) return;
     for (i = 0; i < a->nder; i++) {
-        acta_derive *d = a->derives[i];
+        world_derive *d = a->derives[i];
         free(d->name);
         free(d->dep_ids);
         free(d->dep_stamps);

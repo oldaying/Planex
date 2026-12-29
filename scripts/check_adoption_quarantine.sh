@@ -12,7 +12,7 @@
 #         exist (include/planex/tape_kernel.h, include/planex/planex.h,
 #         the src/act|meaning|present plane tree, the classic arm),
 #         no root-build/public surface may reference the dissolved
-#         paths, and the shipping include face is acta.h alone. A
+#         paths, and the shipping include face is world.h alone. A
 #         reappearing file or a smuggled reference fails the build —
 #         the machine form of ADR-0098's Regression Clause. The
 #         archive tag legacy-band-kernel-2026-12-28 is the only
@@ -88,7 +88,7 @@ for f in include/planex/tape_kernel.h include/planex/planex.h \
 done
 
 # 1c) The plane directories that served the retired face must NOT
-#     exist; the shipping include face is acta.h alone.
+#     exist; the shipping include face is world.h alone.
 for d in src/act src/meaning src/present; do
     if [ -d "$REPO_ROOT/$d" ]; then
         echo "RETIREMENT VIOLATION: the $d/ plane directory exists — ADR-0098"
@@ -98,9 +98,9 @@ for d in src/act src/meaning src/present; do
 done
 for h in "$REPO_ROOT"/include/planex/*.h; do
     bn=$(basename "$h")
-    if [ "$bn" != "acta.h" ]; then
+    if [ "$bn" != "world.h" ]; then
         echo "RETIREMENT VIOLATION: include/planex/$bn — the shipping face is"
-        echo "    acta.h alone (ADR-0097/0098); a second public kernel header"
+        echo "    world.h alone (ADR-0097/0098); a second public kernel header"
         echo "    needs a superseding ADR before it exists."
         quarantine_violations=$((quarantine_violations+1))
     fi
@@ -124,7 +124,7 @@ scan_file() { # scan_file <path> <description>
 
 scan_file "Makefile"        "root Makefile (the shipping build)"
 scan_file "CMakeLists.txt"  "root CMakeLists (the shipping build)"
-scan_file "include/planex/acta.h" "the public API header"
+scan_file "include/planex/world.h" "the public API header"
 
 # examples/ — each file individually (the shipping examples)
 while IFS= read -r -d '' ex; do

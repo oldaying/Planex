@@ -1,7 +1,7 @@
 # Planex Compression Metric
 
 > **Status:** Canonical metric definition (v0.1). Date: 2026-08-28.
-> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the Acta kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s Acta section.
+> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s world section.
 
 >
 > **Companion to**: [`abstraction-form.md`](../canonical/abstraction-form.md)
@@ -50,7 +50,7 @@ AEL(X) = code_LOC(X) / distinct_kernel_API_calls(X)
 Where:
 - `X` is one of `examples/*.c`
 - `code_LOC(X)` is lines of `X` excluding blank lines and comment-only lines (block-comment and line-comment aware via awk state machine)
-- `distinct_kernel_API_calls(X)` is the number of distinct kernel-face symbols invoked anywhere in `X` (`acta_*` since ADR-0098; `px_*` in the archived tree)
+- `distinct_kernel_API_calls(X)` is the number of distinct kernel-face symbols invoked anywhere in `X` (`world_*` since ADR-0098; `px_*` in the archived tree)
 
 **Interpretation**: AEL measures how many lines of caller code each distinct Planex API call amortizes. Lower = more compressed (each kernel invocation does more work per line of caller code). Higher = decompressing (caller writes many lines per kernel invocation, indicating the abstraction is shallow for this use case).
 
@@ -105,7 +105,7 @@ This is acknowledged as a known limitation:
 
 - **Limitation L-PCM-1**: The metric measures Planex's internal abstraction leverage (Planex library LOC vs Planex caller LOC), not Planex vs. an external component library. The true claim requires a comparison side that Planex does not maintain. The proxy is acceptable because the failure mode the metric guards against (abstractions decompressing caller code) surfaces in the proxy before it surfaces in a true cross-form comparison.
 
-- **Limitation L-PCM-2**: AEL uses distinct kernel-face symbol count (`acta_*` since ADR-0098), not call-site count. Two call sites of the same symbol are counted once. This intentionally rewards API surface density (one symbol serving many call sites) over API surface breadth (many symbols each called once). The bias is toward abstractions that compose, not abstractions that enumerate.
+- **Limitation L-PCM-2**: AEL uses distinct kernel-face symbol count (`world_*` since ADR-0098), not call-site count. Two call sites of the same symbol are counted once. This intentionally rewards API surface density (one symbol serving many call sites) over API surface breadth (many symbols each called once). The bias is toward abstractions that compose, not abstractions that enumerate.
 
 - **Limitation L-PCM-3**: The metric does not distinguish "compressed because the abstraction is good" from "compressed because the example is trivial." A trivial example with low AEL may be evidence of a shallow abstraction rather than a deep one. This is bounded by the completeness corpus (`ui-pattern-corpus.md`): the corpus already enumerates which examples are "clean" vs "forced" vs "cannot express"; AEL is interpreted *through* the corpus verdict, not in isolation.
 

@@ -1,9 +1,9 @@
 /*
- * acta.h — the Acta kernel (ADR-0097): state ≡ fold over an attested
+ * world.h — the world kernel (ADR-0097): state ≡ fold over an attested
  * history of acts.
  *
- * THE NAME. "Acta" is Latin for "things done" — the recorded acts. The
- * Acta Diurna (Rome, 59 BC, established under Julius Caesar) was the
+ * THE NAME. "world" is Latin for "things done" — the recorded acts. The
+ * world Diurna (Rome, 59 BC, established under Julius Caesar) was the
  * first public daily record of acts in history: an ordered, shared,
  * publicly posted account both sides of the city could read and hold
  * each other to. That is exactly this kernel's thesis of what a UI is:
@@ -16,9 +16,9 @@
  *
  * The route is named, not lettered. It is not "Path D": it exits the
  * A/B/C taxonomy (component tree / immediate mode / constraint graph)
- * because those are answers to "how to build widgets"; Acta starts
+ * because those are answers to "how to build widgets"; world starts
  * one question lower, at "what is a UI", and derives the mechanisms.
- * See docs/concepts/canonical/2026-12-27-acta-route.md.
+ * See docs/concepts/canonical/2026-12-27-world-route.md.
  *
  * THE EIGHT LAWS (each with its alternatives table in the route doc;
  * each law's API group is marked [L1]..[L8] below):
@@ -27,7 +27,7 @@
  *                logical instant; there is no second time source.
  *                (Lustre/Esterel's lesson: order suffices; a second
  *                clock corrupts.) wall_ms is display-only.
- *   L2 ACTA      the ledger is the single truth. Append-only; state
+ *   L2 WORLD      the ledger is the single truth. Append-only; state
  *                ≡ fold(prefix[1..cursor]); undo = cursor left, redo
  *                = cursor right; a new act after undo truncates the
  *                unconfirmed tail (one history, never two).
@@ -44,7 +44,7 @@
  *                serializes the SAME canonical bytes — no drift by
  *                construction. (Genera's presentation types, 1986.)
  *   L6 ACT       input compiles to a typed command on a presentation
- *                object (acta_command); interaction behaviors are
+ *                object (world_command); interaction behaviors are
  *                state machines mounted on objects, and a machine's
  *                state is a FOLD of its transition entries — undo
  *                rolls behavior machines back for free.
@@ -57,13 +57,13 @@
  *                1983), Cowan's 4±1 chunks (BBS 24(1), 2001), the
  *                10 bits/s human bandwidth (Zheng & Meister 2025).
  *
- * Ownership: an acta owns everything created through it (behaviors,
- * interactors, protocols, frames, entries). acta_close frees all.
+ * Ownership: a world owns everything created through it (behaviors,
+ * interactors, protocols, frames, entries). world_close frees all.
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.19.0 — the architecture face (v9 architecture line,
- * ADR-0097/0098: Acta is the kernel; the legacy band-kernel line is
+ * Status: v0.20.0 — the architecture face (v9 architecture line,
+ * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
  * writer join law 5's face (the first pixel path on main since the
@@ -74,13 +74,13 @@
  * renumbered, the checkpoint rides the marker, the audit text is
  * handed to the caller); the fold is the undo floor.
  * v0.13.1 (ADR-0101): the fuzz campaign — the dual-driver harness
- * (tests/fuzz_acta.c): random API interleavings against the twin-
+ * (tests/fuzz_world.c): random API interleavings against the twin-
  * session determinism oracle and seven invariants, nightly.
  * v0.13.2 (ADR-0102): the window leg, leg 1 — X11 as the pixel
- * channel's first platform consumer (examples/acta_window.c; the
+ * channel's first platform consumer (examples/world_window.c; the
  * kernel stays dependency-free — no API change).
  * v0.14.0 (ADR-0103): the restore leg — law 2's persistence
- * half. acta_restore replays an archive (canonical dump lines,
+ * half. world_restore replays an archive (canonical dump lines,
  * stitched in order) into the session through the single gate;
  * the gate gains the ledger's text invariants (kinds are one
  * line without '|', payloads are one line, the epoch's kind is
@@ -97,8 +97,8 @@
  * types, affordance a function of current fields, the gate
  * enforces at act time, no second store).
  */
-#ifndef PLANEX_ACTA_H
-#define PLANEX_ACTA_H
+#ifndef PLANEX_WORLD_H
+#define PLANEX_WORLD_H
 
 #include <stddef.h>
 #include <stdbool.h>
@@ -108,25 +108,25 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 19
+#define PLANEX_VERSION_MINOR 20
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.19.0"
+#define PLANEX_VERSION "0.20.0"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* ---- Law 1: one time source -------------------------------------
- * acta_seq IS the logical instant (the tick). Entries get dense
+ * world_seq IS the logical instant (the tick). Entries get dense
  * 1..n identities; "now" is the cursor's entry. There is no other
  * clock with causal meaning; wall_ms on the entry struct is display
- * metadata only and never appears in acta_dump (the determinism
+ * metadata only and never appears in world_dump (the determinism
  * contract). */
-typedef long long acta_seq;
-typedef long long acta_tick;           /* same value space, second
+typedef long long world_seq;
+typedef long long world_tick;           /* same value space, second
                                         * name for the instant role */
 
-typedef enum { ACTA_HUMAN = 0, ACTA_MACHINE = 1 } acta_actor;
+typedef enum { WORLD_HUMAN = 0, WORLD_MACHINE = 1 } world_actor;
 
 /* The typed header an entry may carry (law 6/7 machinery): folds
  * read these struct fields directly — no payload parsing anywhere.
@@ -136,25 +136,25 @@ typedef struct {
     const char *on;        /* which presentation object (path) */
     const char *from;      /* transition source state */
     const char *to;        /* transition target state */
-} acta_meta;
+} world_meta;
 
 typedef struct {
-    acta_seq     seq;      /* == its tick (law 1) */
+    world_seq     seq;      /* == its tick (law 1) */
     const char  *kind;     /* borrowed from the kernel's copy */
     const char  *payload;  /* canonical JSON text (kernel-owned) */
-    const acta_seq *just;  /* justification pointers (kernel copy) */
+    const world_seq *just;  /* justification pointers (kernel copy) */
     int          njust;
-    acta_actor   actor;
+    world_actor   actor;
     double       wall_ms;  /* DISPLAY-ONLY (never causal, never dumped) */
-    acta_meta    meta;     /* typed header (fields may be NULL) */
-} acta_entry;
+    world_meta    meta;     /* typed header (fields may be NULL) */
+} world_entry;
 
-typedef struct acta            acta;
-typedef struct acta_behavior   acta_behavior;
-typedef struct acta_node       acta_node;
-typedef struct acta_interactor acta_interactor;
-typedef struct acta_protocol   acta_protocol;
-typedef struct acta_derive     acta_derive;   /* K3's registered value
+typedef struct world            world;
+typedef struct world_behavior   world_behavior;
+typedef struct world_node       world_node;
+typedef struct world_interactor world_interactor;
+typedef struct world_protocol   world_protocol;
+typedef struct world_derive     world_derive;   /* K3's registered value
                                                * (ADR-0114); the layout
                                                * is settle.c's own */
 
@@ -166,18 +166,18 @@ typedef struct {
     int attention_ms;        /* 7000 — WM decay half-life (MHP 1983) */
     int wm_chunks;           /* 4   — Cowan's correction (2001) */
     int human_bits_per_sec;  /* 10  — Zheng & Meister (2025) */
-} acta_constants;
-extern const acta_constants ACTA_CONSTANTS;
+} world_constants;
+extern const world_constants WORLD_CONSTANTS;
 
 typedef enum {
-    ACTA_LOD_STALE = 0,      /* over 4x budget: drop the frame */
-    ACTA_LOD_SKELETAL = 1,   /* within 4x: bare structure */
-    ACTA_LOD_REDUCED = 2,    /* within 2x: degraded detail */
-    ACTA_LOD_FULL = 3        /* within budget */
-} acta_lod;
+    WORLD_LOD_STALE = 0,      /* over 4x budget: drop the frame */
+    WORLD_LOD_SKELETAL = 1,   /* within 4x: bare structure */
+    WORLD_LOD_REDUCED = 2,    /* within 2x: degraded detail */
+    WORLD_LOD_FULL = 3        /* within budget */
+} world_lod;
 /* The frame-budget ladder: which rung a frame of cost_ms earns under
- * budget_ms. Frame budgets derive from ACTA_CONSTANTS, not magic. */
-acta_lod acta_budget_decide(double budget_ms, double cost_ms);
+ * budget_ms. Frame budgets derive from WORLD_CONSTANTS, not magic. */
+world_lod world_budget_decide(double budget_ms, double cost_ms);
 
 /* ---- Law 4: the propagation readout ----------------------------- */
 
@@ -186,11 +186,11 @@ acta_lod acta_budget_decide(double budget_ms, double cost_ms);
  * (a damage list that grew with the tree would be a second tree).
  * Over the cap, the closest pair merges; the union box is always
  * exact. */
-#define ACTA_DAMAGE_MAX 8
+#define WORLD_DAMAGE_MAX 8
 
 typedef struct {
-    acta_tick from;      /* tick of the previous frame (0 if first) */
-    acta_tick to;        /* tick of this frame's entry */
+    world_tick from;      /* tick of the previous frame (0 if first) */
+    world_tick to;        /* tick of this frame's entry */
     int nodes;           /* nodes in the new tree */
     int added;           /* paths present now, absent before */
     int removed;         /* paths present before, absent now */
@@ -207,11 +207,11 @@ typedef struct {
      * The damage box rides the frame entry's payload ("damage":
      * [x,y,w,h] or null) — ledger-first-class like the rest of the
      * readout — and is the natural region for
-     * acta_raster_render_region. */
+     * world_raster_render_region. */
     double damage_x, damage_y, damage_w, damage_h;
     bool   has_damage;
     /* L4's WHERE, at region granularity (ADR-0110): the owed ink
-     * as a MERGED LIST of up to ACTA_DAMAGE_MAX rectangles — two
+     * as a MERGED LIST of up to WORLD_DAMAGE_MAX rectangles — two
      * disjoint changes stay two regions (the channel re-renders
      * each box) instead of one over-wide bounding box. damage_x/
      * y/w/h remain the UNION of the regions (the blit's one-box
@@ -220,66 +220,66 @@ typedef struct {
      * (smallest union-area increase). nregions == 0 exactly when
      * has_damage is false. */
     int nregions;
-    double regions[ACTA_DAMAGE_MAX][4];   /* [i] = x, y, w, h */
-} acta_trace;
+    double regions[WORLD_DAMAGE_MAX][4];   /* [i] = x, y, w, h */
+} world_trace;
 
-/* ---- Law 2: the acta (ledger + cursor + fold) -------------------- */
+/* ---- Law 2: the world (ledger + cursor + fold) -------------------- */
 
 /* Open a session. The name is display metadata (logs, dumps). */
-acta *acta_open(const char *name);
-void  acta_close(acta *a);
+world *world_open(const char *name);
+void  world_close(world *a);
 
 /* THE single mutation gate of the whole kernel. Every state change —
  * app acts, commands, behavior commits, frames, transitions, protocol
  * steps — goes through this one function (the law the band kernel
  * taught: one gate, everything auditable). Appends one entry; returns
  * its seq (== its tick), or 0 on rejection:
- *   - NULL acta/kind;
+ *   - NULL world/kind;
  *   - a justification pointer outside [1, head] (justifications are
  *     backward-only: an act may cite only what is already history).
  * If the cursor sits left of the head (an undone present), the new
  * act TRUNCATES the unconfirmed tail — one history, never two. */
-acta_seq acta_commit(acta *a, const char *kind, const char *payload_json,
-                     const acta_seq *just, int njust, acta_actor who,
-                     const acta_meta *meta);
+world_seq world_commit(world *a, const char *kind, const char *payload_json,
+                     const world_seq *just, int njust, world_actor who,
+                     const world_meta *meta);
 
 /* now == the cursor's seq (0 before the first act). head == the same:
  * the visible present's last entry (the invisible physical tail is
  * reachable only by redo). */
-acta_tick acta_now(const acta *a);
-acta_seq  acta_head(const acta *a);
-size_t    acta_len(const acta *a);          /* visible entries */
-const acta_entry *acta_at(const acta *a, acta_seq s);  /* NULL if
+world_tick world_now(const world *a);
+world_seq  world_head(const world *a);
+size_t    world_len(const world *a);          /* visible entries */
+const world_entry *world_at(const world *a, world_seq s);  /* NULL if
                               s outside [1, cursor] — the present
                               cannot see the unconfirmed tail */
 
-typedef void (*acta_fold_fn)(void *acc, const acta_entry *e);
+typedef void (*world_fold_fn)(void *acc, const world_entry *e);
 /* Fold the visible prefix [1..cursor] in causal order. This is the
- * state definition: state ≡ acta_fold(a). */
-void acta_fold(const acta *a, acta_fold_fn fn, void *acc);
+ * state definition: state ≡ world_fold(a). */
+void world_fold(const world *a, world_fold_fn fn, void *acc);
 
 /* The justification chain of s, oldest first (transitive justs).
  * Returns the count written (capped at max). All chains stay inside
  * the visible prefix: justifications point backward only. */
-size_t acta_why(const acta *a, acta_seq s, acta_seq *chain, size_t max);
+size_t world_why(const world *a, world_seq s, world_seq *chain, size_t max);
 
-acta_seq acta_undo(acta *a);         /* cursor left; 0 if at 0 */
-acta_seq acta_redo(acta *a);         /* cursor right; 0 if at head */
-bool acta_can_undo(const acta *a);
-bool acta_can_redo(const acta *a);
+world_seq world_undo(world *a);         /* cursor left; 0 if at 0 */
+world_seq world_redo(world *a);         /* cursor right; 0 if at head */
+bool world_can_undo(const world *a);
+bool world_can_redo(const world *a);
 
 /* Canonical dump of the visible ledger: one line per entry
  * ("seq|tick|actor|kind|just=[..]|payload"), wall_ms deliberately
  * absent (the determinism contract's ground truth). Kernel-owned
- * buffer, valid until the next acta_dump on the same acta. After
- * compaction the folded prefix is ONE "acta.compact" line (the
+ * buffer, valid until the next world_dump on the same world. After
+ * compaction the folded prefix is ONE "world.epoch" line (the
  * epoch marker claiming the range's last seq). */
-const char *acta_dump(acta *a);
+const char *world_dump(world *a);
 
 /* ---- Law 2, memory management: compaction (ADR-0100) ------------- */
 
 /* Fold the confirmed prefix [1..head-keep] into the epoch — ONE
- * "acta.compact" marker record — keeping the newest `keep` entries
+ * "world.epoch" marker record — keeping the newest `keep` entries
  * live. Long sessions stop growing without bound; the ledger keeps
  * its semantics: seqs are NEVER renumbered (an entry's identity is
  * its instant — compaction must not forge identities), state ≡
@@ -309,22 +309,22 @@ const char *acta_dump(acta *a);
  * The audit handoff: the kernel never silently destroys audit data.
  * When archive_out is non-NULL it receives (malloc'd; caller frees
  * with free()) the newly folded segment's canonical dump — the same
- * line format acta_dump prints, true seqs, stitchable in order
+ * line format world_dump prints, true seqs, stitchable in order
  * across repeated compactions. NULL archive_out = the caller
  * explicitly declines the archive; the epoch's payload still
  * records the segment's FNV-1a (verifiable against the text, the
  * same hash family the kernel's signatures use).
  *
- * The registered cost: the fold is the undo floor — acta_undo
+ * The registered cost: the fold is the undo floor — world_undo
  * stops at the epoch (the folded past is one atomic record); the
  * caller that needs it back reads its archive. */
-acta_seq acta_compact(acta *a, size_t keep,
+world_seq world_compact(world *a, size_t keep,
                       const char *checkpoint_json,
                       char **archive_out);
 
 /* The compaction floor: the number of folded acts (0 = never
- * compacted). acta_undo cannot go below it. */
-acta_seq acta_floor(const acta *a);
+ * compacted). world_undo cannot go below it. */
+world_seq world_floor(const world *a);
 
 /* ---- Law 2, memory: the certified checkpoint (ADR-0107) --------- */
 
@@ -339,42 +339,42 @@ acta_seq acta_floor(const acta *a);
  * frees with free(); NULL only for a==NULL or allocation failure.
  *
  * What the digest IS: the kernel's own folds, exactly — the state
- * acta_dispatch would read, the openness acta_protocol_is_open
+ * world_dispatch would read, the openness world_protocol_is_open
  * answers, nothing cached, nothing app-shaped. What the digest is
  * NOT: a substitute for the app's own checkpoint (the app's state
- * domain is the app's; acta_compact's checkpoint_json still rides
+ * domain is the app's; world_compact's checkpoint_json still rides
  * the marker verbatim). */
-char *acta_checkpoint(const acta *a);
+char *world_checkpoint(const world *a);
 
 /* The epoch marker's recorded checkpoint text (kernel-owned
- * buffer, valid until the next call on the same acta). NULL when
+ * buffer, valid until the next call on the same world). NULL when
  * the session was never compacted or the fold recorded no
  * checkpoint (the caller declined; the marker's "null"). A
  * CALLER-supplied checkpoint comes back verbatim — the kernel
  * records it, it does not vouch for it. */
-const char *acta_checkpoint_recorded(const acta *a);
+const char *world_checkpoint_recorded(const world *a);
 
 /* True iff the recorded checkpoint is a kernel digest that still
  * describes the visible state (the recomputed digest equals the
- * recorded text). True right after acta_compact_k (the compaction
+ * recorded text). True right after world_compact_k (the compaction
  * law, CHECKED: the fold changed nothing the digest reads — the
  * guards keep every input invariant); true after a faithful
  * restore of the fold-time archive with the machinery re-attached;
  * false once the session commits past the folded state, and false
  * for caller-supplied or declined checkpoints. */
-bool acta_checkpoint_certified(const acta *a);
+bool world_checkpoint_certified(const world *a);
 
 /* Compaction whose checkpoint is the kernel digest — the certified
  * leg: the same fold, the same archive, with a checkpoint the
  * kernel can vouch for end-to-end (digest at fold time == digest
  * recomputed after == digest of the restored archive). Same
- * contract and preconditions as acta_compact. */
-acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out);
+ * contract and preconditions as world_compact. */
+world_seq world_compact_k(world *a, size_t keep, char **archive_out);
 
 /* ---- Law 2, persistence: restore (ADR-0103) -------------------- */
 
 /* Replay an ARCHIVE — canonical dump lines, the same format
- * acta_dump prints and acta_compact hands out (stitch the segments
+ * world_dump prints and world_compact hands out (stitch the segments
  * in order; the format is "seq|tick|actor|kind|just=[..]|payload",
  * one line per entry, payload to end of line) — into the session
  * THROUGH THE SINGLE GATE: every restored entry is a real entry,
@@ -383,7 +383,7 @@ acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out);
  * forging: the parser refuses a first seq that is not head+1 (a
  * gap, a restart, a foreign history), a tick that disagrees with
  * its seq (L1: a forged instant is a second clock), an epoch line
- * (kind "acta.compact" — a compacted DUMP is not a stitched
+ * (kind "world.epoch" — a compacted DUMP is not a stitched
  * ARCHIVE; hand the segments plus the dump's live tail instead:
  * the recipe is Decision 6 of the ADR), a malformed line (bad
  * actor token, broken just list, missing fields), and a
@@ -408,46 +408,46 @@ acta_seq acta_compact_k(acta *a, size_t keep, char **archive_out);
  * battery-pinned): dump . restore = identity.
  *
  * What restore does NOT rebuild (the projection rule): the last
- * frame's projection (acta_serialize/acta_hit/the raster still
+ * frame's projection (world_serialize/world_hit/the raster still
  * answer the session's last BUILT frame until the next
- * acta_frame_end), behavior objects, mounts, and protocol
+ * world_frame_end), behavior objects, mounts, and protocol
  * handles — history is the medium; projections and live objects
  * are re-derived by the caller. Protocol handles re-attach by
- * adoption (acta_protocol_adopt, ADR-0105): the open/closed FOLD
+ * adoption (world_protocol_adopt, ADR-0105): the open/closed FOLD
  * restore rebuilds IS the promise; adopt wraps it in a handle. */
-long acta_restore(acta *a, const char *archive_text);
+long world_restore(world *a, const char *archive_text);
 
 /* ---- Law 3: behaviors (sampled state) ---------------------------- */
 
 /* A pure function of the tick. fn(ctx, t) must be deterministic:
  * same tick, same value — that is the purity the law battery pins. */
-typedef double (*acta_sample_fn)(void *ctx, acta_tick t);
+typedef double (*world_sample_fn)(void *ctx, world_tick t);
 
-acta_behavior *acta_behavior_new(acta *a, const char *name,
-                                 acta_sample_fn fn, void *ctx);
+world_behavior *world_behavior_new(world *a, const char *name,
+                                 world_sample_fn fn, void *ctx);
 /* Evaluate at "now". Writes NO entry (the sampling law: sampled
  * state is not history). Counts toward this frame's trace.sampled. */
-double acta_behavior_sample(const acta_behavior *b);
+double world_behavior_sample(const world_behavior *b);
 /* Commit a value to history: exactly one "behavior.commit" entry
  * {"name":...,"value":...}. Returns its seq. */
-acta_seq acta_behavior_commit(acta_behavior *b, double value);
+world_seq world_behavior_commit(world_behavior *b, double value);
 
 /* ---- Law 4: the trace readout of the last frame ------------------ */
-const acta_trace *acta_trace_last(const acta *a);   /* NULL if none */
+const world_trace *world_trace_last(const world *a);   /* NULL if none */
 
 /* ---- Law 5: the presentation tree -------------------------------- */
 
 /* Begin a frame build. Discards the previous frame's nodes (the tree
  * is a projection, rebuildable by law; identity is the PATH, which
  * survives rebuilds). Returns the root node ("app" role). */
-acta_node *acta_frame_begin(acta *a);
-acta_node *acta_node_child(acta_node *parent, const char *role,
+world_node *world_frame_begin(world *a);
+world_node *world_node_child(world_node *parent, const char *role,
                            const char *name);
 /* Declarative content setters (each call replaces that field). */
-void acta_node_text(acta_node *n, const char *text);
-void acta_node_value(acta_node *n, double value);
-void acta_node_rect(acta_node *n, double x, double y, double w, double h);
-void acta_node_flag(acta_node *n, const char *key, const char *value);
+void world_node_text(world_node *n, const char *text);
+void world_node_value(world_node *n, double value);
+void world_node_rect(world_node *n, double x, double y, double w, double h);
+void world_node_flag(world_node *n, const char *key, const char *value);
 
 /* End the frame: compute the repair readout vs the previous frame
  * (law 4), serialize the tree to canonical bytes, and commit exactly
@@ -456,33 +456,33 @@ void acta_node_flag(acta_node *n, const char *key, const char *value);
  * is replayable). The entry's just = (the head at frame_begin):
  * "this frame is justified by the prefix it projected". Returns the
  * entry's seq. */
-acta_seq acta_frame_end(acta *a);
+world_seq world_frame_end(world *a);
 
 /* The canonical serialization of the last committed frame —
  * byte-identical to that frame entry's payload tree section (the
  * no-drift law: one render function behind every channel). */
-const char *acta_serialize(const acta *a);
+const char *world_serialize(const world *a);
 
 /* Typed hit: deepest node whose rect contains (x,y); later siblings
  * win ties (paint order). NULL on miss. Borrowed until the next
  * frame_begin. */
-const acta_node *acta_hit(const acta *a, double x, double y);
+const world_node *world_hit(const world *a, double x, double y);
 /* The node's identity path, borrowed ("/app/row/btn-inc" style). */
-const char *acta_node_path(const acta_node *n);
+const char *world_node_path(const world_node *n);
 
 /* ---- Law 5, the pixel channel: the software raster (ADR-0099) --- */
 
 /* The display channel of law 5: a deterministic software raster
- * that projects the SAME committed frame acta_serialize renders —
+ * that projects the SAME committed frame world_serialize renders —
  * one walk over one tree, no second render path, no state of its
  * own (pixels are a projection, never a truth source). Caller
- * owns the raster; nothing in the acta knows it exists. */
-typedef struct acta_raster acta_raster;
+ * owns the raster; nothing in the world knows it exists. */
+typedef struct world_raster world_raster;
 
-acta_raster *acta_raster_new(int width, int height);
-void         acta_raster_free(acta_raster *r);
-int          acta_raster_width(const acta_raster *r);
-int          acta_raster_height(const acta_raster *r);
+world_raster *world_raster_new(int width, int height);
+void         world_raster_free(world_raster *r);
+int          world_raster_width(const world_raster *r);
+int          world_raster_height(const world_raster *r);
 
 /* Project the last committed frame into the raster (the declared-
  * visuals law — the channel invents nothing):
@@ -495,46 +495,46 @@ int          acta_raster_height(const acta_raster *r);
  *     anchored 2px inside the rect, '\n' advancing one 16px line,
  *     clipped to the node's own rect and the raster; a rect covers
  *     the integer pixels whose top-left corner lies inside it —
- *     the same containment acta_hit uses, so what you can hit is
+ *     the same containment world_hit uses, so what you can hit is
  *     what you can see;
  *   - tree order is paint order: later nodes paint over earlier
  *     ones (the same rule the hit tie-break encodes).
  * No frame committed yet -> the white canvas alone. Deterministic:
  * the same frame always renders the same pixels (no wall time, no
  * addresses anywhere in the path — the battery pins this). */
-void acta_raster_render(const acta *a, acta_raster *r);
+void world_raster_render(const world *a, world_raster *r);
 
 /* Render only the sub-rectangle [x, y, x+w, y+h) of the raster
- * (ADR-0106): the SAME one walk acta_raster_render makes, with
+ * (ADR-0106): the SAME one walk world_raster_render makes, with
  * every write — the canvas clear included — clipped to the region.
  * The region law: inside the region the pixels are identical to a
  * full render (battery-pinned); outside it they are untouched. The
- * damage box (acta_trace_last's damage fields) is the natural
+ * damage box (world_trace_last's damage fields) is the natural
  * region: what changed is all that owes ink — the window consumer
  * re-renders and re-blits exactly that. Bounds are clipped to the
  * raster; an empty or negative-extent region repaints nothing. */
-void acta_raster_render_region(const acta *a, acta_raster *r,
+void world_raster_render_region(const world *a, world_raster *r,
                                int x, int y, int w, int h);
 
 /* The ladder, wired to the channel (ADR-0110): render the region
  * [x,y,w,h] (the whole canvas if w/h < 0) at the earned rung —
- *   ACTA_LOD_FULL      fills + text (acta_raster_render's pixels)
- *   ACTA_LOD_REDUCED   fills + one placeholder bar per text line
+ *   WORLD_LOD_FULL      fills + text (world_raster_render's pixels)
+ *   WORLD_LOD_REDUCED   fills + one placeholder bar per text line
  *                      (the bar covers the line's cell extent —
  *                      wireframe honesty: cheaper than glyphs,
  *                      same footprint)
- *   ACTA_LOD_SKELETAL  fills only (bare structure — no text ink)
- *   ACTA_LOD_STALE     nothing (the frame is dropped; the caller
+ *   WORLD_LOD_SKELETAL  fills only (bare structure — no text ink)
+ *   WORLD_LOD_STALE     nothing (the frame is dropped; the caller
  *                      keeps the last raster — the budget ladder's
  *                      own contract)
  * Subtrees whose bounds miss the region are culled wholesale (the
  * walk is region-shaped, not just the writes). The rung is the
  * CALLER's decision: the app measures cost and budget against
- * ACTA_CONSTANTS and calls acta_budget_decide; the kernel stays
+ * WORLD_CONSTANTS and calls world_budget_decide; the kernel stays
  * clock-free (L1 — wall_ms is display-only, and the ladder's
  * inputs are the app's measurements, not the kernel's). */
-void acta_raster_render_lod(const acta *a, acta_raster *r,
-                            int x, int y, int w, int h, acta_lod lod);
+void world_raster_render_lod(const world *a, world_raster *r,
+                            int x, int y, int w, int h, world_lod lod);
 
 /* The frugality probe (ADR-0110): how many nodes the last render
  * walk VISITED (painted or recursed into — a culled subtree's
@@ -542,19 +542,19 @@ void acta_raster_render_lod(const acta *a, acta_raster *r,
  * render visits nframe nodes; a region render that misses a
  * subtree visits fewer. Observability for tests and profilers;
  * apps do not need this. */
-int acta_raster_walked(const acta_raster *r);
+int world_raster_walked(const world_raster *r);
 
 /* Pixel read (tests, goldens, channels): 0x00RRGGBB. Outside the
  * raster or before any render: the white default (the raster is
  * opaque like a screen; there is no alpha path). */
-uint32_t acta_raster_pixel(const acta_raster *r, int x, int y);
+uint32_t world_raster_pixel(const world_raster *r, int x, int y);
 
 /* Write a deterministic 24-bit BMP (BITMAPINFOHEADER, bottom-up
  * rows padded to 4 bytes, no timestamps): the same raster always
  * writes the same bytes. Returns 0 on success, -1 on argument or
  * I/O errors. The 54-byte header is a pure function of the pixel
  * array — nothing else enters the file. */
-int acta_raster_write_bmp(const acta_raster *r, const char *path);
+int world_raster_write_bmp(const world_raster *r, const char *path);
 
 /* ---- Law 6: the act path ----------------------------------------- */
 
@@ -566,17 +566,17 @@ typedef struct {
     const char *from;
     const char *entry_kind;
     const char *to;
-} acta_transition;
+} world_transition;
 
-acta_interactor *acta_interactor_new(acta *a, const char *name,
+world_interactor *world_interactor_new(world *a, const char *name,
                                      const char *initial_state,
-                                     const acta_transition *table,
+                                     const world_transition *table,
                                      int n);
 /* Mount / unmount a machine on a presentation object (by path).
  * Many-to-many; both idempotent. A mount is the declared affordance:
  * "this object offers this machine's behaviors". */
-void acta_mount(acta *a, acta_interactor *m, const char *node_path);
-void acta_unmount(acta *a, acta_interactor *m, const char *node_path);
+void world_mount(world *a, world_interactor *m, const char *node_path);
+void world_unmount(world *a, world_interactor *m, const char *node_path);
 
 /* Dispatch an event. The machine's current state is a FOLD of its
  * transition entries in the visible prefix (undo-correct by
@@ -585,13 +585,13 @@ void acta_unmount(acta *a, acta_interactor *m, const char *node_path);
  *   - no transition from state on event  → 0, no entry, no work;
  *   - transition found → exactly one entry {machine,on,from,to}.
  * Returns the entry's seq. */
-acta_seq acta_dispatch(acta *a, acta_interactor *m, const char *event,
+world_seq world_dispatch(world *a, world_interactor *m, const char *event,
                        const char *node_path);
 
 /* Compile a hit into a typed command: one "act.command" entry
  * {"on":path,"command":...,"x":...,"y":...}. A click is a command to
  * a typed object, never a bare coordinate (Genera's law). */
-acta_seq acta_command(acta *a, const char *node_path,
+world_seq world_command(world *a, const char *node_path,
                       const char *command, double x, double y);
 
 /* ---- Law 7: the commitment protocol ------------------------------ */
@@ -600,20 +600,20 @@ acta_seq acta_command(acta *a, const char *node_path,
  * {"name":...,"kind":expects}. The handle stays queryable for the
  * session's life (history is never rewritten; the cursor decides
  * what is visible). */
-acta_protocol *acta_protocol_open(acta *a, const char *name,
+world_protocol *world_protocol_open(world *a, const char *name,
                                   const char *expects);
 /* Complete the promise: one "protocol.complete" entry whose just =
  * (the open entry's seq) — the closure pointer. Returns 0 (no entry)
  * if the promise is not visibly open. */
-acta_seq acta_protocol_complete(acta_protocol *p, const char *payload_json);
+world_seq world_protocol_complete(world_protocol *p, const char *payload_json);
 /* Cancel the promise: one "protocol.cancel" entry, same closure
  * pointer discipline. */
-acta_seq acta_protocol_cancel(acta_protocol *p, const char *reason);
+world_seq world_protocol_cancel(world_protocol *p, const char *reason);
 /* Is the promise open in the VISIBLE present? (A fold: undo before
  * the completion re-opens it.) A promise whose lifecycle is inside
  * the epoch answers closed — the guard folds lifecycles whole, so
  * the fold is itself the proof (ADR-0104). */
-bool acta_protocol_is_open(const acta_protocol *p);
+bool world_protocol_is_open(const world_protocol *p);
 
 /* Adopt a promise that is already history (ADR-0105): wrap the
  * protocol.open entry at `open_seq` in a live handle — the
@@ -621,14 +621,14 @@ bool acta_protocol_is_open(const acta_protocol *p);
  * adopt re-attaches the CONVERSATION). The entry must be a VISIBLE
  * protocol.open act whose payload carries a "name" (the kernel's
  * writers always write it): a folded promise refuses for free (the
- * epoch answers as itself, kind acta.compact — a folded lifecycle
+ * epoch answers as itself, kind world.epoch — a folded lifecycle
  * is atomic, there is no conversation left to attach), and so do
  * invisible seqs and non-protocol.open kinds. The handle answers
- * through the same folds acta_protocol_open's handles do (is_open,
+ * through the same folds world_protocol_open's handles do (is_open,
  * complete, cancel, the compaction guard); adopting the same entry
  * twice yields two handles with the same answers — the fold is the
  * state, the handle is a lens. */
-acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq);
+world_protocol *world_protocol_adopt(world *a, world_seq open_seq);
 
 /* ---- The world session (ADR-0114): K1 objects, K2 turns, K3
  * settlement, K4 vocabulary --------------------------------------
@@ -661,81 +661,81 @@ acta_protocol *acta_protocol_adopt(acta *a, acta_seq open_seq);
 
 /* ---- K1: the world of objects ------------------------------------ */
 
-typedef long long acta_obj_id;   /* 1.. kernel-minted; NEVER reused */
+typedef long long world_obj_id;   /* 1.. kernel-minted; NEVER reused */
 
 /* Create a typed object through the single gate — exactly one
  * "world.create" entry {"id":N,"type":...,"fields":...}. The id is
  * minted by the kernel (monotonic per session; undo and abort do
  * NOT rewind the counter — identity is never reused). Refused
  * (0, no entry) when the type is not in the vocabulary. */
-acta_obj_id acta_world_create(acta *a, const char *type,
+world_obj_id world_create(world *a, const char *type,
                               const char *fields_json,
-                              acta_actor who);
+                              world_actor who);
 
 /* Act on an object through the single gate — one "world.act" entry
  * {"id":N,"verb":...,"fields":...} replacing the object's fields.
  * Refused (0, no entry) when the object is absent in the visible
  * present, or the verb is not currently afforded (K4's law). */
-acta_seq acta_world_act(acta *a, acta_obj_id id, const char *verb,
+world_seq world_act(world *a, world_obj_id id, const char *verb,
                         const char *fields_json,
-                        acta_actor who);
+                        world_actor who);
 
 /* Erase an object — one "world.erase" entry {"id":N}; the built-in
  * verb, afforded iff the object is present. */
-acta_seq acta_world_erase(acta *a, acta_obj_id id,
-                          acta_actor who);
+world_seq world_erase(world *a, world_obj_id id,
+                          world_actor who);
 
 /* The world is a FOLD over the visible prefix: these read the
  * present (undo-correct, compaction-correct — the epoch carries
  * the world snapshot in memory). */
-bool        acta_world_has(const acta *a, acta_obj_id id);
-const char *acta_world_type(acta *a, acta_obj_id id);   /* NULL if absent;
+bool        world_has(const world *a, world_obj_id id);
+const char *world_type(world *a, world_obj_id id);   /* NULL if absent;
                                              kernel-owned scratch, valid
                                              until the next world query */
-const char *acta_world_fields(acta *a, acta_obj_id id); /* the same scratch
-                                             discipline as acta_dump */
-acta_seq    acta_world_stamp(const acta *a, acta_obj_id id);  /* last world entry
+const char *world_fields(world *a, world_obj_id id); /* the same scratch
+                                             discipline as world_dump */
+world_seq    world_stamp(const world *a, world_obj_id id);  /* last world entry
                                                   touching it; 0 if absent */
-size_t      acta_world_each(const acta *a, acta_obj_id *out,
+size_t      world_each(const world *a, world_obj_id *out,
                             size_t max);   /* ids present now, ascending;
                                              count returned (may exceed max) */
 
 /* ---- K2: the turn -------------------------------------------------- */
 
-typedef struct acta_turn acta_turn;
+typedef struct world_turn world_turn;
 
 typedef enum {
-    ACTA_TURN_OPEN = 0,     /* buffering acts; nothing is history yet */
-    ACTA_TURN_CONFIRM,      /* base validation refused; the actor decides */
-    ACTA_TURN_COMMITTED,
-    ACTA_TURN_ABORTED
-} acta_turn_status_val;      /* (name avoids the clash with the
-                              * acta_turn_status() query below) */
+    WORLD_TURN_OPEN = 0,     /* buffering acts; nothing is history yet */
+    WORLD_TURN_CONFIRM,      /* base validation refused; the actor decides */
+    WORLD_TURN_COMMITTED,
+    WORLD_TURN_ABORTED
+} world_turn_status_val;      /* (name avoids the clash with the
+                              * world_turn_status() query below) */
 
 /* Open the ONE turn a session may hold (NULL if one is already
  * open — a user has one act in flight at a time). The base is the
- * visible present's seq (acta_now) at open. */
-acta_turn *acta_turn_open(acta *a, acta_actor who);
-acta_turn_status_val acta_turn_status(const acta_turn *t);
+ * visible present's seq (world_now) at open. */
+world_turn *world_turn_open(world *a, world_actor who);
+world_turn_status_val world_turn_status(const world_turn *t);
 
 /* Read an object in the turn's PROVISIONAL world (the visible
  * present + the turn's buffered acts). Reading enters the
  * read-set: commit must prove the object present and unchanged
  * since the base. */
-const char *acta_turn_read(acta_turn *t, acta_obj_id id);
+const char *world_turn_read(world_turn *t, world_obj_id id);
 
 /* Buffer acts — NO entry exists until commit (the ledger is
  * untouched; the dump does not move). Availability is checked
  * against the PROVISIONAL state at buffer time (K4). Returns the
  * minted id (creates), 1 (acts/erases), or 0 on refusal. */
-acta_obj_id acta_turn_create(acta_turn *t, const char *type,
+world_obj_id world_turn_create(world_turn *t, const char *type,
                               const char *fields_json);
-int         acta_turn_act(acta_turn *t, acta_obj_id id,
+int         world_turn_act(world_turn *t, world_obj_id id,
                            const char *verb, const char *fields_json);
-int         acta_turn_erase(acta_turn *t, acta_obj_id id);
+int         world_turn_erase(world_turn *t, world_obj_id id);
 
 /* The provisional fields of one object (NULL if absent). */
-const char *acta_turn_get(acta_turn *t, acta_obj_id id);
+const char *world_turn_get(world_turn *t, world_obj_id id);
 
 /* Commit: validate the read-set against the base (every read
  * object present and last-touched at or before the base world),
@@ -744,20 +744,20 @@ const char *acta_turn_get(acta_turn *t, acta_obj_id id);
  * nothing applied, conflicts queryable), -1 bad state (closed or
  * empty turn, NULL). The turn is an optimistic transaction —
  * Harris, Marlow, Peyton Jones & Herlihy, PPoPP'05. */
-int acta_turn_commit(acta_turn *t);
+int world_turn_commit(world_turn *t);
 
 /* The actor's visible override: commit despite the conflicts. */
-int acta_turn_force(acta_turn *t);
+int world_turn_force(world_turn *t);
 
 /* The conflicts: read-set members whose visible state differs
  * from the base world. Written to out (up to max); count
  * returned. */
-size_t acta_turn_conflicts(const acta_turn *t, acta_obj_id *out,
+size_t world_turn_conflicts(const world_turn *t, world_obj_id *out,
                             size_t max);
 
 /* Abort: the turn never happened — nothing was committed, and the
  * minted ids are never handed out again. */
-void acta_turn_abort(acta_turn *t);
+void world_turn_abort(world_turn *t);
 
 /* ---- K3: derived settlement --------------------------------------- */
 
@@ -766,37 +766,37 @@ void acta_turn_abort(acta_turn *t);
  * membership version, derive -> its value stamp), so the next
  * settle recomputes exactly what a change dirties. Values read
  * through one reader are borrowed until its next call. */
-typedef struct acta_read acta_read;
+typedef struct world_read world_read;
 
-const char *acta_read_fields(acta_read *r, acta_obj_id id);
-bool        acta_read_has(acta_read *r, acta_obj_id id);
-acta_seq    acta_read_stamp(acta_read *r, acta_obj_id id);
-size_t      acta_read_each(acta_read *r, acta_obj_id *out,
+const char *world_read_fields(world_read *r, world_obj_id id);
+bool        world_read_has(world_read *r, world_obj_id id);
+world_seq    world_read_stamp(world_read *r, world_obj_id id);
+size_t      world_read_each(world_read *r, world_obj_id *out,
                            size_t max);   /* the world's ids — the
                                              membership dependency */
-double      acta_read_derive(acta_read *r, const char *name);
+double      world_read_derive(world_read *r, const char *name);
 
-typedef double (*acta_derive_fn)(void *ctx, acta_read *r);
+typedef double (*world_derive_fn)(void *ctx, world_read *r);
 
 /* Register a derived value. fn must be a pure function of what it
  * reads through r (it must not touch the kernel: no commits, no
  * turns — reading is all settlement gives it). */
-acta_derive *acta_derive_new(acta *a, const char *name,
-                              acta_derive_fn fn, void *ctx);
+world_derive *world_derive_new(world *a, const char *name,
+                              world_derive_fn fn, void *ctx);
 
 /* Settle every dirty derive against the PRESENTED world (the
  * visible present + the open turn's buffered acts), each AT MOST
  * ONCE per settle, dependencies first. A dependency cycle refuses:
  * the cycling derives are flagged in error and read NaN until
  * their inputs change. Returns the count evaluated. */
-size_t acta_settle(acta *a);
+size_t world_settle(world *a);
 
-double acta_derive_value(const acta *a, const char *name); /* NaN when
+double world_derive_value(const world *a, const char *name); /* NaN when
                                                   unknown or in error */
-bool   acta_derive_dirty(const acta *a, const char *name);
-bool   acta_derive_error(const acta *a, const char *name);
+bool   world_derive_dirty(const world *a, const char *name);
+bool   world_derive_error(const world *a, const char *name);
 
-/* acta_frame_end settles FIRST: present after settle is the law
+/* world_frame_end settles FIRST: present after settle is the law
  * (the frame the human sees carries settled values). */
 
 /* ---- K4: the verb vocabulary -------------------------------------- */
@@ -805,31 +805,31 @@ typedef struct {
     const char *verb;         /* NULL terminates the table */
     /* availability over the object's CURRENT fields; NULL = the
      * declaration is the affordance (always available). */
-    bool (*afforded)(void *ctx, acta_obj_id id,
+    bool (*afforded)(void *ctx, world_obj_id id,
                      const char *fields_json);
-} acta_verb;
+} world_verb;
 
 typedef struct {
     const char *type;
-    const acta_verb *verbs;  /* static const table; must outlive
+    const world_verb *verbs;  /* static const table; must outlive
                               * the session (the kernel borrows it) */
     void *ctx;                /* passed to every afforded() */
-} acta_type_def;
+} world_type_def;
 
-void acta_vocab_define(acta *a, const acta_type_def *def);
+void world_vocab_define(world *a, const world_type_def *def);
 
 /* The affordance list of an object NOW (the fold is the single
  * source: no second store anywhere). Verbs borrowed from the
  * caller's table; count returned (may exceed max). */
-size_t acta_affordances(const acta *a, acta_obj_id id,
+size_t world_affordances(const world *a, world_obj_id id,
                          const char **out, size_t max);
 /* The same list against the turn's PROVISIONAL world (what the
  * turn may do next). */
-size_t acta_turn_affordances(const acta_turn *t, acta_obj_id id,
+size_t world_turn_affordances(const world_turn *t, world_obj_id id,
                               const char **out, size_t max);
 
 
 #ifdef __cplusplus
 }
 #endif
-#endif /* PLANEX_ACTA_H */
+#endif /* PLANEX_WORLD_H */

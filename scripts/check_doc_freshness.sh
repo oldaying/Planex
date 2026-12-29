@@ -20,7 +20,7 @@
 #      vX.Y.Z" line must equal PLANEX_VERSION in the shipping
 #      header. (The glossary drifted at v0.4 for four versions
 #      before anyone noticed.) Since ADR-0098 the shipping header
-#      is include/planex/acta.h (planex.h retired with the legacy
+#      is include/planex/world.h (planex.h retired with the legacy
 #      face).
 #
 #   3. ADR existence: every ADR-NNNN cited anywhere under docs/ must
@@ -34,8 +34,8 @@
 #      carry it").
 #
 #   5. Kernel-vocabulary pairing (the 2026-12-15 docs-vs-kernel
-#      consistency audit, ADR-0088; repointed at the Acta kernel by
-#      ADR-0098): the kernel's core vocabulary (acta, entry, cursor,
+#      consistency audit, ADR-0088; repointed at the world kernel by
+#      ADR-0098): the kernel's core vocabulary (world, entry, cursor,
 #      fold, justification, tick) must be defined in the glossary —
 #      a checked doc that mentions the substrate and a glossary
 #      without its vocabulary is a silent contradiction.
@@ -96,9 +96,9 @@ find_adr() {
     printf '%s' "$hit"
 }
 
-# Extract the version triple from the shipping header (acta.h since
+# Extract the version triple from the shipping header (world.h since
 # ADR-0098; planex.h retired with the legacy face).
-HEADER_REL="include/planex/acta.h"
+HEADER_REL="include/planex/world.h"
 planex_version() {
     sed -n 's/^#define PLANEX_VERSION "\(.*\)"$/\1/p' "$1/$HEADER_REL" | head -1
 }
@@ -111,15 +111,15 @@ glossary_version() {
 
 # The kernel vocabulary check 5 requires in the glossary: the
 # machine-surface symbol per term (the shipping kernel's header —
-# acta.h since ADR-0098) plus the glossary anchor. Order: term,
+# world.h since ADR-0098) plus the glossary anchor. Order: term,
 # machine symbol, glossary anchor id.
 KERNEL_VOCAB_REQUIREMENTS=(
-    "acta:acta_open:acta"
-    "entry:acta_entry:entry"
-    "cursor:acta_undo:cursor"
-    "fold:acta_fold:fold"
-    "justification:acta_why:justification"
-    "tick:acta_now:tick"
+    "world:world_open:world"
+    "entry:world_entry:entry"
+    "cursor:world_undo:cursor"
+    "fold:world_fold:fold"
+    "justification:world_why:justification"
+    "tick:world_now:tick"
 )
 
 # Extract the "Status: vX" version from the shipping header's

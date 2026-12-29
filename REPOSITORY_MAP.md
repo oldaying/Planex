@@ -11,8 +11,8 @@
 
 | What you want | Where |
 | --- | --- |
-| The shipping kernel (the Acta kernel, ADR-0097/0098/0099) | `src/acta/` `include/planex/acta.h` `tests/test_acta.c` |
-| The canonical tour / the pixel tour / the window tour | `examples/acta_counter.c` `examples/acta_pixels.c` `examples/acta_window.c` |
+| The shipping kernel (the world kernel, ADR-0097/0098/0099) | `src/world/` `include/planex/world.h` `tests/test_world.c` |
+| The canonical tour / the pixel tour / the window tour | `examples/world_counter.c` `examples/world_pixels.c` `examples/world_window.c` |
 | Theory docs, ADRs, concepts | `docs/` |
 | Research measurement data (append-only) | `instruments/intentflow/observations/` |
 | Quality scripts (auditors/checkers) | `scripts/` |
@@ -24,7 +24,7 @@
 
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
-| `src/acta/` `include/planex/acta.h` `tests/test_acta.c` | **The Acta kernel (ADR-0097): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100; restore since ADR-0103; the closure-aware guard since ADR-0104; adoption since ADR-0105; the damage box + region render since ADR-0106; the world session (objects/turns/settlement/vocabulary) since ADR-0114** | 2026-12-27 → now | 8 src + 1 header + 1 battery (188 laws) + the world tour | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
+| `src/world/` `include/planex/world.h` `tests/test_world.c` | **The world kernel (ADR-0097, named Acta through v0.19.0; renamed at ADR-0115): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100; restore since ADR-0103; the closure-aware guard since ADR-0104; adoption since ADR-0105; the damage box + region render since ADR-0106; the world session (objects/turns/settlement/vocabulary) since ADR-0114; the kernel name = the thesis since ADR-0115** | 2026-12-27 → now | 8 src + 1 header + 1 battery (188 laws) + the world tour | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
 | `examples/` | The canonical tour + the pixel tour + the window tour (X11, ADR-0102) | ADR-0097/0099/0102 | 6 files (3 tours + 3 goldens) | ✓ golden regression (+ the Xvfb window smoke) | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
@@ -39,21 +39,21 @@
 
 ## Per-layer responsibilities
 
-### 1. The shipping layer (the Acta kernel, `src/acta/` + `include/planex/acta.h` + `tests/`)
+### 1. The shipping layer (the world kernel, `src/world/` + `include/planex/world.h` + `tests/`)
 
 The implementation of the paradigm the root `README.md` describes: the
-Acta kernel — an append-only, attested ledger of acts where state ≡ fold
+world kernel — an append-only, attested ledger of acts where state ≡ fold
 over the visible prefix, eight essence-derived laws as the whole public
-face (tick / acta / behavior / trace / present / act / protocol /
+face (tick / world / behavior / trace / present / act / protocol /
 constants), C17, zero dependencies; the pixel channel (raster + BMP,
 ADR-0099) renders the committed frame's declared visuals. `Makefile` and
-`CMakeLists.txt` govern this layer (+ the tours). Namespace `acta_*`.
+`CMakeLists.txt` govern this layer (+ the tours). Namespace `world_*`.
 **This is the current user surface.**
 
 ### 2. The examples layer (`examples/`)
 
-The canonical tour (`acta_counter.c`), the pixel tour (`acta_pixels.c`),
-and the window tour (`acta_window.c`, X11-only, conditionally built —
+The canonical tour (`world_counter.c`), the pixel tour (`world_pixels.c`),
+and the window tour (`world_window.c`, X11-only, conditionally built —
 the pixel channel's first platform consumer, ADR-0102), each with its
 committed golden — the eight laws exercised end to end, byte-identical
 across runs (wall time excluded by contract), plus one deterministic

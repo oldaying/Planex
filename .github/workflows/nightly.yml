@@ -6,7 +6,7 @@ name: Nightly
 #
 # Current tenants (after ADR-0098's contraction):
 #   1. The five-mutation baseline (scripts/mutation_baseline.sh,
-#      ADR-0061 P2c, repointed at src/acta/core.c by ADR-0098) —
+#      ADR-0061 P2c, repointed at src/world/core.c by ADR-0098) —
 #      each mutant injects, rebuilds, and runs the 113-law battery;
 #      minutes total, and its value is "still 5/5 killed" as a daily
 #      re-measurement, not a per-push block.
@@ -18,7 +18,7 @@ name: Nightly
 # RETIRED with the legacy line (ADR-0098): the fuzz campaign leg 1
 # (make fuzz-edit-visual, ADR-0090) — its target was the retired
 # text-visual stratum (src/present/edit_visual.c). The fuzzing SLOT
-# stays reserved; the Acta kernel's own campaign (a ledger/serializer
+# stays reserved; the world kernel's own campaign (a ledger/serializer
 # walk) is a registered future leg, not shipped in this batch.
 #
 # New slow gates (fuzzing campaigns, extended sanitizer matrices,
@@ -36,15 +36,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install deps
         run: sudo apt-get update && sudo apt-get install -y make build-essential
-      - name: The fuzz campaign (ADR-0101 — the Acta harness, ASan+UBSan oracle, bounded budget)
-        # ADR-0090's dual-driver shape repointed at the Acta kernel:
+      - name: The fuzz campaign (ADR-0101 — the world harness, ASan+UBSan oracle, bounded budget)
+        # ADR-0090's dual-driver shape repointed at the world kernel:
         # the standalone splitmix64 walk, 20k bounded iterations,
         # fixed default seed — reproducible and reportable, never a
         # hung runner. The twin-session oracle (I5) and the seven
         # invariants run under sanitizers; any failure is a RED
         # nightly with the failing seed in the log.
         run: |
-          make fuzz_acta CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=address,undefined" ITERS=20000
+          make fuzz_world CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=address,undefined" ITERS=20000
       - name: Six-mutation baseline (ADR-0061 P2c — must stay 6/6 killed; M6 joined at ADR-0100)
         # A survivor is a RED nightly: the battery's assertions
         # regressed against the five registered mutants. The script

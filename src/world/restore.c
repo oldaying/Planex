@@ -1,14 +1,14 @@
 /*
- * restore.c — the Acta kernel's law L2, the persistence half: the
+ * restore.c — the world kernel's law L2, the persistence half: the
  * restore leg (ADR-0103).
  *
  * ADR-0100 handed the folded prefix to the caller as ARCHIVE TEXT —
  * canonical dump lines, stitchable in order — and registered the gap
  * this file closes: "a session-restore format (archive → new
  * session) is not in the kernel." Restore is that format's read
- * half, and it obeys the one discipline that makes it Acta's
+ * half, and it obeys the one discipline that makes it world's
  * instead of a feature: THE SINGLE GATE. A restored entry is a real
- * entry — appended by acta__commit like any other act, auditable,
+ * entry — appended by world__commit like any other act, auditable,
  * undoable, re-dumpable. There is no bulk-load back door, no
  * identity forging (the parser REFUSES a seq the session will not
  * assign, and a tick that disagrees with it), and no second clock
@@ -20,7 +20,7 @@
  *
  * The inverse table: every field the dump writes, the parser reads;
  * every field the dump omits (wall_ms — display-only, never causal)
- * the parser does not accept. The typed header (acta_meta) is not a
+ * the parser does not accept. The typed header (world_meta) is not a
  * dump column — it is REBUILT from the payload by the writers'
  * inverse table (dispatch's {"machine","on","from","to"}, the
  * command's {"on"}, the protocol writers' {"name"} → machine), so a
@@ -33,11 +33,11 @@
  * mid-replay failure left is allocation, and its rollback is
  * internal (the kernel never leaves a half-restored ledger visible).
  *
- * Plane tag: ACTA-CORE (the ledger's persistence; no derived law is
+ * Plane tag: WORLD-CORE (the ledger's persistence; no derived law is
  * consulted — behaviors, mounts and handles are caller-owned
  * objects a replay rebuilds HISTORY for, not live pointers).
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -45,11 +45,11 @@
 /* ================= the parsed line ================================= */
 
 typedef struct {
-    acta_seq  seq;
-    acta_seq  tick;
-    int       human;      /* 1 = ACTA_HUMAN, 0 = ACTA_MACHINE */
+    world_seq  seq;
+    world_seq  tick;
+    int       human;      /* 1 = WORLD_HUMAN, 0 = WORLD_MACHINE */
     char     *kind;       /* owned */
-    acta_seq *just;       /* owned array; NULL iff njust == 0 */
+    world_seq *just;       /* owned array; NULL iff njust == 0 */
     int       njust;
     char     *payload;    /* owned; "" when the line ended bare */
 } rline;
@@ -67,10 +67,10 @@ static void rline_scrub(rline *r)
 /* Parse a decimal field, digits only. min1: require >= 1 (seqs and
  * justs are 1-based; a 0 is malformed, not zero-padded). Refuses
  * overflow (a forged 30-digit instant is not an instant). */
-static int parse_num(const char **pp, acta_seq *out, int min1)
+static int parse_num(const char **pp, world_seq *out, int min1)
 {
     const char *p = *pp;
-    acta_seq v = 0;
+    world_seq v = 0;
     int any = 0;
     while (*p >= '0' && *p <= '9') {
         int d = *p - '0';
@@ -108,9 +108,9 @@ static int parse_line(const char **pp, rline *out)
     const char *nl = strchr(p, '\n');
     const char *end = nl ? nl : (p + strlen(p));
     const char *q;
-    acta_seq v;
+    world_seq v;
     int i, njust = 0;
-    acta_seq *justv = NULL;
+    world_seq *justv = NULL;
 
     memset(out, 0, sizeof(*out));
 
@@ -185,7 +185,7 @@ static int parse_line(const char **pp, rline *out)
          * hypothetical under-fill reads 0 — which the caller's
          * `just < 1` validation refuses (safe by construction,
          * and provable for the static analyzer) */
-        justv = (acta_seq *)calloc((size_t)njust, sizeof(acta_seq));
+        justv = (world_seq *)calloc((size_t)njust, sizeof(world_seq));
         if (!justv) { rline_scrub(out); return 0; }
         i = 0;
         r = p;
@@ -249,7 +249,7 @@ static int parse_line(const char **pp, rline *out)
 static char *find_value(char *payload, const char *key, char **endp)
 {
     size_t len;
-    const char *v = acta__payload_value(payload, key, &len);
+    const char *v = world__payload_value(payload, key, &len);
     if (!v) return NULL;
     *endp = (char *)(v + len);   /* payload is mutable here by
                                   * contract; the cast carries the
@@ -265,7 +265,7 @@ static char *find_value(char *payload, const char *key, char **endp)
  * is absent or its value unterminated. Same grammar as the
  * writers' inverse table: flat first occurrence, no escaping in
  * the kernel writers' own fields. */
-const char *acta__payload_value(const char *payload, const char *key,
+const char *world__payload_value(const char *payload, const char *key,
                                 size_t *len_out)
 {
     char pat[24];
@@ -289,7 +289,7 @@ const char *acta__payload_value(const char *payload, const char *key,
 /* Replay one parsed line through the single gate. Returns the seq
  * the gate assigned (== r->seq on success) or 0 on failure (the
  * allocation path only — everything semantic was pre-validated). */
-static acta_seq replay_one(acta *a, rline *r)
+static world_seq replay_one(world *a, rline *r)
 {
     char *scan;             /* a WORKING copy: the meta values are
                              * terminated here, never in the payload
@@ -303,10 +303,10 @@ static acta_seq replay_one(acta *a, rline *r)
     char *ends[5] = { NULL, NULL, NULL, NULL, NULL };
     const char *machine = NULL, *on = NULL, *from = NULL, *to = NULL;
     const char *protocol_name = NULL;
-    acta_seq got;
+    world_seq got;
     int nv = 0, i;
 
-    scan = acta_strdup(r->payload);   /* never NULL: "" at minimum */
+    scan = world_strdup(r->payload);   /* never NULL: "" at minimum */
     if (!scan) return 0;
 
     /* the dispatch shape: all four header fields in the payload
@@ -333,8 +333,8 @@ static acta_seq replay_one(acta *a, rline *r)
     /* temporary termination lives in the scan copy only; the gate
      * strdups both the meta pointers AND the pristine payload */
     for (i = 0; i < nv; i++) *ends[i] = '\0';
-    got = acta__commit(a, r->kind, r->payload, r->just, r->njust,
-                       r->human ? ACTA_HUMAN : ACTA_MACHINE,
+    got = world__commit(a, r->kind, r->payload, r->just, r->njust,
+                       r->human ? WORLD_HUMAN : WORLD_MACHINE,
                        machine ? machine : protocol_name,
                        on, from, to);
     free(scan);
@@ -343,12 +343,12 @@ static acta_seq replay_one(acta *a, rline *r)
 
 /* ================= the public face ================================ */
 
-long acta_restore(acta *a, const char *archive_text)
+long world_restore(world *a, const char *archive_text)
 {
     rline *rs = NULL;
     size_t nrs = 0, caprs = 0, j;
     const char *p;
-    acta_seq expect;
+    world_seq expect;
     long restored = 0;
     size_t start_n, start_cursor, i;
 
@@ -364,7 +364,7 @@ long acta_restore(acta *a, const char *archive_text)
      * mutated until every line agrees with the session it is about
      * to continue: an archive restores whole or not at all. */
     p = archive_text;
-    expect = (acta_seq)a->n + 1;
+    expect = (world_seq)a->n + 1;
     while (*p) {
         rline r;
         if (!parse_line(&p, &r)) { rline_scrub(&r); goto refuse; }
@@ -381,7 +381,7 @@ long acta_restore(acta *a, const char *archive_text)
          * dump is not a stitched archive. The caller hands the
          * segments (plus the dump's live tail) — the recipe is in
          * the header and ADR-0103's Decision 6 */
-        if (strcmp(r.kind, "acta.compact") == 0) {
+        if (strcmp(r.kind, "world.epoch") == 0) {
             rline_scrub(&r);
             goto refuse;
         }
@@ -420,10 +420,10 @@ long acta_restore(acta *a, const char *archive_text)
         if (replay_one(a, &rs[i]) != rs[i].seq) {
             size_t k;
             for (k = start_n - a->base; k < a->n - a->base; k++)
-                acta_free_rec(&a->entries[k]);
+                world_free_rec(&a->entries[k]);
             if (a->n - a->base < a->cap)
                 memset(&a->entries[a->n - a->base], 0,
-                       sizeof(acta_rec));
+                       sizeof(world_rec));
             a->n = start_n;
             a->cursor = start_cursor;
             goto refuse;
@@ -436,7 +436,7 @@ long acta_restore(acta *a, const char *archive_text)
     /* K1 (ADR-0114): the mint resyncs past every world.create id
      * in the restored prefix — a restored world must never collide
      * with a newly minted identity */
-    acta__world_resync_mint(a);
+    world__resync_mint(a);
     return restored;
 
 refuse:

@@ -1,6 +1,6 @@
 name: CI
 
-# The Acta tree (ADR-0097/0098): one kernel, one battery, one tour,
+# The world tree (ADR-0097/0098): one kernel, one battery, one tour,
 # plus the self-contained instruments arm. The legacy-heavy steps
 # this file carried through v0.10 (the 41-suite manifest, the 108-law
 # tape battery, the Xvfb window smokes, the AT-SPI bridge probe, the
@@ -65,21 +65,21 @@ jobs:
           cmp build/if5c_calc_undo.bmp instruments/intentflow/derivation/client/tests/golden/if5c_calc_undo.golden
       - name: The canonical tour vs its golden (ADR-0097)
         run: |
-          ./build/acta_counter > /tmp/tour.out
-          sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/acta_counter.expected > /tmp/tour.exp
+          ./build/world_counter > /tmp/tour.out
+          sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/world_counter.expected > /tmp/tour.exp
           sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/tour.out > /tmp/tour.act
-          diff /tmp/tour.exp /tmp/tour.act && echo "golden: acta_counter byte-identical (normalized)"
+          diff /tmp/tour.exp /tmp/tour.act && echo "golden: world_counter byte-identical (normalized)"
       - name: Determinism probe (the master law, M.1)
         # Two runs, two dumps — identical (wall_ms excluded by
         # contract). Cheap enough to assert on every push.
         run: |
-          ./build/acta_counter > /tmp/run1.out
-          ./build/acta_counter > /tmp/run2.out
+          ./build/world_counter > /tmp/run1.out
+          ./build/world_counter > /tmp/run2.out
           cmp /tmp/run1.out /tmp/run2.out && echo "determinism: two tours identical"
-      - name: Config-file consumer test (ADR-0080, repointed at Acta)
+      - name: Config-file consumer test (ADR-0080, repointed at world)
         # find_package(planex) from an installed prefix — fails on any
         # export regression (missing targets, wrong lib name, absolute
-        # paths). The consumer compiles against acta.h since ADR-0098.
+        # paths). The consumer compiles against world.h since ADR-0098.
         run: |
           set -e
           cmake --install build --prefix /tmp/planex-inst
@@ -95,13 +95,13 @@ jobs:
           target_link_libraries(demo PRIVATE planex::planex_lib)
           CM
           cat > consumer.c <<'CM'
-          #include <planex/acta.h>
+          #include <planex/world.h>
           #include <stdio.h>
           int main(void) {
-              acta *a = acta_open("consumer");
-              acta_seq s = acta_commit(a, "demo.hello", "{}", NULL, 0, ACTA_HUMAN, NULL);
+              world *a = world_open("consumer");
+              world_seq s = world_commit(a, "demo.hello", "{}", NULL, 0, WORLD_HUMAN, NULL);
               printf("consumer ok: seq=%lld\n", (long long)s);
-              acta_close(a);
+              world_close(a);
               return s == 1 ? 0 : 1;
           }
           CM
@@ -117,9 +117,9 @@ jobs:
         run: |
           Xvfb :99 -screen 0 320x240x24 &
           sleep 1
-          DISPLAY=:99 ./build/acta_window > /tmp/window.out
-          diff examples/acta_window.expected /tmp/window.out && echo "golden: acta_window byte-identical"
-          DISPLAY=:99 ./build/acta_window > /tmp/window2.out
+          DISPLAY=:99 ./build/world_window > /tmp/window.out
+          diff examples/world_window.expected /tmp/window.out && echo "golden: world_window byte-identical"
+          DISPLAY=:99 ./build/world_window > /tmp/window2.out
           cmp /tmp/window.out /tmp/window2.out && echo "determinism: two window sessions identical"
       - name: Build-system sync gate (Gate 13)
         # Every examples/*.c in BOTH build lists, every src/*.c
@@ -132,7 +132,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build (cmake, warnings are errors)
-        # /WX is the MSVC -Werror equivalent. The Acta kernel and the
+        # /WX is the MSVC -Werror equivalent. The world kernel and the
         # instruments are dependency-free portable C17 — no vcpkg
         # matrix needed since ADR-0098 (the freetype/harfbuzz legs
         # belonged to the retired text stack).
@@ -182,20 +182,20 @@ jobs:
         # second run proves determinism (the golden discipline —
         # no wall time, no addresses, nothing display-specific).
         run: |
-          $ex = ".\build\Release\acta_window_win32.exe"
+          $ex = ".\build\Release\world_window_win32.exe"
           if (-not (Test-Path $ex)) {
             Write-Host "FAILED: $ex missing (the WIN32_DEMOS build skipped?)"
             exit 1
           }
           & $ex > $env:TEMP\win32.out
           if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: exit $LASTEXITCODE"; Get-Content $env:TEMP\win32.out; exit 1 }
-          $diff = Compare-Object (Get-Content examples/acta_window_win32.expected) (Get-Content $env:TEMP\win32.out)
+          $diff = Compare-Object (Get-Content examples/world_window_win32.expected) (Get-Content $env:TEMP\win32.out)
           if ($diff) {
             Write-Host "FAILED: golden drift:"
             $diff | Select-Object -First 10 | ForEach-Object { Write-Host "$($_.SideIndicator) $($_.InputObject)" }
             exit 1
           }
-          Write-Host "golden: acta_window_win32 byte-identical"
+          Write-Host "golden: world_window_win32 byte-identical"
           & $ex > $env:TEMP\win32b.out
           if ((Get-FileHash $env:TEMP\win32.out).Hash -ne (Get-FileHash $env:TEMP\win32b.out).Hash) {
             Write-Host "FAILED: two runs differ (determinism)"
@@ -238,7 +238,7 @@ jobs:
       - name: The stdout tours vs their goldens
         run: |
           set -e
-          for ex in acta_counter acta_pixels; do
+          for ex in world_counter world_pixels; do
             ./build/$ex > /tmp/$ex.out
             sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$ex.expected > /tmp/$ex.exp
             sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/$ex.out > /tmp/$ex.act
@@ -254,14 +254,14 @@ jobs:
         # second run proves determinism.
         run: |
           set -e
-          EX=./build/acta_window_cocoa
+          EX=./build/world_window_cocoa
           if [ ! -x "$EX" ]; then
             echo "FAILED: $EX missing (the COCOA_DEMOS build skipped?)"
             exit 1
           fi
           "$EX" > /tmp/cocoa.out
-          diff examples/acta_window_cocoa.expected /tmp/cocoa.out
-          echo "golden: acta_window_cocoa byte-identical"
+          diff examples/world_window_cocoa.expected /tmp/cocoa.out
+          echo "golden: world_window_cocoa byte-identical"
           "$EX" > /tmp/cocoa2.out
           cmp /tmp/cocoa.out /tmp/cocoa2.out
           echo "determinism: two cocoa window sessions identical"

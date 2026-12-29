@@ -1,5 +1,5 @@
 /*
- * world.c — the Acta kernel's world session (ADR-0114): K1 the
+ * world.c — the world kernel's world session (ADR-0114): K1 the
  * world of objects, K2 the turn, K4 the verb vocabulary.
  *
  * THE THIRD EDITION'S FACE, MOUNTED ON THE LEDGER. The design line
@@ -8,8 +8,8 @@
  * Interfaces", Human-Computer Interaction 1(4), 1985 — the
  * model-world metaphor: "the interface is itself a world where
  * the user can act"), and it derives four mechanisms from that
- * stance. Here they land on Acta's single gate, which is what
- * makes them Acta's instead of a parallel universe: every
+ * stance. Here they land on world's single gate, which is what
+ * makes them world's instead of a parallel universe: every
  * world.create, world.act, world.erase and every turn-committed
  * act is a REAL ENTRY — auditable, undoable, re-dumpable. The
  * world is a fold of its entries; the turn is the one place the
@@ -32,7 +32,7 @@
  * read-set is proven against the base world: every read object
  * present and unchanged since the base. The stale case refuses
  * loudly — the conflict list is the actor's information, and
- * acta_turn_force is the actor's visible decision to override.
+ * world_turn_force is the actor's visible decision to override.
  *
  * K4 THE VOCABULARY. Verbs belong to types, availability is a
  * function of the object's CURRENT fields, and both the gate and
@@ -48,11 +48,11 @@
  * entries fold freely (no guard refuses them); the world survives
  * its own compaction with state byte-identical (law K1.9).
  *
- * Plane tag: ACTA-CORE for the fold reader (world_at is a fold),
- * ACTA-DERIVED for the turn and the vocabulary (pure machinery
+ * Plane tag: WORLD-CORE for the fold reader (world_at is a fold),
+ * WORLD-DERIVED for the turn and the vocabulary (pure machinery
  * whose only mutation is the single gate).
  */
-#include "acta_internal.h"
+#include "world_internal.h"
 
 #include <stdio.h>
 
@@ -106,10 +106,10 @@ static char *payload_value(const char *payload, const char *key)
 }
 
 /* extract the id (the leading "id":N) */
-static acta_obj_id payload_id(const char *payload)
+static world_obj_id payload_id(const char *payload)
 {
     const char *p = strstr(payload, "\"id\":");
-    acta_obj_id v = 0;
+    world_obj_id v = 0;
     if (!p) return 0;
     p += 5;
     while (*p >= '0' && *p <= '9') {
@@ -135,14 +135,14 @@ static const char *payload_fields(const char *payload, size_t *n)
 
 /* apply one world entry's effect to a resolved object */
 static void apply_entry(const char *kind, const char *payload,
-                        acta__wobj *w, acta_seq stamp)
+                        world__wobj *w, world_seq stamp)
 {
     char *type, *copy;
     const char *f;
     size_t n;
 
     if (strcmp(kind, "world.erase") == 0) {
-        acta__wobj_clear(w);
+        world__wobj_clear(w);
         w->stamp = stamp;
         return;
     }
@@ -175,7 +175,7 @@ static void apply_entry(const char *kind, const char *payload,
 }
 
 /* does this entry speak about object id? */
-static int entry_touches(const acta_entry *e, acta_obj_id id)
+static int entry_touches(const world_entry *e, world_obj_id id)
 {
     return strncmp(e->kind, "world.", 6) == 0 &&
            payload_id(e->payload) == id;
@@ -183,7 +183,7 @@ static int entry_touches(const acta_entry *e, acta_obj_id id)
 
 /* ================= the world fold (K1) ============================= */
 
-void acta__wobj_clear(acta__wobj *w)
+void world__wobj_clear(world__wobj *w)
 {
     free(w->type);
     free(w->fields);
@@ -191,15 +191,15 @@ void acta__wobj_clear(acta__wobj *w)
     w->fields = NULL;
 }
 
-void acta__wobj_free(acta__wobj *w)
+void world__wobj_free(world__wobj *w)
 {
-    acta__wobj_clear(w);
+    world__wobj_clear(w);
 }
 
 /* resolve one object as of the visible prefix [1..upto]:
  * the epoch snapshot (the world at the fold) + the live window. */
-int acta__world_at(const acta *a, acta_obj_id id, acta_seq upto,
-                   acta__wobj *out)
+int world__at(const world *a, world_obj_id id, world_seq upto,
+                   world__wobj *out)
 {
     size_t i;
     int present = 0;
@@ -207,13 +207,13 @@ int acta__world_at(const acta *a, acta_obj_id id, acta_seq upto,
     memset(out, 0, sizeof(*out));
     out->id = id;
     if (!a || id <= 0) return 0;
-    if (upto < (acta_seq)a->base) return -1;    /* folded away */
+    if (upto < (world_seq)a->base) return -1;    /* folded away */
 
     for (i = 0; i < a->n_world_epoch; i++) {
         if (a->world_epoch[i].id == id) {
             if (a->world_epoch[i].fields) {
-                char *t = acta_strdup(a->world_epoch[i].type);
-                char *f = acta_strdup(a->world_epoch[i].fields);
+                char *t = world_strdup(a->world_epoch[i].type);
+                char *f = world_strdup(a->world_epoch[i].fields);
                 if (t && f) {
                     free(out->type);
                     free(out->fields);
@@ -230,7 +230,7 @@ int acta__world_at(const acta *a, acta_obj_id id, acta_seq upto,
         }
     }
     for (i = a->base + 1; i <= (size_t)upto && i <= a->n; i++) {
-        const acta_entry *e = &a->entries[i - 1 - a->base].pub;
+        const world_entry *e = &a->entries[i - 1 - a->base].pub;
         if (!entry_touches(e, id)) continue;
         apply_entry(e->kind, e->payload, out, e->seq);
         present = (out->fields != NULL);
@@ -241,23 +241,23 @@ int acta__world_at(const acta *a, acta_obj_id id, acta_seq upto,
 /* the provisional resolution: the visible present + the open
  * turn's buffered acts — the PRESENTED world (settle and frame
  * build against it; the turn's acts carry stamps base+j) */
-int acta__world_prov(const acta *a, acta_obj_id id, acta__wobj *out)
+int world__prov(const world *a, world_obj_id id, world__wobj *out)
 {
-    const struct acta_turn *t;
+    const struct world_turn *t;
     size_t j;
     int present;
 
-    present = acta__world_at(a, id, (acta_seq)a->cursor, out);
+    present = world__at(a, id, (world_seq)a->cursor, out);
     if (present < 0 || !a) return present;
     t = a->open_turn;
-    if (!t || t->status != ACTA_TURN_OPEN) return present;
+    if (!t || t->status != WORLD_TURN_OPEN) return present;
 
     for (j = 0; j < t->nacts; j++) {
         const tact *ac = &t->acts[j];
         if (ac->id != id) continue;
         if (ac->kind == TACT_CREATE) {
-            char *ty = acta_strdup(ac->type);
-            char *fl = acta_strdup(ac->fields);
+            char *ty = world_strdup(ac->type);
+            char *fl = world_strdup(ac->fields);
             if (ty && fl) {
                 free(out->type);
                 free(out->fields);
@@ -268,15 +268,15 @@ int acta__world_prov(const acta *a, acta_obj_id id, acta__wobj *out)
                 free(fl);
             }
         } else if (ac->kind == TACT_ACT) {
-            char *fl = acta_strdup(ac->fields);
+            char *fl = world_strdup(ac->fields);
             if (fl) {
                 free(out->fields);
                 out->fields = fl;
             }
         } else {                    /* TACT_ERASE */
-            acta__wobj_clear(out);
+            world__wobj_clear(out);
         }
-        out->stamp = t->base + (acta_seq)(j + 1);
+        out->stamp = t->base + (world_seq)(j + 1);
         present = (out->fields != NULL);
     }
     return present;
@@ -284,28 +284,28 @@ int acta__world_prov(const acta *a, acta_obj_id id, acta__wobj *out)
 
 /* the membership stamp: the last visible create/erase; the turn's
  * buffered create/erase acts ride on top (provisional) */
-acta_seq acta__member_stamp(const acta *a, int provisional)
+world_seq world__member_stamp(const world *a, int provisional)
 {
-    const struct acta_turn *t;
-    acta_seq m = 0;
+    const struct world_turn *t;
+    world_seq m = 0;
     size_t i;
 
     if (!a) return 0;
-    if (a->n_world_epoch > 0) m = (acta_seq)a->base;
+    if (a->n_world_epoch > 0) m = (world_seq)a->base;
     for (i = a->base + 1; i <= a->cursor && i <= a->n; i++) {
-        const acta_entry *e = &a->entries[i - 1 - a->base].pub;
+        const world_entry *e = &a->entries[i - 1 - a->base].pub;
         if (strcmp(e->kind, "world.create") == 0 ||
             strcmp(e->kind, "world.erase") == 0)
             m = e->seq;
     }
     if (provisional) {
         t = a->open_turn;
-        if (t && t->status == ACTA_TURN_OPEN) {
+        if (t && t->status == WORLD_TURN_OPEN) {
             size_t j;
             for (j = 0; j < t->nacts; j++) {
                 if (t->acts[j].kind == TACT_CREATE ||
                     t->acts[j].kind == TACT_ERASE)
-                    m = t->base + (acta_seq)(j + 1);
+                    m = t->base + (world_seq)(j + 1);
             }
         }
     }
@@ -313,33 +313,33 @@ acta_seq acta__member_stamp(const acta *a, int provisional)
 }
 
 /* the world at upto as a full map (compaction's snapshot) */
-int acta__world_snapshot(const acta *a, acta_seq upto,
-                         acta__wobj **out, size_t *nout)
+int world__snapshot(const world *a, world_seq upto,
+                         world__wobj **out, size_t *nout)
 {
-    acta__wobj *arr = NULL;
+    world__wobj *arr = NULL;
     size_t n = 0, cap = 0, i;
 
     *out = NULL;
     *nout = 0;
-    if (!a || upto < (acta_seq)a->base) return -1;
+    if (!a || upto < (world_seq)a->base) return -1;
 
     for (i = 0; i < a->n_world_epoch; i++) {
         if (!a->world_epoch[i].fields) continue;   /* tombstone */
         if (n == cap) {
             cap = cap ? cap * 2 : 8;
-            arr = (acta__wobj *)realloc(arr, cap * sizeof(*arr));
+            arr = (world__wobj *)realloc(arr, cap * sizeof(*arr));
             if (!arr) goto fail;
         }
         arr[n].id = a->world_epoch[i].id;
-        arr[n].type = acta_strdup(a->world_epoch[i].type);
-        arr[n].fields = acta_strdup(a->world_epoch[i].fields);
+        arr[n].type = world_strdup(a->world_epoch[i].type);
+        arr[n].fields = world_strdup(a->world_epoch[i].fields);
         arr[n].stamp = a->world_epoch[i].stamp;
         if (!arr[n].type || !arr[n].fields) goto fail;
         n++;
     }
     for (i = a->base + 1; i <= (size_t)upto && i <= a->n; i++) {
-        const acta_entry *e = &a->entries[i - 1 - a->base].pub;
-        acta_obj_id id;
+        const world_entry *e = &a->entries[i - 1 - a->base].pub;
+        world_obj_id id;
         size_t k;
         if (strncmp(e->kind, "world.", 6) != 0) continue;
         id = payload_id(e->payload);
@@ -348,7 +348,7 @@ int acta__world_snapshot(const acta *a, acta_seq upto,
             if (strcmp(e->kind, "world.create") != 0) continue;
             if (n == cap) {
                 cap = cap ? cap * 2 : 8;
-                arr = (acta__wobj *)realloc(arr, cap * sizeof(*arr));
+                arr = (world__wobj *)realloc(arr, cap * sizeof(*arr));
                 if (!arr) goto fail;
             }
             memset(&arr[n], 0, sizeof(arr[n]));
@@ -366,31 +366,31 @@ int acta__world_snapshot(const acta *a, acta_seq upto,
     *nout = n;
     return 0;
 fail:
-    for (i = 0; i < n; i++) acta__wobj_free(&arr[i]);
+    for (i = 0; i < n; i++) world__wobj_free(&arr[i]);
     free(arr);
     return -1;
 }
 
 /* ================= K1: the public world face ====================== */
 
-acta_obj_id acta_world_create(acta *a, const char *type,
-                              const char *fields_json, acta_actor who)
+world_obj_id world_create(world *a, const char *type,
+                              const char *fields_json, world_actor who)
 {
-    acta_obj_id id;
-    acta_buf pb;
-    acta_seq got;
+    world_obj_id id;
+    world_buf pb;
+    world_seq got;
 
     if (!a || bad_token(type) || !fields_json) return 0;
-    if (!acta__type_find(a, type)) return 0;
+    if (!world__type_find(a, type)) return 0;
     id = a->next_obj_id++;
     memset(&pb, 0, sizeof(pb));
-    acta_buf_printf(&pb, "{\"id\":%lld,\"type\":\"%s\",\"fields\":",
+    world_buf_printf(&pb, "{\"id\":%lld,\"type\":\"%s\",\"fields\":",
                     (long long)id, type);
-    acta_buf_puts(&pb, fields_json);
-    acta_buf_putc(&pb, '}');
-    got = acta__commit(a, "world.create", pb.p, NULL, 0, who,
+    world_buf_puts(&pb, fields_json);
+    world_buf_putc(&pb, '}');
+    got = world__commit(a, "world.create", pb.p, NULL, 0, who,
                        NULL, NULL, NULL, NULL);
-    acta_buf_free(&pb);
+    world_buf_free(&pb);
     if (got == 0) {
         /* the gate refused (allocation only): the id was handed to
          * no one — the mint reclaims it, refused creates stay dense */
@@ -400,20 +400,20 @@ acta_obj_id acta_world_create(acta *a, const char *type,
     return id;
 }
 
-acta_seq acta_world_act(acta *a, acta_obj_id id, const char *verb,
-                        const char *fields_json, acta_actor who)
+world_seq world_act(world *a, world_obj_id id, const char *verb,
+                        const char *fields_json, world_actor who)
 {
-    acta__wobj w;
-    acta_buf pb;
-    const acta_type_def *def;
-    const acta_verb *v;
-    acta_seq got;
+    world__wobj w;
+    world_buf pb;
+    const world_type_def *def;
+    const world_verb *v;
+    world_seq got;
 
     if (!a || !verb || !fields_json) return 0;
-    if (acta__world_at(a, id, (acta_seq)a->cursor, &w) != 1) {
+    if (world__at(a, id, (world_seq)a->cursor, &w) != 1) {
         return 0;                    /* absent in the visible present */
     }
-    def = acta__type_find(a, w.type);
+    def = world__type_find(a, w.type);
     if (!def) goto out;
     for (v = def->verbs; v && v->verb; v++) {
         if (strcmp(v->verb, verb) == 0) break;
@@ -422,91 +422,91 @@ acta_seq acta_world_act(acta *a, acta_obj_id id, const char *verb,
     if (v->afforded && !v->afforded(def->ctx, id, w.fields)) goto out;
 
     memset(&pb, 0, sizeof(pb));
-    acta_buf_printf(&pb, "{\"id\":%lld,\"verb\":\"%s\",\"fields\":",
+    world_buf_printf(&pb, "{\"id\":%lld,\"verb\":\"%s\",\"fields\":",
                     (long long)id, verb);
-    acta_buf_puts(&pb, fields_json);
-    acta_buf_putc(&pb, '}');
-    got = acta__commit(a, "world.act", pb.p, NULL, 0, who,
+    world_buf_puts(&pb, fields_json);
+    world_buf_putc(&pb, '}');
+    got = world__commit(a, "world.act", pb.p, NULL, 0, who,
                        NULL, NULL, NULL, NULL);
-    acta_buf_free(&pb);
-    acta__wobj_free(&w);
+    world_buf_free(&pb);
+    world__wobj_free(&w);
     return got;
 out:
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return 0;
 }
 
-acta_seq acta_world_erase(acta *a, acta_obj_id id, acta_actor who)
+world_seq world_erase(world *a, world_obj_id id, world_actor who)
 {
-    acta__wobj w;
-    acta_buf pb;
-    acta_seq got;
+    world__wobj w;
+    world_buf pb;
+    world_seq got;
 
     if (!a) return 0;
-    if (acta__world_at(a, id, (acta_seq)a->cursor, &w) != 1) return 0;
-    acta__wobj_free(&w);
+    if (world__at(a, id, (world_seq)a->cursor, &w) != 1) return 0;
+    world__wobj_free(&w);
     memset(&pb, 0, sizeof(pb));
-    acta_buf_printf(&pb, "{\"id\":%lld}", (long long)id);
-    got = acta__commit(a, "world.erase", pb.p, NULL, 0, who,
+    world_buf_printf(&pb, "{\"id\":%lld}", (long long)id);
+    got = world__commit(a, "world.erase", pb.p, NULL, 0, who,
                        NULL, NULL, NULL, NULL);
-    acta_buf_free(&pb);
+    world_buf_free(&pb);
     return got;
 }
 
-bool acta_world_has(const acta *a, acta_obj_id id)
+bool world_has(const world *a, world_obj_id id)
 {
-    acta__wobj w;
+    world__wobj w;
     int present;
 
     if (!a) return false;
-    present = acta__world_at(a, id, (acta_seq)a->cursor, &w);
-    acta__wobj_free(&w);
+    present = world__at(a, id, (world_seq)a->cursor, &w);
+    world__wobj_free(&w);
     return present == 1;
 }
 
-acta_seq acta_world_stamp(const acta *a, acta_obj_id id)
+world_seq world_stamp(const world *a, world_obj_id id)
 {
-    acta__wobj w;
-    acta_seq s;
+    world__wobj w;
+    world_seq s;
 
     if (!a) return 0;
-    acta__world_at(a, id, (acta_seq)a->cursor, &w);
+    world__at(a, id, (world_seq)a->cursor, &w);
     s = w.fields ? w.stamp : 0;
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return s;
 }
 
-size_t acta_world_each(const acta *a, acta_obj_id *out, size_t max)
+size_t world_each(const world *a, world_obj_id *out, size_t max)
 {
-    acta__wobj *map = NULL;
+    world__wobj *map = NULL;
     size_t n = 0, i, written = 0;
 
     if (!a) return 0;
-    if (acta__world_snapshot(a, (acta_seq)a->cursor, &map, &n) != 0)
+    if (world__snapshot(a, (world_seq)a->cursor, &map, &n) != 0)
         return 0;
     for (i = 0; i < n; i++) {
         if (out && written < max) out[written] = map[i].id;
         written++;
     }
-    for (i = 0; i < n; i++) acta__wobj_free(&map[i]);
+    for (i = 0; i < n; i++) world__wobj_free(&map[i]);
     free(map);
     return written;
 }
 
-const char *acta_world_type(acta *a, acta_obj_id id)
+const char *world_type(world *a, world_obj_id id)
 {
     if (!a) return NULL;
-    acta__wobj_free(&a->wscratch);
-    if (acta__world_at(a, id, (acta_seq)a->cursor, &a->wscratch) != 1)
+    world__wobj_free(&a->wscratch);
+    if (world__at(a, id, (world_seq)a->cursor, &a->wscratch) != 1)
         return NULL;
     return a->wscratch.type;
 }
 
-const char *acta_world_fields(acta *a, acta_obj_id id)
+const char *world_fields(world *a, world_obj_id id)
 {
     if (!a) return NULL;
-    acta__wobj_free(&a->wscratch);
-    if (acta__world_at(a, id, (acta_seq)a->cursor, &a->wscratch) != 1)
+    world__wobj_free(&a->wscratch);
+    if (world__at(a, id, (world_seq)a->cursor, &a->wscratch) != 1)
         return NULL;
     return a->wscratch.fields;
 }
@@ -514,13 +514,13 @@ const char *acta_world_fields(acta *a, acta_obj_id id)
 /* ================= K2: the turn =================================== */
 
 /* the turn is session-scoped: ONE object, reused (the kernel owns
- * it; the pointer is valid while the turn is in flight — acta_close
+ * it; the pointer is valid while the turn is in flight — world_close
  * is the owner of last resort) */
 /* free the buffered acts' owned strings and forget them (the ONE
  * place the buffers die: reset and abort both route here — the
  * discipline ASan checked, after the first draft's abort dropped
  * the count without freeing the strings) */
-static void turn_drop_acts(acta_turn *t)
+static void turn_drop_acts(world_turn *t)
 {
     size_t i;
 
@@ -532,7 +532,7 @@ static void turn_drop_acts(acta_turn *t)
     t->nacts = 0;
 }
 
-static void turn_reset(acta_turn *t, acta *a, acta_actor who)
+static void turn_reset(world_turn *t, world *a, world_actor who)
 {
     turn_drop_acts(t);
     t->nreads = 0;
@@ -540,17 +540,17 @@ static void turn_reset(acta_turn *t, acta *a, acta_actor who)
     t->nconflicts = 0;
     t->a = a;
     t->who = who;
-    t->base = acta_now(a);
-    t->status = ACTA_TURN_OPEN;
-    acta__wobj_free(&t->scratch);
+    t->base = world_now(a);
+    t->status = WORLD_TURN_OPEN;
+    world__wobj_free(&t->scratch);
 }
 
-acta_turn *acta_turn_open(acta *a, acta_actor who)
+world_turn *world_turn_open(world *a, world_actor who)
 {
     if (!a) return NULL;
     if (a->open_turn) return NULL;  /* one turn in flight, ever */
     if (!a->turn_free) {
-        a->turn_free = (acta_turn *)calloc(1, sizeof(*a->turn_free));
+        a->turn_free = (world_turn *)calloc(1, sizeof(*a->turn_free));
         if (!a->turn_free) return NULL;
     }
     turn_reset(a->turn_free, a, who);
@@ -558,12 +558,12 @@ acta_turn *acta_turn_open(acta *a, acta_actor who)
     return a->turn_free;
 }
 
-acta_turn_status_val acta_turn_status(const acta_turn *t)
+world_turn_status_val world_turn_status(const world_turn *t)
 {
-    return t ? (acta_turn_status_val)t->status : ACTA_TURN_ABORTED;
+    return t ? (world_turn_status_val)t->status : WORLD_TURN_ABORTED;
 }
 
-static void turn_note_read(acta_turn *t, acta_obj_id id)
+static void turn_note_read(world_turn *t, world_obj_id id)
 {
     size_t i;
 
@@ -571,7 +571,7 @@ static void turn_note_read(acta_turn *t, acta_obj_id id)
         if (t->reads[i] == id) return;
     if (t->nreads == t->capreads) {
         size_t ncap = t->capreads ? t->capreads * 2 : 8;
-        acta_obj_id *nr = (acta_obj_id *)realloc(t->reads,
+        world_obj_id *nr = (world_obj_id *)realloc(t->reads,
                                                  ncap * sizeof(*nr));
         if (!nr) return;             /* the read obligation is lost —
                                        * allocation-only, the battery
@@ -582,34 +582,34 @@ static void turn_note_read(acta_turn *t, acta_obj_id id)
     t->reads[t->nreads++] = id;
 }
 
-const char *acta_turn_read(acta_turn *t, acta_obj_id id)
+const char *world_turn_read(world_turn *t, world_obj_id id)
 {
-    if (!t || t->status != ACTA_TURN_OPEN) return NULL;
+    if (!t || t->status != WORLD_TURN_OPEN) return NULL;
     turn_note_read(t, id);
-    acta__wobj_free(&t->scratch);
-    if (acta__world_prov(t->a, id, &t->scratch) != 1) return NULL;
+    world__wobj_free(&t->scratch);
+    if (world__prov(t->a, id, &t->scratch) != 1) return NULL;
     return t->scratch.fields;
 }
 
-const char *acta_turn_get(acta_turn *t, acta_obj_id id)
+const char *world_turn_get(world_turn *t, world_obj_id id)
 {
-    if (!t || t->status != ACTA_TURN_OPEN) return NULL;
-    acta__wobj_free(&t->scratch);
-    if (acta__world_prov(t->a, id, &t->scratch) != 1) return NULL;
+    if (!t || t->status != WORLD_TURN_OPEN) return NULL;
+    world__wobj_free(&t->scratch);
+    if (world__prov(t->a, id, &t->scratch) != 1) return NULL;
     return t->scratch.fields;
 }
 
 /* the provisional affordance gate: what may act on the object NOW */
-static int turn_afforded(const acta_turn *t, acta_obj_id id,
+static int turn_afforded(const world_turn *t, world_obj_id id,
                          const char *verb)
 {
-    acta__wobj w;
-    const acta_type_def *def;
-    const acta_verb *v;
+    world__wobj w;
+    const world_type_def *def;
+    const world_verb *v;
     int ok = 0;
 
-    if (acta__world_prov(t->a, id, &w) != 1) return 0;
-    def = acta__type_find(t->a, w.type);
+    if (world__prov(t->a, id, &w) != 1) return 0;
+    def = world__type_find(t->a, w.type);
     if (!def) goto out;
     for (v = def->verbs; v && v->verb; v++)
         if (strcmp(v->verb, verb) == 0) break;
@@ -617,11 +617,11 @@ static int turn_afforded(const acta_turn *t, acta_obj_id id,
     if (v->afforded && !v->afforded(def->ctx, id, w.fields)) goto out;
     ok = 1;
 out:
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return ok;
 }
 
-static tact *turn_push(acta_turn *t)
+static tact *turn_push(world_turn *t)
 {
     if (t->nacts == t->capacts) {
         size_t ncap = t->capacts ? t->capacts * 2 : 8;
@@ -634,22 +634,22 @@ static tact *turn_push(acta_turn *t)
     return &t->acts[t->nacts++];
 }
 
-acta_obj_id acta_turn_create(acta_turn *t, const char *type,
+world_obj_id world_turn_create(world_turn *t, const char *type,
                              const char *fields_json)
 {
     tact *ac;
-    acta_obj_id id;
+    world_obj_id id;
 
-    if (!t || t->status != ACTA_TURN_OPEN) return 0;
+    if (!t || t->status != WORLD_TURN_OPEN) return 0;
     if (bad_token(type) || !fields_json) return 0;
-    if (!acta__type_find(t->a, type)) return 0;
+    if (!world__type_find(t->a, type)) return 0;
     ac = turn_push(t);
     if (!ac) return 0;
     id = t->a->next_obj_id++;
     ac->kind = TACT_CREATE;
     ac->id = id;
-    ac->type = acta_strdup(type);
-    ac->fields = acta_strdup(fields_json);
+    ac->type = world_strdup(type);
+    ac->fields = world_strdup(fields_json);
     if (!ac->type || !ac->fields) {
         free(ac->type);
         free(ac->fields);
@@ -658,7 +658,7 @@ acta_obj_id acta_turn_create(acta_turn *t, const char *type,
     }
     if (t->ncreated == t->capcreated) {
         size_t ncap = t->capcreated ? t->capcreated * 2 : 8;
-        acta_obj_id *nc = (acta_obj_id *)realloc(t->created,
+        world_obj_id *nc = (world_obj_id *)realloc(t->created,
                                                  ncap * sizeof(*nc));
         if (!nc) return id;          /* the act is buffered; the
                                       * exemption bookkeeping lost —
@@ -670,20 +670,20 @@ acta_obj_id acta_turn_create(acta_turn *t, const char *type,
     return id;
 }
 
-int acta_turn_act(acta_turn *t, acta_obj_id id, const char *verb,
+int world_turn_act(world_turn *t, world_obj_id id, const char *verb,
                   const char *fields_json)
 {
     tact *ac;
 
-    if (!t || t->status != ACTA_TURN_OPEN) return 0;
+    if (!t || t->status != WORLD_TURN_OPEN) return 0;
     if (!verb || !fields_json) return 0;
     if (!turn_afforded(t, id, verb)) return 0;
     ac = turn_push(t);
     if (!ac) return 0;
     ac->kind = TACT_ACT;
     ac->id = id;
-    ac->verb = acta_strdup(verb);
-    ac->fields = acta_strdup(fields_json);
+    ac->verb = world_strdup(verb);
+    ac->fields = world_strdup(fields_json);
     if (!ac->verb || !ac->fields) {
         free(ac->verb);
         free(ac->fields);
@@ -694,16 +694,16 @@ int acta_turn_act(acta_turn *t, acta_obj_id id, const char *verb,
     return 1;
 }
 
-int acta_turn_erase(acta_turn *t, acta_obj_id id)
+int world_turn_erase(world_turn *t, world_obj_id id)
 {
     tact *ac;
 
-    if (!t || t->status != ACTA_TURN_OPEN) return 0;
+    if (!t || t->status != WORLD_TURN_OPEN) return 0;
     /* erase is afforded iff the object is provisionally present */
     {
-        acta__wobj w;
-        int p = acta__world_prov(t->a, id, &w);
-        acta__wobj_free(&w);
+        world__wobj w;
+        int p = world__prov(t->a, id, &w);
+        world__wobj_free(&w);
         if (p != 1) return 0;
     }
     ac = turn_push(t);
@@ -714,7 +714,7 @@ int acta_turn_erase(acta_turn *t, acta_obj_id id)
     return 1;
 }
 
-static int turn_created(const acta_turn *t, acta_obj_id id)
+static int turn_created(const world_turn *t, world_obj_id id)
 {
     size_t k;
     for (k = 0; k < t->ncreated; k++)
@@ -727,26 +727,26 @@ static int turn_created(const acta_turn *t, acta_obj_id id)
  * of staleness: an appended act, an undo crossing the base, and a
  * re-committed entry after truncation — the stamp differs in all
  * three) */
-static void turn_validate(acta_turn *t)
+static void turn_validate(world_turn *t)
 {
-    acta *a = t->a;
+    world *a = t->a;
     size_t i;
 
     t->nconflicts = 0;
     for (i = 0; i < t->nreads; i++) {
-        acta_obj_id id = t->reads[i];
-        acta__wobj v, b;
+        world_obj_id id = t->reads[i];
+        world__wobj v, b;
         int pv, pb;
 
         if (turn_created(t, id)) continue;
         memset(&v, 0, sizeof(v));
         memset(&b, 0, sizeof(b));
-        pv = acta__world_at(a, id, (acta_seq)a->cursor, &v);
-        pb = acta__world_at(a, id, t->base, &b);
+        pv = world__at(a, id, (world_seq)a->cursor, &v);
+        pb = world__at(a, id, t->base, &b);
         if (pv != pb || (pv == 1 && v.stamp != b.stamp)) {
             if (t->nconflicts == t->capconflicts) {
                 size_t ncap = t->capconflicts ? t->capconflicts * 2 : 8;
-                acta_obj_id *nc = (acta_obj_id *)realloc(
+                world_obj_id *nc = (world_obj_id *)realloc(
                     t->conflicts, ncap * sizeof(*nc));
                 if (!nc) continue;   /* allocation-only loss: the
                                       * conflict goes unlisted (the
@@ -756,76 +756,76 @@ static void turn_validate(acta_turn *t)
             }
             t->conflicts[t->nconflicts++] = id;
         }
-        acta__wobj_free(&v);
-        acta__wobj_free(&b);
+        world__wobj_free(&v);
+        world__wobj_free(&b);
     }
 }
 
 /* commit one buffered act through the single gate */
-static acta_seq commit_tact(acta_turn *t, const tact *ac)
+static world_seq commit_tact(world_turn *t, const tact *ac)
 {
-    acta_buf pb;
-    acta_seq got = 0;
+    world_buf pb;
+    world_seq got = 0;
 
     memset(&pb, 0, sizeof(pb));
     if (ac->kind == TACT_CREATE) {
-        acta_buf_printf(&pb,
+        world_buf_printf(&pb,
                         "{\"id\":%lld,\"type\":\"%s\",\"fields\":",
                         (long long)ac->id, ac->type);
-        acta_buf_puts(&pb, ac->fields);
-        acta_buf_putc(&pb, '}');
-        got = acta__commit(t->a, "world.create", pb.p, NULL, 0,
+        world_buf_puts(&pb, ac->fields);
+        world_buf_putc(&pb, '}');
+        got = world__commit(t->a, "world.create", pb.p, NULL, 0,
                            t->who, NULL, NULL, NULL, NULL);
     } else if (ac->kind == TACT_ACT) {
-        acta_buf_printf(&pb,
+        world_buf_printf(&pb,
                         "{\"id\":%lld,\"verb\":\"%s\",\"fields\":",
                         (long long)ac->id, ac->verb);
-        acta_buf_puts(&pb, ac->fields);
-        acta_buf_putc(&pb, '}');
-        got = acta__commit(t->a, "world.act", pb.p, NULL, 0,
+        world_buf_puts(&pb, ac->fields);
+        world_buf_putc(&pb, '}');
+        got = world__commit(t->a, "world.act", pb.p, NULL, 0,
                            t->who, NULL, NULL, NULL, NULL);
     } else {
-        acta_buf_printf(&pb, "{\"id\":%lld}", (long long)ac->id);
-        got = acta__commit(t->a, "world.erase", pb.p, NULL, 0,
+        world_buf_printf(&pb, "{\"id\":%lld}", (long long)ac->id);
+        got = world__commit(t->a, "world.erase", pb.p, NULL, 0,
                            t->who, NULL, NULL, NULL, NULL);
     }
-    acta_buf_free(&pb);
+    world_buf_free(&pb);
     return got;
 }
 
-static int turn_commit(acta_turn *t, int force)
+static int turn_commit(world_turn *t, int force)
 {
     size_t i;
 
     if (!t || !t->a) return -1;
-    if (t->status != ACTA_TURN_OPEN && t->status != ACTA_TURN_CONFIRM)
+    if (t->status != WORLD_TURN_OPEN && t->status != WORLD_TURN_CONFIRM)
         return -1;
     if (t->nacts == 0) return -1;   /* an empty turn is not an act */
 
     turn_validate(t);
     if (t->nconflicts > 0 && !force) {
-        t->status = ACTA_TURN_CONFIRM;
+        t->status = WORLD_TURN_CONFIRM;
         return 0;                    /* nothing applied, loudly */
     }
     for (i = 0; i < t->nacts; i++) {
         if (commit_tact(t, &t->acts[i]) == 0) return -1;
     }
-    t->status = ACTA_TURN_COMMITTED;
+    t->status = WORLD_TURN_COMMITTED;
     if (t->a->open_turn == t) t->a->open_turn = NULL;
     return 1;
 }
 
-int acta_turn_commit(acta_turn *t)
+int world_turn_commit(world_turn *t)
 {
     return turn_commit(t, 0);
 }
 
-int acta_turn_force(acta_turn *t)
+int world_turn_force(world_turn *t)
 {
     return turn_commit(t, 1);
 }
 
-size_t acta_turn_conflicts(const acta_turn *t, acta_obj_id *out,
+size_t world_turn_conflicts(const world_turn *t, world_obj_id *out,
                            size_t max)
 {
     size_t i, written = 0;
@@ -838,17 +838,17 @@ size_t acta_turn_conflicts(const acta_turn *t, acta_obj_id *out,
     return written;
 }
 
-void acta_turn_abort(acta_turn *t)
+void world_turn_abort(world_turn *t)
 {
     if (!t || !t->a) return;
-    if (t->status == ACTA_TURN_COMMITTED ||
-        t->status == ACTA_TURN_ABORTED)
+    if (t->status == WORLD_TURN_COMMITTED ||
+        t->status == WORLD_TURN_ABORTED)
         return;
     turn_drop_acts(t);              /* the buffers die here, freed
                                      * (the first draft dropped the
                                      * count and kept the strings —
                                      * the leak ASan caught) */
-    t->status = ACTA_TURN_ABORTED;
+    t->status = WORLD_TURN_ABORTED;
     t->nconflicts = 0;
     /* the minted ids are NOT reclaimed: the caller held them;
      * identity is never reused (K1's law) */
@@ -857,7 +857,7 @@ void acta_turn_abort(acta_turn *t)
 
 /* ================= K4: the vocabulary ============================= */
 
-void acta_vocab_define(acta *a, const acta_type_def *def)
+void world_vocab_define(world *a, const world_type_def *def)
 {
     /* redefinition replaces (a session may re-define after restore) */
     size_t i;
@@ -867,24 +867,24 @@ void acta_vocab_define(acta *a, const acta_type_def *def)
         if (strcmp(a->types[i].type, def->type) == 0) {
             free((char *)a->types[i].type);
             a->types[i] = *def;
-            a->types[i].type = acta_strdup(def->type);
+            a->types[i].type = world_strdup(def->type);
             return;
         }
     }
     if (a->ntypes == a->captypes) {
         size_t ncap = a->captypes ? a->captypes * 2 : 8;
-        acta_type_def *nt = (acta_type_def *)realloc(a->types,
+        world_type_def *nt = (world_type_def *)realloc(a->types,
                                                 ncap * sizeof(*nt));
         if (!nt) return;
         a->types = nt;
         a->captypes = ncap;
     }
     a->types[a->ntypes] = *def;
-    a->types[a->ntypes].type = acta_strdup(def->type);
+    a->types[a->ntypes].type = world_strdup(def->type);
     if (a->types[a->ntypes].type) a->ntypes++;
 }
 
-const acta_type_def *acta__type_find(const acta *a, const char *type)
+const world_type_def *world__type_find(const world *a, const char *type)
 {
     size_t i;
     if (!a || !type) return NULL;
@@ -893,15 +893,15 @@ const acta_type_def *acta__type_find(const acta *a, const char *type)
     return NULL;
 }
 
-static size_t afford_list(const acta *a, acta_obj_id id,
-                           const acta__wobj *w,
+static size_t afford_list(const world *a, world_obj_id id,
+                           const world__wobj *w,
                            const char **out, size_t max)
 {
-    const acta_type_def *def;
-    const acta_verb *v;
+    const world_type_def *def;
+    const world_verb *v;
     size_t written = 0;
 
-    def = acta__type_find(a, w->type);
+    def = world__type_find(a, w->type);
     if (!def) return 0;
     for (v = def->verbs; v && v->verb; v++) {
         if (!v->afforded || v->afforded(def->ctx, id, w->fields)) {
@@ -912,42 +912,42 @@ static size_t afford_list(const acta *a, acta_obj_id id,
     return written;
 }
 
-size_t acta_affordances(const acta *a, acta_obj_id id,
+size_t world_affordances(const world *a, world_obj_id id,
                         const char **out, size_t max)
 {
-    acta__wobj w;
+    world__wobj w;
     size_t n;
 
     if (!a) return 0;
-    if (acta__world_at(a, id, (acta_seq)a->cursor, &w) != 1) return 0;
+    if (world__at(a, id, (world_seq)a->cursor, &w) != 1) return 0;
     n = afford_list(a, id, &w, out, max);
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return n;
 }
 
-size_t acta_turn_affordances(const acta_turn *t, acta_obj_id id,
+size_t world_turn_affordances(const world_turn *t, world_obj_id id,
                              const char **out, size_t max)
 {
-    acta__wobj w;
+    world__wobj w;
     size_t n;
 
     if (!t || !t->a) return 0;
-    if (acta__world_prov(t->a, id, &w) != 1) return 0;
+    if (world__prov(t->a, id, &w) != 1) return 0;
     n = afford_list(t->a, id, &w, out, max);
-    acta__wobj_free(&w);
+    world__wobj_free(&w);
     return n;
 }
 
 /* ================= the epoch's and close's faces =================== */
 
-void acta__world_resync_mint(acta *a)
+void world__resync_mint(world *a)
 {
     size_t i;
 
     if (!a) return;
     for (i = a->base + 1; i <= a->cursor && i <= a->n; i++) {
-        const acta_entry *e = &a->entries[i - 1 - a->base].pub;
-        acta_obj_id id;
+        const world_entry *e = &a->entries[i - 1 - a->base].pub;
+        world_obj_id id;
         if (strcmp(e->kind, "world.create") != 0) continue;
         id = payload_id(e->payload);
         if (id >= a->next_obj_id) a->next_obj_id = id + 1;
@@ -958,13 +958,13 @@ void acta__world_resync_mint(acta *a)
     }
 }
 
-void acta__close_world(acta *a)
+void world__close_session(world *a)
 {
     size_t i;
 
     if (!a) return;
     if (a->open_turn) {
-        acta_turn_abort(a->open_turn);   /* the turn never happened */
+        world_turn_abort(a->open_turn);   /* the turn never happened */
         a->open_turn = NULL;
     }
     if (a->turn_free) {
@@ -977,12 +977,12 @@ void acta__close_world(acta *a)
         free(a->turn_free->acts);
         free(a->turn_free->created);
         free(a->turn_free->conflicts);
-        acta__wobj_free(&a->turn_free->scratch);
+        world__wobj_free(&a->turn_free->scratch);
         free(a->turn_free);
         a->turn_free = NULL;
     }
     for (i = 0; i < a->n_world_epoch; i++)
-        acta__wobj_free(&a->world_epoch[i]);
+        world__wobj_free(&a->world_epoch[i]);
     free(a->world_epoch);
     a->world_epoch = NULL;
     a->n_world_epoch = 0;
@@ -990,5 +990,5 @@ void acta__close_world(acta *a)
     free(a->types);
     a->types = NULL;
     a->ntypes = a->captypes = 0;
-    acta__wobj_free(&a->wscratch);
+    world__wobj_free(&a->wscratch);
 }

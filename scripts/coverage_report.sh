@@ -13,8 +13,8 @@ set -eu
 dir="${1:-build-cov}"
 cd "$dir"
 
-# find -name: the objects live in per-source subdirs (build-cov/acta/
-# since the plane-less Acta tree; build-cov/act|meaning|present/ in the
+# find -name: the objects live in per-source subdirs (build-cov/world/
+# since the plane-less world tree; build-cov/act|meaning|present/ in the
 # archived tree) — a top-level *.gcda glob sees only the suite drivers
 # and silently reports nothing for the library itself.
 gcov -l $(find . -name '*.gcda') 2>/dev/null | awk '

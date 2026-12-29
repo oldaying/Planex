@@ -1,9 +1,9 @@
 #!/bin/bash
 # scripts/mutation_baseline.sh — ADR-0061 Phase 2c, repointed at the
-# Acta kernel by ADR-0098: the ten-mutation baseline on the kernel
-# sources (M1-M7 on src/acta/core.c; M8 on src/acta/protocol.c since
+# world kernel by ADR-0098: the ten-mutation baseline on the kernel
+# sources (M1-M7 on src/world/core.c; M8 on src/world/protocol.c since
 # ADR-0104 — the closure-aware guard lives there). Each mutant is a
-# one-line operator substitution; the 95-law battery (make test_acta)
+# one-line operator substitution; the 95-law battery (make test_world)
 # must KILL it (nonzero exit or a failed law line). A survivor is
 # registered, not hidden — printed and counted in the summary.
 #
@@ -27,7 +27,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
 MODE="${1:---check}"
-BACKUP=/tmp/acta_mutant.mutbak
+BACKUP=/tmp/world_mutant.mutbak
 
 # The fifteen mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
@@ -67,27 +67,27 @@ BACKUP=/tmp/acta_mutant.mutbak
 # accented letters would render as nothing; the accent's ink is
 # the law's metric).
 MUTANTS=(
-  "M1 operator-replace (undo cursor-- -> cursor++)|src/acta/core.c|s/a->cursor--;/a->cursor++;/"
-  "M2 boundary-flip (redo guard >= -> >)|src/acta/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
-  "M3 constant-offset (the tick +1 -> +2)|src/acta/core.c|s/r->pub.seq = (acta_seq)a->n + 1;/r->pub.seq = (acta_seq)a->n + 2;/"
-  "M4 guard-neutered (machine-fold match -> if (0))|src/acta/core.c|s/if (e->meta.machine \&\& strcmp(e->meta.machine, name) == 0)/if (0)/"
-  "M5 dropped-clamp (tail truncation dropped)|src/acta/core.c|s/a->n = a->cursor;/\/\* mutant M5: truncation dropped \*\//"
-  "M6 guard-neutered (compact confirmed-present -> if (0))|src/acta/core.c|s/if (a->cursor != a->n) return -1;/if (0) return -1;/"
-  "M7 guard-neutered (ADR-0103 reserved-char guard, pipe arm -> 0)|src/acta/core.c|s/strchr(kind, '|') || /0 || /"
-  "M8 dropped-guard (ADR-0104 split-refusal dropped)|src/acta/protocol.c|s/if (closure > floor) return false;/\/\* mutant M8: split-refusal dropped \*\//"
-  "M9 guard-neutered (ADR-0105 adopt kind-check -> if (0))|src/acta/protocol.c|s/strcmp(e->kind, \"protocol.open\") != 0/if (0)/"
-  "M10 guard-neutered (ADR-0106 zero-extent damage guard -> if (0))|src/acta/present.c|s/if (!(rw > 0.0) || !(rh > 0.0)) return;/if (0)/"
-  "M11 compare-dropped (ADR-0107 certification -> unconditional true)|src/acta/core.c|s/eq = strcmp(recorded, got) == 0;/eq = true; \/\* mutant M11 \/*\//"
-  "M12 base-descoped (ADR-0108 cursor bound dropped -> any last table)|src/acta/present.c|s/tab->seq <= (acta_seq)a->cursor)/1)/"
-  "M13 cull-dropped (ADR-0110 subtree cull -> if (0))|src/acta/raster.c|s/if (subtree_misses(nd, r)) {/if (0) {/"
-  "M14 cap-dropped (ADR-0110 region cap -> while (0))|src/acta/present.c|s/while (\\*nr > ACTA_DAMAGE_MAX) {/while (0) {/"
-  "M15 synth-neutered (ADR-0111 synthesis lookup -> if (0))|src/acta/raster.c|s/base = synth_base(cp, &ov);/if (0) base = 0; else base = synth_base(cp, &ov);/"
-  "M16 dropped-clock (ADR-0114 the value stamp frozen)|src/acta/settle.c|s/d->vstamp++;/\/\* mutant M16: vstamp frozen \*\//"
-  "M17 boundary-flip (ADR-0114 base validation != -> >=)|src/acta/world.c|s/v.stamp != b.stamp/v.stamp >= b.stamp/"
+  "M1 operator-replace (undo cursor-- -> cursor++)|src/world/core.c|s/a->cursor--;/a->cursor++;/"
+  "M2 boundary-flip (redo guard >= -> >)|src/world/core.c|s/if (!a \|\| a->cursor >= a->n) return 0;/if (!a \|\| a->cursor > a->n) return 0;/"
+  "M3 constant-offset (the tick +1 -> +2)|src/world/core.c|s/r->pub.seq = (world_seq)a->n + 1;/r->pub.seq = (world_seq)a->n + 2;/"
+  "M4 guard-neutered (machine-fold match -> if (0))|src/world/core.c|s/if (e->meta.machine \&\& strcmp(e->meta.machine, name) == 0)/if (0)/"
+  "M5 dropped-clamp (tail truncation dropped)|src/world/core.c|s/a->n = a->cursor;/\/\* mutant M5: truncation dropped \*\//"
+  "M6 guard-neutered (compact confirmed-present -> if (0))|src/world/core.c|s/if (a->cursor != a->n) return -1;/if (0) return -1;/"
+  "M7 guard-neutered (ADR-0103 reserved-char guard, pipe arm -> 0)|src/world/core.c|s/strchr(kind, '|') || /0 || /"
+  "M8 dropped-guard (ADR-0104 split-refusal dropped)|src/world/protocol.c|s/if (closure > floor) return false;/\/\* mutant M8: split-refusal dropped \*\//"
+  "M9 guard-neutered (ADR-0105 adopt kind-check -> if (0))|src/world/protocol.c|s/strcmp(e->kind, \"protocol.open\") != 0/if (0)/"
+  "M10 guard-neutered (ADR-0106 zero-extent damage guard -> if (0))|src/world/present.c|s/if (!(rw > 0.0) || !(rh > 0.0)) return;/if (0)/"
+  "M11 compare-dropped (ADR-0107 certification -> unconditional true)|src/world/core.c|s/eq = strcmp(recorded, got) == 0;/eq = true; \/\* mutant M11 \/*\//"
+  "M12 base-descoped (ADR-0108 cursor bound dropped -> any last table)|src/world/present.c|s/tab->seq <= (world_seq)a->cursor)/1)/"
+  "M13 cull-dropped (ADR-0110 subtree cull -> if (0))|src/world/raster.c|s/if (subtree_misses(nd, r)) {/if (0) {/"
+  "M14 cap-dropped (ADR-0110 region cap -> while (0))|src/world/present.c|s/while (\\*nr > WORLD_DAMAGE_MAX) {/while (0) {/"
+  "M15 synth-neutered (ADR-0111 synthesis lookup -> if (0))|src/world/raster.c|s/base = synth_base(cp, &ov);/if (0) base = 0; else base = synth_base(cp, &ov);/"
+  "M16 dropped-clock (ADR-0114 the value stamp frozen)|src/world/settle.c|s/d->vstamp++;/\/\* mutant M16: vstamp frozen \*\//"
+  "M17 boundary-flip (ADR-0114 base validation != -> >=)|src/world/world.c|s/v.stamp != b.stamp/v.stamp >= b.stamp/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.
-make test_acta >/dev/null 2>&1 || {
+make test_world >/dev/null 2>&1 || {
     echo "mutation_baseline: FATAL — pristine battery already red; aborting (sources untouched)"
     exit 2
 }
@@ -109,7 +109,7 @@ for spec in "${MUTANTS[@]}"; do
     cp "$bak" "$src"; continue
   fi
   # kill check: rebuild + run the battery; ANY failure = killed
-  if make test_acta >/dev/null 2>&1; then
+  if make test_world >/dev/null 2>&1; then
     results+=("SURVIVED  $name  <-- KNOWN GAP: battery does not kill it")
     ((survived++))
   else

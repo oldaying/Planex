@@ -2,7 +2,7 @@
 
 > **Status**: Research record, frozen at its date (2026-12-27). Comparative notes, filed per the research charter (investigative, dated, frozen; registers no decision). It answers the commissioning question: "how does the Acta kernel differ from the mainstream GUI libraries and from this project's own legacy surface — compare on every dimension."
 >
-> Method: the Acta column is read off [acta.h](../../include/planex/acta.h) and pinned by [test_acta.c](../../tests/test_acta.c) (53 laws). The legacy column is read off the shipped v0.10.9 surface (the archived `planex.h`, tag `legacy-band-kernel-2026-12-28`) and its ADRs (0094/0095). The mainstream columns are general engineering knowledge of the libraries' published architectures, at the same grain the 2026-12-25 excavation used for its six-stratum check; they are **[unverified-this-pass]** by the repo's ledger convention and are carried as orientation, not as load-bearing evidence. Where a mainstream entry is uncertain, it says so.
+> Method: the Acta column is read off [acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h) and pinned by [test_acta.c](https://github.com/oldaying/Planex/blob/76db42f/tests/test_acta.c) (53 laws). The legacy column is read off the shipped v0.10.9 surface (the archived `planex.h`, tag `legacy-band-kernel-2026-12-28`) and its ADRs (0094/0095). The mainstream columns are general engineering knowledge of the libraries' published architectures, at the same grain the 2026-12-25 excavation used for its six-stratum check; they are **[unverified-this-pass]** by the repo's ledger convention and are carried as orientation, not as load-bearing evidence. Where a mainstream entry is uncertain, it says so.
 
 ## The dimensions
 

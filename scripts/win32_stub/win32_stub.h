@@ -1,5 +1,5 @@
 /* win32_stub.h — a MINIMAL Win32 API stub for LOCAL syntax/arity
- * checking of examples/acta_window_win32.c (ADR-0112). NOT a
+ * checking of examples/world_window_win32.c (ADR-0112). NOT a
  * functional implementation: every function is a no-op body; the
  * stub's only job is to make the example compile OFF Windows so
  * typos, wrong arities, and type mismatches are caught before the

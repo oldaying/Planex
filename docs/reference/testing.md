@@ -1,6 +1,6 @@
 # Planex Testing Reference — the verification layout charter
 
-> **Status**: normative reference (ADR-0061 Phase 1; contracted to the Acta tree by ADR-0098). This file is the
+> **Status**: normative reference (ADR-0061 Phase 1; contracted to the world tree by ADR-0098). This file is the
 > single page that answers "where do tests live, how do gates run,
 > and what the PRNG/seed conventions are." Every claim here
 > is machine-checkable by the commands given alongside it.
@@ -9,13 +9,13 @@
 
 | Asset class | Location | Governed by | CI consumer |
 |---|---|---|---|
-| The law battery | `tests/test_acta.c` (188 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
-| The golden byte-compare (tour) | `examples/acta_counter.expected` | ADR-0097's tour contract | ci.yml cmake job + `make check-examples` |
+| The law battery | `tests/test_world.c` (188 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
+| The golden byte-compare (tour) | `examples/world_counter.expected` | ADR-0097's tour contract | ci.yml cmake job + `make check-examples` |
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
 | Measurement data (E-series) | `instruments/intentflow/observations/e-series/` | ADR-0028 F12 runbook gate | ci.yml (the e-series account gate) |
-| Mutation baseline | `scripts/mutation_baseline.sh` — seventeen one-line mutants across the kernel's files (M1–M7 on `src/acta/core.c`; M8+ joined leg by leg, M16/M17 at ADR-0114 on settle.c/world.c) | ADR-0061 P2c | nightly (must stay 17/17 killed) |
-| Coverage snapshot | `make coverage` (gcov route over `src/acta/`) | ADR-0061 P1b — measure-first, no threshold | nightly |
+| Mutation baseline | `scripts/mutation_baseline.sh` — seventeen one-line mutants across the kernel's files (M1–M7 on `src/world/core.c`; M8+ joined leg by leg, M16/M17 at ADR-0114 on settle.c/world.c) | ADR-0061 P2c | nightly (must stay 17/17 killed) |
+| Coverage snapshot | `make coverage` (gcov route over `src/world/`) | ADR-0061 P1b — measure-first, no threshold | nightly |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
 **The one rule**: a new verification asset lands in the row that
@@ -27,16 +27,16 @@ lands in (no orphan gates).
 113-law tape battery and bench, the fuzz harness, the completeness
 corpus test, and the Xvfb window smokes retired with the legacy line
 they verified — archived at tag `legacy-band-kernel-2026-12-28`. The
-fuzzing SLOT stays reserved (ADR-0090); the Acta campaign is a
+fuzzing SLOT stays reserved (ADR-0090); the world campaign is a
 registered future leg.
 
 ## The measured baseline (2026-12-28, measured, not asserted)
 
 | Quantity | Value | Reproduce |
 |---|---|---|
-| The 188-law battery | ~0.1 s | `make test_acta` |
-| The fuzz campaign (ADR-0101; vocabulary ADR-0109) | seconds (20k iters) | `make fuzz_acta` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 16 ops incl. the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
-| The tour | ~0.05 s | `./build/acta_counter` |
+| The 188-law battery | ~0.1 s | `make test_world` |
+| The fuzz campaign (ADR-0101; vocabulary ADR-0109) | seconds (20k iters) | `make fuzz_world` — nightly with the sanitizer oracle; bounded, seeded, reproducible; 16 ops incl. the protocol-handle machinery (I9), the round-trip oracle (I8), and the twin determinism oracle (I5) |
+| The tour | ~0.05 s | `./build/world_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
 | Full local gate route | < 1 s | `make clean && make test check-examples check-build-sync` |
 | Instruments suites (both tracks) | ~2 s | `ctest --test-dir build` (18 tests) |
@@ -54,7 +54,7 @@ calls. The randomized sites (measured 2026-12-28):
 | `instruments/intentflow/baseline/app/e2_engineering_leg.c` | `0x9E3779B97F4A7C15` | E2 leg — **frozen**: published numbers are recomputable on this seed (ADR-0025) |
 | `instruments/intentflow/baseline/tests/test_slice_property.c` | `0x243F6A8885A308D3` | **frozen** with the slice differential contract |
 
-The Acta battery and tour are deterministic by contract (the master
+The world battery and tour are deterministic by contract (the master
 law) — no PRNG at all: identical scripts produce identical canonical
 dumps, wall time excluded.
 
@@ -62,7 +62,7 @@ dumps, wall time excluded.
 
 `include/planex/px_test_seed.h` retired with the legacy test surface
 (ADR-0098). The instruments carry their own frozen seeds (table
-above); the Acta tree needs none.
+above); the world tree needs none.
 
 ## Coverage route (ADR-0061 P1b)
 
@@ -71,7 +71,7 @@ make coverage
 ```
 
 Compiles the battery with `--coverage`, runs it, prints the per-file
-line-coverage table for `src/acta/`. **No threshold exists by
+line-coverage table for `src/world/`. **No threshold exists by
 registered design** — the Inozemtseva & Holmes (ICSE 2014) stance:
 line coverage is a necessary signal, not a sufficiency quota. The
 gate-relevant use is the nightly trend, printed into the run log.
@@ -83,14 +83,14 @@ bash scripts/mutation_baseline.sh
 ```
 
 Seventeen one-line mutants across the kernel's files (M1–M7 on
-`src/acta/core.c`: operator replace, boundary flip, constant offset,
+`src/world/core.c`: operator replace, boundary flip, constant offset,
 guard neuters, dropped clamp, the ledger's text-invariant guard;
-M8/M9 on `src/acta/protocol.c`: the split-refusal and the adopt
-kind-check; M10/M12/M14 on `src/acta/present.c`: the zero-extent
+M8/M9 on `src/world/protocol.c`: the split-refusal and the adopt
+kind-check; M10/M12/M14 on `src/world/present.c`: the zero-extent
 damage guard, the readout's cursor bound, the region cap; M11 on
-`src/acta/core.c`: the checkpoint certification's compare; M13/M15
-on `src/acta/raster.c`: the subtree cull and the synthesis lookup; M16/M17 on
-`src/acta/settle.c` + `src/acta/world.c` (ADR-0114): the value-stamp clock
+`src/world/core.c`: the checkpoint certification's compare; M13/M15
+on `src/world/raster.c`: the subtree cull and the synthesis lookup; M16/M17 on
+`src/world/settle.c` + `src/world/world.c` (ADR-0114): the value-stamp clock
 and the turn's base validation);
 the 188-law battery must kill each (nonzero exit or a failed law).
 The script restores the pristine source after every mutant

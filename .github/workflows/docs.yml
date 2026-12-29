@@ -30,8 +30,8 @@ name: Docs
 # Gate 14 (scripts/check_doc_freshness.sh, `make check-docs`) is
 # wired below: it machine-checks the MARKDOWN side of the
 # claim/reality pairs — glossary version vs PLANEX_VERSION (in
-# acta.h since ADR-0098); cited-ADR existence; the kernel-vocabulary
-# pairing (acta/entry/cursor/fold/justification/tick); and the
+# world.h since ADR-0098); cited-ADR existence; the kernel-vocabulary
+# pairing (world/entry/cursor/fold/justification/tick); and the
 # enum-claim pairing — every uppercase PX_/PLANEX_ identifier claimed
 # in the checked docs exists on the machine surface (the historical
 # classes are exempt; instruments/ joined them at ADR-0098 — frozen
@@ -81,7 +81,7 @@ jobs:
 
       # ------------------------------------------------------------------
       # Gate 14: the doc-freshness gate (pairs: glossary version ==
-      # PLANEX_VERSION in acta.h; kernel vocabulary == acta.h symbols;
+      # PLANEX_VERSION in world.h; kernel vocabulary == world.h symbols;
       # cited-ADR existence; enum-claim pairing). --synthetic plants
       # the drift classes in a temp copy and proves the gate fires.
       # ------------------------------------------------------------------
@@ -137,7 +137,7 @@ jobs:
 
   compression-metric:
     # The Planex Compression Metric (PCM) v0.2: AEL per example
-    # (kernel_calls = acta_* since ADR-0098) + aggregate LLE. Pure
+    # (kernel_calls = world_* since ADR-0098) + aggregate LLE. Pure
     # shell + awk; its own job for clean CI signal isolation.
     runs-on: ubuntu-latest
     steps:
@@ -151,8 +151,8 @@ jobs:
     # Each examples/X.c paired with examples/X.expected; CI runs each
     # example, diffs stdout against expected, fails on drift.
     # Timestamps and addresses are normalized before diffing so
-    # non-deterministic output does not false-positive. On the Acta
-    # tree the corpus is the canonical tour (acta_counter).
+    # non-deterministic output does not false-positive. On the world
+    # tree the corpus is the canonical tour (world_counter).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -167,7 +167,7 @@ jobs:
     # The inverted quarantine gate (ADR-0098): LEG 1 enforces the
     # legacy line's REMOVAL state — the retired files must not
     # reappear, no shipping surface may reference the dissolved
-    # paths, the include face is acta.h alone. LEG 2 reports the
+    # paths, the include face is world.h alone. LEG 2 reports the
     # Stage-0 ecosystem precondition (MET only with a STAGE0.md
     # marker citing a merged second-contributor PR or a second-repo
     # consumer); in a single-author sandbox it is permanently UNMET —

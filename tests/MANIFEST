@@ -12,7 +12,7 @@
 #
 # v0.11.0 (ADR-0098): the 41 legacy suites and the 108-law tape
 # battery left the tree with the band-kernel line they tested. The
-# Acta battery is the shipping test surface; the instruments'
+# world battery is the shipping test surface; the instruments'
 # suites (slice/v5/v5c) run from their own build targets, listed in
 # the CI steps that own them.
-test_acta
+test_world

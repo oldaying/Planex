@@ -91,6 +91,20 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.20.0 (ADR-0115: the kernel takes its thesis's name — Acta becomes World)
+
+- **[kernel-rename]**: the kernel type, prefix, files, and tours renamed `acta` → `world` (a mechanical map; no semantic change — the battery, mutants, and goldens verify nothing but names moved).
+  - Before: `acta *a = acta_open("app"); acta_seq s = acta_commit(a, ...); acta_world_create(a, "rect", "...", ACTA_HUMAN);` and `#include "planex/acta.h"`
+  - After: `world *a = world_open("app"); world_seq s = world_commit(a, ...); world_create(a, "rect", "...", WORLD_HUMAN);` and `#include "planex/world.h"`
+  - Why: the name is the claim — after the world session (ADR-0114) the kernel IS a world; see [ADR-0115](docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
+  - Migration: one ordered sed (applied to every call site — the repo's own examples are the complete consumer set):
+    1. `acta.compact` → `world.epoch` (the epoch marker's kind — restore never parsed it)
+    2. `acta_world_X` → `world_X` (K1's object ops collapse to their entry kinds: `world_create` commits `world.create`)
+    3. `acta__world_X` (internal faces) → `world__X`
+    4. `acta_X` → `world_X` (every remaining prefix; `ACTA_` constants → `WORLD_`; `test_acta`/`fuzz_acta`/`acta_world` (the tour) → `test_world`/`fuzz_world`/`world_session`)
+    5. includes/paths: `planex/acta.h` → `planex/world.h`, `src/acta/` → `src/world/`
+  - ADR: [ADR-0115](docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
+
 ### v0.18.3 (ADR-0113: the cocoa window leg — examples/build/CI only)
 
 No API change. New example `examples/acta_window_cocoa.m` (ObjC; built only on macOS: CMake `COCOA_DEMOS` behind `if(APPLE)` with OBJC; the Makefile's `EXAMPLES_COCOA` under Darwin). New CI job `macos` (clang -Werror): the battery, the stdout tours, and the cocoa window golden + determinism. `check_build_sync` now counts `examples/*.m` and the COCOA lists.
@@ -182,7 +196,7 @@ Additive; no existing call changes meaning. New API: `acta_compact(a, keep, chec
 
 ### v0.12.0 (ADR-0099: the raster leg — the pixel channel)
 
-Additive; no existing call changes meaning. New API group in [acta.h](include/planex/acta.h): `acta_raster_new/free/width/height/render/pixel/write_bmp`. If your app wants pixels: build frames as before, then `acta_raster_render(a, r)` and (optionally) `acta_raster_write_bmp(r, path)`.
+Additive; no existing call changes meaning. New API group in [acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h): `acta_raster_new/free/width/height/render/pixel/write_bmp`. If your app wants pixels: build frames as before, then `acta_raster_render(a, r)` and (optionally) `acta_raster_write_bmp(r, path)`.
 
 #### `++ API changes:`
 
@@ -204,7 +218,7 @@ The greenfield adoption completes: the Acta kernel is the whole tree. **If your 
 
 #### `++ API changes:`
 
-- **The seven-abstraction face and the band-kernel face are removed** (`planex.h`, `tape_kernel.h`, `src/act|meaning|present`). Every `px_*` and `px_tape_*` symbol is gone. The replacement is [acta.h](include/planex/acta.h) — one header, eight laws, ~40 functions.
+- **The seven-abstraction face and the band-kernel face are removed** (`planex.h`, `tape_kernel.h`, `src/act|meaning|present`). Every `px_*` and `px_tape_*` symbol is gone. The replacement is [acta.h](https://github.com/oldaying/Planex/blob/76db42f/include/planex/acta.h) — one header, eight laws, ~40 functions.
 - **The vocabulary map** (concept → Acta mechanism):
   - Relation / Estimate (`px_declare`, `px_estimate_*`) → the ledger's kinds + `acta_fold` (derived state is a fold of the entries that justify it; the justification chain replaces the relation edge)
   - Closure (`px_closure_*`) → `acta_commit` + `acta_protocol_*` (the commitment protocol; closure by justification pointer)

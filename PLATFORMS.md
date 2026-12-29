@@ -1,9 +1,9 @@
 # Platform Support Status
 
 > Last updated: v0.11.0 (2026-12-28, ADR-0098)
-> This document tracks what runs where on the Acta tree.
+> This document tracks what runs where on the world tree.
 
-## The Acta kernel (v0.11.0)
+## The world kernel (v0.11.0)
 
 Portable C17, zero external dependencies (libc only — not even `-lm`), stdout-only by design. What "platform support" means on this tree:
 
@@ -31,4 +31,4 @@ git checkout legacy-band-kernel-2026-12-28   # the last green tree carrying the 
 | `win32` | ✅ Compiles in CI |
 | `cocoa` | ⚠️ Code complete, untested on hardware |
 
-**The registered future leg** (ADR-0097/0098): the window-backend leg absorbs these capabilities from the archive tag into the Acta presentation tree's channel model (L5) — one canonical serialization, many drains. Until that leg lands, `main` cannot open a window, and this page is the honest record of that fact.
+**The registered future leg** (ADR-0097/0098): the window-backend leg absorbs these capabilities from the archive tag into the world presentation tree's channel model (L5) — one canonical serialization, many drains. Until that leg lands, `main` cannot open a window, and this page is the honest record of that fact.
