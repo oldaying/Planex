@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.20.1 — the architecture face (v9 architecture line,
+ * Status: v0.21.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -104,6 +104,13 @@
  * v0.20.1 (ADR-0116): the campaign's world vocabulary — the fuzz
  * harness draws the world session's ops (K1-K4) and feeds the
  * fold's parser adversarial raw payloads; invariants I10/I11.
+ * v0.21.0 (ADR-0117): the projection — the world presents
+ * itself. world_node_object binds a frame node to an object id;
+ * at frame_end, after settle, the type def's present fn fills the
+ * node from the object's fields at the PRESENTED revision (the
+ * visible present + the open turn's buffered acts): the shown
+ * object IS the acted object, by construction; an object absent
+ * at the revision leaves the frame (K5).
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -116,9 +123,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 20
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.20.1"
+#define PLANEX_VERSION_MINOR 21
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.21.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -821,7 +828,17 @@ typedef struct {
     const char *type;
     const world_verb *verbs;  /* static const table; must outlive
                               * the session (the kernel borrows it) */
-    void *ctx;                /* passed to every afforded() */
+    /* K5 (ADR-0117): how the type SHOWS. Called at frame_end,
+     * after settle, with the object's fields at the PRESENTED
+     * revision (the visible present + the open turn's buffered
+     * acts); fills the node via world_node_text/value/rect/flag.
+     * Must be pure over its arguments (no commits, no turns —
+     * presenting reads, it does not act). NULL = the type declares
+     * no kernel-driven form (the app owns the node's content). */
+    void (*present)(void *ctx, world_obj_id id, const char *type,
+                    const char *fields_json, world_node *into);
+    void *ctx;                /* passed to every afforded() and
+                              * present() */
 } world_type_def;
 
 void world_vocab_define(world *a, const world_type_def *def);
@@ -835,6 +852,21 @@ size_t world_affordances(const world *a, world_obj_id id,
  * turn may do next). */
 size_t world_turn_affordances(const world_turn *t, world_obj_id id,
                               const char **out, size_t max);
+
+/* ---- K5: the projection (ADR-0117) -------------------------------- */
+
+/* Bind a frame node to an object: the node's identity becomes the
+ * object's id ("object" role, the id as the name — path-stable,
+ * law 5). At frame_end — after settle, before any walk — the
+ * object's type def's present fn fills the node from the fields
+ * at the PRESENTED revision, so a turn's buffered move is VISIBLE
+ * in the frame before commit (the direct-manipulation thesis,
+ * W3). An object absent at the revision (erased, undone, or the
+ * buffered create that aborted) leaves the node OUT of the frame
+ * entirely: the projection shows the world, nothing else. The
+ * binding may be declared before the object exists (a turn's
+ * buffered create shows the moment the create is buffered). */
+world_node *world_node_object(world_node *parent, world_obj_id id);
 
 
 #ifdef __cplusplus

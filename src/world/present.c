@@ -183,6 +183,62 @@ static void json_escape(world_buf *b, const char *s)
     }
 }
 
+/* ============ K5 (ADR-0117): the projection ==================== */
+
+/* Resolve one object-bound node against the presented world: the
+ * type def's present fn fills the node from the object's fields
+ * AT THE REVISION. An object absent at the revision marks the
+ * node out of the frame (obj_ok false — every walk skips it). */
+static void resolve_object_node(world *a, world_node *n)
+{
+    world__wobj w;
+    int p;
+
+    if (n->obj_id == 0) return;
+    n->obj_ok = false;
+    p = world__prov(a, n->obj_id, &w);
+    if (p != 1) {
+        world__wobj_free(&w);
+        return;
+    }
+    n->obj_ok = true;
+    {
+        const world_type_def *def = world__type_find(a, w.type);
+        if (def && def->present)
+            def->present(def->ctx, n->obj_id, w.type, w.fields, n);
+    }
+    world__wobj_free(&w);
+}
+
+static void resolve_objects(world *a, world_node *n)
+{
+    int i;
+    if (!n) return;
+    resolve_object_node(a, n);
+    for (i = 0; i < n->nchildren; i++)
+        resolve_objects(a, n->children[i]);
+}
+
+/* The declaration face: bind a node to an object. The node's
+ * identity becomes the object's id — path-stable across frames
+ * (law 5), so the diff, the damage, and the hit walk all track
+ * the OBJECT, not the app's naming. The binding may be declared
+ * before the object exists (a turn's buffered create shows the
+ * moment the create is buffered). */
+world_node *world_node_object(world_node *parent, world_obj_id id)
+{
+    char name[24];
+    world_node *c;
+    int sn;
+
+    if (!parent || id <= 0) return NULL;
+    sn = snprintf(name, sizeof(name), "%lld", (long long)id);
+    if (sn <= 0 || (size_t)sn >= sizeof(name)) return NULL;
+    c = world_node_child(parent, "object", name);
+    if (c) c->obj_id = id;
+    return c;
+}
+
 static void serialize_node(world_buf *b, const world_node *n)
 {
     int i;
@@ -214,12 +270,24 @@ static void serialize_node(world_buf *b, const world_node *n)
         world_buf_putc(b, '}');
     }
     if (n->nchildren > 0) {
-        world_buf_puts(b, ",\"children\":[");
-        for (i = 0; i < n->nchildren; i++) {
-            if (i) world_buf_putc(b, ',');
-            serialize_node(b, n->children[i]);
-        }
-        world_buf_putc(b, ']');
+        int first = 1, k;
+        /* K5 (ADR-0117): an object absent at the revision leaves
+         * the frame — its subtree with it; a parent whose every
+         * child was an absent object emits no children key at all
+         * (the frame shows the world, nothing else) */
+        for (k = 0; k < n->nchildren; k++)
+            if (n->children[k]->obj_id == 0 || n->children[k]->obj_ok) {
+                world_buf_puts(b, ",\"children\":[");
+                for (i = 0; i < n->nchildren; i++) {
+                    if (n->children[i]->obj_id != 0 &&
+                        !n->children[i]->obj_ok) continue;
+                    if (!first) world_buf_putc(b, ',');
+                    first = 0;
+                    serialize_node(b, n->children[i]);
+                }
+                world_buf_putc(b, ']');
+                break;
+            }
     }
     world_buf_putc(b, '}');
 }
@@ -388,6 +456,11 @@ static void collect(const world_node *n, sigrow **out, size_t *n_out,
 {
     int i;
     if (!n) return;
+    /* K5 (ADR-0117): an object absent at the revision leaves the
+     * frame — the diff table skips it (and its subtree) exactly as
+     * the serializer and the flatten do: one frame, three walks,
+     * one rule */
+    if (n->obj_id != 0 && !n->obj_ok) return;
     if (*n_out == *cap) {
         size_t ncap = *cap ? *cap * 2 : 32;
         sigrow *nr = (sigrow *)realloc(*out, ncap * sizeof(*nr));
@@ -418,6 +491,10 @@ static int sigrow_cmp(const void *pa, const void *pb)
 static void frame_push(world *a, world_node *n)
 {
     int i;
+    /* K5 (ADR-0117): an object absent at the revision leaves the
+     * frame — the flat array (paint order; the raster's and the
+     * hit walk's source) skips it with its subtree */
+    if (n->obj_id != 0 && !n->obj_ok) return;
     if (a->nframe == a->capframe) {
         size_t ncap = a->capframe ? a->capframe * 2 : 32;
         world_node **nf =
@@ -586,6 +663,11 @@ world_seq world_frame_end(world *a)
      * human sees carries settled values by construction, not by
      * the caller's remembering */
     (void)world__settle_frame(a);
+    /* K5 (ADR-0117): the projection — object nodes resolve against
+     * the PRESENTED world (the visible present + the open turn's
+     * buffered acts), after settle, before any walk: the shown
+     * object IS the acted object, at the revision, by construction */
+    resolve_objects(a, a->building);
 
     /* ADR-0108: the diff base is CURSOR-SCOPED — the last frame
      * table inside the VISIBLE prefix (base < seq <= cursor). The

@@ -14,6 +14,10 @@
  *     frame shows (K3)
  *   - affordances are a function of the world's state: lock the
  *     rect and "move" disappears from the list (K4)
+ *   - the world presents itself: object nodes resolve against
+ *     the presented world at frame_end — the rects render
+ *     themselves, and a buffered move moves the frame before
+ *     commit (K5, ADR-0117)
  */
 #include "planex/world.h"
 
@@ -40,7 +44,6 @@ static const world_verb rect_verbs[] = {
     {"unlock", afford_locked},
     {NULL, NULL},
 };
-static const world_type_def rect_def = {"rect", rect_verbs, NULL};
 
 /* ---- the derived value: the board's right edge -------------------- */
 typedef struct { world_obj_id a; world_obj_id b; } edge_ctx;
@@ -55,6 +58,22 @@ static double json_num(const char *json, const char *key)
     if (!hit) return -1.0;
     return strtod(hit + sn, NULL);
 }
+
+/* K5 (ADR-0117): the type's form — the rect's own position and
+ * label, straight from the fields at the revision */
+static void present_rect(void *ctx, world_obj_id id, const char *type,
+                         const char *fields_json, world_node *into)
+{
+    char text[32];
+    double x = json_num(fields_json, "x");
+    double y = json_num(fields_json, "y");
+    (void)ctx; (void)id; (void)type;
+    snprintf(text, sizeof(text), "x=%g", x);
+    world_node_text(into, text);
+    world_node_rect(into, x * 10.0, y * 10.0, 8, 8);
+}
+static const world_type_def rect_def = {"rect", rect_verbs, present_rect,
+                                        NULL};
 
 static double d_edge(void *ctx, world_read *r)
 {
@@ -80,12 +99,16 @@ static void render_frame(world *a, edge_ctx *e)
     char text[48];
 
     root = world_frame_begin(a);
+    /* K5: the rects present THEMSELVES — the node binds the id,
+     * the type's present fn fills it from the fields at the
+     * revision (after settle, before any walk) */
+    (void)world_node_object(root, e->a);
+    (void)world_node_object(root, e->b);
     snprintf(text, sizeof(text), "edge = %.0f",
              world_derive_value(a, "edge"));
     label = world_node_child(root, "label", "edge");
     world_node_text(label, text);
     (void)world_frame_end(a);
-    (void)e;
 }
 
 int main(void)

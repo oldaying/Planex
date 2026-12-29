@@ -1,10 +1,10 @@
 # Architecture Overview
 
-> **Applies to**: v0.20.1 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.21.0 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
-Planex's entire architecture is one kernel: an append-only, attested ledger of acts ([world.h](../../../include/planex/world.h), `src/world/` — eight files, zero dependencies). **State ≡ fold over the visible prefix**; an entry's identity IS its logical instant (the tick); one mutation gate (`world_commit`) funnels every kernel mutation; undo/redo are cursor motions; the presentation is one typed tree serialized once per frame. Eight laws, each pinned by a battery test. Since v0.19.0 ([ADR-0114](../../decisions/proposed/ADR-0114-the-world-session.md)) the ledger also carries the **world session** — objects with kernel-minted identity, turns (atomic gestures), settlement (tracked dependencies, settled before present), and the verb vocabulary — the same eight laws, four more faces, still one gate, still no second store. There is nothing else — by design.
+Planex's entire architecture is one kernel: an append-only, attested ledger of acts ([world.h](../../../include/planex/world.h), `src/world/` — eight files, zero dependencies). **State ≡ fold over the visible prefix**; an entry's identity IS its logical instant (the tick); one mutation gate (`world_commit`) funnels every kernel mutation; undo/redo are cursor motions; the presentation is one typed tree serialized once per frame. Eight laws, each pinned by a battery test. Since v0.19.0 ([ADR-0114](../../decisions/proposed/ADR-0114-the-world-session.md)) the ledger also carries the **world session** — objects with kernel-minted identity, turns (atomic gestures), settlement (tracked dependencies, settled before present), and the verb vocabulary — and since v0.21.0 ([ADR-0117](../../decisions/proposed/ADR-0117-the-projection-leg.md)) the world **presents itself**: object-bound nodes resolve against the presented world at frame_end, after settle — the shown object IS the acted object, by construction. The same eight laws, five faces, still one gate, still no second store. There is nothing else — by design.
 
 ## Module map
 
@@ -13,7 +13,9 @@ include/planex/world.h     The whole public face (~50 functions, law groups [L1]
 src/world/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
                           compaction (world_compact, the epoch, the undo floor)
 src/world/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
-src/world/present.c        L4/L5/L6: the typed tree, canonical serialization, hit,
+src/world/present.c        L4/L5/L6 + K5: the typed tree, canonical serialization,
+                          hit, the projection (object nodes resolve
+                          after settle, ADR-0117)
                           the trace readout, interactors, dispatch, typed commands
 src/world/protocol.c       L7: the commitment protocol (open → complete/cancel)
 src/world/raster.c         L5's pixel channel: the declared-visuals raster + BMP writer
@@ -21,7 +23,7 @@ src/world/restore.c        L2's persistence half: replay an archive through the 
                          gate (ADR-0103) — dump . restore = identity
 src/world/world.c          K1/K2/K4 (ADR-0114): the world fold, the turn, the vocabulary
 src/world/settle.c         K3 (ADR-0114): the tracked reader, derives, settlement
-tests/test_world.c         The 188-law battery
+tests/test_world.c         The 195-law battery
 examples/world_counter.c   The canonical tour (+ committed golden)
 examples/world_pixels.c    The pixel tour (+ committed golden)
 examples/world_session.c     The world tour (ADR-0114; + committed golden)
@@ -55,6 +57,7 @@ The eight laws are the whole kernel; the world session is four faces OVER them �
 | K2 Turn | a gesture is a transaction: buffered acts touch nothing; stale reads refuse at commit; abort is byte-identical; force is an override | `world_turn_open/read/create/act/erase/commit/force/conflicts/abort` | Harris, Marlow, Peyton Jones & Herlihy (PPoPP'05): validate-before-install |
 | K3 Settlement | derives settle by tracked dependency, at most once per settle, value-stamp cutoff, cycles refused; `frame_end` settles FIRST | `world_derive_new`, `world_settle`, `world_read_*`, `world_derive_value/dirty/error` | Mokhov, Mitchell & Peyton Jones (JFP 2020): build systems à la carte |
 | K4 Vocabulary | verbs belong to types; affordance is a function of current fields; the gate enforces at act time; no second store | `world_vocab_define`, `world_affordances`, `world_turn_affordances` | the affordance tradition (Gibson via Norman), kernelized as a gate check |
+| K5 Projection | the world presents itself: object nodes resolve at frame_end against the presented world; absent objects leave the frame; the form belongs to the type | `world_node_object`, the type def's `present` fn | Hutchins, Hollan & Norman (1985): the shown object IS the acted object — no intermediary |
 
 ## The mechanisms' home (ADR-0095's M1–M8)
 
@@ -70,4 +73,4 @@ The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are
 
 ## The verification architecture
 
-The battery (188 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (17/17), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (195 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (18/18), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

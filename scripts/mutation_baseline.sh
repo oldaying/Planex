@@ -84,6 +84,7 @@ MUTANTS=(
   "M15 synth-neutered (ADR-0111 synthesis lookup -> if (0))|src/world/raster.c|s/base = synth_base(cp, &ov);/if (0) base = 0; else base = synth_base(cp, &ov);/"
   "M16 dropped-clock (ADR-0114 the value stamp frozen)|src/world/settle.c|s/d->vstamp++;/\/\* mutant M16: vstamp frozen \*\//"
   "M17 boundary-flip (ADR-0114 base validation != -> >=)|src/world/world.c|s/v.stamp != b.stamp/v.stamp >= b.stamp/"
+  "M18 present-neutered (ADR-0117 the projection's fill dropped)|src/world/present.c|s/if (def \&\& def->present)/if (0)/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

@@ -91,6 +91,15 @@ minimum C standard bumped from C11 to C17; new required dependency on
 
 ## Entries
 
+### v0.21.0 (ADR-0117: the projection leg — the world presents itself)
+
+- **[type-def-member]**: `world_type_def` gained the `present` fn (K5's form face) between `verbs` and `ctx`.
+  - Before: `static const world_type_def d = {"rect", verbs, ctx};`
+  - After: `static const world_type_def d = {"rect", verbs, present, ctx};` (a three-slot initializer compiles with a missing-field warning and binds the old third slot to `present` — an app passing a non-NULL `ctx` positionally MUST insert the `present` slot or its ctx becomes a function pointer)
+  - Why: the type's table owns its verbs AND its face (the kernel owns no form); see [ADR-0117](docs/decisions/proposed/ADR-0117-the-projection-leg.md)
+  - Migration: insert `present` (or `NULL`) before `ctx` in every `world_type_def` initializer
+  - ADR: [ADR-0117](docs/decisions/proposed/ADR-0117-the-projection-leg.md)
+
 ### v0.20.0 (ADR-0115: the kernel takes its thesis's name — Acta becomes World)
 
 - **[kernel-rename]**: the kernel type, prefix, files, and tours renamed `acta` → `world` (a mechanical map; no semantic change — the battery, mutants, and goldens verify nothing but names moved).

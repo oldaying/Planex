@@ -144,6 +144,14 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | Settle | `size_t world_settle(world *a)` | Recomputes exactly the dirty, against the PRESENTED world (visible present + the open turn's buffered acts), each AT MOST ONCE per settle, dependencies first. A dependency cycle refuses: the members read NaN until their inputs change. Returns the count evaluated. |
 | Value / Dirty / Error | `double world_derive_value(const world *a, const char *name)` / `bool world_derive_dirty(...)` / `bool world_derive_error(...)` | NaN when unknown or in error. `world_frame_end` settles FIRST — present after settle is the law (the frame carries settled values by construction). |
 
+## [K5] Projection — the world presents itself (ADR-0117)
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Bind | `world_node *world_node_object(world_node *parent, world_obj_id id)` | Binds a frame node to an object: the node's identity becomes the id (role "object", the id as the name — path-stable). The binding may be declared before the object exists. |
+| Present | `void (*present)(void *ctx, world_obj_id id, const char *type, const char *fields_json, world_node *into)` | The type def's form fn — called at `world_frame_end`, after settle, with the object's fields at the PRESENTED revision (buffered acts included: a turn in flight moves the projection). Fills the node via the world_node_* setters; must be pure (no commits, no turns). NULL = no kernel-driven form. |
+| Absence | — | An object absent at the revision (erased, undone, aborted-away) leaves the frame entirely: the diff table, the serializer, and the paint-order array skip the node and its subtree — one frame, three walks, one rule. |
+
 ## [K4] Vocabulary — the gate's affordance check
 
 | Function | Signature | Notes |
@@ -164,4 +172,4 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 
 - `make test_world` — the 144-law battery, one law per claim.
 - `make check-examples` — the stdout tours (canonical + pixel + world) vs their committed goldens; the window tours run in CI on their platforms.
-- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 17/17 killed (M16/M17 joined at ADR-0114).
+- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 18/18 killed (M18 joined at ADR-0117).

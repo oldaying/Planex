@@ -91,8 +91,6 @@ static const world_verb rect_verbs[] = {
     {"unlock", afford_locked},
     {NULL, NULL},
 };
-static const world_type_def rect_def = {"rect", rect_verbs, NULL};
-
 /* a tiny JSON number extractor (the battery's own; the kernel
  * never parses numbers) */
 static double json_num(const char *json, const char *key)
@@ -105,6 +103,21 @@ static double json_num(const char *json, const char *key)
     if (!hit) return -999.0;
     return strtod(hit + sn, NULL);
 }
+
+/* K5 (ADR-0117): the type's form — text and value straight from
+ * the fields AT THE REVISION (what the projection laws assert
+ * against: "x=N" in the serialized tree) */
+static void present_rect(void *ctx, world_obj_id id, const char *type,
+                         const char *fields_json, world_node *into)
+{
+    char text[32];
+    (void)ctx; (void)id; (void)type;
+    snprintf(text, sizeof(text), "x=%g", json_num(fields_json, "x"));
+    world_node_text(into, text);
+    world_node_value(into, json_num(fields_json, "x"));
+}
+static const world_type_def rect_def = {"rect", rect_verbs, present_rect,
+                                        NULL};
 
 static char *dup_cstr(const char *s)
 {
@@ -2557,6 +2570,87 @@ int main(void)
                 world_affordances(a, ra, verbs, 8) == 0);
             world_close(a);
     }
+    /* ============ K5: the projection (ADR-0117) ===================
+     *
+     * The world presents itself: an object-bound node resolves
+     * against the PRESENTED world at frame_end — after settle,
+     * before any walk — so the shown object IS the acted object,
+     * at the revision, by construction. One law per claim.
+     * ================================================== */
+    {
+        world *a = world_open("k5");
+        world_obj_id r;
+        world_node *root, *o;
+        const char *s;
+
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":5,\"y\":1}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        o = world_node_object(root, r);
+        (void)o;
+        (void)world_frame_end(a);
+        s = world_serialize(a);
+        LAW("K5.1 the object node presents the world's fields at "
+            "the revision (id-named, role object)",
+            strstr(s, "\"role\":\"object\"") != NULL &&
+            strstr(s, "\"name\":\"1\"") != NULL &&
+            strstr(s, "x=5") != NULL);
+
+        (void)world_act(a, r, "move", "{\"x\":9,\"y\":1}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        s = world_serialize(a);
+        LAW("K5.2 the projection follows the world (no app re-bridging)",
+            strstr(s, "x=9") != NULL);
+        LAW("K5.3 the readout sees the projection (the L4 diff "
+            "counts the object's change)",
+            world_trace_last(a) && world_trace_last(a)->changed == 1);
+
+        (void)world_undo(a);        /* the frame entry rolls */
+        (void)world_undo(a);        /* the ACT rolls — the world
+                                     * itself (undo is the cursor;
+                                     * the projection is a fold) */
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        s = world_serialize(a);
+        LAW("K5.4 undo rolls the projection (the fold is the world)",
+            strstr(s, "x=5") != NULL);
+
+        /* the turn in flight: buffered acts move the frame BEFORE
+         * commit — the direct-manipulation thesis, kernelized */
+        {
+            world_turn *tn = world_turn_open(a, WORLD_HUMAN);
+            int bok = world_turn_act(tn, r, "move", "{\"x\":8,\"y\":1}");
+            root = world_frame_begin(a);
+            (void)world_node_object(root, r);
+            (void)world_frame_end(a);
+            s = world_serialize(a);
+            LAW("K5.5 a turn in flight moves the projection (the "
+                "presented world, buffered)",
+                bok == 1 && strstr(s, "x=8") != NULL);
+            world_turn_abort(tn);
+            root = world_frame_begin(a);
+            (void)world_node_object(root, r);
+            (void)world_frame_end(a);
+            s = world_serialize(a);
+            LAW("K5.6 abort returns the projection to the committed "
+                "world (nothing happened)",
+                strstr(s, "x=5") != NULL);
+        }
+
+        (void)world_erase(a, r, WORLD_HUMAN);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        s = world_serialize(a);
+        LAW("K5.7 an erased object leaves the frame (the projection "
+            "shows the world, nothing else)",
+            strstr(s, "\"role\":\"object\"") == NULL);
+        world_close(a);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

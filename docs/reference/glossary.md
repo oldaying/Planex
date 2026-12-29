@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.20.1. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.21.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is world; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The world kernel's own core vocabulary (world, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -502,6 +502,13 @@ Planex's Relation is a semilattice, not a tree. This is why Relation can express
 ### Settlement
 
 K3's discipline ([ADR-0114](../decisions/proposed/ADR-0114-the-world-session.md)): [derives](#derive) recompute by tracked dependency, each at most once per settle, dependencies before dependents, unchanged values not propagated. The shape is the build systems' lesson (Mokhov, Mitchell & Peyton Jones, "Build Systems à la Carte", JFP 30, 2020 — scheduler and rebuilder separate; minimality is "at most once, only on changed inputs"), one stratum down in the kernel's C. `world_frame_end` settles FIRST: present after settle is the law.
+
+---
+
+<a id="projection"></a>
+### Projection
+
+K5's mechanism ([ADR-0117](../decisions/proposed/ADR-0117-the-projection-leg.md)): `world_node_object` binds a frame node to an object's id, and at `world_frame_end` — after settle, before any walk — the type's `present` fn fills the node from the object's fields AT THE PRESENTED REVISION. The shown object IS the acted object, by construction (Hutchins, Hollan & Norman, 1985: "the same object as both an input and output entity"); the presentation is a projection of the world, never a second copy of it (the third edition's first law). An object absent at the revision leaves the frame entirely — the diff, the serializer, and the paint-order array skip it with its subtree: one frame, three walks, one rule.
 
 ---
 

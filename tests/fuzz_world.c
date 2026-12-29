@@ -166,7 +166,19 @@ static const world_verb rect_verbs[] = {
     {"unlock", afford_locked},
     {NULL, NULL},
 };
-static const world_type_def rect_def = {"rect", rect_verbs, NULL};
+/* K5 (ADR-0117): the type's form — text from the x field at the
+ * revision; the frame op binds object nodes, and the serialized
+ * tree (the frame entry's payload) is what the twins' I5 compares */
+static void present_rect(void *ctx, world_obj_id id, const char *type,
+                         const char *fields_json, world_node *into)
+{
+    char text[32];
+    (void)ctx; (void)id; (void)type;
+    snprintf(text, sizeof(text), "x=%g", json_num(fields_json, "x"));
+    world_node_text(into, text);
+}
+static const world_type_def rect_def = {"rect", rect_verbs, present_rect,
+                                        NULL};
 
 static double d_total(void *ctx, world_read *r)
 {
@@ -411,8 +423,18 @@ static void apply_op(world *x, world *y, world_interactor *mx,
             }
         }
         {
-            world_seq fx = world_frame_end(x);
-            world_seq fy = world_frame_end(y);
+            world_seq fx, fy;
+            if (*max_id > 0 && pick(seed, 2)) {
+                /* K5 (ADR-0117): object nodes — the projection is
+                 * drawn under the twin oracle (the serialized tree
+                 * rides the frame entry's payload; I5 compares it) */
+                world_obj_id oid = (world_obj_id)(1 + pick(seed,
+                        (unsigned long long)*max_id));
+                (void)world_node_object(rx, oid);
+                (void)world_node_object(ry, oid);
+            }
+            fx = world_frame_end(x);
+            fy = world_frame_end(y);
             CHECK(fx == fy, "twin frames agree");
         }
         break;

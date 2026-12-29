@@ -107,6 +107,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0114 | [The world session — objects, turns, settlement, affordances on the single gate](proposed/ADR-0114-the-world-session.md) | proposed |
 | ADR-0115 | [The kernel takes its thesis's name — Acta becomes World](proposed/ADR-0115-the-kernel-name-leg.md) | proposed |
 | ADR-0116 | [The campaign's world vocabulary — the fuzz harness learns the session](proposed/ADR-0116-the-campaign-world-vocabulary.md) | proposed |
+| ADR-0117 | [The projection leg — the world presents itself](proposed/ADR-0117-the-projection-leg.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

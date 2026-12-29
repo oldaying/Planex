@@ -72,6 +72,13 @@ struct world_node {
     world_node **children;
     int         nchildren, capchildren;
     world_node  *parent;
+    world_obj_id obj_id;      /* K5 (ADR-0117): object binding —
+                               * 0 = a plain node; >0 the node
+                               * presents THIS object */
+    bool         obj_ok;      /* K5: resolved at frame_end (after
+                               * settle): the object is present at
+                               * the revision; absent object nodes
+                               * leave the frame (every walk skips) */
     /* the subtree's spatial summary (ADR-0110), computed once at
      * frame_push time (post-order: children fold into the parent):
      * the union of every rect in this subtree, and the subtree's
