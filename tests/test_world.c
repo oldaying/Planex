@@ -2651,6 +2651,66 @@ int main(void)
         world_close(a);
     }
 
+    /* ============ K5 (ADR-0118): the consistency audit ==========
+     *
+     * The book's verification clause, executable: the picture's
+     * objects must be findable in the world at the revision;
+     * the ledger must still claim the picture. One law per
+     * claim.
+     * ================================================== */
+    {
+        world *a = world_open("k5-audit");
+        world_obj_id r;
+        world_node *root;
+
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":5,\"y\":1}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        LAW("K5.8 the audit is quiet on a fresh picture (the "
+            "picture is the world)",
+            world_frame_audit(a) == 0);
+
+        (void)world_erase(a, r, WORLD_HUMAN);   /* the world moved;
+                                                 * the picture still
+                                                 * shows it */
+        LAW("K5.9 the audit flags the ghost (an erased object "
+            "still on the picture)",
+            world_frame_audit(a) == 1);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);       /* absent: leaves */
+        (void)world_frame_end(a);
+        LAW("K5.9b re-framing clears the ghost (the picture "
+            "caught up with the world)",
+            world_frame_audit(a) == 0);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k5-prov");
+        world_obj_id r;
+        world_node *root;
+
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":5,\"y\":1}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);                /* R = 2 */
+        (void)world_undo(a);                     /* cursor 2 -> 1:
+                                                 * the ledger with-
+                                                 * drew the picture's
+                                                 * own entry */
+        LAW("K5.10 the audit flags withdrawn provenance (undo "
+            "past the picture's own entry)",
+            world_frame_audit(a) == 1);
+        (void)world_redo(a);                     /* the entry returns
+                                                 * to the prefix */
+        LAW("K5.10b redo restores the provenance (the ledger "
+            "claims the picture again)",
+            world_frame_audit(a) == 0);
+        world_close(a);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

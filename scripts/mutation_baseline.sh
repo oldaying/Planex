@@ -85,6 +85,7 @@ MUTANTS=(
   "M16 dropped-clock (ADR-0114 the value stamp frozen)|src/world/settle.c|s/d->vstamp++;/\/\* mutant M16: vstamp frozen \*\//"
   "M17 boundary-flip (ADR-0114 base validation != -> >=)|src/world/world.c|s/v.stamp != b.stamp/v.stamp >= b.stamp/"
   "M18 present-neutered (ADR-0117 the projection's fill dropped)|src/world/present.c|s/if (def \&\& def->present)/if (0)/"
+  "M19 audit-neutered (ADR-0118 the consistency audit -> always 0)|src/world/present.c|s/return bad;/return 0;/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

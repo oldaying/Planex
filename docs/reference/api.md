@@ -151,6 +151,7 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | Bind | `world_node *world_node_object(world_node *parent, world_obj_id id)` | Binds a frame node to an object: the node's identity becomes the id (role "object", the id as the name — path-stable). The binding may be declared before the object exists. |
 | Present | `void (*present)(void *ctx, world_obj_id id, const char *type, const char *fields_json, world_node *into)` | The type def's form fn — called at `world_frame_end`, after settle, with the object's fields at the PRESENTED revision (buffered acts included: a turn in flight moves the projection). Fills the node via the world_node_* setters; must be pure (no commits, no turns). NULL = no kernel-driven form. |
 | Absence | — | An object absent at the revision (erased, undone, aborted-away) leaves the frame entirely: the diff table, the serializer, and the paint-order array skip the node and its subtree — one frame, three walks, one rule. |
+| Audit | `size_t world_frame_audit(const world *a)` | **ADR-0118.** The consistency audit: 0 = the picture is the world. Nonzero: ghosts (object nodes whose id left the presented world) or withdrawn provenance (the frame's entry left the visible prefix — undo moved past it). Re-frame before presenting. One-directional by design: the world moving on past the frame is the next frame's job, not a violation. |
 
 ## [K4] Vocabulary — the gate's affordance check
 
@@ -172,4 +173,4 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 
 - `make test_world` — the 144-law battery, one law per claim.
 - `make check-examples` — the stdout tours (canonical + pixel + world) vs their committed goldens; the window tours run in CI on their platforms.
-- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 18/18 killed (M18 joined at ADR-0117).
+- The mutation baseline (`scripts/mutation_baseline.sh`) must stay 19/19 killed (M19 joined at ADR-0118).

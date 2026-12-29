@@ -62,7 +62,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.21.0 — the architecture face (v9 architecture line,
+ * Status: v0.21.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -111,6 +111,11 @@
  * visible present + the open turn's buffered acts): the shown
  * object IS the acted object, by construction; an object absent
  * at the revision leaves the frame (K5).
+ * v0.21.1 (ADR-0118): the consistency audit — world_frame_audit
+ * counts the picture's violations (ghosts: object nodes whose id
+ * left the presented world; withdrawn provenance: a picture whose
+ * frame entry is no longer visible) — the book's verification
+ * clause, executable.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -124,8 +129,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 21
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.21.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.21.1"
 
 #ifdef __cplusplus
 extern "C" {
@@ -867,6 +872,18 @@ size_t world_turn_affordances(const world_turn *t, world_obj_id id,
  * binding may be declared before the object exists (a turn's
  * buffered create shows the moment the create is buffered). */
 world_node *world_node_object(world_node *parent, world_obj_id id);
+
+/* The consistency audit (ADR-0118): count the violations in the
+ * LAST committed frame — (a) provenance: the frame's entry left
+ * the visible prefix (undo moved past it — the ledger withdrew
+ * the picture's claim; 1 reported, the whole picture is
+ * unclaimed); (b) ghosts: object nodes whose id does not resolve
+ * in the PRESENTED world (erased, undone, or an aborted create).
+ * 0 = the picture is the world. Nonzero means: re-frame before
+ * presenting. The check is one-directional BY DESIGN (every
+ * object IN the picture must be in the world; the world may have
+ * moved on — that is what a new frame is for). */
+size_t world_frame_audit(const world *a);
 
 
 #ifdef __cplusplus

@@ -239,6 +239,45 @@ world_node *world_node_object(world_node *parent, world_obj_id id)
     return c;
 }
 
+/* ============ K5 (ADR-0118): the consistency audit ============
+ *
+ * The design book's verification clause, executable: for any
+ * round, every object in the presented picture must be findable
+ * by id in the world at the presented revision. Two violation
+ * classes, both honest:
+ *   - provenance: the frame's own entry left the visible prefix
+ *     (undo moved past it) — the ledger withdrew the picture's
+ *     claim; report once for the whole picture;
+ *   - ghosts: object nodes whose id left the presented world
+ *     (erased, undone, or an aborted buffered create) — the
+ *     picture shows what the world no longer has.
+ * One-directional BY DESIGN: the world moving on past the frame
+ * is not a violation — it is the reason the next frame exists. */
+size_t world_frame_audit(const world *a)
+{
+    world_seq r;
+    size_t i, bad = 0;
+
+    if (!a || a->nframe == 0 || !a->frame_nodes) return 0;
+    r = a->trace.to;              /* the picture's claimed revision */
+    if (r == 0 || r > (world_seq)a->cursor)
+        return 1;                 /* provenance withdrawn: the whole
+                                   * picture is unclaimed by the
+                                   * visible ledger */
+    for (i = 0; i < a->nframe; i++) {
+        world_node *n = a->frame_nodes[i];
+        world__wobj w;
+        int p;
+        if (n->obj_id == 0) continue;   /* the app's words are not
+                                          * the world's to audit */
+        memset(&w, 0, sizeof(w));
+        p = world__prov(a, n->obj_id, &w);
+        world__wobj_free(&w);
+        if (p != 1) bad++;        /* the ghost: shown but absent */
+    }
+    return bad;
+}
+
 static void serialize_node(world_buf *b, const world_node *n)
 {
     int i;

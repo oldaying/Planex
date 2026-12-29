@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0118: The consistency audit — the book's verification clause, executable (v0.21.1)
+
+- **`size_t world_frame_audit(const world *a)`** ([src/world/present.c](../src/world/present.c)): the design argument's falsifiability clause made a runtime query — 0 = the picture is the world; nonzero = re-frame before presenting. Two violation classes, both honest: **ghosts** (object nodes whose id left the presented world — erased, undone, or an aborted buffered create: the picture shows what the world no longer has) and **withdrawn provenance** (the frame's own entry left the visible prefix — undo moved past it: the picture is unclaimed history, reported as one violation, not per node). Plain nodes are not the world's to audit. One-directional BY DESIGN: the world moving on past the frame is the next frame's job, not a lie — staleness stays the trace/damage machinery's office (ADR-0108/0110).
+- **The instrument joins every verification tier**: the battery grows 195 → **200 laws** (K5.8 quiet on a fresh picture; K5.9/K5.9b the ghost flagged and re-framing clears it; K5.10/K5.10b withdrawn provenance flagged and redo restores it); the mutation baseline grows 18 → **19** (M19: the audit neutered — always 0 — killed by K5.9: the instrument that exists to say "no" must not answer "yes"); the campaign's I10 gains the twin audit agreement (ghosts and provenance are state the twins must answer identically). The affordance half of the clause stays registered (frames carry no affordance data — nothing to check against yet).
+- The first draft walked the BUILDING tree instead of the committed frame array — it would have audited the frame being written, not the one a state must answer against; caught when the ghost law needed the *last committed* picture and re-targeted before any law was written around the wrong reading (the ADR's HISTORY).
+
+
 ### Added — ADR-0117: The projection leg — the world presents itself (v0.21.0)
 
 - **`world_node_object(parent, id)`** ([src/world/present.c](../src/world/present.c)): binds a frame node to an object — the node's identity becomes the id (role "object", path-stable, so the diff, the damage, and the hit walk track the OBJECT, not the app's naming). The binding may be declared before the object exists (a turn's buffered create shows the moment the create is buffered).

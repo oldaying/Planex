@@ -844,7 +844,8 @@ static void harness_one(unsigned long long seed)
         apply_op(x, y, mx, my, &s, &acc, &acc_len, px, py, &tx, &ty,
                  &max_id);
         check_invariants(x, y);
-        CHECK((tx == NULL) == (ty == NULL), "I10 twin turn state agrees");
+        CHECK(world_frame_audit(x) == world_frame_audit(y),
+              "I10 twin audits agree (ghosts and provenance)");
         if (tx && ty)
             CHECK(world_turn_status(tx) == world_turn_status(ty),
                   "I10 twin turn statuses agree");
