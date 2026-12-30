@@ -247,8 +247,8 @@ identical scripts produce identical canonical dumps, wall time excluded.
 | Quantity | Value | Reproduce |
 |---|---|---|
 | The law battery (the census pairs the count) | ~0.1 s | `make test_world` |
-| The fault battery (the census pairs the scenario count) | < 1 s, plain and under ASan+UBSan | `make fault_world` |
-| The mutation baseline | tens of seconds (the census pairs the mutant count) | `bash scripts/mutation_baseline.sh` |
+| The fault battery (the census pairs the scenario count) | < 1 s to run, plain and under ASan+UBSan | `make fault_world` |
+| The mutation baseline (the census pairs the mutant count; both batteries per mutant) | ~15 s | `bash scripts/mutation_baseline.sh` |
 | The fuzz campaign (20k iterations) | ~2 s | `make fuzz_world` |
 | The coverage union (cold build + run) | ~30 s | `make coverage` |
 | The tour | ~0.05 s | `./build/world_counter` |
