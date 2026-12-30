@@ -8,6 +8,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed — the audit's own five finds (v0.22.2)
+
+- **The legacy archive tag exists for real.** `legacy-band-kernel-2026-12-28` was promised in ADR-0098's checklist and never created — the legacy line's revival point (the demos, the suites, the classic arm) was reachable only through raw history, and the repo's own discipline ("a retirement without an archive point is a violation") was standing violated. The tag now sits at the last green tree carrying the line (`3b1787c`, the parent of the removal leg's landing); it must be pushed once (`git push origin legacy-band-kernel-2026-12-28`).
+- **The version triplet is resynced**: `PLANEX_VERSION_MAJOR/_MINOR/_PATCH` said 0/21/3 while `PLANEX_VERSION` said "0.22.1" — two version bumps (ADR-0121, ADR-0122) raised the string and missed the triplet. Both now read v0.22.2.
+- **The fault battery compiles on compilers without `__has_feature`** (gcc before 14): the `defined(__has_feature) && __has_feature(...)` conjunction is a preprocessor syntax error there ("missing binary operator before token '('", reproduced on gcc 8.3), so `make fault_world` under a default pre-14 cc failed to build at all — which is the mutation baseline's sanity check, and the likely direct cause of the linux job's red on the last two commits. The LSan probe is now the nested-`#if` form, and the CI's baseline step pins `CC=gcc-14` like the rest of the job. (The baseline step was red on 5e1b3bf too, which predates the fault battery; that commit's cause could not be confirmed without CI log access.)
+- **The battery's verdict line prints once** (the duplicate `ALL LAWS VERIFIED` removed).
+- **The README's drift**: the API face restated at ~40 functions (the header declares ~90), the narrative stopped at v0.19.0 while the tree is v0.22.x, and the mutation baseline was described as "must stay 6/6" — all restated to the present, with counts left to the charter's census. The Makefile's header comment ("the 144-law battery") points at the census instead of a number, and the mutation baseline registers M34's retirement where the numbering gap sits (numbers are retired, not reused).
+
 ### Added — ADR-0122: The fault battery — the allocator's refusal as a scenario, and the claims it corrected (v0.22.1)
 
 - **The fault battery lands** ([tests/fault_world.c](../tests/fault_world.c), `make fault_world`): the kernel objects compiled a second time with the allocation seam (`-Dmalloc=fault_malloc -Dcalloc=fault_calloc -Drealloc=fault_realloc`), a battery that fails the allocator one allocation at a time — from the first of each operation to the last, in both modes (fail-once, fail-always) — and one law per scenario over every run. **27 scenarios, 34 laws, 668 law evaluations over 504 runs**, ASan+UBSan+LSan clean; under a second, so it runs on every push.

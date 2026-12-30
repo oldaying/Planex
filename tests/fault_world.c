@@ -32,9 +32,25 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#if defined(__SANITIZE_ADDRESS__) || (defined(__has_feature) && __has_feature(address_sanitizer))
+/* the nested form, not the `defined(__has_feature) &&
+ * __has_feature(...)` conjunction: on compilers without __has_feature
+ * (gcc before 14 defines neither it nor any fallback), the right-hand
+ * operand of && is lexed with __has_feature undefined and the '('
+ * after it is a syntax error — "missing binary operator before token
+ * '('" (reproduced on gcc 8.3; a gcc 14 toolchain defines
+ * __has_feature, which is why the battery compiled under one while a
+ * default pre-14 cc failed to build it at all and the mutation
+ * baseline's sanity check exited FATAL). */
+#if defined(__SANITIZE_ADDRESS__)
 #  define FAULT_HAVE_LSAN 1
 #  include <sanitizer/lsan_interface.h>
+#elif defined(__has_feature)
+#  if __has_feature(address_sanitizer)
+#    define FAULT_HAVE_LSAN 1
+#    include <sanitizer/lsan_interface.h>
+#  else
+#    define FAULT_HAVE_LSAN 0
+#  endif
 #else
 #  define FAULT_HAVE_LSAN 0
 #endif

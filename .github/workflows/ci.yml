@@ -140,6 +140,8 @@ jobs:
         # (Last in the job: the make track's build/ replaces the
         # cmake binaries in place.)
         run: bash scripts/mutation_baseline.sh
+        env:
+          CC: gcc-14
       - name: The coverage ratchet (ADR-0121 — the union vs tests/coverage_floors.txt)
         # gcc-14: the floors are one compiler's line attribution.
         # RED above a floor (new never-executed lines), RED below

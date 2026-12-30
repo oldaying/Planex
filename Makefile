@@ -12,7 +12,8 @@
 # the SHIPPING kernel only.
 #
 # Build:   make                # the battery + the tour
-# Verify:  make test_world      # the 144-law battery
+# Verify:  make test_world      # the law battery (the census pairs
+# the count: docs/reference/testing.md)
 #          make check-examples # the tours vs their goldens
 # Gates:   make check-build-sync check-docs check-essence check-deprecation check-compression
 
@@ -114,7 +115,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.22.1/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.22.2/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:

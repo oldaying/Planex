@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.22.1 — the architecture face (v9 architecture line,
+ * Status: v0.22.2 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -138,6 +138,12 @@
  * nothing; a dependency the allocator could not record leaves the
  * derive dirty; an open promise is recorded only after its handle
  * is registered). No API change.
+ * v0.22.2: the audit's own fixes — the legacy archive tag
+ * legacy-band-kernel-2026-12-28 created for real (ADR-0098's
+ * checklist promised it; it never existed), the version triplet
+ * resynced with PLANEX_VERSION, the fault battery's LSan probe made
+ * portable to compilers without __has_feature, the battery's verdict
+ * line printed once. No API change.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -150,9 +156,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 21
-#define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.22.1"
+#define PLANEX_VERSION_MINOR 22
+#define PLANEX_VERSION_PATCH 2
+#define PLANEX_VERSION "0.22.2"
 
 #ifdef __cplusplus
 extern "C" {

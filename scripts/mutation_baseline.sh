@@ -98,6 +98,10 @@ MUTANTS=(
   "M31 heap-arm-bypassed (ADR-0121 a long closure payload stuffed into the stack buffer)|src/world/protocol.c|s/if (need > sizeof(stack)) {/if (need > sizeof(stack) + 10000) {/"
   "M32 bad-digit-reads-zero (ADR-0121 hexval's bad digit falls through)|src/world/raster.c|s/if (d\[i\] < 0) return fallback;/if (0) return fallback;/"
   "M33 bars-never-drawn (ADR-0121 the reduced rung's text bars)|src/world/raster.c|s/if (cells > 0) {/if (0) {/"
+  # M34: RETIRED as unproductive (ADR-0121: the BMP header write's
+  # per-call failure surfaces only at fclose, detectable by no battery
+  # law — a change-detector test for it was refused). The number is
+  # retired, not reused, so the visible gap M33 -> M35 is the record.
   "M35 commit-never-refuses (ADR-0122 the flush's refusal check -> continue)|src/world/world.c|s/        if (got != 0) continue;/        continue;/"
   "M36 refused-read-read-as-clean (ADR-0122 the validation ignores a refused read)|src/world/world.c|s/        if (pv == -2 || pb == -2) {/        if (0) {/"
   "M37 snapshot-swallows-refusal (ADR-0122 the snapshot drops a refused entry)|src/world/world.c|s/        if (apply_entry(e->kind, e->payload, \&arr\[k\], e->seq) != 0)/        if (0)/"
