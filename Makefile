@@ -114,7 +114,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.21.3/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.22.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -197,8 +197,8 @@ $(BUILD)/world_window:
 endif
 
 # ============================================================
-# The 144-law battery (ADR-0097/0099/0100/0103/0104/0105/0106): one law per kernel claim,
-# printing ALL LAWS VERIFIED. `make test` runs the manifest — which
+# The law battery (ADR-0097 onward): one law per kernel claim (the
+# census pairs the count — docs/reference/testing.md), printing ALL LAWS VERIFIED. `make test` runs the manifest — which
 # since ADR-0098 names exactly this suite.
 # ============================================================
 test: $(TEST_WORLD)
@@ -275,15 +275,22 @@ check-deprecation:
 	./scripts/check_deprecation_registry.sh --selftest
 
 # ============================================================
-# Coverage (ADR-0061 Phase 1) — measure-first, NO threshold. The
-# battery is the only runner now; the table covers src/world.
+# Coverage (ADR-0061 Phase 1; the union + the ratchet, ADR-0121) —
+# the measure is the UNION of every stdout asset (the battery, the
+# campaign with a fixed seed, the four stdout demos); the gate is a
+# per-file ratchet against tests/coverage_floors.txt. Measure with
+# `make coverage`; gate with `make check-coverage`.
 # ============================================================
 COV_DIR  = build-cov
 COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR)
 COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(CORE_SRCS))
-COV_SUITES = test_world
+COV_SUITES = test_world fuzz_world
+COV_DEMOS = $(EXAMPLES_NO_X11)
+COV_BINS = $(addprefix $(COV_DIR)/,$(COV_SUITES) $(COV_DEMOS))
+COV_SEED ?= 12648430
+COV_ITERS ?= 20000
 
-.PHONY: coverage coverage-clean
+.PHONY: coverage coverage-clean coverage-union check-coverage
 
 coverage-clean:
 	rm -rf $(COV_DIR)
@@ -295,24 +302,23 @@ $(COV_DIR)/%.o: $(SRC_DIR)/%.c | $(COV_DIR)
 	@mkdir -p $(@D)
 	$(COV_CC) -c $< -o $@
 
-coverage: $(COV_DIR)/coverage-run
-	@echo "=== line coverage of the shipping kernel (src/world), the battery ==="
-	@./scripts/coverage_report.sh $(COV_DIR)
-	@rm -f $(COV_DIR)/*.gcov $(COV_DIR)/*.c.gcov 2>/dev/null || true
-	@echo "(src/world = the shipping kernel; measure-first, no quota — see docs/reference/testing.md)"
+$(COV_DIR)/fuzz_world: COV_DEFS = -DFUZZ_STANDALONE -DFUZZ_NO_LIBFUZZER
 
-$(COV_DIR)/coverage-run: $(COV_OBJS) | $(COV_DIR)
-	@rm -f $(COV_DIR)/*.gcda
-	@for s in $(COV_SUITES); do \
-	    echo "coverage: build+run $$s"; \
-	    $(COV_CC) -o $(COV_DIR)/$$s $(TST_DIR)/$$s.c $(COV_OBJS) $(LDFLAGS) || exit 1; \
-	    ./$(COV_DIR)/$$s >/dev/null || { echo "coverage: $$s FAILED"; exit 1; }; \
-	done
-	@touch $(COV_DIR)/coverage-run
+$(COV_DIR)/%: $(TST_DIR)/%.c $(COV_OBJS) | $(COV_DIR)
+	@mkdir -p $(@D)
+	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(LDFLAGS)
 
-# the dependency files the DEPFLAGS wrote (missing ones are fine on
-# the first build — the wildcard guards the include)
--include $(wildcard $(BUILD)/world/*.d)
+$(COV_DIR)/%: $(EX_DIR)/%.c $(COV_OBJS) | $(COV_DIR)
+	@mkdir -p $(@D)
+	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(LDFLAGS)
+
+coverage-union: $(COV_BINS)
+
+coverage: coverage-union
+	@./scripts/coverage_union.sh --table
+
+check-coverage: coverage-union
+	@./scripts/check_coverage_floor.sh --check
 
 clean:
 	rm -rf $(BUILD) $(COV_DIR)

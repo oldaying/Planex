@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev xvfb gcc-14
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -126,6 +126,19 @@ jobs:
         # referenced by both build systems — guards the LOCAL make
         # track against the CI cmake track.
         run: make check-build-sync
+      - name: The mutation baseline (push tier since ADR-0121 — every registered mutant must die)
+        # The whole baseline measures in seconds, so a survivor is a
+        # per-push verdict: the battery regressed against a named
+        # line. The script restores the pristine source after every
+        # mutant (cmp-verified), so a red here is a real finding.
+        # (Last in the job: the make track's build/ replaces the
+        # cmake binaries in place.)
+        run: bash scripts/mutation_baseline.sh
+      - name: The coverage ratchet (ADR-0121 — the union vs tests/coverage_floors.txt)
+        # gcc-14: the floors are one compiler's line attribution.
+        # RED above a floor (new never-executed lines), RED below
+        # (a stale floor), never a percentage.
+        run: make check-coverage CC=gcc-14
 
   windows:
     runs-on: windows-latest

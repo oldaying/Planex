@@ -8,6 +8,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0121: The verification census — the coverage ledger, the union ratchet, and the laws the ledger named (v0.22.0)
+
+- The coverage **union** replaces the battery-only measure: `make coverage` runs the battery, the campaign at a fixed seed and the four stdout tours against one `--coverage` build and lists every kernel line no asset executes. Measured at the start: **246 lines never executed**, among them five public faces no asset had ever called.
+- The **ratchet** (`make check-coverage`, `scripts/check_coverage_floor.sh`, `tests/coverage_floors.txt`): a per-file floor on never-executed lines, lowered by script only; RED above it (new unexercised lines) and below it (a stale floor). An accounting rule, not a quota.
+- The **ledger** (docs/reference/testing.md): every never-executed line accounted — 54 allocation-failure arms assigned to the registered fault battery, six defense-in-depth arms stated, the rest closed by law.
+- **33 laws, 13 mutants** (203 → 236; 20 → 33): `world_type`, the turn's buffered erase, the turn's provisional affordances, the tracked reader's has/stamp, the serializer's escape table and its round trip, the composite table walked whole against the battery's own 55-entry spec, the UTF-8 decoder's degrade, the checkpoint's row order, a two-justification restore, a malformed archive refused atomically, the long closure payload, the bad hex digit, the reduced rung's bars, the write failures.
+- **The composite face draws its marks.** The diacritics move to the cell's top row: before, Ë rendered as a bare E (its dieresis sat where E's top bar owns every pixel) and twenty letters showed a single dot. No golden moves — no tour draws an accented letter.
+- The **mutation baseline moves to the push gate** (measured ~10 s for the whole baseline; the nightly's "minutes" premise no longer holds) and the campaign draws the buffered erase.
+- The **census**: the charter's counts are machine-paired with the artifacts (check 8); counts leave the comments of nightly.yml, mutation_baseline.sh and the Makefile.
+
 ### Added — the task board: a real application on the world kernel
 
 - **[examples/board.c](../examples/board.c)** — the first application that is a CONSUMER, not a tour: a task board whose entire state is the kernel's session (no second store anywhere). Every face at work: tasks are world objects with kernel-minted ids (K1); a drag is a TURN — pointer-down opens the gesture, moves buffer (the projection shows them MID-flight), pointer-up commits, a stale read refuses loudly with the conflicts queryable, `f` forces (K2); the status bar reads settled derives — "left", "progress" (K3); the vocabulary owns the verbs and the GATE refuses toggling a done task (K4); the tasks present themselves through the type's `present` fn — checkbox, text, rect, color from the fields at the revision (K5); every frame prints the consistency audit (ADR-0118); save/load round-trips the STITCHED archive across a compaction (ADR-0103's recipe, live); undo rolls the world with the projection. **Zero kernel changes** — the whole app is the public face.

@@ -1,0 +1,15 @@
+# tests/coverage_floors.txt — the coverage ratchet (ADR-0121).
+# <kernel source> <max never-executed lines>, measured by the union
+# (battery + campaign seed 12648430 x 20000 + the stdout demos) with
+# gcc 14's gcov; gate: make check-coverage; ledger: docs/reference/testing.md.
+# The gate is RED when a count exceeds its floor (new unexercised
+# lines: cover them or raise the floor BY HAND with a ledger reason)
+# and when it drops below (stale: scripts/check_coverage_floor.sh --update).
+src/world/behavior.c 0
+src/world/core.c 3
+src/world/present.c 10
+src/world/protocol.c 2
+src/world/raster.c 3
+src/world/restore.c 13
+src/world/settle.c 6
+src/world/world.c 26

@@ -1,28 +1,20 @@
 name: Nightly
 
-# The slow-gate home (ADR-0061b, the convergence half of ADR-0061's
-# Phase 3): the push gate stays seconds-fast; the gates whose value
-# is a TREND rather than a per-commit verdict run here, daily.
-#
-# Current tenants (after ADR-0098's contraction):
-#   1. The five-mutation baseline (scripts/mutation_baseline.sh,
-#      ADR-0061 P2c, repointed at src/world/core.c by ADR-0098) —
-#      each mutant injects, rebuilds, and runs the 113-law battery;
-#      minutes total, and its value is "still 5/5 killed" as a daily
-#      re-measurement, not a per-push block.
-#   2. The coverage snapshot (make coverage, ADR-0061 P1b) — the
-#      measure-first line-coverage table printed into the run log
-#      for trend visibility; no threshold exists by registered
-#      design (the Inozemtseva-Holmes stance, ADR-0061's N8).
-#
-# RETIRED with the legacy line (ADR-0098): the fuzz campaign leg 1
-# (make fuzz-edit-visual, ADR-0090) — its target was the retired
-# text-visual stratum (src/present/edit_visual.c). The fuzzing SLOT
-# stays reserved; the world kernel's own campaign (a ledger/serializer
-# walk) is a registered future leg, not shipped in this batch.
-#
-# New slow gates (fuzzing campaigns, extended sanitizer matrices,
-# full-matrix builds) land HERE, not in the push gate.
+# The trend-tier home (ADR-0061b; re-tiered by ADR-0121): the push
+# gate holds every per-commit verdict — the battery, the goldens, the
+# mutation baseline, the coverage ratchet, the doc gates — and stays
+# seconds-fast; what runs here is what is valuable as a TREND or too
+# slow for a push:
+#   1. The fuzz campaign under sanitizers — the bounded, seeded walk
+#      (ADR-0101 and its vocabulary legs). A failure is a RED nightly
+#      with the failing seed in the log. The op and invariant counts
+#      live in the charter's census (docs/reference/testing.md),
+#      never in this file.
+#   2. The coverage union's table and its never-executed list — the
+#      ledger's nightly snapshot. The ratchet itself (the floors) runs
+#      on every push.
+# New slow gates (coverage-guided fuzzing once wired, extended sanitizer
+# matrices, full-matrix builds) land HERE, not in the push gate.
 
 on:
   schedule:
@@ -37,23 +29,20 @@ jobs:
       - name: Install deps
         run: sudo apt-get update && sudo apt-get install -y make build-essential
       - name: The fuzz campaign (ADR-0101 — the world harness, ASan+UBSan oracle, bounded budget)
-        # ADR-0090's dual-driver shape repointed at the world kernel:
-        # the standalone splitmix64 walk, 20k bounded iterations,
-        # fixed default seed — reproducible and reportable, never a
-        # hung runner. The twin-session oracle (I5) and the seven
-        # invariants run under sanitizers; any failure is a RED
-        # nightly with the failing seed in the log.
+        # The standalone splitmix64 walk, bounded iterations, fixed
+        # default seed — reproducible and reportable, never a hung
+        # runner. The twin-session oracle and the invariants run
+        # under sanitizers; any failure is a RED nightly with the
+        # failing seed in the log.
         run: |
           make fuzz_world CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=address,undefined" ITERS=20000
-      - name: Six-mutation baseline (ADR-0061 P2c — must stay 6/6 killed; M6 joined at ADR-0100)
-        # A survivor is a RED nightly: the battery's assertions
-        # regressed against the five registered mutants. The script
-        # restores the pristine source after every mutant (cmp-
-        # verified), so a red here is a real finding, never a
-        # dirty tree.
-        run: bash scripts/mutation_baseline.sh
-      - name: Coverage snapshot (ADR-0061 P1b — trend visibility, no threshold)
+      - name: The coverage union (ADR-0121 — the ledger's nightly snapshot)
+        # The union of every stdout asset (battery, campaign at a
+        # fixed seed, the stdout tours): the per-file never-executed
+        # table and the list itself. No threshold is evaluated here —
+        # the floors gate on push; a count that moved owes a ledger row
+        # in the commit that moved it.
         run: |
           make coverage 2>&1 | tee /tmp/coverage.log
-          grep -E "src/" /tmp/coverage.log || true
-          echo "(measure-first: the table above is the nightly snapshot; a drop owes an explanation in the commit that caused it)"
+          scripts/coverage_union.sh --list | head -80
+          echo "(the ledger: docs/reference/testing.md — every never-executed line, accounted)"

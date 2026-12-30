@@ -118,6 +118,20 @@ static void present_rect(void *ctx, world_obj_id id, const char *type,
 }
 static const world_type_def rect_def = {"rect", rect_verbs, present_rect,
                                         NULL};
+/* a second type (ADR-0121): world_type must tell types apart — a
+ * battery of rects alone cannot tell a fold from a constant */
+static const world_type_def dot_def = {"dot", rect_verbs, present_rect,
+                                       NULL};
+/* a redefinition of "rect" (ADR-0121): the same type name, a
+ * different form — world_vocab_define must REPLACE, not append */
+static void present_mark(void *ctx, world_obj_id id, const char *type,
+                         const char *fields_json, world_node *into)
+{
+    (void)ctx; (void)id; (void)type; (void)fields_json;
+    world_node_text(into, "REDEFINED");
+}
+static const world_type_def rect_mark_def = {"rect", rect_verbs, present_mark,
+                                            NULL};
 
 static char *dup_cstr(const char *s)
 {
@@ -162,6 +176,91 @@ static double d_cyc_b(void *ctx, world_read *r)
     return world_read_derive(r, "cyc-a");
 }
 
+
+/* ---- V (ADR-0121): the coverage-driven laws' fixtures ---------------
+ *
+ * The coverage ledger found public faces no asset had ever called and
+ * branches no oracle had ever walked. These fixtures let the battery
+ * close those rows by name. The Latin-1 synthesis spec is the battery's
+ * OWN table — a twin of the kernel's: the test encodes the spec
+ * independently, so a wrong entry in the kernel's table is a
+ * disagreement, never a tautology. (Standalone letters and the two
+ * math signs have no composition and are not in the table.) */
+typedef struct { unsigned char cp; char base; } synth_spec;
+static const synth_spec SYNTH_SPEC[] = {
+    {0xC0,'A'},{0xC1,'A'},{0xC2,'A'},{0xC3,'A'},{0xC4,'A'},{0xC5,'A'},
+    {0xC7,'C'},
+    {0xC8,'E'},{0xC9,'E'},{0xCA,'E'},{0xCB,'E'},
+    {0xCC,'I'},{0xCD,'I'},{0xCE,'I'},{0xCF,'I'},
+    {0xD1,'N'},
+    {0xD2,'O'},{0xD3,'O'},{0xD4,'O'},{0xD5,'O'},{0xD6,'O'},{0xD8,'O'},
+    {0xD9,'U'},{0xDA,'U'},{0xDB,'U'},{0xDC,'U'},
+    {0xDD,'Y'},
+    {0xE0,'a'},{0xE1,'a'},{0xE2,'a'},{0xE3,'a'},{0xE4,'a'},{0xE5,'a'},
+    {0xE7,'c'},
+    {0xE8,'e'},{0xE9,'e'},{0xEA,'e'},{0xEB,'e'},
+    {0xEC,'i'},{0xED,'i'},{0xEE,'i'},{0xEF,'i'},
+    {0xF1,'n'},
+    {0xF2,'o'},{0xF3,'o'},{0xF4,'o'},{0xF5,'o'},{0xF6,'o'},{0xF8,'o'},
+    {0xF9,'u'},{0xFA,'u'},{0xFB,'u'},{0xFC,'u'},
+    {0xFD,'y'},{0xFF,'y'},
+};
+#define NSYNTH ((int)(sizeof(SYNTH_SPEC) / sizeof(SYNTH_SPEC[0])))
+
+/* render one text through the composite face; return the ink of ONE
+ * 8x16 cell as two masks (rows 0-7 and 8-15: a cell is 128 pixels —
+ * one 64-bit word would alias its lower half onto its upper, the
+ * instrument bug this helper's first form carried until L5.33 refused
+ * to agree with a hand render) */
+static void ink_cell(const char *utf8, int cell,
+                     unsigned long long *lo, unsigned long long *hi)
+{
+    world *a = world_open("ink");
+    world_raster *r = world_raster_new(64, 24);
+    world_node *root, *nb;
+    int x, y, x0 = 2 + 8 * cell;
+    *lo = 0; *hi = 0;
+    root = world_frame_begin(a);
+    nb = world_node_child(root, "box", "b");
+    world_node_rect(nb, 0, 0, 64, 24);
+    world_node_text(nb, utf8);
+    (void)world_frame_end(a);
+    world_raster_render(a, r);
+    for (y = 2; y < 18; y++)
+        for (x = x0; x < x0 + 8 && x < 64; x++)
+            if (world_raster_pixel(r, x, y) == 0x000000u) {
+                if (y < 10) *lo |= 1ULL << (size_t)((y - 2) * 8 + (x - x0));
+                else        *hi |= 1ULL << (size_t)((y - 10) * 8 + (x - x0));
+            }
+    world_raster_free(r);
+    world_close(a);
+}
+
+static int bits64(unsigned long long m)
+{
+    int n = 0;
+    while (m) { n += (int)(m & 1ULL); m >>= 1; }
+    return n;
+}
+
+/* the tracked reader's membership/stamp face (K3.14): the derive reads
+ * the object through has() and stamp() — both note the dependency */
+static double d_has_stamp(void *ctx, world_read *r)
+{
+    dctx *d = (dctx *)ctx;
+    d->evals++;
+    return world_read_has(r, d->id) ? (double)world_read_stamp(r, d->id) : -1.0;
+}
+
+/* the public commit's typed header, captured by a fold (L6.8) */
+typedef struct { const char *machine, *on, *from, *to; int n; } metacap;
+static void cap_meta(void *acc, const world_entry *e)
+{
+    metacap *m = (metacap *)acc;
+    m->n++;
+    m->machine = e->meta.machine; m->on = e->meta.on;
+    m->from = e->meta.from; m->to = e->meta.to;
+}
 
 int main(void)
 {
@@ -2778,7 +2877,435 @@ int main(void)
         world_close(a);
     }
 
+    /* ============ V (ADR-0121): the coverage-driven laws =============
+     *
+     * The coverage ledger measured what the battery had never
+     * executed: public faces no asset called (world_type,
+     * world_turn_erase, world_turn_affordances, the reader's
+     * has/stamp), the serializer's escape table minus one arm, the
+     * composite table at three entries of fifty-five, and the public
+     * commit's typed header. One law per claim; each closes a ledger
+     * row by name.
+     * ================================================== */
+    {
+        world *a = world_open("k1-type");
+        world_obj_id r;
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        LAW("K1.11 world_type is a fold over the prefix: the type of "
+            "the present, NULL for the absent (unknown id, no world)",
+            world_type(a, r) && strcmp(world_type(a, r), "rect") == 0 &&
+            world_type(a, 99) == NULL && world_type(NULL, 1) == NULL);
+        (void)world_erase(a, r, WORLD_HUMAN);
+        LAW("K1.11b erase un-types the object; undo re-types it",
+            world_type(a, r) == NULL &&
+            world_undo(a) != 0 &&
+            world_type(a, r) && strcmp(world_type(a, r), "rect") == 0);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k1-twotypes");
+        world_obj_id r, d;
+        world_vocab_define(a, &rect_def);
+        world_vocab_define(a, &dot_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        d = world_create(a, "dot", "{\"x\":1}", WORLD_HUMAN);
+        LAW("K1.11c two types tell apart (the type is data read from "
+            "the fold, never a constant)",
+            strcmp(world_type(a, r), "rect") == 0 &&
+            strcmp(world_type(a, d), "dot") == 0);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k2-erase");
+        world_obj_id r;
+        world_turn *t;
+        char *d0;
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        t = world_turn_open(a, WORLD_HUMAN);
+        d0 = dup_str(world_dump(a));
+        LAW("K2.19a the turn's erase is a BUFFERED act: accepted for "
+            "the present, refused for the absent, the ledger untouched",
+            world_turn_erase(t, r) == 1 && world_turn_erase(t, 99) == 0 &&
+            world_has(a, r) && strcmp(world_dump(a), d0) == 0);
+        free(d0);
+        LAW("K2.19b commit makes the erase permanent (the object "
+            "leaves the world; the ledger gains the erase entry)",
+            world_turn_commit(t) == 1 && !world_has(a, r) &&
+            world_len(a) == 2);
+        (void)world_undo(a);                      /* the erase un-happens */
+        LAW("K2.19c the erase is an ordinary entry: undo un-erases",
+            world_has(a, r) && world_len(a) == 1);
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_erase(t, r);
+        (void)world_turn_abort(t);
+        LAW("K2.19d abort leaves the object in the world (a buffered "
+            "erase leaves no trace) and a spent turn refuses more",
+            world_has(a, r) && world_len(a) == 1 &&
+            world_turn_erase(t, r) == 0);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k4-turnaff");
+        world_obj_id r;
+        world_turn *t;
+        const char *out[8];
+        size_t n_now, n_prov, i;
+        int prov_move = 0, prov_unlock = 0;
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"locked\":false}", WORLD_HUMAN);
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_act(t, r, "lock", "{\"locked\":true}");   /* buffered */
+        n_now = world_affordances(a, r, out, 8);                   /* visible */
+        n_prov = world_turn_affordances(t, r, out, 8);             /* provisional */
+        for (i = 0; i < n_prov && i < 8; i++) {
+            if (strcmp(out[i], "move") == 0) prov_move = 1;
+            if (strcmp(out[i], "unlock") == 0) prov_unlock = 1;
+        }
+        LAW("K4.7 the turn's affordances read the PROVISIONAL world "
+            "(a buffered lock withdraws move and grants unlock; the "
+            "visible world still affords it)",
+            n_now == 2 && n_prov == 1 && !prov_move && prov_unlock);
+        LAW("K4.7b an absent object affords nothing through a turn, "
+            "and no turn affords anything",
+            world_turn_affordances(t, 99, out, 8) == 0 &&
+            world_turn_affordances(NULL, r, out, 8) == 0);
+        (void)world_turn_abort(t);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k3-hs");
+        world_obj_id r;
+        dctx hs = {0, 0, NULL};
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);         /* stamp 1 */
+        hs.id = r;
+        (void)world_derive_new(a, "hs", d_has_stamp, &hs);
+        LAW("K3.14 the tracked reader answers membership AND stamp: a "
+            "derive reading has/stamp settles to the object's stamp",
+            world_settle(a) == 1 && world_derive_value(a, "hs") == 1.0);
+        (void)world_act(a, r, "move", "{\"x\":2}", WORLD_HUMAN);      /* stamp 2 */
+        LAW("K3.14b both reads are tracked dependencies: the act "
+            "re-dirties the derive and it settles to the new stamp",
+            world_settle(a) == 1 && world_derive_value(a, "hs") == 2.0);
+        (void)world_erase(a, r, WORLD_HUMAN);
+        LAW("K3.14c an erased object is ABSENT through the reader "
+            "(has false; the stamp is never asked)",
+            world_settle(a) == 1 && world_derive_value(a, "hs") == -1.0);
+        world_close(a);
+    }
+    {
+        world *a = world_open("escape");
+        world_node *root, *nb;
+        const char *s;
+        char *arch;
+        long n;
+        root = world_frame_begin(a);
+        nb = world_node_child(root, "box", "b");
+        world_node_text(nb, "a\"b\\c\r\t\x1f");
+        world_node_flag(nb, "k", "zzfirstzz");
+        world_node_flag(nb, "k", "zzsecondzz");       /* replace the value */
+        (void)world_frame_end(a);
+        s = world_serialize(a);
+        LAW("L5.32 the serializer's escape table is whole: quote, "
+            "backslash, CR, TAB and control characters escape (nothing "
+            "raw in the canonical text)",
+            s && strstr(s, "a\\\"b\\\\c\\r\\t\\u001f") != NULL &&
+            strchr(s, '\r') == NULL && strchr(s, '\t') == NULL);
+        LAW("L5.32b a repeated flag REPLACES its value (one key, the "
+            "latest value, the first gone)",
+            s && strstr(s, "zzsecondzz") != NULL &&
+            strstr(s, "zzfirstzz") == NULL);
+        arch = dup_str(world_dump(a));
+        world_close(a);
+        a = world_open("escape");
+        n = world_restore(a, arch);
+        LAW("L5.32c an escaped frame round-trips: dump, restore, "
+            "re-dump byte-identical",
+            n > 0 && strcmp(world_dump(a), arch) == 0);
+        free(arch);
+        world_close(a);
+    }
+    {
+        /* the composite table, walked whole (fifty-five entries): each
+         * precomposed letter carries every inked pixel of its base
+         * glyph, and its diacritic shows at least TWO pixels the base
+         * does not (the first geometry hid Ë's dieresis entirely —
+         * E's top bar owns row 1 — and left twenty letters a single
+         * dot; the marks moved to row 0, ADR-0121) */
+        int whole = 0, marked = 0, i;
+        for (i = 0; i < NSYNTH; i++) {
+            char cp[3], base[2];
+            unsigned long long cl, ch, bl, bh;
+            cp[0] = (char)(0xC0 | (SYNTH_SPEC[i].cp >> 6));
+            cp[1] = (char)(0x80 | (SYNTH_SPEC[i].cp & 0x3F));
+            cp[2] = 0;
+            base[0] = SYNTH_SPEC[i].base; base[1] = 0;
+            ink_cell(cp, 0, &cl, &ch);
+            ink_cell(base, 0, &bl, &bh);
+            if ((bl & ~cl) == 0 && (bh & ~ch) == 0) whole++;
+            if (bits64(cl & ~bl) + bits64(ch & ~bh) >= 2) marked++;
+        }
+        LAW("L5.33 the synthesis table walks whole: every precomposed "
+            "Latin-1 entry renders its base glyph's ink plus its "
+            "diacritic (55 entries, the battery's table as the spec)",
+            whole == NSYNTH);
+        LAW("L5.33b the mark is VISIBLE: every diacritic shows at "
+            "least two pixels the base glyph lacks",
+            marked == NSYNTH);
+        {
+            unsigned long long al, ah, bl, bh, gl, gh, cl, ch;
+            unsigned long long dl, dh, el, eh, fl, fh;
+            ink_cell("b", 0, &bl, &bh);
+            ink_cell("a\xE2\x86\x92" "b", 1, &al, &ah);
+            ink_cell("a\xE2\x86\x92" "b", 2, &gl, &gh);
+            ink_cell("a\xF0\x9F\x98\x80" "b", 1, &cl, &ch);
+            ink_cell("a\xF0\x9F\x98\x80" "b", 2, &dl, &dh);
+            LAW("L5.34 an unsupported codepoint advances ONE cell with "
+                "no ink (three-byte arrow, four-byte emoji)",
+                al == 0 && ah == 0 && gl == bl && gh == bh &&
+                cl == 0 && ch == 0 && dl == bl && dh == bh);
+            ink_cell("a\x80" "b", 1, &al, &ah);
+            ink_cell("a\x80" "b", 2, &gl, &gh);
+            ink_cell("a\xC0\x80" "b", 1, &cl, &ch);
+            ink_cell("a\xC0\x80" "b", 2, &el, &eh);
+            ink_cell("a\xC0\x80" "b", 3, &fl, &fh);
+            LAW("L5.34b an invalid sequence advances one cell PER byte "
+                "(a lone continuation is one; overlong is two)",
+                al == 0 && ah == 0 && gl == bl && gh == bh &&
+                cl == 0 && ch == 0 && el == 0 && eh == 0 &&
+                fl == bl && fh == bh);
+        }
+    }
+    {
+        world *a = world_open("meta");
+        world_meta meta = {"box", "/t/btn", "idle", "pressed"};
+        world_seq s;
+        metacap cap;
+        s = world_commit(a, "note", "{\"c\":1}", NULL, 0, WORLD_HUMAN, &meta);
+        memset(&cap, 0, sizeof(cap));
+        world_fold(a, cap_meta, &cap);
+        LAW("L6.8 the PUBLIC commit carries its typed header (machine/"
+            "on/from/to arrive through the meta argument)",
+            s == 1 && cap.n == 1 && cap.machine &&
+            strcmp(cap.machine, "box") == 0 && strcmp(cap.on, "/t/btn") == 0 &&
+            strcmp(cap.from, "idle") == 0 &&
+            strcmp(cap.to, "pressed") == 0);
+        s = world_commit(a, "note", "{}", NULL, 0, WORLD_HUMAN, NULL);
+        memset(&cap, 0, sizeof(cap));
+        world_fold(a, cap_meta, &cap);
+        LAW("L6.8b the public commit without meta stores no header",
+            s == 2 && cap.n == 2 && cap.machine == NULL);
+        world_close(a);
+    }
+
+    {
+        world *a = world_open("k4-redef");
+        world_obj_id r;
+        world_node *root;
+        int before = 0, after = 0;
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":5}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        before = strstr(world_serialize(a), "x=5") != NULL;
+        world_vocab_define(a, &rect_mark_def);     /* the redefinition */
+        root = world_frame_begin(a);
+        (void)world_node_object(root, r);
+        (void)world_frame_end(a);
+        {
+            const char *s2 = world_serialize(a);
+            after = strstr(s2, "REDEFINED") != NULL && strstr(s2, "x=5") == NULL;
+        }
+        LAW("K4.8 a redefinition REPLACES the type (the next frame "
+            "presents the new form; a session may re-define after "
+            "restore)",
+            before && after);
+        world_close(a);
+    }
+    {
+        /* two machines and two closed promises: the checkpoint's row
+         * sort needs more than one row of each to ever run */
+        static const world_transition click_table[] = {
+            { "press",   "idle",    "press.begin", "pressed" },
+            { "release", "pressed", "press.end",   "idle"    },
+        };
+        world *a = world_open("rows");
+        world *b = world_open("rows-rev");
+        world_protocol *p;
+        char *d1, *d2, *d3;
+        (void)world_interactor_new(a, "beta", "idle", click_table, 2);
+        (void)world_interactor_new(a, "alpha", "idle", click_table, 2);
+        p = world_protocol_open(a, "pz", "x");
+        (void)world_protocol_complete(p, "{}");
+        p = world_protocol_open(a, "pa", "x");
+        (void)world_protocol_complete(p, "{}");
+        (void)world_interactor_new(b, "alpha", "idle", click_table, 2);
+        (void)world_interactor_new(b, "beta", "idle", click_table, 2);
+        p = world_protocol_open(b, "pz", "x");   /* the SAME ledger */
+        (void)world_protocol_complete(p, "{}");
+        p = world_protocol_open(b, "pa", "x");
+        (void)world_protocol_complete(p, "{}");
+        d1 = world_checkpoint(a);
+        d2 = world_checkpoint(a);
+        d3 = world_checkpoint(b);
+        LAW("L2.49 the certified digest is a pure function of the "
+            "registry, not of registration order (two machines and "
+            "two closures; rows by name)",
+            d1 && d2 && d3 && strcmp(d1, d2) == 0 &&
+            strcmp(d1, d3) == 0);
+        free(d1); free(d2); free(d3);
+        world_close(a);
+        world_close(b);
+    }
+    {
+        world *a = world_open("longproto");
+        world_protocol *p;
+        char big[304];
+        world_seq s;
+        int nq = 0, k;
+        const char *dmp;
+        memset(big, 'q', sizeof(big));
+        big[0] = '"'; big[301] = '"'; big[302] = 0;
+        big[303] = 0;
+        p = world_protocol_open(a, "long", "x");
+        s = world_protocol_complete(p, big);
+        dmp = world_dump(a);
+        for (k = 0; dmp && dmp[k]; k++) if (dmp[k] == 'q') nq++;
+        LAW("L7.17 a long closure payload rides the heap arm (a "
+            "payload past the stack buffer closes and arrives whole: "
+            "all three hundred of its bytes)",
+            s == 2 && !world_protocol_is_open(p) && nq == 300);
+        world_close(a);
+    }
+    {
+        world *a = world_open("two-just");
+        world_seq just[2];
+        world_seq s;
+        char *arch;
+        long n;
+        (void)world_commit(a, "note", "{}", NULL, 0, WORLD_HUMAN, NULL);
+        (void)world_commit(a, "note", "{}", NULL, 0, WORLD_HUMAN, NULL);
+        just[0] = 1; just[1] = 2;
+        s = world_commit(a, "note", "{\"k\":1}", just, 2, WORLD_HUMAN, NULL);
+        arch = dup_str(world_dump(a));
+        world_close(a);
+        a = world_open("two-just");
+        n = world_restore(a, arch);
+        LAW("L2.50 an entry with TWO justifications round-trips "
+            "(the list, not only its first pointer)",
+            s == 3 && n == 3 && strcmp(world_dump(a), arch) == 0);
+        free(arch);
+        world_close(a);
+    }
+    {
+        world *a = world_open("color");
+        world_node *root, *nb;
+        world_raster *r;
+        root = world_frame_begin(a);
+        nb = world_node_child(root, "box", "b");
+        world_node_rect(nb, 0, 0, 32, 16);
+        world_node_flag(nb, "bg", "#12G456");      /* a bad hex digit */
+        (void)world_frame_end(a);
+        r = world_raster_new(32, 16);
+        world_raster_render(a, r);
+        LAW("L5.35 a color the channel cannot parse is a color it "
+            "was not given (a bad hex digit falls back to the "
+            "declared default)",
+            world_raster_pixel(r, 8, 8) == 0xFFFFFFu);
+        world_raster_free(r);
+        world_close(a);
+    }
+    {
+        world *a = world_open("bars");
+        world_node *root, *nb;
+        world_raster *r;
+        root = world_frame_begin(a);
+        nb = world_node_child(root, "box", "b");
+        world_node_rect(nb, 0, 0, 64, 40);
+        world_node_text(nb, "ab\ncd");            /* two lines */
+        (void)world_frame_end(a);
+        r = world_raster_new(64, 40);
+        world_raster_render_lod(a, r, 0, 0, 64, 40, WORLD_LOD_REDUCED);
+        LAW("L5.36 the reduced rung draws one bar PER LINE (two lines, "
+            "two cells wide, sixteen rows tall each, the text "
+            "anchor shared with the full rung)",
+            world_raster_pixel(r, 2, 2) == 0x000000u &&
+            world_raster_pixel(r, 17, 17) == 0x000000u &&
+            world_raster_pixel(r, 2, 18) == 0x000000u &&
+            world_raster_pixel(r, 17, 33) == 0x000000u &&
+            world_raster_pixel(r, 18, 2) == 0xFFFFFFu &&
+            world_raster_pixel(r, 2, 34) == 0xFFFFFFu);
+        LAW("L5.37 a bitmap the channel cannot write reports failure "
+            "(a path that does not exist)",
+            world_raster_write_bmp(r, "/nonexistent-dir/none/x.bmp") == -1);
+        world_raster_free(r);
+        world_close(a);
+    }
+    {
+        world *a = world_open("k2-spent");
+        world_obj_id r, ids_dummy[2];
+        world_turn *t;
+        char *d0;
+        world_vocab_define(a, &rect_def);
+        r = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_act(t, r, "move", "{\"x\":2}");
+        LAW("K2.20a an abort AFTER a commit is a no-op (a spent turn "
+            "holds no buffers to drop)",
+            world_turn_commit(t) == 1 &&
+            (d0 = dup_str(world_dump(a))) != NULL &&
+            (world_turn_abort(t), 1) &&
+            strcmp(world_dump(a), d0) == 0 &&
+            world_has(a, r));
+        free(d0);
+        LAW("K2.20b the readers answer nothing for no world (NULL "
+            "guards: fields, type, each)",
+            world_fields(NULL, r) == NULL && world_type(NULL, r) == NULL &&
+            world_each(NULL, ids_dummy, 8) == 0);
+        world_close(a);
+    }
+    {
+        /* a NEGATIVE archive (LLVM's rule: "include negative tests"):
+         * a well-formed prefix and one malformed justification list */
+        world *a = world_open("badjust");
+        world *b;
+        char *arch, *bad, *hit;
+        (void)world_commit(a, "note", "{}", NULL, 0, WORLD_HUMAN, NULL);
+        arch = dup_str(world_dump(a));
+        world_close(a);
+        bad = dup_cstr(arch);
+        hit = strstr(bad, "just=[]");
+        LAW("L2.51a the fixture is honest (the dump carries an empty "
+            "list to corrupt)",
+            hit != NULL);
+        if (hit) { hit[6] = '1'; hit[7] = ','; hit[8] = 'x'; hit[9] = ']'; }
+        b = world_open("badjust");
+        LAW("L2.51 a malformed justification list is refused ATOMICALLY "
+            "(no entry lands; the ledger stays empty)",
+            world_restore(b, bad) == -1 && world_len(b) == 0);
+        free(bad); free(arch);
+        world_close(b);
+    }
+    {
+        world *a = world_open("full");
+        world_raster *r = world_raster_new(8, 8);
+        (void)world_frame_begin(a);
+        (void)world_frame_end(a);
+        world_raster_render(a, r);
+#if defined(__linux__)
+        LAW("L5.38 a write the disk refuses reports failure (/dev/full: "
+            "the channel never claims a bitmap it did not write)",
+            world_raster_write_bmp(r, "/dev/full") == -1);
+#endif
+        world_raster_free(r);
+        world_close(a);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
+    if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;
 }

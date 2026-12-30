@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.21.3 — the architecture face (v9 architecture line,
+ * Status: v0.22.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -125,6 +125,13 @@
  * derive reads the first through the tracked reader; invariant
  * I12 (the chain's value twin-agrees, composes, and is clean
  * after settle). Zero kernel lines.
+ * v0.22.0 (ADR-0121): the verification census — the coverage union
+ * and its floors gate; thirty-three laws for the faces no asset had
+ * called (world_type, the turn's erase and affordances, the
+ * reader's has/stamp, the serializer's escape table, the composite
+ * table walked whole, the public commit's header); the composite
+ * face's diacritics move to the cell's top row (Ë's dieresis was
+ * hidden by E's bar). The battery: 236 laws.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -139,7 +146,7 @@
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 21
 #define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.21.3"
+#define PLANEX_VERSION "0.22.0"
 
 #ifdef __cplusplus
 extern "C" {

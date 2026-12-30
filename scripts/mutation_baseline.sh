@@ -1,23 +1,20 @@
 #!/bin/bash
 # scripts/mutation_baseline.sh — ADR-0061 Phase 2c, repointed at the
-# world kernel by ADR-0098: the ten-mutation baseline on the kernel
-# sources (M1-M7 on src/world/core.c; M8 on src/world/protocol.c since
-# ADR-0104 — the closure-aware guard lives there). Each mutant is a
-# one-line operator substitution; the 95-law battery (make test_world)
-# must KILL it (nonzero exit or a failed law line). A survivor is
-# registered, not hidden — printed and counted in the summary.
+# world kernel by ADR-0098; a PUSH-tier instrument since ADR-0121 (the
+# whole baseline measures in seconds). Each mutant is a one-line
+# operator substitution that names the line it mutates and the ADR
+# that registered it; the law battery (make test_world) must KILL it
+# (nonzero exit or a failed law). A survivor is registered, not
+# hidden — printed and counted in the summary; an unproductive
+# survivor is removed (docs/reference/testing.md, norm 3).
+#
+# The census (docs/reference/testing.md) pairs this script's mutant
+# count with the charter; counts are never restated in comments here.
 #
 # (The v0.10 baseline mutated src/act/tape_kernel.c and killed
-# mutants with the 108-law tape battery; both the file and the
-# battery retired with the legacy line — the operators and the
-# discipline are the constants, the target moved with the kernel.)
-#
-# Mutation operators (classic, one line each):
-#   M1 operator replace  undo's cursor--  -> cursor++
-#   M2 boundary flip     redo guard >=    -> >
-#   M3 constant offset   the tick (+1)    -> +2
-#   M4 guard neutered    the machine-fold match -> if (0)
-#   M5 dropped clamp     the tail truncation (a->n = a->cursor) dropped
+# mutants with the tape battery; both retired with the legacy line —
+# the operators and the discipline are the constants, the target
+# moved with the kernel.)
 #
 # Usage: scripts/mutation_baseline.sh [--report]
 # Exit:   0 all killed; 1 any survivor (registered in output);
@@ -29,7 +26,7 @@ cd "$REPO_ROOT"
 MODE="${1:---check}"
 BACKUP=/tmp/world_mutant.mutbak
 
-# The fifteen mutants: each "name|file|sed-script" triple (the sed
+# The mutants: each "name|file|sed-script" triple (the sed
 # script may contain pipes — the split takes the first two fields,
 # the script is everything after the second pipe). Patterns are
 # unique substrings of the target line in the pristine source.
@@ -87,6 +84,19 @@ MUTANTS=(
   "M18 present-neutered (ADR-0117 the projection's fill dropped)|src/world/present.c|s/if (def \&\& def->present)/if (0)/"
   "M19 audit-neutered (ADR-0118 the consistency audit -> always 0)|src/world/present.c|s/return bad;/return 0;/"
   "M20 guard-neutered (ADR-0119 the turn arm of compaction -> if (0))|src/world/world.c|s/if (t->status != WORLD_TURN_OPEN \&\&/if (0) \&\&/"
+  "M21 dieresis-back (ADR-0121 the dieresis returned to row 1)|src/world/raster.c|s/static const dot D_DIER\\[\\]   = {{0,2},{0,3},{0,5},{0,6},{-1,-1}};/static const dot D_DIER[]  = {{1,2},{1,3},{1,5},{1,6},{-1,-1}};/"
+  "M22 type-constant (ADR-0121 world_type always answers rect)|src/world/world.c|s/return a->wscratch.type;/return \"rect\";/"
+  "M23 erase-as-act (ADR-0121 a buffered erase buffered as an act)|src/world/world.c|s/ac->kind = TACT_ERASE;/ac->kind = TACT_ACT;/"
+  "M24 provisional-affordances-read-the-visible (ADR-0121 world_turn_affordances reads the base)|src/world/world.c|s/if (world__prov(t->a, id, \&w) != 1) return 0;/if (world__at(t->a, id, (world_seq)t->a->cursor, \&w) != 1) return 0;/"
+  "M25 cr-escapes-as-lf (ADR-0121 the serializer's CR arm)|src/world/present.c|s/case '\\\\r': world_buf_puts(b, \"\\\\\\\\r\");  break;/case '\\\\r': world_buf_puts(b, \"\\\\\\\\n\");  break;/"
+  "M26 dieresis-dropped-on-E (ADR-0121 the entry the ledger found hidden)|src/world/raster.c|s/case 0xCB: \*ov=D_DIER;   return 'E';/case 0xCB: *ov=0;   return 'E';/"
+  "M27 meta-dropped (ADR-0121 the public commit drops its typed header)|src/world/core.c|s/machine = meta->machine; on = meta->on;/machine = 0; on = 0;/"
+  "M28 reader-has-ignores-absence (ADR-0121 world_read_has always true)|src/world/settle.c|s/p = (p == 1);/p = 1;/"
+  "M29 vocab-append (ADR-0121 a redefinition does not replace)|src/world/world.c|s/a->types\[i\] = \*def;/if (0) a->types[i] = *def;/"
+  "M30 checkpoint-rows-unsorted (ADR-0121 the machine rows lose their order)|src/world/core.c|s/return strcmp(((const cprow \*)pa)->name, ((const cprow \*)pb)->name);/return 0;/"
+  "M31 heap-arm-bypassed (ADR-0121 a long closure payload stuffed into the stack buffer)|src/world/protocol.c|s/if (need > sizeof(stack)) {/if (need > sizeof(stack) + 10000) {/"
+  "M32 bad-digit-reads-zero (ADR-0121 hexval's bad digit falls through)|src/world/raster.c|s/if (d\[i\] < 0) return fallback;/if (0) return fallback;/"
+  "M33 bars-never-drawn (ADR-0121 the reduced rung's text bars)|src/world/raster.c|s/if (cells > 0) {/if (0) {/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

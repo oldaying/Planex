@@ -60,7 +60,10 @@
  *      byte-identical (dump before == dump after); the raw gate's
  *      world.* kinds feed the fold's parser hand-forged payloads
  *      (absurd ids, truncations, non-JSON) — the world must fold
- *      them without crashing and stay twin-deterministic.
+ *      them without crashing and stay twin-deterministic. Since
+ *      ADR-0121 the turn also buffers ERASES — the face the coverage
+ *      ledger found unwalked — and they twin-agree like any act
+ *      (the ledger still does not move before commit).
  *   I11 the settlement (ADR-0114, K3) — settle twin-agrees on the
  *      count evaluated and on the derive's value; right after a
  *      settle the derive is clean on both twins. The registered
@@ -717,7 +720,7 @@ static void apply_op(world *x, world *y, world_interactor *mx,
             if (!*tx || !*ty) { *tx = *ty = NULL; break; }
         }
         {
-            unsigned sub = (unsigned)pick(seed, 7);
+            unsigned sub = (unsigned)pick(seed, 8);
             if (sub == 0 || sub == 1) {      /* buffer an act: the
                                               * ledger does not move */
                 static const char *const VERBS[] = {
@@ -763,6 +766,18 @@ static void apply_op(world *x, world *y, world_interactor *mx,
                 if (sx == 1) { *tx = *ty = NULL; }   /* spent */
                 /* a refused commit leaves CONFIRM alive: force or
                  * abort are the next honest moves, drawn later */
+            } else if (sub == 6) {         /* a buffered erase (the
+                                              * face the coverage ledger
+                                              * found unwalked, ADR-
+                                              * 0121): the object
+                                              * leaves the provisional
+                                              * world, the ledger does
+                                              * not move */
+                world_obj_id id = (world_obj_id)pick(seed,
+                        (unsigned long long)*max_id + 4);
+                int ex = world_turn_erase(*tx, id);
+                int ey = world_turn_erase(*ty, id);
+                CHECK(ex == ey, "twin buffered erases agree");
             } else {                         /* abort: byte-identity */
                 const char *dx = world_dump(x);
                 char *before = (char *)malloc(strlen(dx) + 1);

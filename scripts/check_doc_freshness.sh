@@ -56,6 +56,10 @@
 #      UPGRADING, research, REPOSITORY_MAP's retired rows) are
 #      exempt — their counts were true when written.
 #
+#   8. Verification census pairing (ADR-0121): the charter's census
+#      rows — laws, mutants, campaign ops and invariants, the sum of
+#      the coverage floors — must equal the artifacts' counts. A count
+#      is written once; comments and workflow names point at the census.
 #   4. Enum-claim pairing (the 2026-12-04 cognitive-dimensions
 #      audit's open record, landed): every uppercase PX_/PLANEX_
 #      identifier CLAIMED in the checked markdown must exist on the
@@ -317,7 +321,37 @@ run_checks() {
         done < <(grep -nE '[0-9]+-law battery|[0-9]+ laws, one per claim|battery of [0-9]+ laws' "$root/$lc_f" 2>/dev/null || true)
     done
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
+    # 8. Verification census pairing (ADR-0121): the charter's census
+    #    rows must equal the artifacts' counts. The counts are written
+    #    ONCE (the census); comments and workflow names point at it.
+    #    Skipped when the charter or the artifacts are absent (the
+    #    synthetic tree copies neither).
+    local census_f="$root/docs/reference/testing.md" cf_row cf_n cf_v cf_ok=0
+    if [ -f "$census_f" ] && [ -f "$root/tests/test_world.c" ] && \
+       [ -f "$root/scripts/mutation_baseline.sh" ] && [ -f "$root/tests/fuzz_world.c" ] && \
+       [ -f "$root/tests/coverage_floors.txt" ]; then
+        while IFS='|' read -r _ cf_row cf_v _rest; do
+            cf_row="${cf_row# }"; cf_row="${cf_row% }"
+            cf_v="${cf_v# }"; cf_v="${cf_v% }"
+            case "$cf_row" in
+              "Laws ("*)        cf_n="$(grep -c 'LAW("' "$root/tests/test_world.c")" ;;
+              "Mutants ("*)     cf_n="$(grep -c '^  "M[0-9]' "$root/scripts/mutation_baseline.sh")" ;;
+              "Campaign ops ("*) cf_n="$(grep -m1 -oE 'unsigned long long op = pick\(seed, [0-9]+\)' "$root/tests/fuzz_world.c" | grep -oE '[0-9]+' | tail -1)" ;;
+              "Campaign invariants ("*) cf_n="$(grep -cE '^ \*   I[0-9]+ ' "$root/tests/fuzz_world.c")" ;;
+              "Coverage floors ("*) cf_n="$(grep -v '^#' "$root/tests/coverage_floors.txt" | awk '{ s += $2 } END { print s + 0 }')" ;;
+              *) continue ;;
+            esac
+            [ -z "$cf_n" ] && cf_n=missing
+            if [ "$cf_v" != "$cf_n" ]; then
+                echo "check_doc_freshness: DRIFT — docs/reference/testing.md's census says '$cf_row' = $cf_v but the artifact counts $cf_n. Fix the census (the artifact is the reality)."
+                fails=$((fails + 1))
+            else
+                cf_ok=$((cf_ok + 1))
+            fi
+        done < <(grep -E '^\| (Laws|Mutants|Campaign ops|Campaign invariants|Coverage floors) \(' "$census_f")
+    fi
+
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), census rows paired ($cf_ok), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 

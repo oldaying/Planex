@@ -448,16 +448,24 @@ bad:
                                            * or invalid */
 }
 
-/* the diacritics, as overlay pixels in the 8-wide cell's top rows
- * (the cedilla below the baseline; the slash a diagonal stroke).
- * Each row list is {row, col} pairs, terminated by {-1,-1}. */
+/* the diacritics, as overlay pixels in the 8-wide cell. The TOP
+ * marks live in row 0 — the one row every base glyph leaves empty
+ * (an uppercase letter's top bar starts at row 1: the first
+ * geometry put the acute at rows 0-1 and the dieresis at row 1,
+ * where E's bar hid the whole dieresis of Ë and left Ö/Ï/Ü a single
+ * dot — found by the coverage ledger's table walk, ADR-0121). A
+ * lowercase letter keeps the second row where its glyph leaves it
+ * (lowercase ink starts at row 4), so the mark keeps its stroke.
+ * The cedilla sits below the baseline; the slash is a diagonal
+ * stroke. Each row list is {row, col} pairs, terminated by
+ * {-1,-1}. */
 typedef struct { int row, col; } dot;
-static const dot D_GRAVE[]  = {{0,5},{1,4},{-1,-1}};
-static const dot D_ACUTE[]  = {{0,2},{1,3},{-1,-1}};
-static const dot D_CIRC[]   = {{0,2},{0,5},{1,3},{1,4},{-1,-1}};
-static const dot D_DIER[]   = {{1,2},{1,3},{1,5},{1,6},{-1,-1}};
-static const dot D_TILDE[]  = {{0,2},{0,3},{0,6},{0,7},{1,4},{1,5},{-1,-1}};
-static const dot D_RING[]   = {{0,4},{1,3},{1,5},{2,4},{-1,-1}};
+static const dot D_GRAVE[]  = {{0,2},{0,3},{1,4},{-1,-1}};
+static const dot D_ACUTE[]  = {{0,4},{0,5},{1,3},{-1,-1}};
+static const dot D_CIRC[]   = {{0,3},{0,4},{1,2},{1,5},{-1,-1}};
+static const dot D_DIER[]   = {{0,2},{0,3},{0,5},{0,6},{-1,-1}};
+static const dot D_TILDE[]  = {{0,2},{0,3},{0,4},{0,5},{0,6},{-1,-1}};
+static const dot D_RING[]   = {{0,3},{0,4},{1,3},{1,5},{2,4},{-1,-1}};
 static const dot D_CEDILLA[]= {{13,3},{13,4},{14,4},{15,3},{15,4},{-1,-1}};
 
 /* the slash (Ø/ø): a diagonal stroke over the base — rows 3..12,
