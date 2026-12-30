@@ -247,8 +247,21 @@ int world__prov(const world *a, world_obj_id id, world__wobj *out)
     size_t j;
     int present;
 
+    if (!a) {                       /* world__at's absent answer, made
+                                      * local: the argument below reads
+                                      * a->cursor BEFORE the callee's
+                                      * own guard runs, so the NULL
+                                      * check belongs ahead of it (the
+                                      * order cppcheck flagged), with
+                                      * out's zeroing kept — world__at's
+                                      * entry contract for every caller
+                                      * that cleans up on the failure */
+        memset(out, 0, sizeof(*out));
+        out->id = id;
+        return 0;
+    }
     present = world__at(a, id, (world_seq)a->cursor, out);
-    if (present < 0 || !a) return present;
+    if (present < 0) return present;
     t = a->open_turn;
     if (!t || t->status != WORLD_TURN_OPEN) return present;
 
@@ -326,9 +339,16 @@ int world__snapshot(const world *a, world_seq upto,
     for (i = 0; i < a->n_world_epoch; i++) {
         if (!a->world_epoch[i].fields) continue;   /* tombstone */
         if (n == cap) {
+            world__wobj *na;        /* the temp-pointer form: on failure
+                                     * arr still points at the original
+                                     * and the fail path frees it whole
+                                     * (the direct-assign form NULLs arr
+                                     * and leaks it — cppcheck's
+                                     * memleakOnRealloc) */
             cap = cap ? cap * 2 : 8;
-            arr = (world__wobj *)realloc(arr, cap * sizeof(*arr));
-            if (!arr) goto fail;
+            na = (world__wobj *)realloc(arr, cap * sizeof(*na));
+            if (!na) goto fail;
+            arr = na;
         }
         arr[n].id = a->world_epoch[i].id;
         arr[n].type = world_strdup(a->world_epoch[i].type);
@@ -347,9 +367,12 @@ int world__snapshot(const world *a, world_seq upto,
         if (k == n) {                /* not present: a create begins */
             if (strcmp(e->kind, "world.create") != 0) continue;
             if (n == cap) {
+                world__wobj *na;    /* the temp-pointer form, the same
+                                     * discipline as above */
                 cap = cap ? cap * 2 : 8;
-                arr = (world__wobj *)realloc(arr, cap * sizeof(*arr));
-                if (!arr) goto fail;
+                na = (world__wobj *)realloc(arr, cap * sizeof(*na));
+                if (!na) goto fail;
+                arr = na;
             }
             memset(&arr[n], 0, sizeof(arr[n]));
             arr[n].id = id;

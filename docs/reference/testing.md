@@ -9,7 +9,7 @@
 
 | Asset class | Location | Governed by | CI consumer |
 |---|---|---|---|
-| The law battery | `tests/test_world.c` (200 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
+| The law battery | `tests/test_world.c` (203 laws, one per claim) | `Makefile` + `CMakeLists.txt` (sync gate: `make check-build-sync`) | ci.yml both jobs — **the CI suite list is the single file `tests/MANIFEST`** (ADR-0061a): the cmake job's run step and the windows job's `$tests` array are generated from it |
 | The golden byte-compare (tour) | `examples/world_counter.expected` | ADR-0097's tour contract | ci.yml cmake job + `make check-examples` |
 | Differential master gate | `instruments/intentflow/baseline/` (frozen intent-flow) vs `instruments/intentflow/derivation/` (promoted if5_) | ADR-0026 Decision 4 — *extend, never alter* | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
@@ -92,7 +92,7 @@ damage guard, the readout's cursor bound, the region cap; M11 on
 on `src/world/raster.c`: the subtree cull and the synthesis lookup; M16/M17 on
 `src/world/settle.c` + `src/world/world.c` (ADR-0114): the value-stamp clock
 and the turn's base validation);
-the 188-law battery must kill each (nonzero exit or a failed law).
+the 203-law battery must kill each (nonzero exit or a failed law).
 The script restores the pristine source after every mutant
 (cmp-verified) and reports `20 killed / 20 mutants`. A survivor is
 a registered KNOWN GAP, printed in the summary — never hidden.

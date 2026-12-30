@@ -49,7 +49,7 @@ CI runs the full analyzer tier on every push (cppcheck, clang-tidy curated set, 
 ## Nightly slow gates
 
 ```bash
-bash scripts/mutation_baseline.sh   # five mutants in src/world/core.c — must stay 5/5 killed
+bash scripts/mutation_baseline.sh   # twenty one-line mutants across the kernel's files — must stay 20/20 killed
 make coverage                       # the measure-first line-coverage table (no threshold)
 ```
 

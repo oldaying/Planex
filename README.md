@@ -97,7 +97,7 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 ```bash
 cmake -B build
 cmake --build build --config Release
-make test    # the 75-law battery (make track)
+make test    # the 203-law battery (make track)
 ```
 
 No backend matrix, no optional dependencies: the world kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; the window tour (v0.13.2, ADR-0102) presents the raster on a real X11 window where X11 exists (built conditionally — the consumer pattern); win32/cocoa are the registered next legs.

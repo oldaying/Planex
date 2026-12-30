@@ -4,7 +4,7 @@
 
 ## The canonical tour (`world_counter.c`)
 
-**The world kernel's hello world — one counter, one button, every law exercised once** ([ADR-0097](../docs/decisions/proposed/ADR-0097-the-world-kernel.md)).
+**The world kernel's hello world — one counter, one button, every law exercised once** ([ADR-0097](../docs/decisions/proposed/ADR-0097-the-acta-kernel.md)).
 
 What it proves, law by law:
 

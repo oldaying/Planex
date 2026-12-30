@@ -45,6 +45,17 @@
 #      PLANEX_VERSION define — a self-contradiction inside one file
 #      is drift no matter which face carries it.
 #
+#   7. Law-count pairing (the 2026-12-30 audit's finding: the
+#      glossary claimed a "188-law battery" while the battery ran
+#      203 and REPOSITORY_MAP said 203 — a drift class the version
+#      pairing cannot see): every CURRENT-STATE law-count claim
+#      ("N-law battery", "(N laws, one per claim)") in the live
+#      docs (README, TESTING, api, testing, glossary, architecture)
+#      must equal the battery's actual LAW( count in
+#      tests/test_world.c. Historical records (changelog, ADRs,
+#      UPGRADING, research, REPOSITORY_MAP's retired rows) are
+#      exempt — their counts were true when written.
+#
 #   4. Enum-claim pairing (the 2026-12-04 cognitive-dimensions
 #      audit's open record, landed): every uppercase PX_/PLANEX_
 #      identifier CLAIMED in the checked markdown must exist on the
@@ -286,7 +297,27 @@ run_checks() {
     uni_n="$(wc -l < "$uni_tmp")"
     rm -f "$uni_tmp" "$claims_tmp"
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
+    # 7. Law-count pairing: the live docs' current-state claims must
+    #    equal the battery's actual LAW( count.
+    local battery_laws lc_f lc_ln lc_n lc_ok=0
+    battery_laws="$(grep -c 'LAW("' "$root/tests/test_world.c" 2>/dev/null || true)"
+    [ -z "$battery_laws" ] && battery_laws=0
+    for lc_f in README.md TESTING.md docs/reference/api.md \
+                docs/reference/testing.md docs/reference/glossary.md \
+                docs/concepts/state/architecture.md; do
+        while IFS=: read -r lc_ln lc_rest; do
+            [ -z "$lc_ln" ] && continue
+            lc_n="$(printf '%s' "$lc_rest" | grep -oE '[0-9]+(-law battery| laws, one per claim| of [0-9]+ laws)' | grep -oE '[0-9]+' | head -1)"
+            if [ -n "$lc_n" ] && [ "$lc_n" != "$battery_laws" ]; then
+                echo "check_doc_freshness: DRIFT — $lc_f:$lc_ln claims a $lc_n-law battery but tests/test_world.c has $battery_laws LAW( calls. Fix the doc (the battery is the reality)."
+                fails=$((fails + 1))
+            else
+                lc_ok=$((lc_ok + 1))
+            fi
+        done < <(grep -nE '[0-9]+-law battery|[0-9]+ laws, one per claim|battery of [0-9]+ laws' "$root/$lc_f" 2>/dev/null || true)
+    done
+
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 

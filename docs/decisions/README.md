@@ -105,7 +105,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0112 | [The win32 window leg — the consumer pattern, proven twice](proposed/ADR-0112-the-win32-window-leg.md) | proposed |
 | ADR-0113 | [The cocoa window leg — the pattern holds, the window closes](proposed/ADR-0113-the-cocoa-window-leg.md) | proposed |
 | ADR-0114 | [The world session — objects, turns, settlement, affordances on the single gate](proposed/ADR-0114-the-world-session.md) | proposed |
-| ADR-0115 | [The kernel takes its thesis's name — Acta becomes World](proposed/ADR-0115-the-kernel-name-leg.md) | proposed |
+| ADR-0115 | [The kernel takes its thesis's name — Acta becomes World (v0.20.0)](proposed/ADR-0115-the-kernel-name-leg.md) | proposed |
 | ADR-0116 | [The campaign's world vocabulary — the fuzz harness learns the session](proposed/ADR-0116-the-campaign-world-vocabulary.md) | proposed |
 | ADR-0117 | [The projection leg — the world presents itself](proposed/ADR-0117-the-projection-leg.md) | proposed |
 | ADR-0118 | [The consistency audit — the book's verification clause, executable](proposed/ADR-0118-the-consistency-audit.md) | proposed |

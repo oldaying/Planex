@@ -25,7 +25,7 @@
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
 | `src/world/` `include/planex/world.h` `tests/test_world.c` | **The world kernel (ADR-0097, named Acta through v0.19.0; renamed at ADR-0115): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100; restore since ADR-0103; the closure-aware guard since ADR-0104; adoption since ADR-0105; the damage box + region render since ADR-0106; the world session (objects/turns/settlement/vocabulary) since ADR-0114; the kernel name = the thesis since ADR-0115** | 2026-12-27 → now | 8 src + 1 header + 1 battery (203 laws) + the world tour | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
-| `examples/` | The canonical tour + the pixel tour + the window tour (X11, ADR-0102) | ADR-0097/0099/0102 | 6 files (3 tours + 3 goldens) | ✓ golden regression (+ the Xvfb window smoke) | Active |
+| `examples/` | The canonical tour + the pixel tour + the world-session tour + the three window tours (X11/win32/cocoa) | ADR-0097/0099/0102/0112/0113/0114 | 13 files (6 tours + 6 goldens + README) | ✓ golden regression (+ the Xvfb window smoke) | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
 | `scripts/` | — | 15+ commits | ~18 files | ✓ callers + the inverted quarantine gate (ADR-0098) | Active |

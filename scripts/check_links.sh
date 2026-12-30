@@ -56,6 +56,9 @@ while IFS= read -r f; do
 done < <(
     find docs -name '*.md' -type f | sort
     find . -maxdepth 1 -name '*.md' -type f | sort
+    # the live doc outside docs/: the examples' README (the 2026-12-30
+    # audit found a broken ADR link here that the scan never saw)
+    find examples -maxdepth 1 -name '*.md' -type f | sort
 )
 
 if [[ ${#md_files[@]} -eq 0 ]]; then

@@ -14,9 +14,12 @@ The [path-C lineage](../background/path-C-lineage.md) sorts sixty years of UI im
 
 The commissioned route (2026-12: abandon the Path C assumptions entirely, derive the kernel and its mechanisms from UI's essence, converge the mechanism count to that essence) starts one level lower, at *"what is a UI?"* — and its answer does not mention widgets at all. What it names is the **medium**, not the method. So the route takes the medium's name:
 
-> **world** — Latin: *things done; the record of acts.*
+> **Acta** — Latin: *things done; the record of acts.* (The kernel took
+> the medium's name Acta at this note's date; the world session and
+> ADR-0115 later gave the kernel its thesis's name — the historical
+> name's etymology stays what it always was.)
 
-The world Diurna ("daily acts"), published in Rome from 59 BC under Julius Caesar and recorded in Pliny the Elder's *Natural History*, was the first public, ordered, dated record of what was done in the city — posted in the Forum, readable by every party, the reference both sides could hold each other to. It is, functionally, history's first commit log. That is precisely this kernel's thesis of what a UI is (§2): the only medium the human–machine coupling has is a shared, ordered record of confirmed acts. The kernel is that record and the laws that keep it honest.
+The Acta Diurna ("daily acts"), published in Rome from 59 BC under Julius Caesar and recorded in Pliny the Elder's *Natural History*, was the first public, ordered, dated record of what was done in the city — posted in the Forum, readable by every party, the reference both sides could hold each other to. It is, functionally, history's first commit log. That is precisely this kernel's thesis of what a UI is (§2): the only medium the human–machine coupling has is a shared, ordered record of confirmed acts. The kernel is that record and the laws that keep it honest.
 
 [The name is also deliberately modest. The record does not claim to be the state, the semantics, or the vision — it is the *acts*, and everything else is derived. An honest name for an architecture whose central operation is the fold](../../reference/glossary.md#fold).
 

@@ -86,7 +86,7 @@ Historical ADRs keep the old name by design (their links pin to the pre-rename t
 ## Known issues
 
 - **Issue**: the epoch marker's kind string changed (`acta.compact` → `world.epoch`). **Why accepted**: the marker never round-tripped through restore (epoch lines are refused; the archive is the recovery asset); the folded entries keep their own kinds; the battery and goldens moved with the rename in the same commit. **Tracking**: none. **Mitigation**: ADR-0103's refusal rules are the compatibility contract, and they are untouched.
-- **Issue**: the window tours (win32/cocoa) could not be re-run locally (platform); their goldens were transformed by the same sed map as their sources. **Why accepted**: their stdout is a deterministic script whose only name-bearing strings are the ones the sed mapped; the CI runners that generate and diff them will confirm. **Tracking**: the next CI run on each platform. **Mitigation**: none needed beyond CI itself (the linux/X11 tours verified the same map byte-exactly).
+- **Issue**: the window tours (win32/cocoa) could not be re-run locally (platform); their goldens were transformed by the same sed map as their sources. **Why accepted**: their stdout is a deterministic script whose only name-bearing strings are the ones the sed mapped; the CI runners that generate and diff them will confirm. **Tracking**: closed for two of the three arms — the windows CI job went green on the renamed tree (commit 0ecbfb0), and the X11 tour was re-run under Xvfb with its sed-transformed golden byte-identical (2026-12-30); the cocoa arm waits on the macOS runner queue. **Mitigation**: none needed beyond CI itself (the linux/X11 tours verified the same map byte-exactly).
 
 ## Alternatives Considered
 

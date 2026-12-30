@@ -2,11 +2,12 @@
  * world.h — the world kernel (ADR-0097): state ≡ fold over an attested
  * history of acts.
  *
- * THE NAME. "world" is Latin for "things done" — the recorded acts. The
- * world Diurna (Rome, 59 BC, established under Julius Caesar) was the
- * first public daily record of acts in history: an ordered, shared,
- * publicly posted account both sides of the city could read and hold
- * each other to. That is exactly this kernel's thesis of what a UI is:
+ * THE NAME. The kernel's name carries its thesis: the interface is a
+ * world, the world is a ledger (ADR-0115). The name the ledger had
+ * through v0.19.0 — Acta, Latin for "things done" (the Acta Diurna,
+ * Rome 59 BC, history's first public daily record of acts) — is
+ * historical vocabulary now; its etymology lives in the glossary's
+ * Acta entry. The thesis the name serves is unchanged:
  *
  *   A UI is the coupling between two asymmetric systems — a slow
  *   intentional system (~10 bits/s; Zheng & Meister, Neuron
@@ -684,7 +685,7 @@ world_protocol *world_protocol_adopt(world *a, world_seq open_seq);
  *                         store, and the gate enforces it on every
  *                         world act.
  *
- * v0.15.0 (ADR-0114): the face lands with its battery group
+ * v0.19.0 (ADR-0114): the face lands with its battery group
  * K1.x/K2.x/K3.x/K4.x and the mutation baseline M16/M17. */
 
 /* ---- K1: the world of objects ------------------------------------ */
