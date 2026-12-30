@@ -213,12 +213,14 @@ jobs:
     # own). The instruments arm stays on linux/windows (the
     # research tree's own CI surface; this job's scope is the
     # kernel + the window).
-    # macos-13 (the Intel pool): the arm64 pool (macos-latest)
-    # cancelled twice in queue on this leg's first two attempts
-    # (15 minutes queued, no runner, no logs — the capacity
-    # behavior, recorded in ADR-0113's HISTORY); the Intel pool
-    # serves the same Cocoa/AppKit surface.
-    runs-on: macos-13
+    # macos-latest (the arm64 pool): the Intel pool (macos-13)
+    # served this leg since ADR-0113's first two attempts saw the
+    # arm64 queue cancel (15 minutes queued, no runner — recorded
+    # in that ADR's HISTORY), but macos-13 is retired now and its
+    # jobs queue forever (observed 2026-12-29: every commit since
+    # the rename sat queued with no runner) — back to the arm64
+    # pool, the 20-minute timeout kept.
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
