@@ -57,6 +57,12 @@ struct world_derive {
                                      * their value stamps */
     long long     *dep_dvs;
     size_t         ndepd, capdepd;
+    /* a dependency the allocator refused to record: the recorded
+     * table is incomplete, so the value may go stale unseen — the
+     * derive stays dirty until an evaluation records every dep it
+     * reads (the fault battery: the notes' own comment promised
+     * "next settle re-derives" and nothing made it true) */
+    int            dep_lost;
     /* the value */
     double         value;
     bool           has_value;
@@ -98,12 +104,17 @@ static void note_obj(world_read *r, world_obj_id id, world_seq stamp)
     if (d->ndep == d->capdep) {
         ncap = d->capdep ? d->capdep * 2 : 8;
         ni = (world_obj_id *)realloc(d->dep_ids, ncap * sizeof(*ni));
-        if (!ni) return;            /* allocation-only loss: the read
-                                     * happened, the dep is unrecorded
-                                     * (next settle re-derives) */
+        if (!ni) {                  /* allocation-only loss: the read
+                                     * happened, the dep is unrecorded,
+                                     * the derive stays dirty (dep_lost)
+                                     * so the next settle re-derives */
+            d->dep_lost = 1;
+            return;
+        }
         ns = (world_seq *)realloc(d->dep_stamps, ncap * sizeof(*ns));
         if (!ns) {
             d->dep_ids = ni;
+            d->dep_lost = 1;
             return;
         }
         d->dep_ids = ni;
@@ -126,10 +137,11 @@ static void note_derive(world_read *r, world_derive *target)
     if (d->ndepd == d->capdepd) {
         ncap = d->capdepd ? d->capdepd * 2 : 8;
         nt = (world_derive **)realloc(d->dep_ds, ncap * sizeof(*nt));
-        if (!nt) return;
+        if (!nt) { d->dep_lost = 1; return; }
         nv = (long long *)realloc(d->dep_dvs, ncap * sizeof(*nv));
         if (!nv) {
             d->dep_ds = nt;
+            d->dep_lost = 1;
             return;
         }
         d->dep_ds = nt;
@@ -241,6 +253,8 @@ static int derive_dirty(const world *a, world_derive *d)
     size_t i;
 
     if (!d->has_value) return 1;
+    if (d->dep_lost) return 1;      /* an unrecorded dep is an unseen
+                                     * change waiting to happen */
     for (i = 0; i < d->ndep; i++) {
         world__wobj w;
         world_seq cur;
@@ -281,6 +295,8 @@ static void derive_ensure(world *a, world_derive *d)
     d->ndep = 0;
     d->ndepd = 0;
     d->tracks_member = 0;
+    d->dep_lost = 0;                /* this evaluation records what it
+                                      * reads, or sets it again */
     memset(&r, 0, sizeof(r));
     r.a = a;
     r.into = d;

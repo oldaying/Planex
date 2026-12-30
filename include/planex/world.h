@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.22.0 — the architecture face (v9 architecture line,
+ * Status: v0.22.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -131,7 +131,13 @@
  * reader's has/stamp, the serializer's escape table, the composite
  * table walked whole, the public commit's header); the composite
  * face's diacritics move to the cell's top row (Ë's dieresis was
- * hidden by E's bar). The battery: 236 laws.
+ * hidden by E's bar). The battery: 239 laws.
+ * v0.22.1 (ADR-0122): the fault battery — every allocation-failure
+ * arm a scenario; the refusal is total (a refused operation leaves
+ * the world byte-identical; a commit that fails mid-flush lands
+ * nothing; a dependency the allocator could not record leaves the
+ * derive dirty; an open promise is recorded only after its handle
+ * is registered). No API change.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -146,7 +152,7 @@
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 21
 #define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.22.0"
+#define PLANEX_VERSION "0.22.1"
 
 #ifdef __cplusplus
 extern "C" {
@@ -778,7 +784,10 @@ const char *world_turn_get(world_turn *t, world_obj_id id);
  * then append the buffered acts through the single gate in order.
  * Returns 1 ok, 0 validation refused (the turn moves to CONFIRM,
  * nothing applied, conflicts queryable), -1 bad state (closed or
- * empty turn, NULL). The turn is an optimistic transaction —
+ * empty turn, NULL) or an allocation failure mid-flush (nothing
+ * applied — the acts that had landed roll back — and the turn stays
+ * OPEN for a retry or an abort; ADR-0122). The turn is an optimistic
+ * transaction —
  * Harris, Marlow, Peyton Jones & Herlihy, PPoPP'05. */
 int world_turn_commit(world_turn *t);
 

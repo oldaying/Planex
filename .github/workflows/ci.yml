@@ -126,6 +126,12 @@ jobs:
         # referenced by both build systems — guards the LOCAL make
         # track against the CI cmake track.
         run: make check-build-sync
+      - name: The fault battery (ADR-0122 — every refusal path a scenario, under ASan+UBSan)
+        # The allocator refuses one allocation at a time, from the
+        # first to the last of each operation, in both modes (fail-
+        # once, fail-always); every scenario's law must hold on every
+        # run and LeakSanitizer decides the leaks. Under a second.
+        run: make fault_world CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=all"
       - name: The mutation baseline (push tier since ADR-0121 — every registered mutant must die)
         # The whole baseline measures in seconds, so a survivor is a
         # per-push verdict: the battery regressed against a named

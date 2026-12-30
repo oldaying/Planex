@@ -24,7 +24,7 @@
 
 | Directory | Paradigm | Era | Size | CI | Status |
 | --- | --- | --- | --- | --- | --- |
-| `src/world/` `include/planex/world.h` `tests/test_world.c` | **The world kernel (ADR-0097, named Acta through v0.19.0; renamed at ADR-0115): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100; restore since ADR-0103; the closure-aware guard since ADR-0104; adoption since ADR-0105; the damage box + region render since ADR-0106; the world session (objects/turns/settlement/vocabulary) since ADR-0114; the kernel name = the thesis since ADR-0115** | 2026-12-27 → now | 8 src + 1 header + 1 battery (236 laws) + the world tour | ✓ battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
+| `src/world/` `include/planex/world.h` `tests/test_world.c` | **The world kernel (ADR-0097, named Acta through v0.19.0; renamed at ADR-0115): eight laws as the whole face; state ≡ fold over an attested ledger; the raster pixel channel since ADR-0099; compaction since ADR-0100; restore since ADR-0103; the closure-aware guard since ADR-0104; adoption since ADR-0105; the damage box + region render since ADR-0106; the world session (objects/turns/settlement/vocabulary) since ADR-0114; the kernel name = the thesis since ADR-0115** | 2026-12-27 → now | 8 src + 1 header + 1 battery (239 laws) + the fault battery (`tests/fault_world.c`, ADR-0122) + the world tour | ✓ battery + fault battery + goldens + sanitizers + mutation baseline | Active (the shipping kernel) |
 | `examples/` | The canonical tour + the pixel tour + the world-session tour + the task board (a real application: objects, turn-drag, settlement, projection, audit, save/load) + the three window tours (X11/win32/cocoa) | ADR-0097/0099/0102/0112/0113/0114 | 15 files (7 tours/apps + 7 goldens + README) | ✓ golden regression (+ the Xvfb window smoke) | Active |
 | `docs/` | — | 58+ commits | 100+ files | ✓ docs.yml | Active |
 | `instruments/intentflow/observations/` | — | 3 commits | 6 files | — | Append-only |
@@ -45,7 +45,9 @@ The implementation of the paradigm the root `README.md` describes: the
 world kernel — an append-only, attested ledger of acts where state ≡ fold
 over the visible prefix, eight essence-derived laws as the whole public
 face (tick / world / behavior / trace / present / act / protocol /
-constants), C17, zero dependencies; the pixel channel (raster + BMP,
+constants), C17, zero dependencies; verified by the law battery
+(`tests/test_world.c`), the fault battery (`tests/fault_world.c`, the
+allocation seam) and the tours; the pixel channel (raster + BMP,
 ADR-0099) renders the committed frame's declared visuals. `Makefile` and
 `CMakeLists.txt` govern this layer (+ the tours). Namespace `world_*`.
 **This is the current user surface.**

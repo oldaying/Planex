@@ -6,10 +6,10 @@
 # lines: cover them or raise the floor BY HAND with a ledger reason)
 # and when it drops below (stale: scripts/check_coverage_floor.sh --update).
 src/world/behavior.c 0
-src/world/core.c 3
-src/world/present.c 10
-src/world/protocol.c 2
-src/world/raster.c 3
-src/world/restore.c 13
-src/world/settle.c 6
-src/world/world.c 26
+src/world/core.c 1
+src/world/present.c 0
+src/world/protocol.c 0
+src/world/raster.c 2
+src/world/restore.c 3
+src/world/settle.c 0
+src/world/world.c 7

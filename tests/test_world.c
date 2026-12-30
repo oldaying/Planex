@@ -2931,9 +2931,13 @@ int main(void)
             world_has(a, r) && strcmp(world_dump(a), d0) == 0);
         free(d0);
         LAW("K2.19b commit makes the erase permanent (the object "
-            "leaves the world; the ledger gains the erase entry)",
+            "leaves the world; the ledger gains the erase entry — "
+            "NAMED: a refused read also answers absent, so the "
+            "record's kind is the claim)",
             world_turn_commit(t) == 1 && !world_has(a, r) &&
-            world_len(a) == 2);
+            world_len(a) == 2 &&
+            world_at(a, world_head(a)) != NULL &&
+            strcmp(world_at(a, world_head(a))->kind, "world.erase") == 0);
         (void)world_undo(a);                      /* the erase un-happens */
         LAW("K2.19c the erase is an ordinary entry: undo un-erases",
             world_has(a, r) && world_len(a) == 1);
@@ -3290,6 +3294,45 @@ int main(void)
         world_close(b);
     }
     {
+        /* a justification number past the type's range: the digit
+         * grammar admits it, the value parser refuses it (LLONG_MAX) */
+        world *a = world_open("bigjust");
+        world *b;
+        char *arch, *bad, *hit;
+        world_seq just[1];
+        just[0] = 1;
+        (void)world_commit(a, "note", "{}", NULL, 0, WORLD_HUMAN, NULL);
+        (void)world_commit(a, "note", "{}", just, 1, WORLD_HUMAN, NULL);
+        arch = dup_str(world_dump(a));
+        world_close(a);
+        hit = arch ? strstr(arch, "just=[1]") : NULL;
+        LAW("L2.52a the fixture is honest (the dump carries a "
+            "justified entry to overflow)",
+            hit != NULL);
+        bad = NULL;
+        if (hit) {
+            size_t pre = (size_t)(hit - arch) + 6;   /* through "just=[" */
+            char nines[25];
+            int i;
+            for (i = 0; i < 24; i++) nines[i] = '9'; /* twenty-four nines:
+                                                     * past LLONG_MAX by
+                                                     * any count */
+            nines[24] = '\0';
+            bad = (char *)malloc(strlen(arch) + 32);
+            if (bad) {
+                memcpy(bad, arch, pre);
+                snprintf(bad + pre, 25, "%s", nines);
+                strcat(bad, hit + 7);                             /* the "]" onward */
+            }
+        }
+        b = world_open("bigjust");
+        LAW("L2.52 a justification number past the type's range is "
+            "malformed (refused atomically; nothing lands, no wrap)",
+            bad != NULL && world_restore(b, bad) == -1 && world_len(b) == 0);
+        free(bad); free(arch);
+        world_close(b);
+    }
+    {
         world *a = world_open("full");
         world_raster *r = world_raster_new(8, 8);
         (void)world_frame_begin(a);
@@ -3298,6 +3341,17 @@ int main(void)
 #if defined(__linux__)
         LAW("L5.38 a write the disk refuses reports failure (/dev/full: "
             "the channel never claims a bitmap it did not write)",
+            world_raster_write_bmp(r, "/dev/full") == -1);
+#endif
+        world_raster_free(r);
+        /* a bitmap the stdio buffer cannot hold whole: the failure
+         * surfaces at a ROW write, not at the close */
+        r = world_raster_new(64, 64);
+        world_raster_render(a, r);
+#if defined(__linux__)
+        LAW("L5.38b a row the disk refuses reports failure mid-image "
+            "(/dev/full, a past-buffer bitmap: the channel never "
+            "claims a bitmap it did not write)",
             world_raster_write_bmp(r, "/dev/full") == -1);
 #endif
         world_raster_free(r);

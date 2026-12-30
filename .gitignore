@@ -1,5 +1,7 @@
 build/
 build-cmake/
+# The coverage union's objects and any BUILD=<scratch> tree (ADR-0121/0122)
+build-*/
 *.o
 *.a
 *.so

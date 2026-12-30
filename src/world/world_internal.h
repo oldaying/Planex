@@ -26,6 +26,9 @@
 typedef struct {
     char  *p;
     size_t n, cap;
+    int    oom;       /* a growth was refused: every put is a no-op until
+                       * the owner turns the flag into its own refusal
+                       * (ADR-0122 — a buffer never aborts the process) */
 } world_buf;
 
 void  world_buf_reserve(world_buf *b, size_t extra);

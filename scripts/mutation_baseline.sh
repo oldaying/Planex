@@ -3,7 +3,8 @@
 # world kernel by ADR-0098; a PUSH-tier instrument since ADR-0121 (the
 # whole baseline measures in seconds). Each mutant is a one-line
 # operator substitution that names the line it mutates and the ADR
-# that registered it; the law battery (make test_world) must KILL it
+# that registered it; both batteries (make test_world, make
+# fault_world) must KILL it
 # (nonzero exit or a failed law). A survivor is registered, not
 # hidden — printed and counted in the summary; an unproductive
 # survivor is removed (docs/reference/testing.md, norm 3).
@@ -97,11 +98,19 @@ MUTANTS=(
   "M31 heap-arm-bypassed (ADR-0121 a long closure payload stuffed into the stack buffer)|src/world/protocol.c|s/if (need > sizeof(stack)) {/if (need > sizeof(stack) + 10000) {/"
   "M32 bad-digit-reads-zero (ADR-0121 hexval's bad digit falls through)|src/world/raster.c|s/if (d\[i\] < 0) return fallback;/if (0) return fallback;/"
   "M33 bars-never-drawn (ADR-0121 the reduced rung's text bars)|src/world/raster.c|s/if (cells > 0) {/if (0) {/"
+  "M35 commit-never-refuses (ADR-0122 the flush's refusal check -> continue)|src/world/world.c|s/        if (got != 0) continue;/        continue;/"
+  "M36 refused-read-read-as-clean (ADR-0122 the validation ignores a refused read)|src/world/world.c|s/        if (pv == -2 || pb == -2) {/        if (0) {/"
+  "M37 snapshot-swallows-refusal (ADR-0122 the snapshot drops a refused entry)|src/world/world.c|s/        if (apply_entry(e->kind, e->payload, \&arr\[k\], e->seq) != 0)/        if (0)/"
+  "M38 partial-frame-committed (ADR-0122 a refused serializer commits its text)|src/world/present.c|s/    if (a->serialized.oom) { free(slots); free(new_rows); free(dmg); return 0; }/    if (0) { free(slots); free(new_rows); free(dmg); return 0; }/"
+  "M39 compaction-proceeds-on-refused-segment (ADR-0122)|src/world/core.c|s/    if (seg.oom) { world_buf_free(\&seg); return -1; }/    if (0) { world_buf_free(\&seg); return -1; }/"
+  "M40 record-whole-check-neutered (ADR-0122 the gate commits a refused copy)|src/world/core.c|s/    if (!r->pub.kind || !r->pub.payload ||/    if (0) ||/"
+  "M41 lost-dep-reads-clean (ADR-0122 an unrecorded dependency is not seen as dirty)|src/world/settle.c|s/    if (d->dep_lost) return 1;/    if (0) return 1;/"
+  "M42 refused-open-keeps-ghost (ADR-0122 a refused commit leaves the handle registered)|src/world/protocol.c|s/        a->protocols\[--a->nproto\] = NULL;/        ;/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.
-make test_world >/dev/null 2>&1 || {
-    echo "mutation_baseline: FATAL — pristine battery already red; aborting (sources untouched)"
+make test_world fault_world >/dev/null 2>&1 || {
+    echo "mutation_baseline: FATAL — pristine batteries already red; aborting (sources untouched)"
     exit 2
 }
 
@@ -121,8 +130,10 @@ for spec in "${MUTANTS[@]}"; do
     results+=("SKIP  $name (pattern not found — check drift)")
     cp "$bak" "$src"; continue
   fi
-  # kill check: rebuild + run the battery; ANY failure = killed
-  if make test_world >/dev/null 2>&1; then
+  # kill check: rebuild + run BOTH batteries (the law battery and the
+  # fault battery: an OOM-discipline mutant dies only under injected
+  # failures); ANY failure = killed
+  if make test_world fault_world >/dev/null 2>&1; then
     results+=("SURVIVED  $name  <-- KNOWN GAP: battery does not kill it")
     ((survived++))
   else

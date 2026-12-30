@@ -329,7 +329,7 @@ run_checks() {
     local census_f="$root/docs/reference/testing.md" cf_row cf_n cf_v cf_ok=0
     if [ -f "$census_f" ] && [ -f "$root/tests/test_world.c" ] && \
        [ -f "$root/scripts/mutation_baseline.sh" ] && [ -f "$root/tests/fuzz_world.c" ] && \
-       [ -f "$root/tests/coverage_floors.txt" ]; then
+       [ -f "$root/tests/coverage_floors.txt" ] && [ -f "$root/tests/fault_world.c" ]; then
         while IFS='|' read -r _ cf_row cf_v _rest; do
             cf_row="${cf_row# }"; cf_row="${cf_row% }"
             cf_v="${cf_v# }"; cf_v="${cf_v% }"
@@ -339,6 +339,8 @@ run_checks() {
               "Campaign ops ("*) cf_n="$(grep -m1 -oE 'unsigned long long op = pick\(seed, [0-9]+\)' "$root/tests/fuzz_world.c" | grep -oE '[0-9]+' | tail -1)" ;;
               "Campaign invariants ("*) cf_n="$(grep -cE '^ \*   I[0-9]+ ' "$root/tests/fuzz_world.c")" ;;
               "Coverage floors ("*) cf_n="$(grep -v '^#' "$root/tests/coverage_floors.txt" | awk '{ s += $2 } END { print s + 0 }')" ;;
+              "Fault laws ("*)    cf_n="$(grep -c 'LAW("' "$root/tests/fault_world.c")" ;;
+              "Fault scenarios ("*) cf_n="$(grep -c '^        {"' "$root/tests/fault_world.c")" ;;
               *) continue ;;
             esac
             [ -z "$cf_n" ] && cf_n=missing
@@ -348,7 +350,7 @@ run_checks() {
             else
                 cf_ok=$((cf_ok + 1))
             fi
-        done < <(grep -E '^\| (Laws|Mutants|Campaign ops|Campaign invariants|Coverage floors) \(' "$census_f")
+        done < <(grep -E '^\| (Laws|Mutants|Campaign ops|Campaign invariants|Coverage floors|Fault laws|Fault scenarios) \(' "$census_f")
     fi
 
     [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), census rows paired ($cf_ok), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."

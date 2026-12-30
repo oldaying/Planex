@@ -75,15 +75,16 @@ void world_buf_reserve(world_buf *b, size_t extra)
     /* the temp-pointer realloc idiom (bugprone-suspicious-realloc-
      * usage): assigning realloc(b->p) straight back to b->p loses
      * the only live pointer when the growth fails. On OOM the
-     * serializer's scratch cannot grow and the next putc would
-     * write past the old cap — a loud, documented abort is the
-     * honest price (L5's canonical serializer never truncates
-     * silently). */
+     * buffer REFUSES: the flag makes every later put a no-op and
+     * the buffer's owner turns it into its own refusal — the dump
+     * answers NULL, a frame is not committed, a compaction folds
+     * nothing (L5's canonical serializer never truncates
+     * silently; ADR-0122 replaced the process abort this arm used
+     * to take: a read path's allocation failure killed the app). */
     np = (char *)realloc(b->p, ncap);
     if (!np) {
-        fprintf(stderr, "world: out of memory (buffer growth to %zu bytes)\n",
-                ncap);
-        abort();
+        b->oom = 1;
+        return;
     }
     b->p = np;
     b->cap = ncap;
@@ -91,7 +92,9 @@ void world_buf_reserve(world_buf *b, size_t extra)
 
 void world_buf_putc(world_buf *b, char c)
 {
+    if (b->oom) return;
     world_buf_reserve(b, 1);
+    if (b->oom) return;            /* the growth was refused */
     b->p[b->n++] = c;
     b->p[b->n] = '\0';
 }
@@ -99,8 +102,9 @@ void world_buf_putc(world_buf *b, char c)
 void world_buf_puts(world_buf *b, const char *s)
 {
     size_t len = s ? strlen(s) : 0;
-    if (!len) return;
+    if (b->oom || !len) return;
     world_buf_reserve(b, len);
+    if (b->oom) return;            /* the growth was refused */
     memcpy(b->p + b->n, s, len);
     b->n += len;
     b->p[b->n] = '\0';
@@ -110,12 +114,14 @@ void world_buf_printf(world_buf *b, const char *fmt, ...)
 {
     va_list ap, ap2;
     int need;
+    if (b->oom) return;
     va_start(ap, fmt);
     va_copy(ap2, ap);
     need = vsnprintf(NULL, 0, fmt, ap);
     va_end(ap);
     if (need <= 0) { va_end(ap2); return; }
     world_buf_reserve(b, (size_t)need);
+    if (b->oom) { va_end(ap2); return; }   /* the growth was refused */
     vsnprintf(b->p + b->n, (size_t)need + 1, fmt, ap2);
     b->n += (size_t)need;
     va_end(ap2);
@@ -126,6 +132,7 @@ void world_buf_free(world_buf *b)
     free(b->p);
     b->p = NULL;
     b->n = b->cap = 0;
+    b->oom = 0;
 }
 
 /* ================= Law 2: the world proper =========================== */
@@ -251,15 +258,29 @@ world_seq world__commit(world *a, const char *kind, const char *payload_json,
     r->pub.wall_ms = world_wall_ms();            /* display-only */
     if (njust > 0) {
         r->pub.just = (world_seq *)malloc((size_t)njust * sizeof(world_seq));
-        if (!r->pub.just) return 0;
-        for (i = 0; i < njust; i++)
-            ((world_seq *)r->pub.just)[i] = just[i];
-        r->pub.njust = njust;
+        if (r->pub.just)
+            for (i = 0; i < njust; i++)
+                ((world_seq *)r->pub.just)[i] = just[i];
     }
     r->pub.meta.machine = world_strdup(machine);
     r->pub.meta.on      = world_strdup(on);
     r->pub.meta.from    = world_strdup(from);
     r->pub.meta.to      = world_strdup(to);
+    /* the record lands WHOLE or not at all (ADR-0122): a refused
+     * copy — the kind, the payload, the justification array, or a
+     * header field that was given and could not be kept — frees the
+     * partial record and leaves the slot as the gate found it. The
+     * first draft committed NULL kinds and silently dropped typed
+     * headers under OOM; the fault battery named both. */
+    if (!r->pub.kind || !r->pub.payload ||
+        (njust > 0 && !r->pub.just) ||
+        (machine && !r->pub.meta.machine) || (on && !r->pub.meta.on) ||
+        (from && !r->pub.meta.from) || (to && !r->pub.meta.to)) {
+        world_free_rec(r);
+        memset(r, 0, sizeof(*r));
+        return 0;
+    }
+    r->pub.njust = njust > 0 && r->pub.just ? njust : 0;
 
     a->n++;
     a->cursor++;
@@ -334,6 +355,7 @@ const char *world_dump(world *a)
     size_t i;
     if (!a) return NULL;
     a->dump.n = 0;
+    a->dump.oom = 0;
     if (a->dump.p) a->dump.p[0] = '\0';
     /* the epoch line (ADR-0100): one record for the whole folded
      * prefix, claiming the range's last seq — the dump stays one
@@ -358,6 +380,10 @@ const char *world_dump(world *a)
                             (long long)e->just[j]);
         world_buf_printf(&a->dump, "]|%s\n", e->payload);
     }
+    /* a refused growth answers NULL: never a partial canonical text
+     * (the dump IS the persistence format — a truncated archive
+     * would be a silent hole in the medium) */
+    if (a->dump.oom) return NULL;
     if (!a->dump.p) world_buf_puts(&a->dump, "");
     return a->dump.p ? a->dump.p : "";
 }
@@ -429,6 +455,9 @@ world_seq world_compact(world *a, size_t keep,
     world_seq floor;
     size_t old_base, i, nfolded_phys;
     world_buf seg, pb;
+    world__wobj *snap = NULL;
+    size_t nsnap = 0;
+    char *kind = NULL;
     unsigned long long fnv;
 
     if (archive_out) *archive_out = NULL;
@@ -472,51 +501,68 @@ world_seq world_compact(world *a, size_t keep,
                             (long long)e->just[j]);
         world_buf_printf(&seg, "]|%s\n", e->payload);
     }
+    /* a refused segment is a refused compaction: the fnv would vouch
+     * for a text the caller never receives whole, and nothing below
+     * may free a record until the audit handoff is intact
+     * (ADR-0122: a refusal is total) */
+    if (seg.oom) { world_buf_free(&seg); return -1; }
     fnv = fnv_text(seg.p ? seg.p : "");
 
-    /* 2. the epoch marker: ONE record for the whole folded prefix.
-     * No renumbering anywhere (L1: an entry's identity IS its
-     * instant — compaction must not forge identities), no dangling
-     * cut-pointer (the band's just=(cut,) pointed into the folded
-     * past; world's why-chains end at the epoch, honestly). */
-    world_free_rec(&a->epoch);
-    memset(&a->epoch, 0, sizeof(a->epoch));
-    /* re-compaction merges into the same single marker; the payload
-     * counts the segments (the caller stitches the per-call
-     * archives in order to assemble the whole folded history).
-     * The caller's checkpoint rides the marker — the band's
-     * snapshot lesson (ADR-0051's §4b): without it, folding would
-     * silently change what a state-fold computes. */
-    a->nsegments++;
-    a->epoch.pub.seq = floor;
-    a->epoch.pub.kind = world_strdup("world.epoch");
+    /* 2a. the epoch's IN-MEMORY world snapshot (ADR-0114, K1): the
+     * fold's cost stays O(live window) — the world snapshot rides the
+     * marker the way the checkpoint does. Computed while every input
+     * is alive and BEFORE anything is touched; a refused snapshot is
+     * a refused compaction (an epoch without its snapshot would make
+     * the folded prefix unanswerable — the first draft went on
+     * without it). */
+    if (world__snapshot(a, floor, &snap, &nsnap) != 0) {
+        world_buf_free(&seg);
+        return -1;
+    }
+
+    /* 2b. the marker: ONE record for the whole folded prefix, its
+     * pieces built before the old marker is freed. No renumbering
+     * anywhere (L1: an entry's identity IS its instant — compaction
+     * must not forge identities), no dangling cut-pointer (the
+     * band's just=(cut,) pointed into the folded past; world's
+     * why-chains end at the epoch, honestly). Re-compaction merges
+     * into the same single marker; the payload counts the segments
+     * (the caller stitches the per-call archives in order to
+     * assemble the whole folded history). The caller's checkpoint
+     * rides the marker — the band's snapshot lesson (ADR-0051's
+     * §4b): without it, folding would silently change what a
+     * state-fold computes. */
+    kind = world_strdup("world.epoch");
     memset(&pb, 0, sizeof(pb));
     world_buf_printf(&pb,
                     "{\"folded\":%lld,\"segments\":%zu,"
                     "\"fnv\":\"%016llx\",\"checkpoint\":",
-                    (long long)floor, a->nsegments, fnv);
+                    (long long)floor, a->nsegments + 1, fnv);
     world_buf_puts(&pb, (checkpoint_json && *checkpoint_json)
                          ? checkpoint_json : "null");
     world_buf_putc(&pb, '}');
+    if (!kind || pb.oom) {
+        free(kind);
+        world_buf_free(&pb);
+        for (i = 0; i < nsnap; i++) world__wobj_free(&snap[i]);
+        free(snap);
+        world_buf_free(&seg);
+        return -1;
+    }
+
+    /* 2c. install — from here on every step succeeds */
+    world_free_rec(&a->epoch);
+    memset(&a->epoch, 0, sizeof(a->epoch));
+    a->nsegments++;
+    a->epoch.pub.seq = floor;
+    a->epoch.pub.kind = kind;
     a->epoch.pub.payload = pb.p;    /* ownership transfers */
     a->epoch.pub.actor = WORLD_MACHINE;
-
-    /* 2b. hand the epoch the world IN MEMORY (ADR-0114, K1): the
-     * fold's cost stays O(live window) — the world snapshot rides
-     * the marker the way the checkpoint does; the archive still
-     * holds every entry as text. Computed while the folded records
-     * are still alive (step 3 frees them). */
-    {
-        world__wobj *snap = NULL;
-        size_t nsnap = 0;
-        if (world__snapshot(a, floor, &snap, &nsnap) == 0) {
-            for (i = 0; i < a->n_world_epoch; i++)
-                world__wobj_free(&a->world_epoch[i]);
-            free(a->world_epoch);
-            a->world_epoch = snap;
-            a->n_world_epoch = nsnap;
-        }
-    }
+    for (i = 0; i < a->n_world_epoch; i++)
+        world__wobj_free(&a->world_epoch[i]);
+    free(a->world_epoch);
+    a->world_epoch = snap;
+    a->n_world_epoch = nsnap;
 
     /* 3. free the folded records' strings, move the live window to
      * the front, re-base. memmove, not memcpy: the regions are

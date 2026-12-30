@@ -154,6 +154,16 @@ void world_node_flag(world_node *n, const char *key, const char *value)
     if (n->nflags < 0 || n->nflags >= n->capflags) return;
     n->flag_keys[n->nflags] = world_strdup(key);
     n->flag_vals[n->nflags] = world_strdup(value);
+    /* a flag lands whole or not at all: a half-copied pair would
+     * reach the serializer as a NULL string (the fault battery's
+     * crash, ADR-0122) */
+    if (!n->flag_keys[n->nflags] || !n->flag_vals[n->nflags]) {
+        free(n->flag_keys[n->nflags]);
+        free(n->flag_vals[n->nflags]);
+        n->flag_keys[n->nflags] = NULL;
+        n->flag_vals[n->nflags] = NULL;
+        return;
+    }
     n->nflags++;
 }
 
@@ -683,6 +693,7 @@ static void dmg_cap(drect *rs, int *nr)
 
 world_seq world_frame_end(world *a)
 {
+    world_node **slots = NULL;
     sigrow *new_rows = NULL;
     size_t n_new = 0, cap_new = 0;
     size_t i, j;
@@ -730,6 +741,13 @@ world_seq world_frame_end(world *a)
     }
 
     collect(a->building, &new_rows, &n_new, &cap_new, 1, &max_depth);
+    /* the flat frame's parking is reserved BEFORE the ledger hears of
+     * the frame: a frame whose nodes cannot be parked is a frame not
+     * committed (frame_push's own growth is the defense, never the
+     * plan — the fault battery found a refused growth dropping the
+     * whole tree on the floor while the entry stood, ADR-0122) */
+    slots = (world_node **)malloc((n_new + 1) * sizeof(*slots));
+    if (!slots) { free(new_rows); free(dmg); return 0; }
     if (n_new > 1) qsort(new_rows, n_new, sizeof(*new_rows), sigrow_cmp);
 
     t = &a->trace;
@@ -808,6 +826,7 @@ world_seq world_frame_end(world *a)
 
     /* serialize once: the canonical bytes every channel drains */
     a->serialized.n = 0;
+    a->serialized.oom = 0;
     if (a->serialized.p) a->serialized.p[0] = '\0';
     world_buf_printf(&a->serialized,
              "{\"trace\":{\"from\":%lld,\"to\":%lld,\"nodes\":%d,"
@@ -834,6 +853,10 @@ world_seq world_frame_end(world *a)
     serialize_node(&a->serialized, a->building);
     world_buf_putc(&a->serialized, '}');
 
+    /* a refused serializer is a refused frame: the ledger never
+     * receives a partial canonical text (ADR-0122) */
+    if (a->serialized.oom) { free(slots); free(new_rows); free(dmg); return 0; }
+
     {
         world_seq got;
         if (base_seq) {
@@ -848,8 +871,8 @@ world_seq world_frame_end(world *a)
                                NULL, 0, WORLD_MACHINE,
                                NULL, NULL, NULL, NULL);
         }
-        if (!got) { free(new_rows); free(dmg); return 0; }  /* old_rows is
-                                          * BORROWED from the base
+        if (!got) { free(slots); free(new_rows); free(dmg); return 0; }  /* old_rows
+                                          * is BORROWED from the base
                                           * table (ADR-0108) */
     }
 
@@ -858,8 +881,9 @@ world_seq world_frame_end(world *a)
      * the root may be freed (the flat array holds children too). */
     if (a->nframe > 0) node_free(a->frame_nodes[0]);
     free(a->frame_nodes);
-    a->frame_nodes = NULL;
-    a->nframe = a->capframe = 0;
+    a->frame_nodes = slots;           /* the reservation made above */
+    a->nframe = 0;
+    a->capframe = n_new + 1;
     subtree_summarize(a->building);   /* the raster's cull reads
                                        * the summaries off the
                                        * committed nodes (ADR-0110) */
@@ -878,7 +902,7 @@ world_seq world_frame_end(world *a)
 
 const char *world_serialize(const world *a)
 {
-    if (!a || !a->serialized.p) return NULL;
+    if (!a || !a->serialized.p || a->serialized.oom) return NULL;
     return a->serialized.p;
 }
 
@@ -984,6 +1008,28 @@ world_interactor *world_interactor_new(world *a, const char *name,
             m->table[i].entry_kind = world_strdup(table[i].entry_kind);
             m->table[i].to = world_strdup(table[i].to);
         }
+        /* the table lands whole or not at all: a half-copied row
+         * would reach a dispatch as a NULL string (ADR-0122) */
+        for (i = 0; i < n; i++) {
+            if (m->table[i].event && m->table[i].from &&
+                m->table[i].entry_kind && m->table[i].to) continue;
+            {
+                /* every row was copied before the check: the rows
+                 * after the broken one were copied too (the fault
+                 * battery's own leak report caught a cleanup that
+                 * freed only the prefix) */
+                int k;
+                for (k = 0; k < n; k++) {
+                    free((char *)m->table[k].event);
+                    free((char *)m->table[k].from);
+                    free((char *)m->table[k].entry_kind);
+                    free((char *)m->table[k].to);
+                }
+            }
+            free(m->table); free(m->name); free(m->initial_state);
+            free(m);
+            return NULL;
+        }
     }
 
     if (a->ninter == a->capinter) {
@@ -991,10 +1037,21 @@ world_interactor *world_interactor_new(world *a, const char *name,
         world_interactor **nm =
             (world_interactor **)realloc(a->interactors,
                                         ncap * sizeof(*nm));
-        if (!nm) return m;   /* unregistered handle still works; only
-                              * its strings would leak at close — the
-                              * accepted v1 edge, registered in the
-                              * ADR's known issues */
+        if (!nm) {           /* an interactor that cannot register is
+                              * REFUSED, whole: an unregistered handle
+                              * was the v1 edge whose strings leaked at
+                              * close (ADR-0122 closes it) */
+            int k;
+            for (k = 0; k < n; k++) {
+                free((char *)m->table[k].event);
+                free((char *)m->table[k].from);
+                free((char *)m->table[k].entry_kind);
+                free((char *)m->table[k].to);
+            }
+            free(m->table); free(m->name); free(m->initial_state);
+            free(m);
+            return NULL;
+        }
         a->interactors = nm;
         a->capinter = ncap;
     }

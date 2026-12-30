@@ -1,7 +1,7 @@
 # Planex Testing Reference — the verification layout charter (second edition)
 
 > **Status**: normative reference (ADR-0061 Phase 1 laid it out; the second edition
-> is ADR-0121's census). This file answers "how is a claim verified, where does each
+> is ADR-0121's census and ADR-0122's fault battery). This file answers "how is a claim verified, where does each
 > instrument live, and what does each instrument NOT prove." Every count in the
 > census table is machine-paired with its artifact (check 8 of
 > `scripts/check_doc_freshness.sh`); every command here runs as written.
@@ -17,14 +17,14 @@ machine with gcc.
 | # | Rung | The question it answers | What it does NOT prove | Lives in | Consumer |
 |---|---|---|---|---|---|
 | 0 | The law battery | For the states the author imagined, does each claim hold? | The unimagined states; whether the assertion is strong (rungs 1 and 3 ask that) | `tests/test_world.c` (`make test_world`) | push (3 platforms) |
-| 1 | The mutation baseline | Can the battery SAY NO? Each hand-picked one-line fault must be killed | Nothing about lines no mutant names | `scripts/mutation_baseline.sh` | push (linux) — measured ~10 s for the whole baseline, so it is a per-push verdict, not a nightly trend |
+| 1 | The mutation baseline | Can the batteries SAY NO? Each hand-picked one-line fault must be killed, by the law battery or by the fault battery | Nothing about lines no mutant names | `scripts/mutation_baseline.sh` | push (linux) — measured in seconds for the whole baseline (the census pairs the count), so it is a per-push verdict, not a nightly trend |
 | 2 | The fuzz campaign | Under arbitrary interleavings of its vocabulary, do the twins agree and the twelve invariants hold? | Correctness: twin agreement is determinism, not truth; the vocabulary bounds the states | `tests/fuzz_world.c` (`make fuzz_world`) | nightly under ASan+UBSan; local seeded |
 | 3 | The coverage union + the floors | Which kernel lines did NO asset execute, and is that set only shrinking? | What an executed line established (coverage is an accounting) | `scripts/coverage_union.sh`, `scripts/check_coverage_floor.sh`, `tests/coverage_floors.txt` | push (linux, gcc-14) + nightly table |
 | 4 | Sanitizers, UBSan strict, ASan strict | Any UB, any leak, any overflow on the exercised paths? | The unexercised paths (rung 3 counts them) | static-analysis.yml gates 3–5 | push |
 | 5 | Static analysis (cppcheck, clang-tidy curated, `-Werror`) | Do the analyzers find a defect shape? | Semantics; anything outside the analyzers' rules | static-analysis.yml gates 1–2, strict-warnings job | push |
 | 6 | The golden tours | Does a real application's byte output stay pinned, per platform? | Why it changed; platform goldens a runner never confirmed | `examples/*.expected` (`make check-examples`) | push (X11 under Xvfb; win32 and cocoa on their own runners) |
 | 7 | The doc gates + the census | Do the documents' claims equal the artifacts' facts? | Anything no document claims | `scripts/check_*.sh` (docs.yml), `check_doc_freshness.sh` | push |
-| 8 | Fault injection (the fault battery) | When an allocation fails mid-operation, is the refusal total — state unchanged, nothing leaked? | Slow to add per scenario; an injected failure is one failure shape | registered — ADR-0121's Known issues | (registered) nightly under ASan |
+| 8 | Fault injection (the fault battery) | When the allocator refuses mid-operation, is the refusal total — state unchanged, nothing leaked, no read half-answered? | Only the three seamed calls (`malloc`/`calloc`/`realloc`): a failure of stdio, of the OS, of the stack, or inside an un-seamed library call is not this rung's; an injected failure is one failure shape | `tests/fault_world.c` (`make fault_world`) | push (linux, under ASan+UBSan) + the union |
 | 9 | Coverage-guided fuzzing | What conjunctions lie beyond uniform draws? | Needs a corpus and a compiler the local sandbox lacks | the harness's `LLVMFuzzerTestOneInput` entry ships; no runner is wired | unwired — see below |
 | 10 | Model checking (CBMC/Kani class) | Are the properties proven for bounded inputs? | Unbounded inputs; the model's assumptions | registered, default-refused | none |
 
@@ -49,7 +49,7 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 3. **Unproductive mutants are not paid for.** A mutant that survives as trivially
    equivalent is removed and registered — never papered over with a
    change-detector test (Google's mutation program: such tests "cause brittle
-   tests and false alarms"). M34 is the registered example.
+   tests and false alarms"). M34 and M43 are the registered examples.
 4. **A fix carries its reproducer.** A defect fix lands with the law or golden
    that failed without it (LLVM: "Developers are required to create test cases
    for any bugs fixed"; SQLite: a bug "is not considered fixed until new test
@@ -70,16 +70,29 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 10. **Every rung states what it does not prove.** Twin agreement is not
     correctness; an executed line is not an established claim; a proof's
     assumptions are the part that still touches reality (seL4 publishes its own).
+11. **Every refusal path is a scenario, not a comment.** An allocation arm the
+    instruments never walk is a design claim nobody has checked (SQLite's OOM
+    protocol: a rigged allocator and a loop that moves the time-to-failure
+    forward until the operation runs clean). The fault battery found comments
+    promising what the code did not keep — a "next settle re-derives" that
+    nothing made true; a registry-after-commit that answered NULL with an open
+    promise left in history.
+12. **A law asserts its own title.** The mutant survives when the assertion is
+    weaker than the claim (K2.19b said "the ledger gains the erase entry" and
+    checked a length; once a refused read also answered "absent", an erase
+    buffered as a malformed act passed it). Read the title back into the check.
 
 ## The census (machine-paired by check 8 — edit the artifact, then this table)
 
 | Quantity | Count | Artifact |
 |---|---|---|
-| Laws (`LAW(` in the battery) | 236 | `tests/test_world.c` |
-| Mutants (`M` lines in the baseline) | 33 | `scripts/mutation_baseline.sh` |
+| Laws (`LAW(` in the battery) | 239 | `tests/test_world.c` |
+| Mutants (`M` lines in the baseline) | 41 | `scripts/mutation_baseline.sh` |
 | Campaign ops (`case` arms of the op switch) | 22 | `tests/fuzz_world.c` |
 | Campaign invariants (`I` entries of the header) | 12 | `tests/fuzz_world.c` |
-| Coverage floors (never-executed lines, the sum) | 63 | `tests/coverage_floors.txt` |
+| Coverage floors (never-executed lines, the sum) | 13 | `tests/coverage_floors.txt` |
+| Fault laws (`LAW(` in the fault battery) | 34 | `tests/fault_world.c` |
+| Fault scenarios (`{"` rows of the SCENARIOS table) | 27 | `tests/fault_world.c` |
 
 `scripts/check_doc_freshness.sh` check 8 pairs each row with its artifact; the
 law row is also paired by check 7 everywhere the live docs say "N-law battery".
@@ -87,16 +100,17 @@ law row is also paired by check 7 everywhere the live docs say "N-law battery".
 ## The coverage ledger — every never-executed line, accounted
 
 Measured 2026-12-30 (gcc 14, the union of battery + campaign seed 12648430 ×
-20,000 + world_counter/world_pixels/world_session/board). The union was 246 lines
-before this leg's 33 laws; it is the census number now. The remainder by category:
+20,000 + world_counter/world_pixels/world_session/board + the fault battery,
+against one seamed object set). The union was 246 lines before ADR-0121's 33
+laws, 63 after them, and 13 after ADR-0122's fault battery; it is the census
+number now. Every allocation-failure arm in the kernel executes. The remainder:
 
 | Category | Lines | Where | Verdict |
 |---|---|---|---|
-| Allocation-failure arms | 54 | world.c 225–226, 280–281, 391–394, 420–421, 509, 677–680, 711–714; restore.c 198–205, 422–429 (the rollback); present.c 133–139, 486–487, 977–979; settle.c 106–107, 132–133, 345–346; protocol.c 85, 128; raster.c 315, 872; core.c 84, 86 (the buffer's `abort()`) | **the fault battery's territory (registered in ADR-0121)** |
-| Defense in depth (no public path reaches them) | 6 | world.c 259–261 (`world__prov`'s no-world arm), 900 (the fold guard's spent-turn arm), 1002–1003 (the mint resync's epoch arm) | kept for the analyzers; stated; not owed a law |
-| I/O per-call failure arms | 1 | raster.c 856 (the BMP header's `fwrite` — stdio buffers 54 bytes, the failure surfaces at `fclose`, L5.38) | the honest degrade is covered; the arm is unreachable without an unbuffered stream |
-| Same-name protocol tie | 1 | core.c 582 (`cpprow_cmp`'s open-seq arm: two protocols sharing a name) | a law when the protocol face allows it; today no test opens twins by name |
-| Absent-object `world_fields` | 1 | world.c 533 | the next law batch |
+| Defense in depth (no path reaches them) | 8 | core.c 628 (the checkpoint comparator's equality arm — two rows with one name AND one open seq cannot exist; a total order is qsort's contract); world.c 180 (`apply_entry`'s fallthrough — a `world.*` kind that is neither create, act nor erase; no such kind is written), 273–275 (`world__prov`'s no-world arm), 976 (the fold guard's spent-turn arm), 1078–1079 (the mint resync's epoch arm — the resync runs before any fold) | kept for the analyzers and the contracts; stated; not owed a law |
+| Grammar-bound guard | 3 | restore.c 198–200 (`i >= njust`: the count is commas + 1 and the fill is one item per comma — they cannot disagree; the guard makes the bound explicit where the analyzer cannot prove it from the grammar) | kept for the analyzer's bound proof |
+| Platform guard | 1 | raster.c 315 (the size overflow: `(size_t)width > SIZE_MAX / 4 / height` cannot hold for int dimensions on a 64-bit `size_t`; it can on a 32-bit one) | reachable on a 32-bit build; unreachable here |
+| I/O per-call arm | 1 | raster.c 856 (the BMP header's `fwrite` — stdio buffers 54 bytes, the failure surfaces at `fclose`, L5.38; the ROW arm is reached by L5.38b with a past-buffer bitmap) | the honest degrade is covered; the arm is unreachable without an unbuffered stream |
 
 The ratchet: a new never-executed line is a RED `make check-coverage` until a law
 covers it or the floor is raised BY HAND with a row here.
@@ -110,8 +124,9 @@ covers it or the floor is raised BY HAND with a row here.
 | Differential master gate | `instruments/intentflow/baseline/` vs `instruments/intentflow/derivation/` | ADR-0026 Decision 4 — extend, never alter | ci.yml cmake job |
 | Golden byte-compare (client) | `instruments/intentflow/derivation/client/tests/golden/*.golden` | ADR-0028 R3 | ci.yml cmake job (`cmp`) |
 | Measurement data (E-series) | `instruments/intentflow/observations/e-series/` | ADR-0028 F12 runbook gate | ci.yml (the e-series account gate) |
-| Mutation baseline | `scripts/mutation_baseline.sh` — one-line mutants across the kernel's files, M1–M33 (the census pairs the count) | ADR-0061 P2c; the push tier since ADR-0121 | push (ci.yml linux job) + local |
+| Mutation baseline | `scripts/mutation_baseline.sh` — one-line mutants across the kernel's files, M1–M42 (M34 and M43 removed as unproductive; the census pairs the count) | ADR-0061 P2c; the push tier since ADR-0121; killed by either battery since ADR-0122 | push (ci.yml linux job) + local |
 | Coverage union + floors | `scripts/coverage_union.sh`, `scripts/check_coverage_floor.sh`, `tests/coverage_floors.txt` | ADR-0121 | push (ci.yml linux job, gcc-14) + nightly table |
+| The fault battery | `tests/fault_world.c` (the seam: `-Dmalloc=fault_malloc …` on the kernel objects); `tests/alloc_passthrough.c` is the union's pass-through | ADR-0122 | push (ci.yml linux job, ASan+UBSan) + the union + local |
 | The campaign | `tests/fuzz_world.c` | ADR-0090/0101/0116/0120 | nightly under ASan+UBSan (`ITERS=20000`), local seeded |
 | Gate scripts (shell) | `scripts/check_*.sh`, `scripts/find_orphans.sh` | doc-organization.md Part IX | ci.yml + Docs workflow |
 
@@ -141,13 +156,16 @@ summary — never hidden; an unproductive survivor is removed (norm 3).
 ## Coverage route (ADR-0061 P1b; the union and the ratchet since ADR-0121)
 
 ```bash
-make coverage            # the union: battery + campaign (fixed seed) + the stdout tours
+make coverage            # the union: battery + campaign (fixed seed) + the stdout tours + the fault battery
 make check-coverage      # the ratchet against tests/coverage_floors.txt
 scripts/coverage_union.sh --list   # every never-executed line with its text
 ```
 
-Compiles every stdout asset with `--coverage`, runs the union, prints the
-per-file never-executed table. **No threshold exists; a floor does**:
+Compiles every stdout asset with `--coverage` — the kernel objects carry the
+allocation seam so the fault battery's counts and every other asset's share ONE
+object set (two builds of one source have different control-flow graphs and
+gcov refuses to merge them) — runs the union, prints the per-file never-executed
+table. **No threshold exists; a floor does**:
 `tests/coverage_floors.txt` holds the maximum never-executed lines per kernel
 source, and the gate is RED above it (new unexercised lines) and below it (a stale
 floor: `scripts/check_coverage_floor.sh --update` lowers it; the script never
@@ -172,15 +190,43 @@ protocol-handle machinery (I9), the round-trip oracle (I8) and the twin render
 battery; the campaign is a nightly trend gate. The libFuzzer entry is the
 ladder's unwired rung.
 
-## The fault battery (registered — ADR-0121)
+## The fault battery (ADR-0122 — rung 8, wired)
 
-SQLite's OOM protocol is the design: an instrumented allocator "rigged to fail
-after a certain number of allocations", a loop that moves the time-to-failure
-forward until the operation runs clean, run twice — fail-once and fail-always.
-The laws it owes: a refused operation leaves the world byte-identical; the mint
-is not spent by a failed create; a restore that fails mid-replay rolls back to
-exactly its start; nothing leaks on any failure path (ASan decides). It is not in
-the tree yet; the ledger's 54 lines are its opening inventory.
+```bash
+make fault_world        # the whole battery, plain
+make fault_world CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=all"   # as the push gate runs it
+FAULT_TRACE=1 ./build/fault_world   # the instrument's own diagnostic: LeakSanitizer after every run
+```
+
+SQLite's OOM protocol is the design: an allocator "rigged to fail after a
+certain number of allocations", a loop that moves the time-to-failure forward
+until the operation runs clean, run twice — fail-once and fail-always. The
+seam is the preprocessor's: the kernel objects are compiled a second time with
+`-Dmalloc=fault_malloc -Dcalloc=fault_calloc -Drealloc=fault_realloc` (portable;
+no linker `--wrap`); the battery defines those three names and counts. A
+scenario is `{setup, op, post}`: setup runs with the allocator OFF, a dry run
+of `op` sizes the loop (every allocation it makes is a time-to-failure the loop
+must visit, from the FIRST allocation — SQLite's first iteration), and `post`
+is one law evaluated over every run. What it established on the kernel:
+
+- **The refusal is total.** A refused create spends no id; a refused act, erase
+  or buffered act leaves the world byte-identical; a commit that meets a failure
+  mid-flush lands NOTHING (the acts that had landed roll back) and the turn stays
+  OPEN; a refused compaction folds nothing; a refused restore rolls back to
+  exactly its start; a frame the ledger received under failure is whole.
+- **No read is half an answer.** A reader answers the exact value or the refused
+  shape (NULL / false / 0 — a refused read and an absent object look alike:
+  the registered ambiguity, `world_each`'s twin); a commit whose conflict cannot
+  be listed refuses like a conflict and the retry lists it.
+- **The dependency table survives honestly.** A dependency the allocator refused
+  to record leaves the derive dirty (F18, F18b) — the comment had promised it
+  and nothing made it true.
+- **Nothing leaks on any failure path.** ASan+LSan decides, per run.
+
+What it does NOT prove: only the three seamed calls fail (a `strdup` of the
+platform's own, stdio, the OS and the stack are not reached); one failure
+shape (NULL from the allocator); and a refusal observed only through the
+public face. The defects it found are the ADR's record.
 
 ## PRNG and seed protocol
 
@@ -200,10 +246,11 @@ identical scripts produce identical canonical dumps, wall time excluded.
 
 | Quantity | Value | Reproduce |
 |---|---|---|
-| The 236-law battery | ~0.1 s | `make test_world` |
-| The mutation baseline | ~10 s (the census pairs the mutant count) | `bash scripts/mutation_baseline.sh` |
+| The law battery (the census pairs the count) | ~0.1 s | `make test_world` |
+| The fault battery (the census pairs the scenario count) | < 1 s, plain and under ASan+UBSan | `make fault_world` |
+| The mutation baseline | tens of seconds (the census pairs the mutant count) | `bash scripts/mutation_baseline.sh` |
 | The fuzz campaign (20k iterations) | ~2 s | `make fuzz_world` |
-| The coverage union (cold build + run) | ~22 s | `make coverage` |
+| The coverage union (cold build + run) | ~30 s | `make coverage` |
 | The tour | ~0.05 s | `./build/world_counter` |
 | The tour golden check | ~0.1 s | `make check-examples` |
 | Full local gate route | < 2 s | `make clean && make test check-examples check-build-sync` |

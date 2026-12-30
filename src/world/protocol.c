@@ -73,17 +73,29 @@ world_protocol *world_protocol_open(world *a, const char *name,
     if (!p) return NULL;
     p->a = a;
     p->name = world_strdup(name);
+    if (!p->name) { free(p); return NULL; }   /* a handle without its
+                                              * name is no handle */
 
+    /* the registry FIRST, the ledger LAST: the registry's growth is
+     * the one fallible step left before the record, and a refusal must
+     * leave the history exactly as it was. (The first draft committed
+     * the open record and THEN registered: a refused growth answered
+     * NULL with an open promise left in history that no handle could
+     * close — the fault battery's "a NULL that lied".) Nothing
+     * observes the registry between the two: the commit runs no
+     * reader, no settle and no callback. */
+    if (!register_protocol(a, p)) {
+        free(p->name); free(p); return NULL;
+    }
     snprintf(payload, sizeof(payload), "{\"name\":\"%s\",\"kind\":\"%s\"}",
              name, expects ? expects : "");
     s = world__commit(a, "protocol.open", payload, NULL, 0,
                      WORLD_MACHINE, name, NULL, NULL, NULL);
-    if (!s) { free(p->name); free(p); return NULL; }
-    p->open_seq = s;
-
-    if (!register_protocol(a, p)) {
+    if (!s) {
+        a->protocols[--a->nproto] = NULL;   /* un-registered, un-kept */
         free(p->name); free(p); return NULL;
     }
+    p->open_seq = s;
     return p;
 }
 

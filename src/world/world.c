@@ -134,7 +134,7 @@ static const char *payload_fields(const char *payload, size_t *n)
 }
 
 /* apply one world entry's effect to a resolved object */
-static void apply_entry(const char *kind, const char *payload,
+static int apply_entry(const char *kind, const char *payload,
                         world__wobj *w, world_seq stamp)
 {
     char *type, *copy;
@@ -144,7 +144,7 @@ static void apply_entry(const char *kind, const char *payload,
     if (strcmp(kind, "world.erase") == 0) {
         world__wobj_clear(w);
         w->stamp = stamp;
-        return;
+        return 0;
     }
     if (strcmp(kind, "world.create") == 0) {
         type = payload_value(payload, "type");
@@ -156,11 +156,15 @@ static void apply_entry(const char *kind, const char *payload,
             w->type = type;
             w->fields = copy;
             w->stamp = stamp;
+            return 0;
         } else {
             free(type);
             free(copy);
+            return -1;              /* a refused copy is a REFUSED
+                                      * entry, never a dropped object (the
+                                      * fault battery: the snapshot read a
+                                      * failed create as an erase) */
         }
-        return;
     }
     if (strcmp(kind, "world.act") == 0) {
         f = payload_fields(payload, &n);
@@ -169,9 +173,11 @@ static void apply_entry(const char *kind, const char *payload,
             free(w->fields);
             w->fields = copy;
             w->stamp = stamp;
+            return 0;
         }
-        return;
+        return -1;                  /* stale fields are a lie too */
     }
+    return 0;
 }
 
 /* does this entry speak about object id? */
@@ -232,7 +238,15 @@ int world__at(const world *a, world_obj_id id, world_seq upto,
     for (i = a->base + 1; i <= (size_t)upto && i <= a->n; i++) {
         const world_entry *e = &a->entries[i - 1 - a->base].pub;
         if (!entry_touches(e, id)) continue;
-        apply_entry(e->kind, e->payload, out, e->seq);
+        if (apply_entry(e->kind, e->payload, out, e->seq) != 0) {
+            world__wobj_clear(out);       /* a refused copy: this read
+                                           * cannot answer — -2, told
+                                           * apart from -1 (folded
+                                           * away), so a validation
+                                           * can refuse without calling
+                                           * it a conflict (ADR-0122) */
+            return -2;
+        }
         present = (out->fields != NULL);
     }
     return present;
@@ -354,7 +368,12 @@ int world__snapshot(const world *a, world_seq upto,
         arr[n].type = world_strdup(a->world_epoch[i].type);
         arr[n].fields = world_strdup(a->world_epoch[i].fields);
         arr[n].stamp = a->world_epoch[i].stamp;
-        if (!arr[n].type || !arr[n].fields) goto fail;
+        if (!arr[n].type || !arr[n].fields) {
+            /* the half-filled slot is not in [0..n): free it here
+             * (the fault battery's leak report found it) */
+            world__wobj_free(&arr[n]);
+            goto fail;
+        }
         n++;
     }
     for (i = a->base + 1; i <= (size_t)upto && i <= a->n; i++) {
@@ -378,7 +397,11 @@ int world__snapshot(const world *a, world_seq upto,
             arr[n].id = id;
             n++;
         }
-        apply_entry(e->kind, e->payload, &arr[k], e->seq);
+        if (apply_entry(e->kind, e->payload, &arr[k], e->seq) != 0)
+            goto fail;              /* the snapshot is whole or nothing: a
+                                      * dropped object here would ride the
+                                      * epoch and vanish at the fold */
+
         if (!arr[k].fields) {        /* erased: drop the slot */
             size_t m;
             for (m = k; m + 1 < n; m++) arr[m] = arr[m + 1];
@@ -411,12 +434,13 @@ world_obj_id world_create(world *a, const char *type,
                     (long long)id, type);
     world_buf_puts(&pb, fields_json);
     world_buf_putc(&pb, '}');
-    got = world__commit(a, "world.create", pb.p, NULL, 0, who,
-                       NULL, NULL, NULL, NULL);
+    got = pb.oom ? 0 : world__commit(a, "world.create", pb.p, NULL, 0, who,
+                                     NULL, NULL, NULL, NULL);
     world_buf_free(&pb);
     if (got == 0) {
-        /* the gate refused (allocation only): the id was handed to
-         * no one — the mint reclaims it, refused creates stay dense */
+        /* the payload or the gate was refused (allocation only): the
+         * id was handed to no one — the mint reclaims it, refused
+         * creates stay dense */
         a->next_obj_id--;
         return 0;
     }
@@ -449,8 +473,8 @@ world_seq world_act(world *a, world_obj_id id, const char *verb,
                     (long long)id, verb);
     world_buf_puts(&pb, fields_json);
     world_buf_putc(&pb, '}');
-    got = world__commit(a, "world.act", pb.p, NULL, 0, who,
-                       NULL, NULL, NULL, NULL);
+    got = pb.oom ? 0 : world__commit(a, "world.act", pb.p, NULL, 0, who,
+                                     NULL, NULL, NULL, NULL);
     world_buf_free(&pb);
     world__wobj_free(&w);
     return got;
@@ -470,8 +494,8 @@ world_seq world_erase(world *a, world_obj_id id, world_actor who)
     world__wobj_free(&w);
     memset(&pb, 0, sizeof(pb));
     world_buf_printf(&pb, "{\"id\":%lld}", (long long)id);
-    got = world__commit(a, "world.erase", pb.p, NULL, 0, who,
-                       NULL, NULL, NULL, NULL);
+    got = pb.oom ? 0 : world__commit(a, "world.erase", pb.p, NULL, 0, who,
+                                     NULL, NULL, NULL, NULL);
     world_buf_free(&pb);
     return got;
 }
@@ -586,29 +610,35 @@ world_turn_status_val world_turn_status(const world_turn *t)
     return t ? (world_turn_status_val)t->status : WORLD_TURN_ABORTED;
 }
 
-static void turn_note_read(world_turn *t, world_obj_id id)
+/* note a read into the read-set; 1 noted (or already there), 0
+ * REFUSED. A refused note must reach the caller: a lost read is a
+ * lost conflict check (the first draft dropped the obligation and
+ * kept the act — the fault battery walked the path "the battery
+ * never walks", ADR-0122). */
+static int turn_note_read(world_turn *t, world_obj_id id)
 {
     size_t i;
 
     for (i = 0; i < t->nreads; i++)
-        if (t->reads[i] == id) return;
+        if (t->reads[i] == id) return 1;
     if (t->nreads == t->capreads) {
         size_t ncap = t->capreads ? t->capreads * 2 : 8;
         world_obj_id *nr = (world_obj_id *)realloc(t->reads,
                                                  ncap * sizeof(*nr));
-        if (!nr) return;             /* the read obligation is lost —
-                                       * allocation-only, the battery
-                                       * never walks that path */
+        if (!nr) return 0;
         t->reads = nr;
         t->capreads = ncap;
     }
     t->reads[t->nreads++] = id;
+    return 1;
 }
 
 const char *world_turn_read(world_turn *t, world_obj_id id)
 {
     if (!t || t->status != WORLD_TURN_OPEN) return NULL;
-    turn_note_read(t, id);
+    if (!turn_note_read(t, id)) return NULL;   /* a read whose
+                                                * obligation cannot be
+                                                * kept is not a read */
     world__wobj_free(&t->scratch);
     if (world__prov(t->a, id, &t->scratch) != 1) return NULL;
     return t->scratch.fields;
@@ -713,7 +743,14 @@ int world_turn_act(world_turn *t, world_obj_id id, const char *verb,
         t->nacts--;
         return 0;
     }
-    turn_note_read(t, id);           /* acting reads the object */
+    if (!turn_note_read(t, id)) {    /* acting reads the object: a
+                                      * refused read obligation
+                                      * un-buffers the act */
+        free(ac->verb);
+        free(ac->fields);
+        t->nacts--;
+        return 0;
+    }
     return 1;
 }
 
@@ -733,7 +770,10 @@ int world_turn_erase(world_turn *t, world_obj_id id)
     if (!ac) return 0;
     ac->kind = TACT_ERASE;
     ac->id = id;
-    turn_note_read(t, id);
+    if (!turn_note_read(t, id)) {    /* erasing reads the object too */
+        t->nacts--;
+        return 0;
+    }
     return 1;
 }
 
@@ -750,7 +790,14 @@ static int turn_created(const world_turn *t, world_obj_id id)
  * of staleness: an appended act, an undo crossing the base, and a
  * re-committed entry after truncation — the stamp differs in all
  * three) */
-static void turn_validate(world_turn *t)
+/* validate the read-set against the base; 0 answered (conflicts are
+ * listed), -1 the validation itself could not be run — a read whose
+ * copy was refused (-2: allocation), or a conflict that could not be
+ * listed (the first draft SKIPPED an unlistable conflict and let the
+ * commit through — "the validation stays strict" was the opposite of
+ * what the code did; the fault battery named it, ADR-0122). A refused
+ * validation is never a conflict and never a pass. */
+static int turn_validate(world_turn *t)
 {
     world *a = t->a;
     size_t i;
@@ -766,14 +813,25 @@ static void turn_validate(world_turn *t)
         memset(&b, 0, sizeof(b));
         pv = world__at(a, id, (world_seq)a->cursor, &v);
         pb = world__at(a, id, t->base, &b);
+        if (pv == -2 || pb == -2) {
+            world__wobj_free(&v);
+            world__wobj_free(&b);
+            t->nconflicts = 0;
+            return -1;
+        }
         if (pv != pb || (pv == 1 && v.stamp != b.stamp)) {
             if (t->nconflicts == t->capconflicts) {
                 size_t ncap = t->capconflicts ? t->capconflicts * 2 : 8;
                 world_obj_id *nc = (world_obj_id *)realloc(
                     t->conflicts, ncap * sizeof(*nc));
-                if (!nc) continue;   /* allocation-only loss: the
-                                      * conflict goes unlisted (the
-                                      * validation stays strict) */
+                if (!nc) {
+                    world__wobj_free(&v);
+                    world__wobj_free(&b);
+                    t->nconflicts = 0;
+                    return -1;   /* a conflict that cannot be listed
+                                   * stops the commit; it never lets it
+                                   * through */
+                }
                 t->conflicts = nc;
                 t->capconflicts = ncap;
             }
@@ -782,6 +840,7 @@ static void turn_validate(world_turn *t)
         world__wobj_free(&v);
         world__wobj_free(&b);
     }
+    return 0;
 }
 
 /* commit one buffered act through the single gate */
@@ -797,21 +856,22 @@ static world_seq commit_tact(world_turn *t, const tact *ac)
                         (long long)ac->id, ac->type);
         world_buf_puts(&pb, ac->fields);
         world_buf_putc(&pb, '}');
-        got = world__commit(t->a, "world.create", pb.p, NULL, 0,
-                           t->who, NULL, NULL, NULL, NULL);
+        got = pb.oom ? 0 : world__commit(t->a, "world.create", pb.p, NULL, 0,
+                                     t->who, NULL, NULL, NULL, NULL);
     } else if (ac->kind == TACT_ACT) {
         world_buf_printf(&pb,
                         "{\"id\":%lld,\"verb\":\"%s\",\"fields\":",
                         (long long)ac->id, ac->verb);
         world_buf_puts(&pb, ac->fields);
         world_buf_putc(&pb, '}');
-        got = world__commit(t->a, "world.act", pb.p, NULL, 0,
-                           t->who, NULL, NULL, NULL, NULL);
+        got = pb.oom ? 0 : world__commit(t->a, "world.act", pb.p, NULL, 0,
+                                     t->who, NULL, NULL, NULL, NULL);
     } else {
         world_buf_printf(&pb, "{\"id\":%lld}", (long long)ac->id);
-        got = world__commit(t->a, "world.erase", pb.p, NULL, 0,
-                           t->who, NULL, NULL, NULL, NULL);
+        got = pb.oom ? 0 : world__commit(t->a, "world.erase", pb.p, NULL, 0,
+                                     t->who, NULL, NULL, NULL, NULL);
     }
+    
     world_buf_free(&pb);
     return got;
 }
@@ -825,13 +885,29 @@ static int turn_commit(world_turn *t, int force)
         return -1;
     if (t->nacts == 0) return -1;   /* an empty turn is not an act */
 
-    turn_validate(t);
+    if (turn_validate(t) != 0) return -1;   /* stays OPEN, nothing applied */
     if (t->nconflicts > 0 && !force) {
         t->status = WORLD_TURN_CONFIRM;
         return 0;                    /* nothing applied, loudly */
     }
     for (i = 0; i < t->nacts; i++) {
-        if (commit_tact(t, &t->acts[i]) == 0) return -1;
+        world_seq got = commit_tact(t, &t->acts[i]);
+        if (got != 0) continue;
+        /* a failure mid-flush ROLLS BACK the acts that landed: a
+         * gesture lands whole or not at all, and the turn stays
+         * open for the actor's retry or abort (ADR-0122 — the
+         * first draft returned here with the first acts committed
+         * and the retry doubled them). The failed record's slot was
+         * left clean by the gate. */
+        while (i > 0) {
+            world_rec *r = &t->a->entries[t->a->n - 1 - t->a->base];
+            world_free_rec(r);
+            memset(r, 0, sizeof(*r));
+            t->a->n--;
+            t->a->cursor--;
+            i--;
+        }
+        return -1;
     }
     t->status = WORLD_TURN_COMMITTED;
     if (t->a->open_turn == t) t->a->open_turn = NULL;

@@ -114,7 +114,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.22.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.22.1/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -226,6 +226,30 @@ $(TEST_WORLD): $(TEST_WORLD_SRC) $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(TEST_WORLD_SRC) $(CORE_OBJS) $(LDFLAGS)
 
 # ============================================================
+# The fault battery (ADR-0122): the kernel's objects compiled a
+# second time with their allocation calls renamed to the suite's
+# wrappers (a preprocessor seam — portable, no linker --wrap).
+# NOT in tests/MANIFEST: its kernel objects are a second compile; the
+# push CI runs it on the linux job (docs/reference/testing.md).
+# ============================================================
+FAULT_DIR  = $(BUILD)/fault
+FAULT_DEFS = -Dmalloc=fault_malloc -Dcalloc=fault_calloc -Drealloc=fault_realloc
+FAULT_OBJS = $(patsubst $(SRC_DIR)/%.c,$(FAULT_DIR)/%.o,$(CORE_SRCS))
+FAULT_WORLD = $(BUILD)/fault_world
+
+.PHONY: fault_world
+
+$(FAULT_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(FAULT_DEFS) -I$(INC_DIR) -c $< -o $@
+
+$(FAULT_WORLD): $(TST_DIR)/fault_world.c $(FAULT_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $< $(FAULT_OBJS) $(LDFLAGS)
+
+fault_world: $(FAULT_WORLD)
+	./$(FAULT_WORLD)
+
+# ============================================================
 # Examples-as-regression-tests: the tour's stdout diffed against its
 # golden .expected (timestamps and addresses normalized first).
 # ============================================================
@@ -277,16 +301,23 @@ check-deprecation:
 # ============================================================
 # Coverage (ADR-0061 Phase 1; the union + the ratchet, ADR-0121) —
 # the measure is the UNION of every stdout asset (the battery, the
-# campaign with a fixed seed, the four stdout demos); the gate is a
+# campaign with a fixed seed, the four stdout demos, the fault battery
+# — one seamed object set, ADR-0122); the gate is a
 # per-file ratchet against tests/coverage_floors.txt. Measure with
 # `make coverage`; gate with `make check-coverage`.
 # ============================================================
 COV_DIR  = build-cov
-COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR)
+# the union's objects carry the allocation seam (ADR-0122): the fault
+# battery's counts and every other asset's share ONE object set
+COV_CC   = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage $(FAULT_DEFS) -I$(INC_DIR)
+COV_PASS = $(COV_DIR)/alloc_passthrough.o
+# The pass-through is not a kernel object: compiled WITHOUT the seam,
+# or fault_malloc would call itself (a stack overflow, not a pass).
+COV_CC_PLAIN = $(CC) $(filter-out -O%,$(CFLAGS)) --coverage -I$(INC_DIR)
 COV_OBJS = $(patsubst $(SRC_DIR)/%.c,$(COV_DIR)/%.o,$(CORE_SRCS))
 COV_SUITES = test_world fuzz_world
 COV_DEMOS = $(EXAMPLES_NO_X11)
-COV_BINS = $(addprefix $(COV_DIR)/,$(COV_SUITES) $(COV_DEMOS))
+COV_BINS = $(addprefix $(COV_DIR)/,$(COV_SUITES) $(COV_DEMOS)) $(COV_DIR)/fault_world
 COV_SEED ?= 12648430
 COV_ITERS ?= 20000
 
@@ -304,13 +335,20 @@ $(COV_DIR)/%.o: $(SRC_DIR)/%.c | $(COV_DIR)
 
 $(COV_DIR)/fuzz_world: COV_DEFS = -DFUZZ_STANDALONE -DFUZZ_NO_LIBFUZZER
 
-$(COV_DIR)/%: $(TST_DIR)/%.c $(COV_OBJS) | $(COV_DIR)
-	@mkdir -p $(@D)
-	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(LDFLAGS)
+$(COV_DIR)/alloc_passthrough.o: $(TST_DIR)/alloc_passthrough.c | $(COV_DIR)
+	$(COV_CC_PLAIN) -c $< -o $@
 
-$(COV_DIR)/%: $(EX_DIR)/%.c $(COV_OBJS) | $(COV_DIR)
+# the fault battery DEFINES the seam's names: compiled without it
+$(COV_DIR)/fault_world: $(TST_DIR)/fault_world.c $(COV_OBJS) | $(COV_DIR)
+	$(COV_CC_PLAIN) -o $@ $< $(COV_OBJS) $(LDFLAGS)
+
+$(COV_DIR)/%: $(TST_DIR)/%.c $(COV_OBJS) $(COV_PASS) | $(COV_DIR)
 	@mkdir -p $(@D)
-	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(LDFLAGS)
+	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(COV_PASS) $(LDFLAGS)
+
+$(COV_DIR)/%: $(EX_DIR)/%.c $(COV_OBJS) $(COV_PASS) | $(COV_DIR)
+	@mkdir -p $(@D)
+	$(COV_CC) $(COV_DEFS) -o $@ $< $(COV_OBJS) $(COV_PASS) $(LDFLAGS)
 
 coverage-union: $(COV_BINS)
 

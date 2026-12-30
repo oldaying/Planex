@@ -8,6 +8,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — ADR-0122: The fault battery — the allocator's refusal as a scenario, and the claims it corrected (v0.22.1)
+
+- **The fault battery lands** ([tests/fault_world.c](../tests/fault_world.c), `make fault_world`): the kernel objects compiled a second time with the allocation seam (`-Dmalloc=fault_malloc -Dcalloc=fault_calloc -Drealloc=fault_realloc`), a battery that fails the allocator one allocation at a time — from the first of each operation to the last, in both modes (fail-once, fail-always) — and one law per scenario over every run. **27 scenarios, 34 laws, 668 law evaluations over 504 runs**, ASan+UBSan+LSan clean; under a second, so it runs on every push.
+- **The refusal is total — and the kernel now keeps that claim.** The battery found fourteen places where a refusal did something else: the dump buffer `abort()`ed; a commit whose copies failed was accepted; a turn's commit landed its first acts and returned; a buffered act dropped its read obligation; validation called a refused read a conflict or a pass and skipped an unlistable conflict; the snapshot dropped an object; a flag pair half-copied; a protocol handle without its name; an open record committed before its handle was registered (NULL with an open promise left in history); a dependency the allocator could not record was read as clean (the stale value the comment promised could not happen). Each landed with the scenario that failed without it.
+- **The mutation baseline kills with both batteries** (33 → **41**; M35–M42 name the refusal arms). M43, the justification parser's overflow arm, survived as unproductive (the range check refuses the wrapped value anyway) and was removed, not paid for. K2.19b now asserts its own title — the ledger's record is *named* as the erase — since once a refused read also answered "absent", a length check let a malformed act pass.
+- **The coverage union runs on one seamed object set** ([tests/alloc_passthrough.c](../tests/alloc_passthrough.c) is the pass-through): **63 → 13 never-executed lines**, every allocation-failure arm in the kernel executed; the ledger's 54-line debt is paid. The 13 left are defense in depth (8), a grammar-bound guard (3), a platform guard (1) and the BMP header's per-call arm (1).
+- Three battery laws the second sweep owed (236 → **239**): a justification past the type's range is malformed (L2.52), a row the disk refuses mid-image reports failure (L5.38b), and the sharpened K2.19b.
+- The charter gains norms 11 (every refusal path is a scenario, not a comment) and 12 (a law asserts its own title); the census gains the fault rows (machine-paired).
+
 ### Added — ADR-0121: The verification census — the coverage ledger, the union ratchet, and the laws the ledger named (v0.22.0)
 
 - The coverage **union** replaces the battery-only measure: `make coverage` runs the battery, the campaign at a fixed seed and the four stdout tours against one `--coverage` build and lists every kernel line no asset executes. Measured at the start: **246 lines never executed**, among them five public faces no asset had ever called.

@@ -38,8 +38,8 @@ jobs:
           make fuzz_world CFLAGS_EXTRA="-fsanitize=address,undefined -fno-sanitize-recover=address,undefined" ITERS=20000
       - name: The coverage union (ADR-0121 — the ledger's nightly snapshot)
         # The union of every stdout asset (battery, campaign at a
-        # fixed seed, the stdout tours): the per-file never-executed
-        # table and the list itself. No threshold is evaluated here —
+        # fixed seed, the stdout tours, the fault battery): the
+        # per-file never-executed table and the list itself. No threshold is evaluated here —
         # the floors gate on push; a count that moved owes a ledger row
         # in the commit that moved it.
         run: |

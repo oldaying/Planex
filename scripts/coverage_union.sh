@@ -4,7 +4,8 @@
 # report what the kernel's lines have never executed.
 #
 # The union is deterministic by construction — the battery, the
-# campaign with a FIXED seed and budget, the four stdout demos — so the
+# campaign with a FIXED seed and budget, the four stdout demos, the
+# fault battery (ADR-0122; its runs are the same loop every time) — so the
 # per-file never-executed counts are reproducible and the ratchet
 # (check_coverage_floor.sh) can compare them. The budget is the same
 # 20,000-iteration campaign the nightly runs; the demos are the ones
@@ -30,6 +31,7 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
     rm -f ./*.gcda ./*.gcov
     ./test_world >/dev/null
     ./fuzz_world "$SEED" "$ITERS" >/dev/null 2>&1 </dev/null
+    ./fault_world >/dev/null 2>&1 </dev/null
     for ex in world_counter world_pixels world_session board; do
         "./$ex" >/dev/null 2>&1 </dev/null
     done
@@ -45,7 +47,7 @@ SRCS=$(for g in *.gcov; do sed -n 's/^ *-: *0:Source://p' "$g"; done | sort)
 case "$MODE" in
 --table)
     total=0; uncovered=0
-    echo "=== coverage union of src/world: battery + campaign ($ITERS iters, seed $SEED) + the stdout demos ==="
+    echo "=== coverage union of src/world: battery + campaign ($ITERS iters, seed $SEED) + the stdout demos + the fault battery ==="
     for src in $SRCS; do
         g=$(grep -l "Source:$src\$" ./*.gcov | head -1)
         n=$(grep -cE '^ *#####:|^ *=====:' "$g" || true)
