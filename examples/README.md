@@ -34,3 +34,7 @@ git checkout legacy-band-kernel-2026-12-28 -- examples/   # read-only archaeolog
 ```
 
 What each of those proved is documented in the era's own catalog (same path in the tag) and in the [roadmap matrix](../docs/concepts/state/roadmap-matrix.md); the ADR corpus records why the line was removed ([ADR-0098](../docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+
+## The task board (`board.c`)
+
+**A real application on the world kernel — not a tour, a consumer**: a task board whose ENTIRE state is the kernel's own session (no second store anywhere). The tasks are world objects (kernel-minted ids); a drag is a TURN (buffered moves visible mid-flight, stale reads refused at commit, force overrides); the status bar is settled derives; the tasks present themselves through the type's `present` fn; every frame runs the consistency audit; save/load round-trips the stitched archive across a fold. `make run-board` runs the built-in scripted session (golden-pinned); `make run-board-interactive` (where X11 exists) is the same handler fed by a real X11 window — click to toggle, drag to move, `u` undo, `f` force, `c` compact, `s`/`l` save/load, `p` BMP.

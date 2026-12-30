@@ -1,0 +1,36 @@
+== the task board: a real application on the world kernel ==
+add: "Buy milk" (id 1, kernel-minted)
+add: "Ship the leg" (id 2, kernel-minted)
+  frame: left=2 progress=0% audit=0
+  frame: left=1 progress=50% audit=0
+  frame: left=1 progress=50% audit=0
+drop: commit=1 (0 = a stale read refused)
+  frame: left=1 progress=50% audit=0
+  frame: left=1 progress=50% audit=0
+machine: task 2 moved under the gesture
+drop: commit=0 (0 = a stale read refused)
+force: conflicts=1 [2] commit=1 (the actor's override)
+  frame: left=1 progress=50% audit=0
+compact: floor=10 (the confirmed prefix folded; the mint and the epoch's world snapshot ride along)
+  frame: left=1 progress=50% audit=0
+save: 13 ledger lines — the whole board (the stitched archive), one text file
+load: 13 entries restored (dump . restore = identity)
+  frame: left=1 progress=50% audit=0
+undo: the world rolls (the projection with it)
+  frame: left=1 progress=50% audit=0
+--- the whole board, one history ---
+1|1|human|world.create|just=[]|{"id":1,"type":"task","fields":{"text":"Buy milk","done":false,"x":8,"y":8}}
+2|2|human|world.create|just=[]|{"id":2,"type":"task","fields":{"text":"Ship the leg","done":false,"x":8,"y":30}}
+3|3|machine|present.frame|just=[]|{"trace":{"from":0,"to":3,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":[8,8,280,228],"regions":[[8,8,200,20],[8,30,200,20],[8,220,280,16]]},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[ ] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[8,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 2   progress = 0%","rect":[8,220,280,16]}]}}
+4|4|human|world.act|just=[]|{"id":1,"verb":"toggle","fields":{"text":"Buy milk","done":true,"x":8,"y":8}}
+5|5|machine|present.frame|just=[3]|{"trace":{"from":3,"to":5,"nodes":4,"added":0,"removed":0,"changed":2,"depth":2,"sampled":0,"damage":[8,8,280,228],"regions":[[8,8,200,20],[8,220,280,16]]},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[8,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+6|6|machine|present.frame|just=[5]|{"trace":{"from":5,"to":6,"nodes":4,"added":0,"removed":0,"changed":1,"depth":2,"sampled":0,"damage":[8,8,292,42],"regions":[[8,30,200,20],[100,8,200,20]]},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[100,8,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+7|7|human|world.act|just=[]|{"id":2,"verb":"move","fields":{"text":"Ship the leg","done":false,"x":100,"y":8}}
+8|8|machine|present.frame|just=[6]|{"trace":{"from":6,"to":8,"nodes":4,"added":0,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":null},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[100,8,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+9|9|machine|present.frame|just=[8]|{"trace":{"from":8,"to":9,"nodes":4,"added":0,"removed":0,"changed":1,"depth":2,"sampled":0,"damage":[100,8,300,42],"regions":[[100,8,200,20],[200,30,200,20]]},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[200,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+10|10|machine|world.act|just=[]|{"id":2,"verb":"move","fields":{"text":"Ship the leg","done":false,"x":250,"y":100}}
+11|11|human|world.act|just=[]|{"id":2,"verb":"move","fields":{"text":"Ship the leg","done":false,"x":200,"y":30}}
+12|12|machine|present.frame|just=[9]|{"trace":{"from":9,"to":12,"nodes":4,"added":0,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":null},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[200,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+13|13|machine|present.frame|just=[12]|{"trace":{"from":12,"to":13,"nodes":4,"added":0,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":null},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[200,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+14|14|machine|present.frame|just=[]|{"trace":{"from":0,"to":14,"nodes":4,"added":4,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":[8,8,392,228],"regions":[[8,8,200,20],[200,30,200,20],[8,220,280,16]]},"tree":{"role":"app","name":"board","children":[{"role":"object","name":"1","text":"[x] Buy milk","rect":[8,8,200,20],"flags":{"bg":"#2E5E4E"}},{"role":"object","name":"2","text":"[ ] Ship the leg","rect":[200,30,200,20],"flags":{"bg":"#F4F1EA"}},{"role":"label","name":"status","text":"left = 1   progress = 50%","rect":[8,220,280,16]}]}}
+

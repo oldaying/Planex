@@ -50,7 +50,7 @@ CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 # tour; check_build_sync pairs these lists with CMakeLists'
 # STDOUT_DEMOS / WINDOWED_DEMOS — the variable names are the gate's
 # contract, kept from the pre-removal tree).
-EXAMPLES_NO_X11 = world_counter world_pixels world_session
+EXAMPLES_NO_X11 = world_counter world_pixels world_session board
 EXAMPLES        = $(EXAMPLES_NO_X11)
 EXAMPLES_WINDOWED = world_window
 
@@ -81,7 +81,7 @@ TEST_WORLD_SRC = $(TST_DIR)/test_world.c
 .PHONY: all clean test test_world examples check-examples check-compression \
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
-	        run-world_counter run-world_pixels run-world_session
+	        run-world_counter run-world_pixels run-world_session run-board
 
 ifeq ($(HAVE_X11),1)
 ALL_EXTRA = $(BUILD)/world_window
@@ -136,6 +136,16 @@ $(BUILD)/world_pixels: $(EX_DIR)/world_pixels.c $(CORE_OBJS) | $(BUILD)
 
 run-world_pixels: $(BUILD)/world_pixels ; ./$(BUILD)/world_pixels
 
+# The task board (a real application on the world kernel): objects,
+# turns-as-drag, settlement, projection, the audit, save/load — a
+# consumer of the whole public face, zero kernel changes. The
+# scripted driver is golden-pinned; the interactive X11 driver is
+# built where X11 exists.
+$(BUILD)/board: $(EX_DIR)/board.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/board.c $(CORE_OBJS) $(LDFLAGS)
+
+run-board: $(BUILD)/board ; ./$(BUILD)/board
+
 # The world tour (ADR-0114): the world session end to end — create,
 # a turn in flight, settlement, affordances — golden-pinned.
 $(BUILD)/world_session: $(EX_DIR)/world_session.c $(CORE_OBJS) | $(BUILD)
@@ -173,6 +183,14 @@ $(BUILD)/world_window: $(EX_DIR)/world_window.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/world_window.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
 
 run-world_window: $(BUILD)/world_window ; ./$(BUILD)/world_window
+
+# The board's interactive driver (X11): click a checkbox to toggle,
+# drag a task to move (a turn), u=undo, f=force, c=compact, s/l=
+# save/load, p=BMP, q=quit.
+$(BUILD)/board-interactive: $(EX_DIR)/board.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -DBOARD_X11 -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/board.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
+
+run-board-interactive: $(BUILD)/board-interactive ; ./$(BUILD)/board-interactive --interactive
 else
 $(BUILD)/world_window:
 	@echo "(no X11: the window tour is skipped — cmake mirrors via X11_FOUND; ADR-0102)"

@@ -61,6 +61,7 @@ set(STDOUT_DEMOS
     world_counter
     world_pixels
     world_session
+    board
 )
 # The window tour (ADR-0102): X11 only — built when # The cocoa tour (ADR-0113): the pixel channel's macOS consumer —
 # the window leg's last platform. ObjC (.m): the platform wrapper

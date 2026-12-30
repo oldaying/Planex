@@ -172,5 +172,5 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 ## Verification surface
 
 - `make test_world` — the 203-law battery, one law per claim.
-- `make check-examples` — the stdout tours (canonical + pixel + world) vs their committed goldens; the window tours run in CI on their platforms.
+- `make check-examples` — the stdout tours (canonical + pixel + world + the task board — a real application consuming the whole face) vs their committed goldens; the window tours run in CI on their platforms.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must stay 20/20 killed (M20 joined at ADR-0119).
