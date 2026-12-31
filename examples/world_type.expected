@@ -1,0 +1,14 @@
+the type tour: a real engine behind the contract
+font: spleen-8x16.bdf (committed, BSD-2-Clause, one 8x16 strike)
+libraries: FreeType rasterizing, HarfBuzz shaping
+engine attached: the query names it (attached=1)
+runs shaped=2 glyphs=10 (Planex 6, café 4)
+clusters: Planex=6 café=4 (é is one cluster — the positions half)
+ink: 288 px, box [6,8..52,41]
+render twice: identical (the glyph bytes are a function)
+the ledger did not move: dump identical with the engine attached (yes)
+detach: the query answers NULL (is-null=1)
+built-in face ink: 310 px (the 8x16 zero-dependency face, no residue)
+2/1 raster (a 32px size): refusals=2 — the font has one strike, the engine refused, the built-in line drew
+the fallback is byte-identical to no engine: yes
+the type tour ends

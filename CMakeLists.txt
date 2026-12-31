@@ -119,6 +119,26 @@ else()
     message(STATUS "no X11: the window tour (ADR-0102) is skipped")
 endif()
 
+# The type tour (ADR-0128): the text engine contract's first real
+# consumer — FreeType + HarfBuzz over the committed Spleen 8x16
+# BDF. Built when both are found; skipped with a notice elsewhere.
+# check_build_sync pairs TYPE_DEMOS with the Makefile's EXAMPLES_TYPE.
+find_package(Freetype)
+find_library(HARFBUZZ_LIBRARY harfbuzz)
+set(TYPE_DEMOS
+    world_type
+)
+if(Freetype_FOUND AND HARFBUZZ_LIBRARY)
+    foreach(demo ${TYPE_DEMOS})
+        add_executable(${demo} examples/${demo}.c)
+        target_include_directories(${demo} PRIVATE ${FREETYPE_INCLUDE_DIRS})
+        target_link_libraries(${demo} planex_lib ${FREETYPE_LIBRARIES} ${HARFBUZZ_LIBRARY})
+    endforeach()
+    message(STATUS "freetype+harfbuzz found: the type tour (ADR-0128) builds")
+else()
+    message(STATUS "no freetype/harfbuzz: the type tour (ADR-0128) is skipped")
+endif()
+
 foreach(demo ${STDOUT_DEMOS})
     add_executable(${demo} examples/${demo}.c)
     target_link_libraries(${demo} planex_lib)

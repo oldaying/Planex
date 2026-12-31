@@ -77,13 +77,28 @@ HAVE_X11   := $(shell pkg-config --exists x11 2>/dev/null && echo 1 || echo 0)
 X11_CFLAGS := $(shell pkg-config --cflags x11 2>/dev/null)
 X11_LIBS   := $(shell pkg-config --libs x11 2>/dev/null)
 
+# The type leg (ADR-0128): the text engine contract's first real
+# consumer — FreeType + HarfBuzz over the committed Spleen 8x16
+# BDF. Built when pkg-config finds BOTH libraries; skipped with a
+# notice elsewhere (the CMake track mirrors via the same
+# find_package pair; check_build_sync pairs EXAMPLES_TYPE with
+# TYPE_DEMOS).
+HAVE_FT    := $(shell pkg-config --exists freetype2 harfbuzz 2>/dev/null && echo 1 || echo 0)
+FT_CFLAGS  := $(shell pkg-config --cflags freetype2 harfbuzz 2>/dev/null)
+FT_LIBS    := $(shell pkg-config --libs freetype2 harfbuzz 2>/dev/null)
+
+# ADR-0128: freetype+harfbuzz-gated stdout tour (golden-pinned
+# where the libraries exist)
+EXAMPLES_TYPE = world_type
+
 TEST_WORLD     = $(BUILD)/test_world
 TEST_WORLD_SRC = $(TST_DIR)/test_world.c
 
 .PHONY: all clean test test_world examples check-examples check-compression \
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
-	        run-world_counter run-world_pixels run-world_session run-board
+	        run-world_counter run-world_pixels run-world_session run-board \
+	        run-world_type
 
 ifeq ($(HAVE_X11),1)
 ALL_EXTRA = $(BUILD)/world_window
@@ -91,7 +106,13 @@ else
 ALL_EXTRA =
 endif
 
-all: examples test $(ALL_EXTRA)
+ifeq ($(HAVE_FT),1)
+FT_EXTRA = $(BUILD)/world_type
+else
+FT_EXTRA =
+endif
+
+all: examples test $(ALL_EXTRA) $(FT_EXTRA)
 
 window-examples: $(addprefix $(BUILD)/,$(EXAMPLES_WINDOWED))
 
@@ -110,13 +131,19 @@ lib: $(BUILD)/libplanex.a
 $(BUILD)/libplanex.a: $(CORE_OBJS)
 	ar rcs $@ $(CORE_OBJS)
 
+# the version the install target stamps into planex.pc — read
+# from the header so it can never drift again (the sed had
+# 0.23.2 hard-coded while the header said 0.25.0; caught at
+# ADR-0128's landing)
+PLANEX_VERSION := $(shell sed -n 's/^#define PLANEX_VERSION "\(.*\)"/\1/p' $(INC_DIR)/planex/world.h)
+
 PREFIX ?= /usr/local
 
 install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.23.2/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed "s/@VERSION@/$(PLANEX_VERSION)/" misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:
@@ -127,7 +154,13 @@ uninstall:
 # ============================================================
 # The canonical tour (examples/world_counter.c, ADR-0097)
 # ============================================================
-examples: $(addprefix $(BUILD)/,$(EXAMPLES))
+ifeq ($(HAVE_FT),1)
+EXAMPLES_PLUS_TYPE = $(EXAMPLES) $(EXAMPLES_TYPE)
+else
+EXAMPLES_PLUS_TYPE = $(EXAMPLES)
+endif
+
+examples: $(addprefix $(BUILD)/,$(EXAMPLES_PLUS_TYPE))
 
 $(BUILD)/world_counter: $(EX_DIR)/world_counter.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_counter.c $(CORE_OBJS) $(LDFLAGS)
@@ -154,6 +187,20 @@ $(BUILD)/world_session: $(EX_DIR)/world_session.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -o $@ $(EX_DIR)/world_session.c $(CORE_OBJS) $(LDFLAGS)
 
 run-world_session: $(BUILD)/world_session ; ./$(BUILD)/world_session
+
+# The type tour (ADR-0128): FreeType + HarfBuzz behind the engine
+# contract, golden-pinned. The font is committed (BSD-2-Clause);
+# the tour is deterministic — a bitmap font's bytes are copied, not
+# re-derived.
+ifeq ($(HAVE_FT),1)
+$(BUILD)/world_type: $(EX_DIR)/world_type.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(FT_CFLAGS) -o $@ $(EX_DIR)/world_type.c $(CORE_OBJS) $(FT_LIBS) $(LDFLAGS)
+
+run-world_type: $(BUILD)/world_type ; ./$(BUILD)/world_type
+else
+$(BUILD)/world_type:
+	@echo "(no freetype2/harfbuzz: the type tour is skipped — cmake mirrors; ADR-0128)"
+endif
 
 # The win32 tour builds only under native Windows make (ADR-0112);
 # elsewhere the sync-gated entry is inert (CMake's WIN32 branch and
@@ -277,6 +324,25 @@ check-examples: examples
 	        echo "[SKIP] $$ex: no .expected file"; \
 	    fi; \
 	done
+	@if [ "$(HAVE_FT)" = "1" ]; then \
+	    for ex in $(EXAMPLES_TYPE); do \
+	        if [ -f examples/$$ex.expected ]; then \
+	            ./build/$$ex > /tmp/_px_type_$$ 2>&1; \
+	            if diff -q examples/$$ex.expected /tmp/_px_type_$$ > /dev/null; then \
+	                echo "[PASS] $$ex (a real engine, golden-pinned)"; \
+	            else \
+	                echo "[FAIL] $$ex: output drift detected"; \
+	                echo "--- expected ---"; cat examples/$$ex.expected; \
+	                echo "--- actual ---"; cat /tmp/_px_type_$$; \
+	                rm -f /tmp/_px_type_$$; \
+	                exit 1; \
+	            fi; \
+	            rm -f /tmp/_px_type_$$; \
+	        fi; \
+	    done; \
+	else \
+	    echo "[SKIP] type tour: freetype2/harfbuzz not found (ADR-0128)"; \
+	fi
 
 # ============================================================
 # Gates (each one line: the script owns its own contract)

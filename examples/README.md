@@ -25,6 +25,24 @@ make check-examples   # builds the tour and diffs against examples/world_counter
 
 The `.expected` golden is the regression contract: normalized timestamps/addresses aside, any output drift fails CI. Two runs of the tour are byte-identical (the determinism master law; wall time excluded).
 
+## The type tour (`world_type.c`)
+
+**The text engine contract's first REAL consumer (ADR-0128): FreeType rasterizes, HarfBuzz shapes, the kernel composites.** Built where `pkg-config` finds both libraries (skipped with a notice elsewhere; CI's linux jobs install them). The font is the committed Spleen 8x16 BDF (BSD-2-Clause, `examples/fonts/`) — a bitmap strike, so the tour's bytes are deterministic across FreeType versions: glyphs are copied, never re-derived.
+
+What it proves, live:
+
+- **The contract carries a real font library end to end**: real metrics (line height 16, ascent 12), real glyph ids, real ink — "Planex" shapes to 6 glyphs, "café" to 4.
+- **Leg C's two halves meet**: the positions half says "café" is 4 clusters (é is one); the engine half shapes 4 glyphs — the boundary they agree on is the tour's whole thesis.
+- **The fallback arm with a real refusal**: the 2/1 raster asks a 32px size, the BDF has one strike, FreeType refuses — and the line draws through the built-in 8x16 face, byte-identical to no engine at all.
+- **The engine never enters the ledger**: the dump with an engine attached and rendering is byte-identical to the dump before it existed.
+
+Run it:
+
+```bash
+make run-world_type     # or: ./build/world_type
+make check-examples     # includes the type tour's golden where the libraries exist
+```
+
 ## The legacy catalog (v0.4–v0.10)
 
 The 33 demos of the seven-abstraction era — the canonical `counter_4abs`, the antipattern pair, the perception smokes, the text-family demos, the windowed X11 demos — are preserved in the archived tree:

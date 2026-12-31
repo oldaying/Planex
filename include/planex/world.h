@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.25.0 — the architecture face (v9 architecture line,
+ * Status: v0.25.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,14 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.25.1 (ADR-0128): the type tour — the engine contract's
+ * first REAL consumer: FreeType+HarfBuzz over the committed
+ * Spleen 8x16 BDF (BSD-2-Clause, examples/fonts/), golden-pinned
+ * where the libraries exist (a bitmap font's bytes are copied,
+ * never re-derived — deterministic across FreeType versions).
+ * The consumer half of ADR-0127's residual begins to close; no
+ * API change, no kernel change — the example leg (ADR-0102's
+ * pattern).
  * v0.25.0 (ADR-0127): the text engine contract — the shaping
  * half as an INJECTED consumer engine: world_text_engine
  * (font_for/shape/metrics/rasterize, 26.6 device pixels, a8
@@ -193,8 +201,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 25
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.25.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.25.1"
 
 #ifdef __cplusplus
 extern "C" {

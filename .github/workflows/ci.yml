@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev xvfb gcc-14
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev libfreetype-dev libharfbuzz-dev xvfb gcc-14
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -294,7 +294,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev
+        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev libfreetype-dev libharfbuzz-dev
       - name: Build with -Werror
         run: make CFLAGS_EXTRA="-Werror"
       - name: Run the battery
