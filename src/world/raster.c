@@ -45,6 +45,8 @@
  */
 #include "world_internal.h"
 
+#include <limits.h>
+#include <string.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -315,6 +317,17 @@ struct world_raster {
      * VISITED. Observability for the culling law (the battery and
      * profilers read it); not render state. */
     int      walked;
+    /* the text engine (ADR-0127): the consumer's injected contract,
+     * attached by world_raster_set_engine — NULL is the built-in
+     * 8x16 face. The scratches below are DERIVED artifacts: they
+     * exist only while an engine is attached (the glyph array the
+     * kernel hands shape, the a8 the kernel hands rasterize), and
+     * detach frees them — the raster keeps no residue. The engine
+     * never enters the ledger; the walk, the cull, world_hit and
+     * the damage box do not move. */
+    const world_text_engine *eng;
+    world_glyph    *glyphs;    /* WORLD_ENGINE_GLYPHS_MAX entries */
+    unsigned char  *a8;        /* INK_MAX^2, stride INK_MAX */
 };
 
 static world_raster *raster_new_scaled(int width, int height,
@@ -361,6 +374,7 @@ static world_raster *raster_new_scaled(int width, int height,
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = width; r->cy1 = height;
     r->walked = 0;
+    r->eng = NULL; r->glyphs = NULL; r->a8 = NULL;
     for (i = 0; i < n; i++) r->px[i] = 0x00FFFFFFu;  /* white: the
         unrendered canvas IS a declared default, not garbage */
     return r;
@@ -370,6 +384,8 @@ void world_raster_free(world_raster *r)
 {
     if (!r) return;
     free(r->px);
+    free(r->glyphs);               /* the derived scratch (ADR-0127) */
+    free(r->a8);
     free(r);
 }
 
@@ -380,6 +396,98 @@ void world_raster_scale(const world_raster *r, int *num, int *den)
 {
     if (num) *num = (r && r->px) ? r->snum : 1;
     if (den) *den = (r && r->px) ? r->sden : 1;
+}
+
+/* the contract's size: the cell height in DEVICE pixels, 26.6 —
+ * (16 << 6) * num / den, the scale's own rule, integer floor,
+ * deterministic at every scale. -1 = unrepresentable (a sliver of
+ * a scale, or an overflow): the engine cannot be honestly
+ * consulted at that size and set_engine refuses the attach. */
+static int engine_size_26(const world_raster *r)
+{
+    long long sz = ((long long)16 << 6) * (long long)r->snum /
+                   (long long)r->sden;
+    if (sz < 1 || sz > INT_MAX) return -1;
+    return (int)sz;
+}
+
+/* the subpixel phase of one 26.6 placement, in [0, 63] — what a
+ * hinting engine wants to know (FreeType's subpixel phase). The
+ * math is fully defined: C's remainder, lifted to [0,63]. */
+static int w26_phase(long long v)
+{
+    int ph = (int)(v % 64);
+    return ph < 0 ? ph + 64 : ph;
+}
+
+/* floor(v / 64): the device pixel a 26.6 placement lands on. The
+ * (v - phase) form keeps the division a multiple-of-64 exact
+ * division — defined for negatives, floor by construction. */
+static long long w26_px(long long v)
+{
+    long long ph = v % 64;         /* C remainder: abs < 64 */
+    long long mult = v - ph;       /* a multiple of 64, maybe negative */
+    return mult / 64;              /* exact — trunc == floor here */
+}
+
+/* ADR-0127: attach the consumer's text engine to a caller-owned
+ * raster. The scratch (the glyph array shape writes into, the a8
+ * rasterize fills) is a DERIVED artifact: allocated at attach,
+ * freed at detach, never state between renders beyond its bytes.
+ * A refused attach (unrepresentable size at this scale, or the
+ * allocation) leaves the raster exactly as it was — the built-in
+ * face, world_raster_engine answering NULL. Re-attach replaces
+ * the scratch whole; detach (NULL) frees it and leaves no
+ * residue: the raster renders the built-in face's pixels again,
+ * byte for byte (the law). */
+int world_raster_set_engine(world_raster *r,
+                            const world_text_engine *e)
+{
+    if (!r || !r->px) return -1;
+    if (!e) {                       /* the detach */
+        free(r->glyphs);
+        free(r->a8);
+        r->glyphs = NULL;
+        r->a8 = NULL;
+        r->eng = NULL;
+        return 0;
+    }
+    if (engine_size_26(r) < 1) return -1;
+    {
+        world_glyph *gs = (world_glyph *)malloc(
+            (size_t)WORLD_ENGINE_GLYPHS_MAX * sizeof(*gs));
+        unsigned char *a8 = (unsigned char *)malloc(
+            (size_t)WORLD_ENGINE_INK_MAX *
+            (size_t)WORLD_ENGINE_INK_MAX);
+        if (!gs || !a8) {
+            free(gs);
+            free(a8);
+            return -1;              /* nothing changed: the engine
+                                    * is not attached, the scratch
+                                    * not half-built */
+        }
+        /* the scratch starts ZEROED: a lying engine's count reads
+         * the kernel's own defined state (dead glyphs — no ink, no
+         * advance), never unallocated garbage. The scratch is a
+         * derived artifact; its initial state is part of the
+         * contract the kernel keeps. */
+        memset(gs, 0, (size_t)WORLD_ENGINE_GLYPHS_MAX * sizeof(*gs));
+        memset(a8, 0, (size_t)WORLD_ENGINE_INK_MAX *
+                      (size_t)WORLD_ENGINE_INK_MAX);
+        free(r->glyphs);            /* the derived scratch is
+                                     * disposable — re-attach
+                                     * replaces it whole */
+        free(r->a8);
+        r->glyphs = gs;
+        r->a8 = a8;
+        r->eng = e;
+    }
+    return 0;
+}
+
+const world_text_engine *world_raster_engine(const world_raster *r)
+{
+    return r ? r->eng : NULL;
 }
 
 uint32_t world_raster_pixel(const world_raster *r, int x, int y)
@@ -579,25 +687,74 @@ static void glyph_bit(world_raster *r, const world_node *n,
             raster_set(r, x, y, fg);
 }
 
-static void draw_text(world_raster *r, const world_node *n,
-                      const char *s, uint32_t fg)
+/* ---- ADR-0127: the text engine, the shaping half --------------- */
+
+/* the alpha compositing law: c = (fg * a + old * (255 - a)) / 255
+ * per channel, integer, floor — ONE formula, deterministic, the
+ * same bytes on every platform (the battery pins a=0, 128, 255 by
+ * hand). Bounds and the transient clip ride raster_set's own
+ * checks (the region law holds with engines: outside the region,
+ * untouched). */
+static void a8_blend_set(world_raster *r, int x, int y,
+                         uint32_t fg, int a)
 {
-    /* the anchor: 2 LOGICAL px inside the rect — a margin the
-     * channel's law fixes once, deterministically, for every app;
-     * the margin scales with the channel (ADR-0125). The cursor
-     * walks the LOGICAL grid (8x16 cells); the device grid is
-     * derived per font pixel, so the geometry has ONE rule */
-    int lx = (int)n->rx + 2, ly = (int)n->ry + 2;
-    int cx = lx, cy = ly;
-    const unsigned char *p = (const unsigned char *)s;
+    uint32_t old, nr, ng, nb;
+    if (x < 0 || y < 0 || x >= r->w || y >= r->h) return;
+    if (x < r->cx0 || y < r->cy0 || x >= r->cx1 || y >= r->cy1) return;
+    if (a <= 0) return;
+    old = r->px[(size_t)y * (size_t)r->w + (size_t)x];
+    nr = ((fg >> 16) & 0xFFu) * (uint32_t)a +
+         ((old >> 16) & 0xFFu) * (uint32_t)(255 - a);
+    ng = ((fg >> 8) & 0xFFu) * (uint32_t)a +
+         ((old >> 8) & 0xFFu) * (uint32_t)(255 - a);
+    nb = (fg & 0xFFu) * (uint32_t)a +
+         (old & 0xFFu) * (uint32_t)(255 - a);
+    r->px[(size_t)y * (size_t)r->w + (size_t)x] =
+        0x00000000u | ((nr / 255u) << 16) | ((ng / 255u) << 8) |
+        (nb / 255u);
+}
+
+/* composite one glyph's ink box: clipped to the node's own scaled
+ * rect (text belongs to the box that declares it — the same clip
+ * glyph_bit applies) and to the raster by a8_blend_set. The alpha
+ * rows come from the engine's a8 (stride WORLD_ENGINE_INK_MAX). */
+static void ink_box(world_raster *r, const world_node *n,
+                    long long bx, long long by, int w, int h,
+                    const unsigned char *a8, uint32_t fg)
+{
+    long long x0 = bx, y0 = by, x1 = bx + w, y1 = by + h;
+    long long xx, yy;
+    if (x0 < sceil(r, n->rx)) x0 = sceil(r, n->rx);
+    if (y0 < sceil(r, n->ry)) y0 = sceil(r, n->ry);
+    if (x1 > sceil(r, n->rx + n->rw)) x1 = sceil(r, n->rx + n->rw);
+    if (y1 > sceil(r, n->ry + n->rh)) y1 = sceil(r, n->ry + n->rh);
+    for (yy = y0; yy < y1; yy++)
+        for (xx = x0; xx < x1; xx++) {
+            int a = a8[(size_t)(yy - by) * WORLD_ENGINE_INK_MAX +
+                       (size_t)(xx - bx)];
+            if (a > 0)
+                a8_blend_set(r, (int)xx, (int)yy, fg, a);
+        }
+}
+
+/* one LINE of the built-in face (ADR-0127's refactor: the same
+ * per-codepoint loop draw_text always walked, bounded by the line
+ * — an LF never rides a line's run). The anchor and the cursor
+ * are the caller's: the fallback discipline is byte-identical to
+ * the pre-engine code, pinned by the goldens and the refusal law. */
+static void draw_line_builtin(world_raster *r, const world_node *n,
+                              const unsigned char *line, size_t len,
+                              int lx, int cy, uint32_t fg)
+{
+    const unsigned char *p = line, *end = line + len;
+    int cx = lx;
     size_t w;
-    while (*p) {
+    while (p < end) {
         uint32_t cp = world__utf8_next(&p, &w);
         (void)w;                          /* the grid advances by the
                                            * decode's own pointer, the
                                            * position's width is not
                                            * this half's concern */
-        if (cp == (uint32_t)'\n') { cx = lx; cy += 16; continue; }
         {
             char base = 0;
             const dot *ov = NULL;
@@ -632,6 +789,161 @@ static void draw_text(world_raster *r, const world_node *n,
                                          * layout, the glyph is
                                          * ink — ADR-0111) */
     }
+}
+
+/* the built-in face over a whole text: line-walk at the LOGICAL
+ * grid — cy steps 16 per LF, cells are 8 wide, exactly the code
+ * the channel always had (the degeneracy anchor of ADR-0127: the
+ * engine's absence IS this walk). */
+static void draw_text_builtin(world_raster *r, const world_node *n,
+                              const char *s, uint32_t fg)
+{
+    /* the anchor: 2 LOGICAL px inside the rect — a margin the
+     * channel's law fixes once, deterministically, for every app;
+     * the margin scales with the channel (ADR-0125). The cursor
+     * walks the LOGICAL grid (8x16 cells); the device grid is
+     * derived per font pixel, so the geometry has ONE rule */
+    int lx = (int)n->rx + 2, ly = (int)n->ry + 2;
+    int cy = ly;
+    const unsigned char *p = (const unsigned char *)s;
+    for (;;) {
+        size_t len = 0;
+        while (p[len] && p[len] != '\n') len++;
+        draw_line_builtin(r, n, p, len, lx, cy, fg);
+        if (!p[len]) break;
+        p += len + 1;
+        cy += 16;
+    }
+}
+
+/* shape one LINE RUN through the engine: glyphs composite at the
+ * 26.6 pen; a REFUSED run (rc nonzero, no glyphs, nothing
+ * consumed) is the built-in face's LINE — drawn from the line's
+ * start at the built-in's own logical grid, byte-identical to the
+ * fallback (an engine that refuses everything renders exactly the
+ * built-in face's pixels — the law). A run longer than the glyph
+ * cap is shaped in CHUNKS: consumed bytes advance the pen and the
+ * next call shapes the remainder (the shaping context break is
+ * the contract's stated approximation — real engines shape most
+ * scripts in small windows). */
+static void draw_run_engine(world_raster *r, const world_node *n,
+                             const world_text_engine *e, world_font f,
+                             int size_26, const char *run, size_t len,
+                             long long pen_x_26, long long line_y_26,
+                             int lx, int cy_builtin, uint32_t fg)
+{
+    size_t done = 0;
+    while (done < len) {
+        size_t ng = 0, consumed = 0, i;
+        int rc = e->shape(e->ctx, f, size_26, run + done, len - done,
+                          r->glyphs, WORLD_ENGINE_GLYPHS_MAX, &ng,
+                          &consumed);
+        if (rc != 0 || ng == 0 || consumed == 0) {
+            draw_line_builtin(r, n, (const unsigned char *)run, len,
+                              lx, cy_builtin, fg);
+            return;
+        }
+        if (ng > WORLD_ENGINE_GLYPHS_MAX)      /* a lying engine's
+                                                * count clamp: the
+                                                * composite stays
+                                                * inside the scratch
+                                                * the kernel gave */
+            ng = WORLD_ENGINE_GLYPHS_MAX;
+        for (i = 0; i < ng; i++) {
+            world_glyph *gl = &r->glyphs[i];
+            long long px26 = pen_x_26 + (long long)gl->x_26_6;
+            long long py26 = line_y_26 + (long long)gl->y_26_6;
+            if (gl->w > 0 && gl->h > 0 &&
+                gl->w <= WORLD_ENGINE_INK_MAX &&
+                gl->h <= WORLD_ENGINE_INK_MAX) {
+                if (e->rasterize(e->ctx, f, gl->glyph, size_26,
+                                 w26_phase(px26), w26_phase(py26),
+                                 r->a8, gl->w, gl->h,
+                                 WORLD_ENGINE_INK_MAX) == 0)
+                    ink_box(r, n, w26_px(px26), w26_px(py26),
+                            gl->w, gl->h,
+                            (const unsigned char *)r->a8, fg);
+            }                       /* an ink box past the carry cap
+                                    * draws no ink at all — the
+                                    * channel's own refusal (the
+                                    * color-parse law's shape) */
+            pen_x_26 += (long long)gl->adv_26_6;
+        }
+        if (consumed > len - done)   /* a lying engine's byte claim,
+                                      * clamped the same way: the
+                                      * walk stays total */
+            consumed = len - done;
+        done += consumed;
+    }
+}
+
+/* the engine's text path: the kernel splits LINES (its own
+ * layout discipline — the design cites HarfBuzz's own scope: it
+ * does not break lines), the engine shapes each line run; the
+ * device pen starts at the anchor mapped by the scale (ceil, the
+ * channel's rule) and lines step the metrics' height (default:
+ * the size itself — the built-in face's own discipline). The
+ * font is chosen ONCE per node text; a font_for that answers NULL
+ * keeps the whole text on the built-in face. */
+static void draw_text_engine(world_raster *r, const world_node *n,
+                             const char *s, uint32_t fg)
+{
+    const world_text_engine *e = r->eng;
+    int lx = (int)n->rx + 2, ly = (int)n->ry + 2;
+    int size_26 = engine_size_26(r);
+    int line_h_26 = size_26;
+    int k = 0;
+    size_t tlen = strlen(s);
+    world_font f;
+    const unsigned char *p = (const unsigned char *)s;
+    if (size_26 < 1) {             /* totality: set_engine already
+                                    * refused this; the built-in
+                                    * face is the honest answer */
+        draw_text_builtin(r, n, s, fg);
+        return;
+    }
+    f = e->font_for ? e->font_for(e->ctx, s, tlen) : NULL;
+    if (!f) {
+        draw_text_builtin(r, n, s, fg);
+        return;
+    }
+    if (e->metrics) {
+        world_font_metrics m;
+        m.line_height_26_6 = size_26;
+        m.ascent_26_6 = 0;
+        if (e->metrics(e->ctx, f, size_26, &m) == 0 &&
+            m.line_height_26_6 > 0 && m.line_height_26_6 <= INT_MAX / 2)
+            line_h_26 = m.line_height_26_6;
+    }
+    for (;;) {
+        size_t len = 0;
+        while (p[len] && p[len] != '\n') len++;
+        if (len > 0) {
+            long long pen_x_26 =
+                (long long)sceil(r, (double)lx) << 6;
+            long long line_y_26 =
+                ((long long)sceil(r, (double)ly) +
+                 (long long)k * (line_h_26 >> 6)) << 6;
+            draw_run_engine(r, n, e, f, size_26, (const char *)p, len,
+                             pen_x_26, line_y_26, lx, ly + k * 16, fg);
+        }
+        if (!p[len]) break;
+        p += len + 1;
+        k++;
+    }
+}
+
+static void draw_text(world_raster *r, const world_node *n,
+                      const char *s, uint32_t fg)
+{
+    if (r->eng) {                  /* ADR-0127: the injected engine
+                                    * owns the glyphs; the walk, the
+                                    * clip, the anchor discipline
+                                    * stay the channel's */
+        draw_text_engine(r, n, s, fg);
+        return;
+    }
+    draw_text_builtin(r, n, s, fg);
 }
 
 /* the REDUCED rung's placeholder bar (ADR-0110): one rect per

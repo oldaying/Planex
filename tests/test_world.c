@@ -262,6 +262,195 @@ static void cap_meta(void *acc, const world_entry *e)
     m->from = e->meta.from; m->to = e->meta.to;
 }
 
+/* ---- ADR-0127: the battery's deterministic fake engines (the
+ * contract's every arm — the recording engine, the refusals, the
+ * chunker, the carry-cap breaker, the metrics) ------------------ */
+
+static int  g_eng_size;             /* what shape was handed */
+static char g_eng_runs[8][64];     /* the runs shape was handed */
+static int  g_eng_nruns;
+static int  g_eng_w = 1, g_eng_h = 1;   /* the ink box it answers */
+static int  g_eng_adv = 64;         /* 1 device px, 26.6 */
+static int  g_eng_alpha = 255;
+static long long g_eng_phase;      /* the first glyph's x phase */
+
+static world_font rec_font_for(void *ctx, const char *utf8, size_t len)
+{
+    (void)ctx; (void)utf8; (void)len;
+    return (world_font)&g_eng_size;   /* any non-NULL handle */
+}
+
+static int rec_shape(void *ctx, world_font f, int size_26_6,
+                     const char *utf8, size_t len,
+                     world_glyph *out, size_t max, size_t *n,
+                     size_t *consumed)
+{
+    (void)ctx; (void)f;
+    g_eng_size = size_26_6;
+    if (g_eng_nruns < 8) {
+        size_t c = len < 63 ? len : 63;
+        memcpy(g_eng_runs[g_eng_nruns], utf8, c);
+        g_eng_runs[g_eng_nruns][c] = 0;
+        g_eng_nruns++;
+    }
+    {
+        size_t i, ng = len < 3 ? len : 3;
+        *n = ng;
+        *consumed = len;
+        for (i = 0; i < ng && i < max; i++) {
+            out[i].glyph = NULL;
+            out[i].x_26_6 = 0;
+            out[i].y_26_6 = 0;
+            out[i].w = g_eng_w;
+            out[i].h = g_eng_h;
+            out[i].adv_26_6 = g_eng_adv;
+        }
+    }
+    return 0;
+}
+
+static int rec_rasterize(void *ctx, world_font f, void *glyph,
+                         int size_26_6, int x26_6, int y26_6,
+                         unsigned char *a8, int w, int h, int stride)
+{
+    int x, y;
+    (void)ctx; (void)f; (void)glyph; (void)size_26_6;
+    (void)y26_6;
+    g_eng_phase = x26_6;
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x++)
+            a8[(size_t)y * (size_t)stride + (size_t)x] =
+                (unsigned char)g_eng_alpha;
+    return 0;
+}
+
+static const world_text_engine k_rec_eng = {
+    NULL, rec_font_for, rec_shape, NULL, rec_rasterize
+};
+
+/* the refusing engine: every line is the built-in face's */
+static int refuse_shape(void *ctx, world_font f, int size_26_6,
+                        const char *utf8, size_t len,
+                        world_glyph *out, size_t max, size_t *n,
+                        size_t *consumed)
+{
+    (void)ctx; (void)f; (void)size_26_6; (void)utf8; (void)len;
+    (void)out; (void)max;
+    *n = 0;
+    *consumed = 0;
+    return -1;
+}
+
+static const world_text_engine k_refuse_eng = {
+    NULL, rec_font_for, refuse_shape, NULL, rec_rasterize
+};
+
+/* the fontless engine: font_for answers NULL — the whole text is
+ * the built-in face's */
+static world_font nofont_for(void *ctx, const char *utf8, size_t len)
+{
+    (void)ctx; (void)utf8; (void)len;
+    return NULL;
+}
+
+static const world_text_engine k_nofont_eng = {
+    NULL, nofont_for, rec_shape, NULL, rec_rasterize
+};
+
+/* the chunker: shapes ceil(half) the run per call — the long-line
+ * contract (consumed advances the pen, the next call continues) */
+static int half_shape(void *ctx, world_font f, int size_26_6,
+                      const char *utf8, size_t len,
+                      world_glyph *out, size_t max, size_t *n,
+                      size_t *consumed)
+{
+    size_t i, take = len < 2 ? len : 2;   /* TWO glyphs per call: the chunk boundary the law pins */
+    (void)ctx; (void)f; (void)size_26_6;
+    if (g_eng_nruns < 8) {
+        size_t c = len < 63 ? len : 63;
+        memcpy(g_eng_runs[g_eng_nruns], utf8, c);
+        g_eng_runs[g_eng_nruns][c] = 0;
+        g_eng_nruns++;
+    }
+    *n = take;
+    *consumed = take;
+    for (i = 0; i < take && i < max; i++) {
+        out[i].glyph = NULL;
+        out[i].x_26_6 = 0;
+        out[i].y_26_6 = 0;
+        out[i].w = 1;
+        out[i].h = 1;
+        out[i].adv_26_6 = 64;
+    }
+    return 0;
+}
+
+static const world_text_engine k_half_eng = {
+    NULL, rec_font_for, half_shape, NULL, rec_rasterize
+};
+
+/* the wide engine: an ink box past the carry cap draws no ink */
+static int wide_shape(void *ctx, world_font f, int size_26_6,
+                      const char *utf8, size_t len,
+                      world_glyph *out, size_t max, size_t *n,
+                      size_t *consumed)
+{
+    (void)ctx; (void)f; (void)size_26_6; (void)utf8; (void)max;
+    *n = 1;
+    *consumed = len;
+    out[0].glyph = NULL;
+    out[0].x_26_6 = 0;
+    out[0].y_26_6 = 0;
+    out[0].w = 300;
+    out[0].h = 1;
+    out[0].adv_26_6 = 64;
+    return 0;
+}
+
+static const world_text_engine k_wide_eng = {
+    NULL, rec_font_for, wide_shape, NULL, rec_rasterize
+};
+
+/* the metrics engine: line height 40 device px */
+static int tall_metrics(void *ctx, world_font f, int size_26_6,
+                        world_font_metrics *m)
+{
+    (void)ctx; (void)f; (void)size_26_6;
+    m->line_height_26_6 = 40 << 6;
+    m->ascent_26_6 = 32 << 6;
+    return 0;
+}
+
+static const world_text_engine k_tall_eng = {
+    NULL, rec_font_for, rec_shape, tall_metrics, rec_rasterize
+};
+
+/* the lying engine: claims a thousand glyphs and a thousand bytes,
+ * wrote one — the kernel's clamps keep the walk total and inside
+ * the scratch it handed out (the contract's own honesty: the
+ * kernel trusts, and defends the totals) */
+static int lying_shape(void *ctx, world_font f, int size_26_6,
+                       const char *utf8, size_t len,
+                       world_glyph *out, size_t max, size_t *n,
+                       size_t *consumed)
+{
+    (void)ctx; (void)f; (void)size_26_6; (void)utf8; (void)len;
+    (void)max;
+    out[0].glyph = NULL;
+    out[0].x_26_6 = 0;
+    out[0].y_26_6 = 0;
+    out[0].w = 1;
+    out[0].h = 1;
+    out[0].adv_26_6 = 64;
+    *n = 1000;
+    *consumed = 999;
+    return 0;
+}
+
+static const world_text_engine k_lying_eng = {
+    NULL, rec_font_for, lying_shape, NULL, rec_rasterize
+};
+
 int main(void)
 {
     /* ============ L2: the ledger and the cursor ============ */
@@ -4217,6 +4406,447 @@ int main(void)
                 ok);
         }
     }
+
+    /* ---- L5, the text engine (ADR-0127): the shaping half — the
+     * contract the consumer fulfils, the built-in face the
+     * fallback. The fake engines are file-scope above; every arm
+     * of the contract gets its law. */
+    {
+        world *a = world_open("l5-eng");
+        world_node *rt, *nd;
+        world_raster *r, *r2;
+        char *d0;
+
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "b");
+        world_node_rect(nd, 0.0, 0.0, 30.0, 20.0);
+        world_node_text(nd, "AB\nCD");
+        world_node_flag(nd, "fg", "#336699");
+        (void)world_frame_end(a);
+
+        /* the detach law: attach, ink, detach — no residue */
+        {
+            int i, same = 1;
+            r = world_raster_new(40, 24);
+            r2 = world_raster_new(40, 24);
+            g_eng_nruns = 0; g_eng_alpha = 200;
+            LAW("L5.72 the engine attaches and answers (the query "
+                "names it)",
+                world_raster_set_engine(r, &k_rec_eng) == 0 &&
+                world_raster_engine(r) == &k_rec_eng);
+            world_raster_render(a, r);
+            world_raster_set_engine(r, NULL);
+            LAW("L5.72b the detach leaves no residue: the detached "
+                "raster renders the built-in face's pixels again, "
+                "byte for byte (the glyph cache is a derived "
+                "artifact, not a store)",
+                world_raster_engine(r) == NULL);
+            world_raster_render(a, r);
+            world_raster_render(a, r2);
+            for (i = 0; i < 40 * 24; i++)
+                if (world_raster_pixel(r, i % 40, i / 40) !=
+                    world_raster_pixel(r2, i % 40, i / 40)) same = 0;
+            LAW("L5.72c the detached render is byte-identical to a "
+                "never-attached raster", same);
+            world_raster_free(r);
+            world_raster_free(r2);
+        }
+
+        /* the refusals: a refusing engine and a fontless engine
+         * both render exactly the built-in face's pixels */
+        {
+            int i, same = 1, samef = 1, same32 = 1;
+            r = world_raster_new(40, 24);
+            r2 = world_raster_new(40, 24);
+            g_eng_nruns = 0;
+            LAW("L5.73 the refusing engine is the built-in face: a "
+                "shape that refuses every line renders pixels "
+                "byte-identical to no engine at all (a line the "
+                "engine cannot shape is the built-in face's line)",
+                world_raster_set_engine(r, &k_refuse_eng) == 0);
+            world_raster_render(a, r);
+            world_raster_render(a, r2);
+            for (i = 0; i < 40 * 24; i++)
+                if (world_raster_pixel(r, i % 40, i / 40) !=
+                    world_raster_pixel(r2, i % 40, i / 40)) same = 0;
+            LAW("L5.73b the refusal is byte-identical at 1/1", same);
+            world_raster_set_engine(r, NULL);
+            LAW("L5.73c a fontless engine (font_for answers NULL) is "
+                "the built-in face too",
+                world_raster_set_engine(r, &k_nofont_eng) == 0);
+            world_raster_render(a, r);
+            for (i = 0; i < 40 * 24; i++)
+                if (world_raster_pixel(r, i % 40, i / 40) !=
+                    world_raster_pixel(r2, i % 40, i / 40))
+                    samef = 0;
+            LAW("L5.73d the fontless render is byte-identical",
+                samef);
+            world_raster_set_engine(r, NULL);
+            world_raster_free(r);
+            world_raster_free(r2);   /* the sanitizer caught its
+                                      * absence — the 1/1 pair's
+                                      * other half */
+            /* the same refusal at a fractional scale */
+            r = world_raster_new_scaled(60, 36, 3, 2);
+            r2 = world_raster_new_scaled(60, 36, 3, 2);
+            g_eng_nruns = 0;
+            (void)world_raster_set_engine(r, &k_refuse_eng);
+            world_raster_render(a, r);
+            world_raster_render(a, r2);
+            for (i = 0; i < 60 * 36; i++)
+                if (world_raster_pixel(r, i % 60, i / 36) !=
+                    world_raster_pixel(r2, i % 60, i / 36)) same32 = 0;
+            LAW("L5.73e the refusal is byte-identical at 3/2 (the "
+                "fallback's own logical grid, unchanged)", same32);
+            world_raster_free(r);
+            world_raster_free(r2);
+        }
+
+        /* the ledger law: attaching an engine moves nothing the
+         * ledger holds */
+        {
+            r = world_raster_new(40, 24);
+            d0 = dup_cstr(world_dump(a));
+            (void)world_raster_set_engine(r, &k_rec_eng);
+            LAW("L5.74 the engine never enters the ledger: the dump "
+                "is byte-identical with an engine attached (the "
+                "determinism law's extension)",
+                strcmp(d0, world_dump(a)) == 0);
+            world_raster_set_engine(r, NULL);
+            world_raster_free(r);
+            free(d0);
+        }
+
+        /* the run law: the kernel splits lines, the engine shapes
+         * line runs */
+        {
+            r = world_raster_new(40, 24);
+            g_eng_nruns = 0; g_eng_alpha = 0;
+            (void)world_raster_set_engine(r, &k_rec_eng);
+            world_raster_render(a, r);
+            LAW("L5.75 the run law: shape receives the LINE runs — "
+                "the kernel splits at LF (line breaking is the "
+                "kernel's layout, the design's own HarfBuzz scope "
+                "citation), never inside a run",
+                g_eng_nruns == 2 &&
+                strcmp(g_eng_runs[0], "AB") == 0 &&
+                strcmp(g_eng_runs[1], "CD") == 0);
+            world_raster_set_engine(r, NULL);
+            world_raster_free(r);
+        }
+
+        /* the pen law: advances accumulate in 26.6 — the subpixel
+         * carry, not a per-glyph truncation */
+        {
+            world *a3 = world_open("l5-pen");
+            world_node *t3;
+            world_raster *r3 = world_raster_new(40, 24);
+            t3 = world_frame_begin(a3);
+            t3 = world_node_child(t3, "box", "b");
+            world_node_rect(t3, 0.0, 0.0, 30.0, 20.0);
+            world_node_text(t3, "XYZ");
+            world_node_flag(t3, "fg", "#336699");
+            (void)world_frame_end(a3);
+            g_eng_nruns = 0; g_eng_alpha = 255; g_eng_adv = 96;
+            g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r3, &k_rec_eng);
+            world_raster_render(a3, r3);
+            LAW("L5.76 the pen law: advances accumulate in 26.6 — "
+                "three glyphs advancing 1.5 device px land at x = 2, "
+                "3 and 5 (the subpixel CARRY, not a per-glyph "
+                "truncation)",
+                world_raster_pixel(r3, 2, 2) == 0x336699u &&
+                world_raster_pixel(r3, 3, 2) == 0x336699u &&
+                world_raster_pixel(r3, 5, 2) == 0x336699u &&
+                world_raster_pixel(r3, 4, 2) == 0xFFFFFFu);
+            g_eng_adv = 48;          /* 0.75px: the carry rounds "
+                "down twice then up — 2, 2, 3 */
+            {
+                world_raster *r4 = world_raster_new(40, 24);
+                (void)world_raster_set_engine(r4, &k_rec_eng);
+                world_raster_render(a3, r4);
+                LAW("L5.76b the fractional carry: three glyphs "
+                    "advancing 0.75px land at 2, 2 and 3 — the "
+                    "26.6 pen keeps the fraction a truncating pen "
+                    "would drop",
+                    world_raster_pixel(r4, 2, 2) == 0x336699u &&
+                    world_raster_pixel(r4, 3, 2) == 0x336699u &&
+                    world_raster_pixel(r4, 4, 2) == 0xFFFFFFu);
+                world_raster_set_engine(r4, NULL);
+                world_raster_free(r4);
+            }
+            world_raster_set_engine(r3, NULL);
+            world_raster_free(r3);
+            world_close(a3);
+        }
+
+        /* the alpha compositing law: ONE formula, pinned by hand */
+        {
+            world_raster *rq = world_raster_new(40, 24);
+            world_raster *r5 = world_raster_new(40, 24);
+            world_raster *r6 = world_raster_new(40, 24);
+            g_eng_nruns = 0; g_eng_w = 1; g_eng_h = 1; g_eng_adv = 64;
+            g_eng_alpha = 0;
+            (void)world_raster_set_engine(rq, &k_rec_eng);
+            world_raster_render(a, rq);
+            g_eng_alpha = 255;
+            (void)world_raster_set_engine(r5, &k_rec_eng);
+            world_raster_render(a, r5);
+            g_eng_alpha = 128;
+            (void)world_raster_set_engine(r6, &k_rec_eng);
+            world_raster_render(a, r6);
+            LAW("L5.77 the alpha compositing law: a=0 leaves the "
+                "canvas untouched, a=255 is exactly fg, a=128 is the "
+                "integer blend (0x336699 over white -> 0x98B2CB, "
+                "computed by the same formula the kernel runs)",
+                world_raster_pixel(rq, 2, 2) == 0xFFFFFFu &&
+                world_raster_pixel(r5, 2, 2) == 0x336699u &&
+                world_raster_pixel(r6, 2, 2) == 0x98B2CBu);
+            world_raster_set_engine(rq, NULL);
+            world_raster_set_engine(r5, NULL);
+            world_raster_set_engine(r6, NULL);
+            world_raster_free(rq);
+            world_raster_free(r5);
+            world_raster_free(r6);
+        }
+
+        /* the clip law: the engine's ink belongs to the box that
+         * declares the text */
+        {
+            world *a7 = world_open("l5-clip");
+            world_node *t7;
+            world_raster *r7 = world_raster_new(40, 24);
+            t7 = world_frame_begin(a7);
+            t7 = world_node_child(t7, "box", "b");
+            world_node_rect(t7, 0.0, 0.0, 6.0, 20.0);
+            world_node_text(t7, "A");
+            world_node_flag(t7, "fg", "#336699");
+            (void)world_frame_end(a7);
+            g_eng_nruns = 0; g_eng_alpha = 255; g_eng_adv = 64;
+            g_eng_w = 8; g_eng_h = 1;
+            (void)world_raster_set_engine(r7, &k_rec_eng);
+            world_raster_render(a7, r7);
+            LAW("L5.78 the engine's ink clips to the node's own "
+                "scaled rect: an 8px ink box at x=2 inside a 6px-"
+                "wide node paints [2,6) and nothing beyond (text "
+                "belongs to the box that declares it — the same "
+                "law glyph_bit obeys)",
+                world_raster_pixel(r7, 5, 2) == 0x336699u &&
+                world_raster_pixel(r7, 6, 2) == 0xFFFFFFu &&
+                world_raster_pixel(r7, 2, 2) == 0x336699u);
+            world_raster_set_engine(r7, NULL);
+            world_raster_free(r7);
+            world_close(a7);
+        }
+
+        /* the size law: the contract's size is the cell height in
+         * DEVICE pixels, 26.6 — the scale's own rule */
+        {
+            world_raster *r8 = world_raster_new(40, 24);
+            world_raster *r9 = world_raster_new_scaled(60, 36, 3, 2);
+            g_eng_nruns = 0; g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r8, &k_rec_eng);
+            world_raster_render(a, r8);
+            LAW("L5.79 the size law: shape is handed the cell height "
+                "in DEVICE pixels, 26.6 — 1024 at 1/1",
+                g_eng_size == 1024);
+            (void)world_raster_set_engine(r9, &k_rec_eng);
+            world_raster_render(a, r9);
+            LAW("L5.79b and 1536 at 3/2 ((16<<6)*num/den, integer "
+                "floor — the scale's own rule)",
+                g_eng_size == 1536);
+            world_raster_set_engine(r8, NULL);
+            world_raster_set_engine(r9, NULL);
+            world_raster_free(r8);
+            world_raster_free(r9);
+        }
+
+        /* the carry-cap law: an ink box past the cap draws no ink */
+        {
+            world_raster *r10 = world_raster_new(40, 24);
+            g_eng_nruns = 0; g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r10, &k_wide_eng);
+            world_raster_render(a, r10);
+            LAW("L5.80 the carry-cap law: an ink box wider than "
+                "WORLD_ENGINE_INK_MAX draws no ink at all (the "
+                "channel's own refusal — a glyph it cannot carry is "
+                "ink it was not given, the color-parse law's shape)",
+                world_raster_pixel(r10, 2, 2) == 0xFFFFFFu);
+            world_raster_set_engine(r10, NULL);
+            world_raster_free(r10);
+        }
+
+        /* the determinism law: same text, same engine, same bytes */
+        {
+            world_raster *r11 = world_raster_new(40, 24);
+            world_raster *r12 = world_raster_new(40, 24);
+            int i, same = 1;
+            g_eng_nruns = 0; g_eng_alpha = 137; g_eng_adv = 96;
+            g_eng_w = 2; g_eng_h = 2;
+            (void)world_raster_set_engine(r11, &k_rec_eng);
+            (void)world_raster_set_engine(r12, &k_rec_eng);
+            world_raster_render(a, r11);
+            world_raster_render(a, r12);
+            for (i = 0; i < 40 * 24; i++)
+                if (world_raster_pixel(r11, i % 40, i / 24) !=
+                    world_raster_pixel(r12, i % 40, i / 24)) same = 0;
+            LAW("L5.81 the determinism law: the same (text, engine) "
+                "rasterizes to byte-identical pixels twice — the "
+                "glyph cache is derived, the bytes are a function",
+                same);
+            world_raster_set_engine(r11, NULL);
+            world_raster_set_engine(r12, NULL);
+            world_raster_free(r11);
+            world_raster_free(r12);
+        }
+
+        /* the region law with an engine attached */
+        {
+            world *a13 = world_open("l5-region");
+            world_node *t13;
+            world_raster *r13 = world_raster_new(40, 24);
+            world_raster *r14 = world_raster_new(40, 24);
+            t13 = world_frame_begin(a13);
+            t13 = world_node_child(t13, "box", "b");
+            world_node_rect(t13, 0.0, 0.0, 40.0, 24.0);
+            world_node_flag(t13, "bg", "#FF0000");
+            (void)world_frame_end(a13);
+            world_raster_render(a13, r14);   /* the old pixels */
+            g_eng_nruns = 0; g_eng_alpha = 200; g_eng_adv = 64;
+            g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r14, &k_rec_eng);
+            world_raster_render_region(a, r14, 0, 0, 8, 8);
+            (void)world_raster_set_engine(r13, &k_rec_eng);
+            world_raster_render(a, r13);
+            LAW("L5.82 the region law holds with an engine: inside "
+                "the region the pixels are the full engine render's, "
+                "outside untouched (the red frame's fill stands)",
+                world_raster_pixel(r14, 2, 2) ==
+                    world_raster_pixel(r13, 2, 2) &&
+                world_raster_pixel(r14, 3, 3) ==
+                    world_raster_pixel(r13, 3, 3) &&
+                world_raster_pixel(r14, 20, 10) == 0xFF0000u);
+            world_raster_set_engine(r13, NULL);
+            world_raster_set_engine(r14, NULL);
+            world_raster_free(r13);
+            world_raster_free(r14);
+            world_close(a13);
+        }
+
+        /* the metrics law: the engine's line height steps the line
+         * (the node is TALL — the ink clip is the node's own rect,
+         * a 20px node could not show a 42px step) */
+        {
+            world *a15 = world_open("l5-metrics");
+            world_node *t15;
+            world_raster *r15 = world_raster_new(40, 60);
+            world_raster *r16 = world_raster_new(40, 60);
+            t15 = world_frame_begin(a15);
+            t15 = world_node_child(t15, "box", "b");
+            world_node_rect(t15, 0.0, 0.0, 30.0, 60.0);
+            world_node_text(t15, "AB\nCD");
+            world_node_flag(t15, "fg", "#336699");
+            (void)world_frame_end(a15);
+            g_eng_nruns = 0; g_eng_alpha = 255; g_eng_adv = 64;
+            g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r15, &k_rec_eng);
+            world_raster_render(a15, r15);
+            (void)world_raster_set_engine(r16, &k_tall_eng);
+            world_raster_render(a15, r16);
+            LAW("L5.83 the metrics law: the engine's line height "
+                "steps the line — default 16 puts line 2's ink at "
+                "y=18; the 40px metrics put it at y=42 (and NOT at "
+                "the default's 18)",
+                world_raster_pixel(r15, 2, 18) == 0x336699u &&
+                world_raster_pixel(r15, 2, 42) == 0xFFFFFFu &&
+                world_raster_pixel(r16, 2, 42) == 0x336699u &&
+                world_raster_pixel(r16, 2, 18) == 0xFFFFFFu);
+            world_raster_set_engine(r15, NULL);
+            world_raster_set_engine(r16, NULL);
+            world_raster_free(r15);
+            world_raster_free(r16);
+            world_close(a15);
+        }
+
+        /* the chunk law: a run past the glyph cap shapes in calls,
+         * the pen carrying across */
+        {
+            world *a17 = world_open("l5-chunk");
+            world_node *t17;
+            world_raster *r17 = world_raster_new(40, 24);
+            t17 = world_frame_begin(a17);
+            t17 = world_node_child(t17, "box", "b");
+            world_node_rect(t17, 0.0, 0.0, 30.0, 20.0);
+            world_node_text(t17, "ABCD");
+            world_node_flag(t17, "fg", "#336699");
+            (void)world_frame_end(a17);
+            g_eng_nruns = 0; g_eng_alpha = 255;
+            (void)world_raster_set_engine(r17, &k_half_eng);
+            world_raster_render(a17, r17);
+            LAW("L5.84 the chunk law: a run longer than one shape "
+                "call is shaped in calls — the recorder saw "
+                "'ABCD' then 'CD', and the pen carried: inks at x = "
+                "2, 3, 4, 5, no gap, no restart",
+                g_eng_nruns == 2 &&
+                strcmp(g_eng_runs[0], "ABCD") == 0 &&
+                strcmp(g_eng_runs[1], "CD") == 0 &&
+                world_raster_pixel(r17, 2, 2) == 0x336699u &&
+                world_raster_pixel(r17, 3, 2) == 0x336699u &&
+                world_raster_pixel(r17, 4, 2) == 0x336699u &&
+                world_raster_pixel(r17, 5, 2) == 0x336699u);
+            world_raster_set_engine(r17, NULL);
+            world_raster_free(r17);
+            world_close(a17);
+        }
+
+        /* the lying engine: the kernel's clamps keep the walk
+         * total and inside its own scratch */
+        {
+            world_raster *r20 = world_raster_new(40, 24);
+            g_eng_nruns = 0; g_eng_w = 1; g_eng_h = 1;
+            (void)world_raster_set_engine(r20, &k_lying_eng);
+            world_raster_render(a, r20);
+            LAW("L5.86 the lying engine's clamps: a shape claiming a "
+                "thousand glyphs and a thousand bytes composites only "
+                "the scratch it was handed (one glyph of ink) and "
+                "ends the walk (no stall, no read past the scratch)",
+                world_raster_pixel(r20, 2, 2) == 0x336699u &&
+                world_raster_pixel(r20, 3, 2) == 0xFFFFFFu);
+            world_raster_set_engine(r20, NULL);
+            world_raster_free(r20);
+        }
+
+        /* the refused attach: a scale whose size the contract
+         * cannot carry */
+        {
+            world_raster *r18 = world_raster_new_scaled(64, 64, 1,
+                                                        2000000);
+            world_raster *r19 = world_raster_new_scaled(64, 64, 1,
+                                                        2000000);
+            int i, same = 1;
+            g_eng_nruns = 0; g_eng_w = 1; g_eng_h = 1;
+            LAW("L5.85 the refused attach: a scale whose 26.6 cell "
+                "height does not reach 1px refuses the engine (-1), "
+                "the query answers NULL, and the raster keeps the "
+                "built-in face byte-identically",
+                world_raster_set_engine(r18, &k_rec_eng) == -1 &&
+                world_raster_engine(r18) == NULL &&
+                world_raster_set_engine(NULL, &k_rec_eng) == -1 &&
+                world_raster_engine(NULL) == NULL);
+            world_raster_render(a, r18);
+            world_raster_render(a, r19);
+            for (i = 0; i < 64 * 64; i++)
+                if (world_raster_pixel(r18, i % 64, i / 64) !=
+                    world_raster_pixel(r19, i % 64, i / 64)) same = 0;
+            LAW("L5.85b the refused-attach raster renders the "
+                "built-in face", same);
+            world_raster_free(r18);
+            world_raster_free(r19);
+        }
+
+        world_close(a);
+    }
+
 
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");

@@ -517,6 +517,98 @@ static void s_raster_post(void *c, int failed)
     world_raster_free(g_ras); g_ras = NULL;
 }
 
+/* the scenario's engine (S32): one 1px glyph per run, full alpha —
+ * enough ink to tell an attached render from the built-in face */
+static world_font se_font(void *ctx, const char *u, size_t l)
+{
+    (void)ctx; (void)u; (void)l;
+    return (world_font)"scen-font";   /* any non-NULL handle */
+}
+static int se_shape(void *ctx, world_font f, int s26, const char *u,
+                    size_t l, world_glyph *o, size_t mx, size_t *n,
+                    size_t *cs)
+{
+    (void)ctx; (void)f; (void)s26; (void)u; (void)mx;
+    *n = 1;
+    *cs = l;
+    o[0].glyph = NULL;
+    o[0].x_26_6 = 0;
+    o[0].y_26_6 = 0;
+    o[0].w = 1;
+    o[0].h = 1;
+    o[0].adv_26_6 = 64;
+    return 0;
+}
+static int se_rasterize(void *ctx, world_font f, void *g, int s26,
+                        int x, int y, unsigned char *a8, int w, int h,
+                        int st)
+{
+    int i, j;
+    (void)ctx; (void)f; (void)g; (void)s26; (void)x; (void)y;
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+            a8[(size_t)j * (size_t)st + (size_t)i] = 255;
+    return 0;
+}
+static const world_text_engine k_scen_eng = {
+    NULL, se_font, se_shape, NULL, se_rasterize
+};
+
+/* S32 the engine attach under failure: two scratch allocations
+ * (the glyph array, the a8) — a refusal must be all-or-nothing */
+static void s_eatt_setup(void *c)
+{
+    (void)c;
+    g_w = open_three();
+    g_root = world_frame_begin(g_w);
+    g_nb = world_node_child(g_root, "box", "b");
+    world_node_rect(g_nb, 0, 0, 32, 16);
+    world_node_text(g_nb, "AB");
+    world_node_flag(g_nb, "fg", "#336699");
+    (void)world_frame_end(g_w);
+}
+static void s_eatt_op(void *c)
+{
+    (void)c;
+    g_ras = world_raster_new(32, 16);
+    g_r1 = (world_obj_id)world_raster_set_engine(g_ras, &k_scen_eng);
+}
+static void s_eatt_post(void *c, int failed)
+{
+    (void)c;
+    LAW("F32 the engine attach under failure is all-or-nothing: "
+        "set_engine answered 0 exactly when the query names the "
+        "engine — a refused attach (the glyph array or the a8 "
+        "scratch) leaves nothing half-built",
+        (g_r1 == 0) == (world_raster_engine(g_ras) == &k_scen_eng));
+    if (g_ras) world_raster_render(g_w, g_ras);
+    if (!g_ras) {
+        LAW("F32d the raster itself refused (the classic "
+            "constructor's own arm — a NULL raster carries no "
+            "engine question)",
+            failed && g_r1 == (world_obj_id)-1);
+    } else if (failed) {
+        world_raster *plain = world_raster_new(32, 16);
+        int i, same = 1;
+        world_raster_render(g_w, plain);
+        for (i = 0; i < 32 * 16; i++)
+            if (world_raster_pixel(g_ras, i % 32, i / 16) !=
+                world_raster_pixel(plain, i % 32, i / 16)) same = 0;
+        LAW("F32b a refused attach renders the built-in face's "
+            "pixels byte-identically (the engine is not attached "
+            "half-way)",
+            same);
+        world_raster_free(plain);
+    } else {
+        LAW("F32c an attach that lands renders the engine's ink "
+            "(one 1px glyph, full alpha: the anchor pixel is "
+            "exactly fg)",
+            world_raster_pixel(g_ras, 2, 2) == 0x336699u);
+    }
+    world_raster_free(g_ras);
+    g_ras = NULL;
+}
+
 /* S17 world_each under failure: the kernel's documented answer is 0 —
  * a registered ambiguity (a count of zero and a refused snapshot look
  * alike); the law is only that nothing is written past max */
@@ -1150,6 +1242,7 @@ int main(void)
         {"interactor new", NULL, s_proto_setup, s_inter_op, s_inter_post},
         {"checkpoint", NULL, s_proto_setup, s_cp_op, s_cp_post},
         {"raster new", NULL, s_proto_setup, s_raster_op, s_raster_post},
+        {"engine attach", NULL, s_eatt_setup, s_eatt_op, s_eatt_post},
         {"world each", NULL, s_proto_setup, s_each_op, s_each_post},
         {"flag growth", NULL, s_flag5_setup, s_flag5_op, s_flag5_post},
         {"registry growth", NULL, s_proto9_setup, s_proto9_op, s_proto9_post},

@@ -75,7 +75,12 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # lineage (UAX #29's own editors across its revisions — the grapheme
 # cluster boundary rules ARE that tradition's thesis, and the text
 # positions leg cites the annex they maintain as its normative source).
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris|Davis|Freytag"
+# Turner and Esfahbod joined at ADR-0127: the shaping-engine lineage
+# (FreeType's rasterization docs and HarfBuzz's own scope statement —
+# "HarfBuzz won't help you with line breaking, hyphenation, or
+# justification" is the kernel/consumer split this leg's contract
+# draws, quoted from the saved primary).
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris|Davis|Freytag|Turner|Esfahbod"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

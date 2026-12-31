@@ -117,6 +117,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0124 | [The staged write — composition as a turn](proposed/ADR-0124-the-staged-write.md) | proposed |
 | ADR-0125 | [The scaled raster — the pixel channel at an explicit scale](proposed/ADR-0125-the-scaled-raster.md) | proposed |
 | ADR-0126 | [The text positions — the grapheme cluster as the kernel's canonical text unit](proposed/ADR-0126-the-text-positions.md) | proposed |
+| ADR-0127 | [The text engine contract — the shaping half, injected](proposed/ADR-0127-the-text-engine.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

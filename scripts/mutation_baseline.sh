@@ -121,6 +121,12 @@ MUTANTS=(
   "M52 conjunct-linker-dropped (ADR-0126 GB9c fires without a Linker in the run)|src/world/textpos.c|s/        if (saw_linker \&\& stopped_at) {/        if (stopped_at) {/"
   "M53 walk-early-return (ADR-0126 cluster_next stops at the first codepoint)|src/world/textpos.c|s/        if (gcb_boundary(utf8, len, q)) return q;/        return q;/"
   "M54 table-version-drifts (ADR-0126 the claim about the data stops matching it)|src/world/textpos_table.h|s/\"16.0.0\"/\"15.0.0\"/"
+  "M55 alpha-coerced (ADR-0127 the blend ignores the engine's alpha)|src/world/raster.c|s/    if (a <= 0) return;/    a = 255;/"
+  "M56 line-split-dropped (ADR-0127 the engine shapes the whole text as one run)|src/world/raster.c|s/while (p\[len\] \&\& p\[len\] != '\\\\n') len++;/while (p\[len\]) len++;/"
+  "M57 detach-residue (ADR-0127 the detach leaves the engine attached)|src/world/raster.c|s/        r->eng = NULL;/        (void)0;/"
+  "M58 pen-truncates (ADR-0127 the 26.6 pen advances whole pixels)|src/world/raster.c|s/            pen_x_26 += (long long)gl->adv_26_6;/            pen_x_26 += ((long long)gl->adv_26_6 >> 6) << 6;/"
+  "M59 node-clip-dropped (ADR-0127 engine ink paints past the node's rect)|src/world/raster.c|s/    if (x1 > sceil(r, n->rx + n->rw)) x1 = sceil(r, n->rx + n->rw);/    (void)0;/"
+  "M60 size-unscaled (ADR-0127 shape is handed the logical size)|src/world/raster.c|s/ \* (long long)r->snum//"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

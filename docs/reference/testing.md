@@ -86,14 +86,14 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 
 | Quantity | Count | Artifact |
 |---|---|---|
-| Laws (`LAW(` in the battery) | 291 | `tests/test_world.c` |
-| Mutants (`M` lines in the baseline) | 52 | `scripts/mutation_baseline.sh` |
+| Laws (`LAW(` in the battery) | 315 | `tests/test_world.c` |
+| Mutants (`M` lines in the baseline) | 58 | `scripts/mutation_baseline.sh` |
 | Campaign ops (`case` arms of the op switch) | 24 | `tests/fuzz_world.c` |
-| Campaign invariants (`I` entries of the header) | 15 | `tests/fuzz_world.c` |
-| Coverage floors (never-executed lines, the sum) | 16 | `tests/coverage_floors.txt` |
-| Fault laws (`LAW(` in the fault battery) | 44 | `tests/fault_world.c` |
-| Fault scenarios (`{"` rows of the SCENARIOS table) | 31 | `tests/fault_world.c` |
-| Public functions (declaration lines in the public header) | 104 | `include/planex/world.h` |
+| Campaign invariants (`I` entries of the header) | 16 | `tests/fuzz_world.c` |
+| Coverage floors (never-executed lines, the sum) | 18 | `tests/coverage_floors.txt` |
+| Fault laws (`LAW(` in the fault battery) | 48 | `tests/fault_world.c` |
+| Fault scenarios (`{"` rows of the SCENARIOS table) | 32 | `tests/fault_world.c` |
+| Public functions (declaration lines in the public header) | 106 | `include/planex/world.h` |
 
 `scripts/check_doc_freshness.sh` check 8 pairs each row with its artifact; the
 law row and the function row are also paired by check 7 everywhere the live
@@ -106,8 +106,9 @@ Measured 2026-12-30 (gcc 14, the union of battery + campaign seed 12648430 ×
 20,000 + world_counter/world_pixels/world_session/board + the fault battery,
 against one seamed object set). The union was 246 lines before ADR-0121's 33
 laws, 63 after them, 13 after ADR-0122's fault battery, 14 after ADR-0123's
-semantics channel, and 16 after ADR-0126's text positions (the two walk-loop
-fall-through guards); it is the census number now. Every allocation-failure arm in the kernel executes. The remainder:
+semantics channel, 16 after ADR-0126's text positions, and 18 after
+ADR-0127's text engine (raster.c's two engine-path totality guards, one
+formerly under the size-overflow floor); it is the census number now. Every allocation-failure arm in the kernel executes. The remainder:
 
 | Category | Lines | Where | Verdict |
 |---|---|---|---|

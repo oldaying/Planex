@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.24.0 — the architecture face (v9 architecture line,
+ * Status: v0.25.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,13 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.25.0 (ADR-0127): the text engine contract — the shaping
+ * half as an INJECTED consumer engine: world_text_engine
+ * (font_for/shape/metrics/rasterize, 26.6 device pixels, a8
+ * alpha) attaches to a caller-owned raster by
+ * world_raster_set_engine; the built-in 8x16 face is the fallback
+ * (detach renders it byte-identically, no residue); the glyph
+ * scratch is a derived artifact, zeroed at attach.
  * v0.24.0 (ADR-0126): the text positions — the kernel's canonical
  * text unit is the extended grapheme cluster (UAX #29): cluster
  * next/prev/is_boundary over UTF-8 byte offsets, pure functions on
@@ -185,9 +192,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 24
+#define PLANEX_VERSION_MINOR 25
 #define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.24.0"
+#define PLANEX_VERSION "0.25.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -746,6 +753,113 @@ int world_raster_walked(const world_raster *r);
  * raster or before any render: the white default (the raster is
  * opaque like a screen; there is no alpha path). */
 uint32_t world_raster_pixel(const world_raster *r, int x, int y);
+
+/* ---- L5: the text engine contract (the shaping half, ADR-0127) ---
+ *
+ * The kernel owns WHERE characters are (the positions half,
+ * world_text_*); the GLYPHS — what a character looks like, its
+ * advance, its ink — are an INJECTED ENGINE the consumer provides.
+ * The contract attaches to a caller-owned RASTER, never to the
+ * world: nothing in the world knows text is being shaped (the
+ * engine never enters the ledger — a law pins the dump
+ * byte-identical). NULL (or a refusing engine) is the built-in
+ * 8x16 zero-dependency face, which is the channel's own fallback
+ * discipline: detaching an engine leaves no residue — the raster
+ * renders the built-in face's pixels again, byte for byte.
+ *
+ * The engine's whole space is DEVICE pixels: the kernel passes the
+ * size as the cell height in device pixels, 26.6 fixed point
+ * ((16 << 6) * num / den — the scale's own rule, a law pins the
+ * exact value), and every glyph the engine answers is placed on
+ * the device grid. The kernel's own geometry — the walk, the
+ * cull, world_hit, the damage box — does not move: the same walk
+ * visits the same nodes whether the glyphs came from a font or
+ * from the built-in face. */
+
+typedef void *world_font;     /* the engine's font handle, opaque */
+
+/* One shaped glyph (shape's answer, in DEVICE pixels):
+ *   x_26_6/y_26_6 — the ink box's origin from the pen, 26.6;
+ *   w/h           — the ink box's whole-pixel extent (0..256);
+ *   adv_26_6      — the pen advance after this glyph, 26.6;
+ *   glyph         — the engine's own handle, passed back to
+ *                   rasterize verbatim. */
+typedef struct {
+    void *glyph;
+    int   x_26_6, y_26_6;
+    int   w, h;
+    int   adv_26_6;
+} world_glyph;
+
+/* The font's own metrics (metrics' answer; the ascent is the
+ * baseline's offset from the line's top — an engine that does not
+ * supply metrics gets line height = the size itself, the built-in
+ * face's own discipline). All values 26.6 device pixels. */
+typedef struct {
+    int line_height_26_6;
+    int ascent_26_6;
+} world_font_metrics;
+
+/* The contract the consumer fulfils (the kernel links nothing):
+ *   font_for  — choose a font for this text (the whole node text;
+ *               NULL = the built-in face's pixels for it all);
+ *   shape     — shape ONE LINE RUN (the kernel splits at '\n': line
+ *               breaking is the kernel's layout, the design's own
+ *               citation of HarfBuzz's scope) into glyphs, writing
+ *               at most `max` into `out`. *n is the glyph count,
+ *               *consumed the bytes of the run shaped (<= len; the
+ *               kernel calls again from run+consumed when a long
+ *               line exceeds the cap — the shaping context break
+ *               is the contract's stated approximation). Returns
+ *               0 shaped; nonzero = refused, the line draws through
+ *               the built-in face (a line the engine cannot shape
+ *               is the built-in face's line);
+ *   metrics   — optional (NULL = the default above); returns 0
+ *               with the line height the engine's text steps at,
+ *               nonzero = the default;
+ *   rasterize — fill the ink box's ALPHA (a8, 0..255, row stride
+ *               `stride`, rows of w bytes each) for one glyph at
+ *               its subpixel phase (x26_6/y26_6, the low 6 bits of
+ *               the placement). Returns 0 filled; nonzero = the
+ *               glyph draws no ink (its advance still moves the
+ *               pen). The compositing is the kernel's: each pixel
+ *               blends fg with what is under it, deterministically:
+ *               c = (fg * a + old * (255 - a)) / 255, integer floor.
+ * An ink box wider or taller than WORLD_ENGINE_INK_MAX pixels
+ * draws no ink at all (the channel's carry cap — the same refusal
+ * discipline as a color it cannot parse). */
+typedef struct world_text_engine {
+    void *ctx;
+    world_font (*font_for)(void *ctx, const char *utf8, size_t len);
+    int (*shape)(void *ctx, world_font f, int size_26_6,
+                 const char *utf8, size_t len,
+                 world_glyph *out, size_t max, size_t *n,
+                 size_t *consumed);
+    int (*metrics)(void *ctx, world_font f, int size_26_6,
+                   world_font_metrics *m);
+    int (*rasterize)(void *ctx, world_font f, void *glyph, int size_26_6,
+                     int x26_6, int y26_6,
+                     unsigned char *a8, int w, int h, int stride);
+} world_text_engine;
+
+#define WORLD_ENGINE_GLYPHS_MAX 512  /* glyphs per shape call */
+#define WORLD_ENGINE_INK_MAX    256  /* the ink box carry cap, px */
+
+/* Attach an engine to a caller-owned raster (ADR-0127). The
+ * engine pointer is stored, never copied; the ctx's life is the
+ * consumer's. Returns 0 attached, -1 refused (the raster's scale
+ * yields a size the contract cannot carry, or the scratch
+ * allocation failed — either way the raster keeps rendering the
+ * built-in face and world_raster_engine answers NULL).
+ * set_engine(NULL) detaches and frees the derived scratch — the
+ * glyph cache is a derived artifact, not a store: detach and the
+ * raster renders the built-in face's pixels again, no residue. */
+int world_raster_set_engine(world_raster *r,
+                            const world_text_engine *e);
+
+/* The attached engine (NULL = the built-in face — the query the
+ * refused-attach contract answers with). */
+const world_text_engine *world_raster_engine(const world_raster *r);
 
 /* Write a deterministic 24-bit BMP (BITMAPINFOHEADER, bottom-up
  * rows padded to 4 bytes, no timestamps): the same raster always

@@ -92,6 +92,12 @@
  *     own presented text (a semantics row) walks to the identical
  *     chain — the positions are pure functions, so identical bytes
  *     answering differently would be nondeterminism.
+ *   I16 the text engine (ADR-0127, L5) — the twins render
+ *     identical pixels with the same engine attached (a glyph is
+ *     a function of the contract's bytes, so a divergence would be
+ *     nondeterminism in the compositing), a refusing engine
+ *     renders the built-in face's pixels, and detach leaves no
+ *     residue.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -312,6 +318,54 @@ static void check_invariants(world *x, world *y)
 /* I7: the pixel channel on the twin sessions (+ the region law,
  * ADR-0106: a region render of x must equal the full render inside
  * the region and leave a fresh raster's default outside it) */
+/* the campaign's engines (I16): two 2x1 glyphs per run at alpha 137,
+ * advances 72 (26.6 with a fraction — the carry rides), and the
+ * refusing engine (its render IS the built-in face's) */
+static world_font fz_font(void *ctx, const char *u, size_t l)
+{
+    (void)ctx; (void)u; (void)l;
+    return (world_font)"fz";
+}
+static int fz_shape(void *ctx, world_font f, int s26, const char *u,
+                    size_t l, world_glyph *o, size_t mx, size_t *n,
+                    size_t *cs)
+{
+    (void)ctx; (void)f; (void)s26; (void)u; (void)mx;
+    *n = 2;
+    *cs = l;
+    o[0].glyph = NULL; o[0].x_26_6 = 0; o[0].y_26_6 = 0;
+    o[0].w = 2; o[0].h = 1; o[0].adv_26_6 = 72;
+    o[1].glyph = NULL; o[1].x_26_6 = 26; o[1].y_26_6 = 13;
+    o[1].w = 2; o[1].h = 1; o[1].adv_26_6 = 72;
+    return 0;
+}
+static int fz_rasterize(void *ctx, world_font f, void *g, int s26,
+                        int x, int y, unsigned char *a8, int w, int h,
+                        int st)
+{
+    int i, j;
+    (void)ctx; (void)f; (void)g; (void)s26; (void)x; (void)y;
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+            a8[(size_t)j * (size_t)st + (size_t)i] = 137;
+    return 0;
+}
+static int fz_refuse(void *ctx, world_font f, int s26, const char *u,
+                      size_t l, world_glyph *o, size_t mx, size_t *n,
+                      size_t *cs)
+{
+    (void)ctx; (void)f; (void)s26; (void)u; (void)l; (void)o; (void)mx;
+    *n = 0;
+    *cs = 0;
+    return -1;
+}
+static const world_text_engine k_fz_eng = {
+    NULL, fz_font, fz_shape, NULL, fz_rasterize
+};
+static const world_text_engine k_fz_refuse = {
+    NULL, fz_font, fz_refuse, NULL, fz_rasterize
+};
+
 static void check_raster(world *x, world *y)
 {
     world_raster *r1 = world_raster_new(48, 32);
@@ -379,6 +433,49 @@ static void check_raster(world *x, world *y)
         }
     }
     CHECK(rsame, "I7 the region law holds under random frames");
+    /* I16 (ADR-0127): the text engine under the twin oracle — the
+     * twins render identical pixels with the SAME engine attached,
+     * a refusing engine renders the built-in face's pixels (the
+     * no-engine render r1 already holds), and detach leaves no
+     * residue (byte-identical to r1 again) */
+    {
+        world_raster *ex = world_raster_new(48, 32);
+        world_raster *ey = world_raster_new(48, 32);
+        if (ex && ey &&
+            world_raster_set_engine(ex, &k_fz_eng) == 0 &&
+            world_raster_set_engine(ey, &k_fz_eng) == 0) {
+            int esame = 1, bsame = 1, dsame = 1;
+            world_raster_render(x, ex);
+            world_raster_render(y, ey);
+            for (i = 0; i < 48 * 32; i++) {
+                int px = i % 48, py = i / 48;
+                if (world_raster_pixel(ex, px, py) !=
+                    world_raster_pixel(ey, px, py)) { esame = 0; break; }
+            }
+            CHECK(esame, "I16 twin engine renders are identical");
+            world_raster_set_engine(ex, NULL);
+            (void)world_raster_set_engine(ex, &k_fz_refuse);
+            world_raster_render(x, ex);
+            for (i = 0; i < 48 * 32; i++) {
+                int px = i % 48, py = i / 48;
+                if (world_raster_pixel(ex, px, py) !=
+                    world_raster_pixel(r1, px, py)) { bsame = 0; break; }
+            }
+            CHECK(bsame, "I16 a refusing engine renders the built-in "
+                         "face's pixels");
+            world_raster_set_engine(ex, NULL);
+            world_raster_render(x, ex);
+            for (i = 0; i < 48 * 32; i++) {
+                int px = i % 48, py = i / 48;
+                if (world_raster_pixel(ex, px, py) !=
+                    world_raster_pixel(r1, px, py)) { dsame = 0; break; }
+            }
+            CHECK(dsame, "I16 detach leaves no residue (byte-identical "
+                         "to the built-in face's render)");
+        }
+        world_raster_free(ex);
+        world_raster_free(ey);
+    }
     world_raster_free(r1);
     world_raster_free(r2);
     world_raster_free(r3);
