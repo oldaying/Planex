@@ -41,6 +41,16 @@ void  world__json_escape(world_buf *b, const char *s);
 /* the ONE escaping rule behind every channel's bytes (present.c;
  * semantics.c serializes with it too — ADR-0123) */
 
+/* the ONE UTF-8 decoder behind every text surface (textpos.c, the
+ * raster's old private copy moved house — ADR-0126). Decodes the
+ * sequence at *pp; advances by its width; an invalid or truncated
+ * lead advances ONE byte and returns (uint32_t)-1 (the honest
+ * degrade: never a stall). *width is the sequence's byte count.
+ * The contract assumes the buffer is NUL-terminated past the
+ * sequence (the raster's text fields are); textpos.c's bounded
+ * half decodes through a 4-byte window copy, never past len. */
+uint32_t world__utf8_next(const unsigned char **pp, size_t *width);
+
 /* string helpers (world_strdup(NULL) is NULL, like the surface's) */
 char *world_strdup(const char *s);
 

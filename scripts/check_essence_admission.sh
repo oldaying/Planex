@@ -71,7 +71,11 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # (Composable Memory Transactions, PPoPP 2005 — validate-before-install
 # is that tradition's own thesis, and the staged write cites it as its
 # precedent; the world session's turn header cites the same paper).
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris"
+# Davis and Freytag joined at ADR-0126: the Unicode text-segmentation
+# lineage (UAX #29's own editors across its revisions — the grapheme
+# cluster boundary rules ARE that tradition's thesis, and the text
+# positions leg cites the annex they maintain as its normative source).
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris|Davis|Freytag"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

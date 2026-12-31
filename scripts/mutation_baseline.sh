@@ -116,6 +116,11 @@ MUTANTS=(
   "M47 stage-appends (ADR-0124 a re-stage lands a second act)|src/world/world.c|s/    ac = turn_find_staged(t, id);/    ac = (tact *)0;/"
   "M48 scaled-edge-truncates (ADR-0125 the containment law loses its ceiling)|src/world/raster.c|s/    return iceil_pos(logical \* r->s);/    return (int)(logical * r->s);/"
   "M49 glyph-grid-unscaled (ADR-0125 the text cell stays 8x16 device)|src/world/raster.c|s/    x0 = sceil(r, (double)gx);/    x0 = gx;/"
+  "M50 extend-dropped (ADR-0126 GB9 loses the x-Extend arm)|src/world/textpos.c|s/    if (p2 == GCB_EXTEND || p2 == GCB_ZWJ) return 0;/    if (p2 == GCB_ZWJ) return 0;/"
+  "M51 hangul-V-joins-T-lost (ADR-0126 GB7 loses the T-on-the-right arm)|src/world/textpos.c|s/        (p2 == GCB_V || p2 == GCB_T))/        (p2 == GCB_V))/"
+  "M52 conjunct-linker-dropped (ADR-0126 GB9c fires without a Linker in the run)|src/world/textpos.c|s/        if (saw_linker \&\& stopped_at) {/        if (stopped_at) {/"
+  "M53 walk-early-return (ADR-0126 cluster_next stops at the first codepoint)|src/world/textpos.c|s/        if (gcb_boundary(utf8, len, q)) return q;/        return q;/"
+  "M54 table-version-drifts (ADR-0126 the claim about the data stops matching it)|src/world/textpos_table.h|s/\"16.0.0\"/\"15.0.0\"/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.
@@ -152,6 +157,12 @@ for spec in "${MUTANTS[@]}"; do
   fi
   cp "$bak" "$src"
 done
+
+# the sources are restored; rebuild so the BINARIES match them (a
+# header mutant's object rides otherwise — the L5.69 scar: the
+# version-pin law caught exactly that, and the Makefile's missing
+# .d include was the defect underneath)
+make test_world fault_world >/dev/null 2>&1
 
 echo ""
 for r in "${results[@]}"; do echo "$r"; done

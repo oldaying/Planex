@@ -452,51 +452,11 @@ static void fill_rect(world_raster *r, double rx, double ry,
  * composition: they draw nothing and advance one cell, like every
  * other unsupported codepoint. */
 
-/* decode one UTF-8 sequence; returns the codepoint, or (uint32_t)-1
- * for an invalid/truncated sequence (the pointer advances ONE byte
- * — the honest degrade: one cell, no ink, never a stall). */
-static uint32_t utf8_next(const unsigned char **pp)
-{
-    const unsigned char *p = *pp;
-    uint32_t cp;
-    if (p[0] < 0x80) {                    /* ASCII */
-        *pp = p + 1;
-        return p[0];
-    }
-    if ((p[0] & 0xE0) == 0xC0 && (p[1] & 0xC0) == 0x80) {
-        cp = ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F);
-        if (cp < 0x80) goto bad;              /* overlong */
-        *pp = p + 2;
-        return cp;
-    }
-    if ((p[0] & 0xF0) == 0xE0 && (p[1] & 0xC0) == 0x80 &&
-        (p[2] & 0xC0) == 0x80) {
-        cp = ((uint32_t)(p[0] & 0x0F) << 12) |
-             ((uint32_t)(p[1] & 0x3F) << 6) | (p[2] & 0x3F);
-        if (cp < 0x800) goto bad;              /* overlong */
-        *pp = p + 3;
-        return cp;
-    }
-    if ((p[0] & 0xF8) == 0xF0 && (p[1] & 0xC0) == 0x80 &&
-        (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) {
-        cp = ((uint32_t)(p[0] & 0x07) << 18) |
-             ((uint32_t)(p[1] & 0x3F) << 12) |
-             ((uint32_t)(p[2] & 0x3F) << 6) | (p[3] & 0x3F);
-        if (cp < 0x10000 || cp > 0x10FFFF) goto bad;
-        *pp = p + 4;
-        return cp;
-    }
-bad:
-    /* the honest degrade, made STRUCTURAL: every invalid path
-     * advances ONE byte before reporting -1 (the first draft
-     * returned without advancing — an infinite loop the battery's
-     * own timeout caught, ADR HISTORY). One cell, no ink, the
-     * walk always reaches the terminating NUL. */
-    *pp = p + 1;
-    return (uint32_t)-1;                  /* lone continuation,
-                                           * truncated, overlong,
-                                           * or invalid */
-}
+/* the decoder moved house (ADR-0126): ONE decode behind every text
+ * surface — the grid here and the positions in textpos.c read the
+ * same bytes the same way. The width out-param is the positions'
+ * half's; this half walks the NUL-terminated field, as it always
+ * has (the void below is that discipline said plainly). */
 
 /* the diacritics, as overlay pixels in the 8-wide cell. The TOP
  * marks live in row 0 — the one row every base glyph leaves empty
@@ -630,8 +590,13 @@ static void draw_text(world_raster *r, const world_node *n,
     int lx = (int)n->rx + 2, ly = (int)n->ry + 2;
     int cx = lx, cy = ly;
     const unsigned char *p = (const unsigned char *)s;
+    size_t w;
     while (*p) {
-        uint32_t cp = utf8_next(&p);
+        uint32_t cp = world__utf8_next(&p, &w);
+        (void)w;                          /* the grid advances by the
+                                           * decode's own pointer, the
+                                           * position's width is not
+                                           * this half's concern */
         if (cp == (uint32_t)'\n') { cx = lx; cy += 16; continue; }
         {
             char base = 0;
@@ -682,8 +647,10 @@ static void draw_text_bars(world_raster *r, const world_node *n,
     int cy = ty;
     int cells = 0;
     const unsigned char *p = (const unsigned char *)s;
+    size_t w;
     while (*p) {
-        uint32_t cp = utf8_next(&p);
+        uint32_t cp = world__utf8_next(&p, &w);
+        (void)w;
         if (cp == (uint32_t)'\n') {
             if (cells > 0) {
                 /* the bar: the line's extent, clipped to the node's

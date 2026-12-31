@@ -44,6 +44,7 @@ add_library(planex_lib STATIC
     src/world/protocol.c
     src/world/raster.c
     src/world/semantics.c
+    src/world/textpos.c
     src/world/restore.c
     src/world/world.c
     src/world/settle.c

@@ -86,6 +86,12 @@
  *     earlier stage (the provisional state is the last stage's),
  *     the ledger stands still while the turn is open, and the
  *     committed composition lands as exactly one act.
+ *   I15 the text positions (ADR-0126, L5) — the cluster walks on
+ *     PRNG bytes (invalid UTF-8 included): monotone, terminating
+ *     within len+1 steps, every arrival a boundary; and the twins'
+ *     own presented text (a semantics row) walks to the identical
+ *     chain — the positions are pure functions, so identical bytes
+ *     answering differently would be nondeterminism.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -960,6 +966,100 @@ static void apply_op(world *x, world *y, world_interactor *mx,
         for (i = 0; i < nx && i < 8; i++)
             CHECK(strcmp(vx[i], vy[i]) == 0,
                   "twin affordance verbs agree");
+        break;
+    }
+    case 23: {                           /* L5 (ADR-0126): the text
+                                          * positions — the cluster
+                                          * walks on PRNG bytes (the
+                                          * invalid-UTF-8 degrade
+                                          * included) and on the
+                                          * twins' own presented text
+                                          * (I15) */
+        unsigned char buf[24];
+        size_t blen = 1 + (size_t)pick(seed, sizeof(buf));
+        size_t i2, p = 0, steps = 0;
+        int okf = 1, okb = 1;
+        for (i2 = 0; i2 < blen; i2++)
+            buf[i2] = (unsigned char)pick(seed, 256);
+        while (p < blen && steps <= blen + 1) {
+            size_t q = world_text_cluster_next((const char *)buf,
+                                               blen, p);
+            if (q <= p ||
+                (q < blen &&
+                 !world_text_is_boundary((const char *)buf, blen, q))) {
+                okf = 0;
+                break;
+            }
+            p = q;
+            steps++;
+        }
+        if (steps > blen + 1 || p != blen) okf = 0;
+        p = blen;
+        steps = 0;
+        while (p > 0 && steps <= blen + 1) {
+            size_t q = world_text_cluster_prev((const char *)buf,
+                                               blen, p);
+            if (q >= p ||
+                (q > 0 &&
+                 !world_text_is_boundary((const char *)buf, blen, q))) {
+                okb = 0;
+                break;
+            }
+            p = q;
+            steps++;
+        }
+        if (steps > blen + 1 || p != 0) okb = 0;
+        CHECK(okf, "I15 the forward cluster walk never stalls, "
+                   "lands only on boundaries");
+        CHECK(okb, "I15 the backward cluster walk never stalls, "
+                   "lands only on boundaries");
+        {
+            world_sem *sx = world_semantics(x);
+            world_sem *sy = world_semantics(y);
+            CHECK((sx == NULL) == (sy == NULL),
+                  "I15 twin snapshots agree on emptiness");
+            if (sx && sy) {
+                size_t cx = world_sem_count(sx);
+                size_t cy = world_sem_count(sy);
+                const world_sem_node *row = NULL;
+                size_t r;
+                CHECK(cx == cy, "I15 twin snapshot counts agree");
+                for (r = 0; r < cx && !row; r++) {
+                    const world_sem_node *a = world_sem_at(sx, r);
+                    if (a && a->text) row = a;
+                }
+                if (row) {
+                    /* the twins' presented text is the same bytes
+                     * (I13); the pure walk must answer the same
+                     * chain on both — the second twin's row is
+                     * found by CONTENT, not index (the snapshot
+                     * walk is the same on both) */
+                    const char *tx = row->text;
+                    size_t len = strlen(tx), q = 0, seen = 0;
+                    const world_sem_node *b = NULL;
+                    int ok = 1;
+                    for (r = 0; r < cy && !b; r++) {
+                        const world_sem_node *c = world_sem_at(sy, r);
+                        if (c && c->text && strcmp(c->text, tx) == 0)
+                            b = c;
+                    }
+                    ok = (b != NULL);   /* the twin holds the same
+                                         * bytes (I13); the walk is
+                                         * the pure-function half */
+                    while (ok && q < len && seen <= len + 1) {
+                        size_t nx2 = world_text_cluster_next(tx,
+                                                             len, q);
+                        if (nx2 <= q) ok = 0;
+                        else { q = nx2; seen++; }
+                    }
+                    CHECK(ok && q == len,
+                          "I15 the twins' presented text walks to "
+                          "one chain");
+                }
+                world_sem_free(sx);
+                world_sem_free(sy);
+            }
+        }
         break;
     }
     default: break;

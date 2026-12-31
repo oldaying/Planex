@@ -9,7 +9,7 @@ Planex's entire architecture is one kernel: an append-only, attested ledger of a
 ## Module map
 
 ```
-include/planex/world.h     The whole public face (~100 public functions, law groups [L1]..[L8])
+include/planex/world.h     The whole public face (~104 public functions, law groups [L1]..[L8])
 src/world/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
                           compaction (world_compact, the epoch, the undo floor)
 src/world/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
@@ -26,7 +26,7 @@ src/world/restore.c        L2's persistence half: replay an archive through the 
                          gate (ADR-0103) — dump . restore = identity
 src/world/world.c          K1/K2/K4 (ADR-0114): the world fold, the turn, the vocabulary
 src/world/settle.c         K3 (ADR-0114): the tracked reader, derives, settlement
-tests/test_world.c         The 280-law battery
+tests/test_world.c         The 291-law battery
 examples/world_counter.c   The canonical tour (+ committed golden)
 examples/world_pixels.c    The pixel tour (+ committed golden)
 examples/world_session.c     The world tour (ADR-0114; + committed golden)
@@ -79,4 +79,4 @@ The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are
 
 ## The verification architecture
 
-The battery (280 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (291 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

@@ -3976,6 +3976,248 @@ int main(void)
         world_close(a);
     }
 
+    /* ---- Law 5's text half: grapheme positions (ADR-0126) -------
+     * The canonical text unit is the extended grapheme cluster
+     * (UAX #29); the conformance target is the official test file
+     * itself — every mark, every walk, on all its lines. */
+    {
+        typedef struct {
+            long lines, positions, mismatch, fwd_fail, bwd_fail;
+        } gcb_stats;
+        gcb_stats st = {0, 0, 0, 0, 0};
+        int gcb_open = 0;
+        char gver[64] = "";
+        /* the repo root when make runs the battery, the parent when
+         * the coverage union runs it from build-cov — one fixture,
+         * two honest entry points */
+        FILE *gcb = fopen("tests/fixtures/GraphemeBreakTest.txt", "r");
+        char gline[1024];
+        if (!gcb)
+            gcb = fopen("../tests/fixtures/GraphemeBreakTest.txt", "r");
+        if (gcb) gcb_open = 1;
+        while (gcb_open && fgets(gline, sizeof gline, gcb)) {
+            unsigned char buf[64 * 4 + 4];
+            size_t offs[128], bpos[129], pos[129];
+            int mark[129];
+            int n = 0, bn = 0, i;
+            char *cut;
+            char *tok;
+            for (cut = gline; *cut; cut++)
+                if (*cut == '#' || *cut == '\t') { *cut = 0; break; }
+            tok = strtok(gline, " \r\n");
+            if (!tok) continue;
+            for (; tok; tok = strtok(NULL, " \r\n")) {
+                if ((unsigned char)tok[0] == 0xC3 &&
+                    (unsigned char)tok[1] == 0xB7) {
+                    mark[n] = 1;                    /* the ÷ mark */
+                } else if ((unsigned char)tok[0] == 0xC3 &&
+                           (unsigned char)tok[1] == 0x97) {
+                    mark[n] = 0;                    /* the × mark */
+                } else {
+                    unsigned long cp = strtoul(tok, NULL, 16);
+                    size_t at = n ? offs[n - 1] : 0;
+                    if (n >= 128) break;            /* the fixture's
+                                                 * longest line is
+                                                 * far shorter; the
+                                                 * guard is the parse
+                                                 * staying a law,
+                                                 * not a crash */
+                    if (cp < 0x80) {
+                        buf[at] = (unsigned char)cp;
+                        offs[n] = at + 1;
+                    } else if (cp < 0x800) {
+                        buf[at] = (unsigned char)(0xC0 | (cp >> 6));
+                        buf[at + 1] = (unsigned char)(0x80 | (cp & 0x3F));
+                        offs[n] = at + 2;
+                    } else if (cp < 0x10000) {
+                        buf[at] = (unsigned char)(0xE0 | (cp >> 12));
+                        buf[at + 1] =
+                            (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+                        buf[at + 2] =
+                            (unsigned char)(0x80 | (cp & 0x3F));
+                        offs[n] = at + 3;
+                    } else {
+                        buf[at] = (unsigned char)(0xF0 | (cp >> 18));
+                        buf[at + 1] =
+                            (unsigned char)(0x80 | ((cp >> 12) & 0x3F));
+                        buf[at + 2] =
+                            (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+                        buf[at + 3] = (unsigned char)(0x80 | (cp & 0x3F));
+                        offs[n] = at + 4;
+                    }
+                    n++;
+                    continue;
+                }
+            }
+            if (n == 0) continue;
+            mark[n] = 1;                            /* eot is a mark
+                                                     * (GB2) */
+            st.lines++;
+            {
+                size_t blen = offs[n - 1];
+                size_t p = 0;
+                int broke = 0;
+                for (i = 0; i <= n; i++)
+                    pos[i] = (i == 0) ? 0 : offs[i - 1];
+                for (i = 0; i <= n; i++) {
+                    st.positions++;
+                    if ((world_text_is_boundary((const char *)buf,
+                            blen, pos[i]) ? 1 : 0) != mark[i])
+                        st.mismatch++;
+                }
+                for (i = 0; i <= n; i++)
+                    if (mark[i]) bpos[bn++] = pos[i];
+                for (i = 1; i < bn && !broke; i++) {
+                    size_t q = world_text_cluster_next(
+                        (const char *)buf, blen, p);
+                    if (q != bpos[i]) { broke = 1; st.fwd_fail++; }
+                    else p = q;
+                }
+                if (!broke && p != blen) st.fwd_fail++;
+                p = blen;
+                broke = 0;
+                for (i = bn - 2; i >= 0 && !broke; i--) {
+                    size_t q = world_text_cluster_prev(
+                        (const char *)buf, blen, p);
+                    if (q != bpos[i]) { broke = 1; st.bwd_fail++; }
+                    else p = q;
+                }
+                if (!broke && p != 0) st.bwd_fail++;
+            }
+        }
+        if (gcb) {
+            rewind(gcb);
+            while (fgets(gline, sizeof gline, gcb)) {
+                if (strncmp(gline, "# GraphemeBreakTest-", 20) == 0) {
+                    sscanf(gline + 20, "%63[0-9.]", gver);
+                    {
+                        size_t vl = strlen(gver);
+                        while (vl > 0 && gver[vl - 1] == '.')
+                            gver[--vl] = 0;
+                    }
+                    break;
+                }
+            }
+            fclose(gcb);
+        }
+        LAW("L5.61 the UAX #29 conformance law: every mark of every "
+            "line of the official GraphemeBreakTest.txt agrees with "
+            "world_text_is_boundary (the pair rules GB3-GB999, the "
+            "Hangul matrix, RI parity, the emoji ZWJ chain, and the "
+            "aksara conjunct GB9c included)",
+            gcb_open && st.lines > 1000 && st.positions > 3000 &&
+            st.mismatch == 0);
+        LAW("L5.62 the forward walk law: cluster_next from sot "
+            "visits EXACTLY the ÷ positions of every fixture line "
+            "(the walk ends at eot)",
+            st.fwd_fail == 0);
+        LAW("L5.63 the backward walk law: cluster_prev from eot "
+            "visits exactly the ÷ positions in reverse (the inverse "
+            "walk ends at sot)",
+            st.bwd_fail == 0);
+        LAW("L5.69 the version-pin law: the kernel's claim about its "
+            "own table equals the fixture file's own header version "
+            "— a Unicode refresh is a deliberate, visible commit",
+            gver[0] != 0 &&
+            strcmp(gver, world_text_unicode_version()) == 0);
+        LAW("L5.64 the ends law (GB1/GB2): sot and eot are "
+            "boundaries of every text, and the empty text's single "
+            "position is one",
+            world_text_is_boundary("a", 1, 0) &&
+            world_text_is_boundary("a", 1, 1) &&
+            world_text_is_boundary("", 0, 0) &&
+            world_text_is_boundary("\xC3\xA9", 2, 0) &&
+            world_text_is_boundary("\xC3\xA9", 2, 2));
+        LAW("L5.65 the codepoint-split law: a position that splits "
+            "a UTF-8 sequence is never a cluster boundary (the "
+            "address is the byte, the unit is the cluster, but the "
+            "CODEPOINT is never cut)",
+            !world_text_is_boundary("\xC3\xA9", 2, 1) &&
+            !world_text_is_boundary("a\xF0\x9F\x8E\x89", 5, 2) &&
+            !world_text_is_boundary("a\xF0\x9F\x8E\x89", 5, 3) &&
+            !world_text_is_boundary("a\xF0\x9F\x8E\x89", 5, 4) &&
+            world_text_is_boundary("a\xF0\x9F\x8E\x89", 5, 1) &&
+            world_text_is_boundary("a\xF0\x9F\x8E\x89", 5, 5));
+        LAW("L5.66 the Hangul pair matrix (GB6-GB8): V joins T and "
+            "LV joins T (the Unicode 16 shape); V breaks before LV; "
+            "LVT and T join T; L breaks before T",
+            !world_text_is_boundary("\xE1\x85\xA0\xE1\x86\xA8", 6, 3) &&
+            !world_text_is_boundary("\xEA\xB0\x80\xE1\x86\xA8", 6, 3) &&
+            world_text_is_boundary("\xE1\x85\xA0\xEA\xB0\x80", 6, 3) &&
+            !world_text_is_boundary("\xEA\xB0\x81\xE1\x86\xA8", 6, 3) &&
+            !world_text_is_boundary("\xE1\x86\xA8\xE1\x86\xA8", 6, 3) &&
+            world_text_is_boundary("\xE1\x84\x80\xE1\x86\xA8", 6, 3));
+        LAW("L5.67 the conjunct law (GB9c): a Linker between "
+            "consonants joins the aksara (one cluster), a Linker "
+            "with no consonant before it breaks before the "
+            "consonant, and a non-linker Extend does NOT conjunct",
+            !world_text_is_boundary(
+                "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xA4", 9, 3) &&
+            !world_text_is_boundary(
+                "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xA4", 9, 6) &&
+            !world_text_is_boundary(
+                "\x61\xE0\xA5\x8D\xE0\xA4\xA4", 7, 1) &&
+            world_text_is_boundary(
+                "\x61\xE0\xA5\x8D\xE0\xA4\xA4", 7, 4) &&
+            world_text_is_boundary(
+                "\xE0\xA4\x95\xCC\x88\xE0\xA4\xA4", 8, 5));
+        LAW("L5.68 the invalid-byte degrade law: a truncated or "
+            "invalid sequence is one byte, one cluster — the walk "
+            "never stalls, always reaches the end",
+            world_text_cluster_next("\xE0\xA4", 2, 0) == 2 &&
+            world_text_cluster_next("\xFF\xFF\xFF", 3, 0) == 1 &&
+            world_text_cluster_prev("\xFF\xFF\xFF", 3, 3) == 2 &&
+            world_text_cluster_next("\xE0\xA4", 2, 1) == 2);
+        LAW("L5.70 the degenerate-contract law: NULL answers "
+            "false, a position past len answers false and clamps "
+            "on the backward walk, and the ends are what the "
+            "cluster walks return there",
+            !world_text_is_boundary(NULL, 5, 2) &&
+            !world_text_is_boundary("abc", 3, 4) &&
+            world_text_cluster_next(NULL, 0, 0) == 0 &&
+            world_text_cluster_prev("abc", 3, 5) == 2 &&
+            world_text_cluster_next("abc", 3, 3) == 3 &&
+            world_text_cluster_prev("abc", 3, 0) == 0);
+        {
+            /* the composed walk: one string exercising every rule
+             * family — Latin+combining, conjunct, flag pair, emoji
+             * ZWJ chain, V+T run — its cluster starts, forward and
+             * backward, are hand-computed offsets */
+            static const unsigned char ws[] =
+                "e\xCC\x81"
+                "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xA4"
+                "\xF0\x9F\x87\xA9\xF0\x9F\x87\xAA"
+                "\xE2\x9D\xA4\xEF\xB8\x8F\xE2\x80\x8D\xF0\x9F\x94\xA5"
+                "\xE1\x85\xA0\xE1\x86\xA8"
+                "z";
+            static const size_t chain[] = {0, 3, 12, 20, 33, 39, 40};
+            size_t blen = sizeof(ws) - 1;
+            size_t p = 0;
+            size_t k;
+            int ok = 1;
+            for (k = 1; k < 7 && ok; k++) {
+                size_t q = world_text_cluster_next(
+                    (const char *)ws, blen, p);
+                if (q != chain[k]) ok = 0;
+                else p = q;
+            }
+            if (p != blen) ok = 0;
+            p = blen;
+            for (k = 6; k-- > 0 && ok;) {
+                size_t q = world_text_cluster_prev(
+                    (const char *)ws, blen, p);
+                if (q != chain[k]) ok = 0;
+                else p = q;
+            }
+            if (p != 0) ok = 0;
+            LAW("L5.71 the composed-walk law: one string exercising "
+                "every rule family — the forward chain from sot is "
+                "exactly its cluster starts, and the backward chain "
+                "from eot is the same reversed",
+                ok);
+        }
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

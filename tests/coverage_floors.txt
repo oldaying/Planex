@@ -17,4 +17,8 @@ src/world/semantics.c 1
 #   construction (a node's parent precedes it in the flat
 #   frame; ghosts left with their subtrees) — registered,
 #   not covered away
+src/world/textpos.c 2
+#   cluster_next/prev's post-loop returns: unreachable by
+#   construction — every path inside the walk loop returns (the
+#   guard is the function's total shape, kept deliberately)
 src/world/world.c 7

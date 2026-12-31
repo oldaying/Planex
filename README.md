@@ -22,13 +22,13 @@ cmake --build build --config Release
 ./build/world_counter                # the world kernel's canonical tour — eight laws, one counter
 ./build/world_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
 ./build/world_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102; the win32 twin builds on Windows, ADR-0112)
-./build/test_world                  # the 280-law battery
+./build/test_world                  # the 291-law battery
 ```
 
 Zero external dependencies. The canonical tour is stdout-only; the pixel tour renders the same committed frames to a software raster and (optionally) a 24-bit BMP file — the frame entry's payload is the complete recipe for the pixels (the declared-visuals law, ADR-0099). The canonical tour prints the whole visible ledger at the end: every frame, command, machine transition, and promise, wall time excluded (the determinism contract).
 
 ```bash
-make test_world                      # the 280-law battery, make track
+make test_world                      # the 291-law battery, make track
 make check-examples                 # the tour vs its committed golden
 make check-build-sync               # both build systems agree with the tree
 ```
@@ -57,7 +57,7 @@ world_commit(a, "count.inc", "{}", &cmd, 1, WORLD_HUMAN, NULL);
 /* undo rolls the increment, the machine phases, and the promises back — one cursor */
 ```
 
-The full API is [world.h](include/planex/world.h) — one header, ~100 public functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-29-world-session-comparison.md) records how the world kernel, its Acta predecessor, and the mainstream GUI libraries differ (the [first edition](docs/research/2026-12-27-acta-comparison.md) covers the legacy surface too).
+The full API is [world.h](include/planex/world.h) — one header, ~104 public functions, every law's group marked `[L1]..[L8]`. The [API reference](docs/reference/api.md) documents it function by function; [the multi-dimensional comparison](docs/research/2026-12-29-world-session-comparison.md) records how the world kernel, its Acta predecessor, and the mainstream GUI libraries differ (the [first edition](docs/research/2026-12-27-acta-comparison.md) covers the legacy surface too).
 
 ---
 
@@ -97,7 +97,7 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 ```bash
 cmake -B build
 cmake --build build --config Release
-make test    # the 280-law battery (make track)
+make test    # the 291-law battery (make track)
 ```
 
 No backend matrix, no optional dependencies: the world kernel is portable C17 (libc only — not even `-lm`), verified on Linux, Windows (MSVC `/WX`), and the sanitizers. The raster channel (v0.12.0, ADR-0099) covers pixels on every platform the battery runs on; the window tour (v0.13.2, ADR-0102) presents the raster on a real X11 window where X11 exists (built conditionally — the consumer pattern); win32/cocoa are the registered next legs.

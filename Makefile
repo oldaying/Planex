@@ -36,7 +36,7 @@ CFLAGS  += $(CFLAGS_EXTRA)
 DEPFLAGS = -MMD -MP
 LDFLAGS ?=
 
-# The world kernel: eight files, zero external dependencies (C17
+# The world kernel: ten files, zero external dependencies (C17
 # libc; the only floating-point surface is the raster's rect
 # containment — still no -lm). ADR-0099 added the pixel channel;
 # ADR-0103 added the persistence half (restore); ADR-0114 added
@@ -44,8 +44,8 @@ LDFLAGS ?=
 CORE_SRCS = $(SRC_DIR)/world/core.c $(SRC_DIR)/world/behavior.c \
 		    $(SRC_DIR)/world/present.c $(SRC_DIR)/world/protocol.c \
 		    $(SRC_DIR)/world/raster.c $(SRC_DIR)/world/restore.c \
-		    $(SRC_DIR)/world/semantics.c $(SRC_DIR)/world/world.c \
-		    $(SRC_DIR)/world/settle.c
+		    $(SRC_DIR)/world/semantics.c $(SRC_DIR)/world/textpos.c \
+		    $(SRC_DIR)/world/world.c $(SRC_DIR)/world/settle.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # The examples (the canonical tour + the pixel tour + the window
@@ -359,6 +359,15 @@ coverage: coverage-union
 
 check-coverage: coverage-union
 	@./scripts/check_coverage_floor.sh --check
+
+# The include the header comment promised: every core object's .d,
+# so an EDITED HEADER rebuilds its dependents. The promise was
+# written and never kept — the stale-object symptom was absorbed as
+# the house rule "rm -rf build after touching world_internal.h".
+# The version-pin law (L5.69) caught it for real: a header restored
+# by the mutation baseline rode a stale, mutant-baked object; with
+# the include, the restore rebuilds like any other edit.
+-include $(CORE_OBJS:.o=.d) $(COV_OBJS:.o=.d)
 
 clean:
 	rm -rf $(BUILD) $(COV_DIR)
