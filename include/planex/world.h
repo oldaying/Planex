@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.22.3 — the architecture face (v9 architecture line,
+ * Status: v0.23.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,13 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.23.0 (ADR-0123): the semantics channel — law 5's non-visual
+ * half finally exists: a semantics snapshot derived from the
+ * committed frame (world_semantics; name/role/text/value/rect/
+ * object/states, a closed WORLD_STATE_* vocabulary), the change
+ * stream as law 4's readout expressed in paths (world_sem_changes),
+ * and the affordance query on a snapshot row (world_sem_actions).
+ * A pure projection — no second tree, the world untouched.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -164,8 +171,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 22
-#define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.22.3"
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.23.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -525,6 +532,105 @@ const world_node *world_hit(const world *a, double x, double y);
 /* The node's identity path, borrowed ("/app/row/btn-inc" style). */
 const char *world_node_path(const world_node *n);
 
+/* The world session's object identity (K1): declared early — the
+ * semantics channel (below) and K1 both name it. 1.. kernel-minted;
+ * NEVER reused. */
+typedef long long world_obj_id;
+
+/* ---- Law 5, the semantics channel (ADR-0123): the non-visual
+ * half of "one tree, every channel" ------------------------------- */
+
+/* The channel derives its semantics from the committed frame — the
+ * same bytes every other channel reads. Nothing new enters the
+ * world; the snapshot is a projection, not a store (the same law
+ * the raster obeys): L5's declared-semantics rule says the channel
+ * invents nothing that is not in the frame.
+ *
+ * The closed STATE vocabulary: a state is a node flag whose KEY is
+ * one of these (the value is not interpreted — presence declares
+ * the state). A key outside the list stays a plain flag: the
+ * vocabulary is closed by law, so the mapping table a platform
+ * adapter needs is data, not kernel state. */
+#define WORLD_STATE_CHECKED   (1u << 0)   /* flag "checked"  */
+#define WORLD_STATE_SELECTED  (1u << 1)   /* flag "selected" */
+#define WORLD_STATE_EXPANDED  (1u << 2)   /* flag "expanded" */
+#define WORLD_STATE_DISABLED  (1u << 3)   /* flag "disabled" */
+#define WORLD_STATE_BUSY      (1u << 4)   /* flag "busy"     */
+#define WORLD_STATE_FOCUSED   (1u << 5)   /* flag "focused" */
+#define WORLD_STATE_READONLY  (1u << 6)   /* flag "readonly" */
+#define WORLD_STATE_INVALID   (1u << 7)   /* flag "invalid"  */
+#define WORLD_STATE_REQUIRED  (1u << 8)   /* flag "required" */
+#define WORLD_STATE_PRESSED   (1u << 9)   /* flag "pressed"  */
+
+/* One snapshot row. Every string is owned by the snapshot; the
+ * object binding (K5) is carried because the ACTION queries need
+ * it — the frame's own serialization does not carry object ids,
+ * so this field is pinned by its own law, not the byte-equality
+ * law. parent is the row's index in the snapshot (-1 for the
+ * root): the tree a platform adapter walks. */
+typedef struct {
+    const char *path;      /* identity — survives rebuilds */
+    const char *role;
+    const char *name;      /* the "label" flag when present, else the text */
+    const char *text;      /* NULL when the node carries none */
+    double      value;     /* valid when has_value */
+    bool        has_value;
+    double      x, y, w, h;/* valid when has_rect */
+    bool        has_rect;
+    world_obj_id object;   /* 0 = a plain node; >0 presents this object */
+    unsigned    states;   /* WORLD_STATE_* bits */
+    int         parent;   /* snapshot index, -1 = root */
+} world_sem_node;
+
+typedef struct world_sem world_sem;   /* the snapshot; caller owns */
+
+/* The semantics snapshot of the last committed frame: one row per
+ * node the frame shows, in tree order (a ghost node left the frame
+ * already — the same rule every walk obeys). A pure function of the
+ * committed frame: NULL before the first world_frame_end or on
+ * allocation failure (either way the world is byte-identical —
+ * taking a snapshot mutates nothing). */
+world_sem *world_semantics(const world *a);
+void       world_sem_free(world_sem *s);
+size_t     world_sem_count(const world_sem *s);
+const world_sem_node *world_sem_at(const world_sem *s, size_t i);
+
+/* The snapshot's canonical text: one JSON line per node, the fields
+ * the channel carries, deterministic (goldens and diffs ride these
+ * bytes — the same discipline as world_dump/world_serialize). The
+ * call builds the text into the snapshot's own buffer: valid until
+ * the next serialize call on it or its free; a rebuild is
+ * byte-identical. NULL on allocation failure (the rows intact). */
+const char *world_sem_serialize(world_sem *s);
+
+/* The change stream: the last frame's repair readout expressed as
+ * paths. The stream IS law 4's readout — the same pair of frame
+ * tables the readout was computed against, diffed by path: the
+ * added/removed/changed counts equal world_trace_last's fields by
+ * law. When the base table is gone (compaction folded it, or undo
+ * moved the cursor past it) the stream is empty — the same residual
+ * A8 records for the readout itself. Entries are written to out (up
+ * to max); paths are kernel-owned copies, borrowed until the next
+ * world_sem_changes call on this world. Returns the total count
+ * (may exceed max); 0 when the stream is empty or allocation
+ * failed (the world untouched either way). */
+typedef enum {
+    WORLD_SEM_ADDED, WORLD_SEM_REMOVED, WORLD_SEM_CHANGED
+} world_sem_change_kind;
+typedef struct {
+    const char *path;
+    world_sem_change_kind kind;
+} world_sem_change;
+size_t world_sem_changes(const world *a, world_sem_change *out,
+                         size_t max);
+
+/* What the row's object affords NOW — K4's fold, never a copy:
+ * world_sem_actions == world_affordances(object) for an object row,
+ * 0 for a plain row (no object, no actions). Verbs are borrowed
+ * from the type's table, as world_affordances' are. */
+size_t world_sem_actions(const world *a, const world_sem_node *n,
+                         const char **out, size_t max);
+
 /* ---- Law 5, the pixel channel: the software raster (ADR-0099) --- */
 
 /* The display channel of law 5: a deterministic software raster
@@ -715,8 +821,6 @@ world_protocol *world_protocol_adopt(world *a, world_seq open_seq);
  * K1.x/K2.x/K3.x/K4.x and the mutation baseline M16/M17. */
 
 /* ---- K1: the world of objects ------------------------------------ */
-
-typedef long long world_obj_id;   /* 1.. kernel-minted; NEVER reused */
 
 /* Create a typed object through the single gate — exactly one
  * "world.create" entry {"id":N,"type":...,"fields":...}. The id is

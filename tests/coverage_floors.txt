@@ -12,4 +12,9 @@ src/world/protocol.c 0
 src/world/raster.c 2
 src/world/restore.c 3
 src/world/settle.c 0
+src/world/semantics.c 1
+#   the parent lookup's not-found arm: unreachable by
+#   construction (a node's parent precedes it in the flat
+#   frame; ghosts left with their subtrees) — registered,
+#   not covered away
 src/world/world.c 7

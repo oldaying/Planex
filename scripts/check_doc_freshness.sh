@@ -465,12 +465,15 @@ case "$mode" in
     # Violation 5: header-status self-contradiction.
     sed -i 's/^ \* Status: v[0-9.]*/ * Status: v0.0.1/' "$TMP/$HEADER_REL"
     # Violation 6: a stale LAW-count claim (the architecture page's
-    # "(N laws," — the phrase the first form of check 7 missed).
-    sed -i 's/(239 laws,/(236 laws,/' "$TMP/docs/concepts/state/architecture.md"
-    # Violation 7: a stale FUNCTION-count claim.
-    sed -i 's/~90 public functions/~50 public functions/' "$TMP/README.md"
-    # Violation 8: a census row that outlived its artifact.
-    sed -i 's/| Public functions (declaration lines in the public header) | 90 |/| Public functions (declaration lines in the public header) | 91 |/' \
+    # "(N laws," — the phrase the first form of check 7 missed). The
+    # pattern is value-agnostic: whatever today's count is, it
+    # becomes 239 (a count that was true once and is not now — the
+    # drift class itself, not one instance of it).
+    sed -i -E 's/\([0-9]+ laws,/(239 laws,/' "$TMP/docs/concepts/state/architecture.md"
+    # Violation 7: a stale FUNCTION-count claim (same stance).
+    sed -i -E 's/~[0-9]+ public functions/~50 public functions/' "$TMP/README.md"
+    # Violation 8: a census row that outlived its artifact (same stance).
+    sed -i -E 's/^\| Public functions \(declaration lines in the public header\) \| [0-9]+ \|/| Public functions (declaration lines in the public header) | 91 |/' \
         "$TMP/docs/reference/testing.md"
     # Violation 9: a public declaration the API reference stops naming.
     sed -i 's/`size_t world_len(const world \*a)`/`size_t world_len_of(const world *a)`/' \

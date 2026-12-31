@@ -36,6 +36,10 @@ void  world_buf_puts(world_buf *b, const char *s);
 void  world_buf_putc(world_buf *b, char c);
 void  world_buf_printf(world_buf *b, const char *fmt, ...);
 void  world_buf_free(world_buf *b);
+void  world__json_escape(world_buf *b, const char *s);
+
+/* the ONE escaping rule behind every channel's bytes (present.c;
+ * semantics.c serializes with it too — ADR-0123) */
 
 /* string helpers (world_strdup(NULL) is NULL, like the surface's) */
 char *world_strdup(const char *s);
@@ -133,6 +137,20 @@ world_seq world__member_stamp(const world *a, int provisional);
 /* The vocabulary lookup (K4): the type def, or NULL. */
 const world_type_def *world__type_find(const world *a, const char *type);
 
+/* The change stream's material (ADR-0123; present.c owns the fsig
+ * tables, semantics.c owns the scratch). Diffs the frame table at
+ * `to` against the base table at `from` (from == 0: no base —
+ * every row of `to` counts ADDED, exactly as the readout counted),
+ * copying each change's path + kind into the world's sem scratch.
+ * Returns the total change count; 0 when either table is gone (a
+ * folded/GC'd base is the registered residual) or a copy failed
+ * (the scratch emptied — the stream reads empty, the world
+ * untouched). */
+size_t world__fsig_diff(const world *a, world_seq to, world_seq from);
+
+/* the semantics channel's teardown (semantics.c) */
+void world__close_semantics(world *a);
+
 /* Restore resync: raise the mint past every world.create id in
  * the VISIBLE prefix (restored identity must not collide). */
 void world__resync_mint(world *a);
@@ -219,6 +237,14 @@ struct world {
      * the layout, the storage, and the teardown. */
     struct world_fsig *fsigs;
     size_t            nfsig, capfsig;
+
+    /* law 5's semantics channel (ADR-0123): the change stream's
+     * scratch — path copies + their kinds, owned here (semantics.c
+     * frees them at close), borrowed by the caller until the next
+     * world_sem_changes call on this world. */
+    char **sem_paths;
+    world_sem_change_kind *sem_kinds;
+    size_t nsem_paths, capsem_paths;
 
     /* law 6: mounts (machine, path) — the declared affordances */
     struct world_mount {

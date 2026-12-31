@@ -174,7 +174,9 @@ const char *world_node_path(const world_node *n)
 
 /* ================= serialization (one render, every channel) ====== */
 
-static void json_escape(world_buf *b, const char *s)
+/* the ONE escaping rule (ADR-0123: semantics.c serializes with
+ * it too — one rule behind every channel's bytes) */
+void world__json_escape(world_buf *b, const char *s)
 {
     const unsigned char *p = (const unsigned char *)s;
     for (; *p; p++) {
@@ -292,13 +294,13 @@ static void serialize_node(world_buf *b, const world_node *n)
 {
     int i;
     world_buf_puts(b, "{\"role\":\"");
-    json_escape(b, n->role);
+    world__json_escape(b, n->role);
     world_buf_puts(b, "\",\"name\":\"");
-    json_escape(b, n->name);
+    world__json_escape(b, n->name);
     world_buf_puts(b, "\"");
     if (n->text) {
         world_buf_puts(b, ",\"text\":\"");
-        json_escape(b, n->text);
+        world__json_escape(b, n->text);
         world_buf_putc(b, '"');
     }
     if (n->has_value)
@@ -311,9 +313,9 @@ static void serialize_node(world_buf *b, const world_node *n)
         for (i = 0; i < n->nflags; i++) {
             if (i) world_buf_putc(b, ',');
             world_buf_putc(b, '"');
-            json_escape(b, n->flag_keys[i]);
+            world__json_escape(b, n->flag_keys[i]);
             world_buf_puts(b, "\":\"");
-            json_escape(b, n->flag_vals[i]);
+            world__json_escape(b, n->flag_vals[i]);
             world_buf_putc(b, '"');
         }
         world_buf_putc(b, '}');
@@ -415,6 +417,126 @@ struct world_fsig {
     sigrow  *rows;     /* sorted by path, n of them */
     size_t   n;
 };
+
+/* ---- the semantics channel's change stream (ADR-0123) -----------
+ * The readout's own pair of tables, diffed by path: the added/
+ * removed/changed counts the trace carries are these rows' counts —
+ * the stream IS the readout. The paths and kinds are copied into
+ * the world's scratch (semantics.c owns its lifetime); the tables
+ * stay present.c's. */
+
+/* the same visibility the readout's own base lookup applies: a
+ * table is a frame the VISIBLE prefix still claims ((base, cursor]);
+ * a table folded into the epoch or truncated by undo answers gone —
+ * the change stream is empty there, the residual A8 records for the
+ * readout itself */
+static struct world_fsig *fsig_find(const world *a, world_seq seq)
+{
+    size_t i;
+    if (seq == 0) return NULL;
+    for (i = 0; i < a->nfsig; i++)
+        if (a->fsigs[i].seq == seq &&
+            (world_seq)a->base < seq && seq <= (world_seq)a->cursor)
+            return &a->fsigs[i];
+    return NULL;
+}
+
+/* append one change to the scratch; 0 on a refused copy (the caller
+ * empties the scratch and answers 0 — the stream reads empty, the
+ * world untouched) */
+static int sem_scratch_add(world *a, const char *path,
+                          world_sem_change_kind kind)
+{
+    if (a->nsem_paths == a->capsem_paths) {
+        size_t ncap = a->capsem_paths ? a->capsem_paths * 2 : 16;
+        char **np = (char **)realloc(a->sem_paths, ncap * sizeof(*np));
+        world_sem_change_kind *nk;
+        if (!np) return 0;
+        a->sem_paths = np;
+        nk = (world_sem_change_kind *)realloc(a->sem_kinds,
+                                               ncap * sizeof(*nk));
+        if (!nk) return 0;
+        a->sem_kinds = nk;
+        a->capsem_paths = ncap;
+    }
+    a->sem_paths[a->nsem_paths] = world_strdup(path);
+    if (!a->sem_paths[a->nsem_paths]) return 0;
+    a->sem_kinds[a->nsem_paths] = kind;
+    a->nsem_paths++;
+    return 1;
+}
+
+static void sem_scratch_clear(world *a)
+{
+    size_t i;
+    for (i = 0; i < a->nsem_paths; i++) free(a->sem_paths[i]);
+    a->nsem_paths = 0;    /* the arrays stay: the next call reuses them */
+}
+
+size_t world__fsig_diff(const world *a_const, world_seq to, world_seq from)
+{
+    world *a = (world *)a_const;   /* the scratch is the one mutable
+                                    * thing this touches (the scratch
+                                    * discipline: borrowed until the
+                                    * next call) */
+    const struct world_fsig *t_to, *t_from;
+    size_t total = 0;
+    size_t i, j;
+
+    t_to = fsig_find(a, to);
+    if (!t_to) { sem_scratch_clear(a); return 0; }
+    /* a base that is REQUESTED but gone (folded into the epoch, or
+     * truncated by an undo past it) is NOT "no base": the readout
+     * computed against it is history the visible prefix no longer
+     * claims — the stream reads EMPTY (the A8 residual), never a
+     * freshly invented all-added stream */
+    if (from != 0 && !fsig_find(a, from)) {
+        sem_scratch_clear(a);
+        return 0;
+    }
+    t_from = fsig_find(a, from);   /* NULL now only when from == 0 */
+
+    sem_scratch_clear(a);
+    i = j = 0;
+    for (;;) {
+        int c;
+        if (t_from) {
+            if (i >= t_from->n && j >= t_to->n) break;
+            if (i >= t_from->n) c = 1;       /* only new rows remain */
+            else if (j >= t_to->n) c = -1;   /* only old rows remain */
+            else c = strcmp(t_from->rows[i].path, t_to->rows[j].path);
+        } else {
+            if (j >= t_to->n) break;
+            c = 1;                            /* no base: all added,
+                                                * exactly as the readout
+                                                * counted the first
+                                                * frame */
+        }
+        if (c == 0) {
+            if (t_from->rows[i].sig != t_to->rows[j].sig) {
+                total++;
+                if (!sem_scratch_add(a, t_to->rows[j].path,
+                                    WORLD_SEM_CHANGED)) goto fail;
+            }
+            i++; j++;
+        } else if (c < 0) {
+            total++;
+            if (!sem_scratch_add(a, t_from->rows[i].path,
+                                WORLD_SEM_REMOVED)) goto fail;
+            i++;
+        } else {
+            total++;
+            if (!sem_scratch_add(a, t_to->rows[j].path,
+                                 WORLD_SEM_ADDED)) goto fail;
+            j++;
+        }
+    }
+    return total;
+
+fail:
+    sem_scratch_clear(a);
+    return 0;
+}
 
 /* free one table's storage (paths + the row array) */
 static void fsig_free_one(struct world_fsig *t)

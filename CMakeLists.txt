@@ -16,7 +16,7 @@
 #          ctest --test-dir build     # the battery + the instruments
 
 cmake_minimum_required(VERSION 3.16)
-project(planex VERSION 0.22.3 LANGUAGES C)
+project(planex VERSION 0.23.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -43,6 +43,7 @@ add_library(planex_lib STATIC
     src/world/present.c
     src/world/protocol.c
     src/world/raster.c
+    src/world/semantics.c
     src/world/restore.c
     src/world/world.c
     src/world/settle.c

@@ -1,8 +1,8 @@
 # API Reference
 
-> **Applies to**: v0.22.3 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.23.0 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
-> The whole public face is one header — [world.h](../../include/planex/world.h) — ~90 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
+> The whole public face is one header — [world.h](../../include/planex/world.h) — ~97 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 
 ---
 
@@ -83,6 +83,21 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | **Region render** | `void world_raster_render_region(const world *a, world_raster *r, int x, int y, int w, int h)` | **ADR-0106.** The same walk as the full render, every write (canvas clear included) clipped to `[x, y, x+w, y+h)`. The region law: inside the region, pixels identical to a full render; outside, untouched. The damage box is the natural region — the window consumer's pattern (L5.20): keep the old raster, region-render the damage, blit the damage. Bounds clip to the raster; an empty region repaints nothing. |
 | Render (ladder) | `void world_raster_render_lod(const world *a, world_raster *r, int x, int y, int w, int h, world_lod lod)` | **ADR-0110: the frame-budget ladder, wired to the channel.** The region `[x,y,w,h]` (`w/h < 0` = whole canvas) rendered at the earned rung: FULL (the declared visuals), REDUCED (fills + a placeholder bar per text line), SKELETAL (bare fills), STALE (nothing — the caller keeps the last raster). Subtrees whose bounds miss the region are culled wholesale. The RUNG is the caller's measurement (`world_budget_decide`); the kernel stays clock-free. |
 | Walked | `int world_raster_walked(const world_raster *r)` | The frugality probe: nodes the last walk visited (a culled subtree's nodes are not). Observability for tests and profilers. |
+
+## [L5] The semantics channel — the non-visual half (ADR-0123)
+
+One tree, every channel: the display channel above has its non-visual twin — a **snapshot** of the last committed frame derived on demand, the **change stream** as law 4's readout expressed in paths, and the **affordance query** on a snapshot row. A projection like the raster: no entry, no store, no cost until asked.
+
+| Function | Signature | Notes |
+|----------|-----------|-------|
+| Snapshot | `world_sem *world_semantics(const world *a)` | One `world_sem_node` per node the last committed frame shows, in tree order (ghost nodes left the frame already): path, role, name, text, value, rect, the object binding, the parent index. Caller owns the snapshot. NULL before the first frame or on allocation failure — either way the world is byte-identical. |
+| Free | `void world_sem_free(world_sem *s)` | Frees the snapshot and every string it owns. |
+| Count / at | `size_t world_sem_count(const world_sem *s)` / `const world_sem_node *world_sem_at(const world_sem *s, size_t i)` | The row count and one row (NULL out of range). |
+| Serialize | `const char *world_sem_serialize(world_sem *s)` | One JSON line per row — deterministic bytes for goldens and diffs. The call builds into the snapshot's own buffer: valid until its next serialize call or its free; a rebuild is byte-identical. NULL on allocation failure (the rows intact). |
+| Changes | `size_t world_sem_changes(const world *a, world_sem_change *out, size_t max)` | **The readout in paths**: the same pair of frame tables law 4's readout was computed against, diffed — the added/removed/changed counts equal `world_trace_last`'s by law. A base table that is gone (compaction folded it, undo truncated it) reads an EMPTY stream — the A8 residual, pinned. Paths are kernel-owned copies, borrowed until the next call on this world. Returns the total count (may exceed max). |
+| Actions | `size_t world_sem_actions(const world *a, const world_sem_node *n, const char **out, size_t max)` | What the row's object affords NOW — exactly `world_affordances(object)` for an object row, 0 for a plain one (K4's fold, never a copy). |
+
+The state vocabulary is CLOSED: `WORLD_STATE_CHECKED`…`WORLD_STATE_PRESSED` (ten states) — a node flag whose KEY is in the list sets its bit (the value is not interpreted); every other flag stays a flag. The name is the `"label"` flag when present, else the text. The platform mapping (role → platform role, state → platform state) is consumer data — the adapter's tables, not kernel state.: nodes the last walk visited (a culled subtree's nodes are not). Observability for tests and profilers. |
 
 ## [L6] Act — typed commands, mounted machines
 
@@ -171,7 +186,7 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 
 ## Verification surface
 
-- `make test_world` — the 239-law battery, one law per claim.
+- `make test_world` — the 258-law battery, one law per claim.
 - `make check-examples` — the stdout tours (canonical + pixel + world + the task board — a real application consuming the whole face) vs their committed goldens; the window tours run in CI on their platforms.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must kill every registered mutant — the census pairs the count (docs/reference/testing.md).
 - `make check-coverage` — the coverage ratchet: the union of every stdout asset, floored by `tests/coverage_floors.txt` (ADR-0121).

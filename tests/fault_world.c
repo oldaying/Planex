@@ -877,6 +877,126 @@ static void s_adopt_post(void *c, int failed)
 
 
 
+/* ---- the semantics channel (ADR-0123): the snapshot's refusal --- */
+
+static world_sem *g_sem;
+static const char *g_semtext;
+
+/* the pair the channel reads: two frames over one changed node, so
+ * the snapshot has rows and the change stream has material */
+static void s_sem_setup(void *c)
+{
+    world_node *rt, *rw;
+    (void)c;
+    g_w = open_three();
+    g_sem = NULL;
+    g_semtext = NULL;
+    rt = world_frame_begin(g_w);
+    rw = world_node_child(rt, "label", "a");
+    world_node_text(rw, "t1");
+    world_node_text(world_node_child(rt, "label", "c"), "t3");
+    (void)world_frame_end(g_w);
+    rt = world_frame_begin(g_w);
+    rw = world_node_child(rt, "label", "a");   /* the CHANGED row */
+    world_node_text(rw, "t2");
+    world_node_flag(rw, "label", "Row");
+    world_node_flag(rw, "checked", "yes");
+    world_node_text(world_node_child(rt, "label", "b"), "t4"); /* ADDED */
+    (void)world_frame_end(g_w);   /* "c" left the frame: REMOVED */
+    g_before = dup_str(world_dump(g_w));
+    g_len0 = world_len(g_w);
+}
+
+static void s_semser_setup(void *c)
+{
+    /* the serialize op's material: a clean snapshot taken WITHOUT
+     * faults (its own refusal is the 'snapshot' scenario's) */
+    s_sem_setup(c);
+    g_sem = world_semantics(g_w);
+}
+
+static void s_sem_op(void *c) { (void)c; g_sem = world_semantics(g_w); }
+static void s_sem_post(void *c, int failed)
+{
+    (void)c;
+    if (failed) {
+        LAW("F26a a refused snapshot answers NULL and leaves the "
+            "world exactly as before (the channel writes nothing)",
+            g_sem == NULL && world_as_before());
+        g_sem = world_semantics(g_w);      /* the clean retry */
+    } else {
+        LAW("F26b a clean snapshot lands: the rows, the label name, "
+            "the closed state",
+            g_sem != NULL && world_sem_count(g_sem) == 3 &&
+            world_sem_at(g_sem, 1) != NULL &&
+            strcmp(world_sem_at(g_sem, 1)->path, "/fault/a") == 0 &&
+            world_sem_at(g_sem, 1)->name != NULL &&
+            strcmp(world_sem_at(g_sem, 1)->name, "Row") == 0 &&
+            world_sem_at(g_sem, 1)->states == WORLD_STATE_CHECKED);
+    }
+    world_sem_free(g_sem);
+    g_sem = NULL;
+}
+
+/* the snapshot's serialization: a refused growth reads NULL, the
+ * rows are intact (the fault battery's own discipline: a channel
+ * never pretends) */
+static void s_semser_op(void *c)
+{
+    (void)c;
+    g_semtext = world_sem_serialize(g_sem);
+}
+static void s_semser_post(void *c, int failed)
+{
+    (void)c;
+    if (failed) {
+        LAW("F27a a refused serialization answers NULL and the "
+            "snapshot's rows are intact (nothing half-written)",
+            g_semtext == NULL && g_sem != NULL &&
+            world_sem_count(g_sem) == 3 && world_as_before());
+        g_semtext = world_sem_serialize(g_sem);
+        LAW("F27b the retry after a refused serialization is whole "
+            "(deterministic rebuild)",
+            g_semtext != NULL &&
+            strstr(g_semtext, "\"name\":\"Row\"") != NULL);
+    } else {
+        LAW("F27c a clean serialization carries the rows",
+            g_semtext != NULL &&
+            strstr(g_semtext, "\"path\":\"/fault/a\"") != NULL &&
+            strstr(g_semtext, "\"path\":\"/fault/b\"") != NULL);
+    }
+    world_sem_free(g_sem);          /* the setup's snapshot: the
+                                      * scenario's own teardown (the
+                                      * sanitizer caught its absence) */
+    g_sem = NULL;
+}
+
+/* the change stream: a refused copy reads empty, the world
+ * untouched */
+static size_t g_nsem;
+static void s_semch_op(void *c)
+{
+    (void)c;
+    g_nsem = world_sem_changes(g_w, NULL, 0);
+}
+static void s_semch_post(void *c, int failed)
+{
+    (void)c;
+    if (failed) {
+        LAW("F28a a refused change stream reads EMPTY (0, never a "
+            "stale count) and leaves the world as before",
+            g_nsem == 0 && world_as_before());
+    } else {
+        LAW("F28b a clean change stream answers the readout's own "
+            "count (the pair is live: a changed row, an added row, "
+            "a removed row)",
+            g_nsem == (size_t)(world_trace_last(g_w)->added +
+                      world_trace_last(g_w)->removed +
+                      world_trace_last(g_w)->changed) &&
+            g_nsem == 3);
+    }
+}
+
 static void run_scenario(const scenario *sc)
 {
     long total, n;
@@ -966,6 +1086,9 @@ int main(void)
         {"unlistable conflict", NULL, s_conf_setup, s_conf_op, s_conf_post},
         {"readers", NULL, s_create_setup, s_read_op, s_read_post},
         {"adoption", NULL, s_adopt_setup, s_adopt_op, s_adopt_post},
+        {"snapshot", NULL, s_sem_setup, s_sem_op, s_sem_post},
+        {"sem serialize", NULL, s_semser_setup, s_semser_op, s_semser_post},
+        {"sem changes", NULL, s_sem_setup, s_semch_op, s_semch_post},
     };
     size_t i;
     for (i = 0; i < sizeof(SCENARIOS) / sizeof(SCENARIOS[0]); i++) {

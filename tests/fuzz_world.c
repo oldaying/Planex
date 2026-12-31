@@ -77,6 +77,11 @@
  *      composes (plus-one over the base), and is clean right
  *      after settle — the derived-on-derived topology the battery
  *      pins in isolation, now drawn under the twin oracle.
+ *   I13 the semantics channel (ADR-0123) — the snapshot is a pure
+ *     projection: twins answer byte-identical snapshots, and the
+ *     change stream's counts equal the readout's accounts (checked
+ *     in the op; the snapshot allocates, so it is op-shaped, not
+ *     every-iteration).
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -356,7 +361,7 @@ static void apply_op(world *x, world *y, world_interactor *mx,
                      world_turn **tx, world_turn **ty,
                      world_obj_id *max_id)
 {
-    unsigned long long op = pick(seed, 22);
+    unsigned long long op = pick(seed, 23);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
@@ -818,6 +823,60 @@ static void apply_op(world *x, world *y, world_interactor *mx,
         CHECK(!world_derive_dirty(x, "total-plus") &&
               !world_derive_dirty(y, "total-plus"),
               "I12 the chain is clean right after settle");
+        break;
+    }
+    case 22: {                           /* L5 (ADR-0123): the
+                                          * semantics snapshot under
+                                          * the twin oracle — the
+                                          * channel must be a pure
+                                          * projection: identical
+                                          * committed frames answer
+                                          * identical bytes (I13),
+                                          * and the change stream
+                                          * must match the readout
+                                          * (the same pair of frame
+                                          * tables) */
+        world_sem *sx = world_semantics(x);
+        world_sem *sy = world_semantics(y);
+        CHECK((sx == NULL) == (sy == NULL),
+              "twin snapshots agree on emptiness (I13)");
+        if (sx && sy) {
+            const char *txs = world_sem_serialize(sx);
+            const char *tys = world_sem_serialize(sy);
+            CHECK(txs && tys && strcmp(txs, tys) == 0,
+                  "I13 twin snapshots byte-identical");
+            {
+                world_sem_change cx[8], cy[8];
+                size_t nx = world_sem_changes(x, cx, 8);
+                size_t ny = world_sem_changes(y, cy, 8);
+                const world_trace *tr = world_trace_last(x);
+                CHECK(nx == ny, "I13 twin change streams agree");
+                if (tr) {
+                    /* the readout is a RECORD of the frame that made
+                     * it; the stream recomputes against the pair of
+                     * frame tables the VISIBLE prefix still claims.
+                     * The pair live (floor < seq <= len — a folded
+                     * entry answers as the epoch, at() is NOT the
+                     * probe for a live frame) -> the counts MUST
+                     * match; a pair gone -> the stream reads empty
+                     * (the A8 residual, pinned by the battery) */
+                    world_seq len = (world_seq)world_len(x);
+                    world_seq floor = world_floor(x);
+                    int live = tr->to > floor && tr->to <= len &&
+                               (tr->from == 0 ||
+                                (tr->from > floor && tr->from <= len));
+                    if (live)
+                        CHECK(nx == (size_t)(tr->added + tr->removed +
+                                    tr->changed),
+                              "I13 the stream IS the readout (counts)");
+                    else
+                        CHECK(nx == 0,
+                              "I13 a gone pair reads EMPTY (residual)");
+                }
+            }
+            world_sem_free(sx);
+            world_sem_free(sy);
+        }
         break;
     }
     case 21: {                           /* K4: affordances — a

@@ -18,6 +18,19 @@ load: 13 entries restored (dump . restore = identity)
   frame: left=1 progress=50% audit=0
 undo: the world rolls (the projection with it)
   frame: left=1 progress=50% audit=0
+--- semantics: 4 rows, the a11y channel ---
+{"i":0,"path":"/board","role":"app","name":"","states":0}
+{"i":1,"path":"/board/1","role":"object","name":"[x] Buy milk","text":"[x] Buy milk","states":0,"rect":[8,8,200,20],"object":1,"parent":0}
+{"i":2,"path":"/board/2","role":"object","name":"[ ] Ship the leg","text":"[ ] Ship the leg","states":0,"rect":[200,30,200,20],"object":2,"parent":0}
+{"i":3,"path":"/board/status","role":"label","name":"left = 1   progress = 50%","text":"left = 1   progress = 50%","states":0,"rect":[8,220,280,16],"parent":0}
+--- the change stream (the readout in paths) ---
+  added    /board
+  added    /board/1
+  added    /board/2
+  added    /board/status
+--- the affordances of the object rows ---
+  /board/1 (1): move
+  /board/2 (2): toggle move
 --- the whole board, one history ---
 1|1|human|world.create|just=[]|{"id":1,"type":"task","fields":{"text":"Buy milk","done":false,"x":8,"y":8}}
 2|2|human|world.create|just=[]|{"id":2,"type":"task","fields":{"text":"Ship the leg","done":false,"x":8,"y":30}}

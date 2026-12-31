@@ -3358,6 +3358,268 @@ int main(void)
         world_close(a);
     }
 
+    /* ---- L5, the semantics channel (ADR-0123): the non-visual
+     * half of "one tree, every channel" — snapshot, change stream,
+     * actions; a projection of the committed frame, never a store */
+    {
+        world *a = world_open("sem-basic");
+        world_node *root, *row, *btn, *box;
+        world_sem *s0;
+        const world_sem_node *r;
+        size_t i, n;
+        const char *dump0;
+
+        /* NULL before the first frame, and it leaves no trace */
+        LAW("L5.49b a world without a frame has no snapshot",
+            world_semantics(a) == NULL);
+        world_vocab_define(a, &rect_def);
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        btn = world_node_child(row, "button", "btn");
+        world_node_text(btn, "hi");
+        world_node_flag(btn, "label", "Increment");
+        world_node_flag(btn, "checked", "true");
+        world_node_flag(btn, "bg", "#008000");
+        world_node_rect(btn, 1, 2, 30, 16);
+        world_node_value(btn, 4);
+        box = world_node_child(row, "box", "b1");
+        world_node_flag(box, "selected", "yes");
+        world_node_flag(box, "banana", "split");
+        world_frame_end(a);
+
+        dump0 = world_dump(a);   /* the channel's writes-nothing law
+                                     * is about a world WITH a frame */
+        s0 = world_semantics(a);
+        LAW("L5.39 the snapshot is the frame (rows, order, paths)",
+            s0 != NULL && world_sem_count(s0) == 4 &&
+            world_sem_at(s0, 0) != NULL &&
+            strcmp(world_sem_at(s0, 0)->path, "/sem-basic") == 0 &&
+            strcmp(world_sem_at(s0, 1)->path, "/sem-basic/row") == 0 &&
+            strcmp(world_sem_at(s0, 2)->path, "/sem-basic/row/btn") == 0 &&
+            strcmp(world_sem_at(s0, 3)->path, "/sem-basic/row/b1") == 0);
+        r = world_sem_at(s0, 2);
+        LAW("L5.40 the declared-semantics law: the row's fields ARE "
+            "the frame's bytes (text, value, rect — what the "
+            "serializer itself prints)",
+            r != NULL && r->text != NULL &&
+            strcmp(r->text, "hi") == 0 &&
+            r->has_value && r->value == 4.0 &&
+            r->has_rect && r->x == 1 && r->y == 2 &&
+            r->w == 30 && r->h == 16 &&
+            strstr(world_serialize(a), "\"text\":\"hi\"") != NULL &&
+            strstr(world_serialize(a), "\"value\":4") != NULL &&
+            strstr(world_serialize(a),
+                   "\"rect\":[1,2,30,16]") != NULL);
+        LAW("L5.41 the name is the label flag when present, the text "
+            "otherwise (an icon button names itself)",
+            r != NULL && r->name != NULL &&
+            strcmp(r->name, "Increment") == 0 &&
+            world_sem_at(s0, 3)->name == NULL);
+        LAW("L5.42 the state vocabulary is CLOSED: checked and "
+            "selected are states, bg and banana are not "
+            "(the channel invents nothing)",
+            r != NULL && r->states == WORLD_STATE_CHECKED &&
+            world_sem_at(s0, 3)->states == WORLD_STATE_SELECTED);
+        LAW("L5.42b the parent index answers the tree (the root is "
+            "parentless; a row's parent is its parent)",
+            world_sem_at(s0, 0)->parent == -1 &&
+            world_sem_at(s0, 2)->parent == 1 &&
+            world_sem_at(s0, world_sem_at(s0, 2)->parent)->role != NULL &&
+            strcmp(world_sem_at(s0, world_sem_at(s0, 2)->parent)->path,
+                   "/sem-basic/row") == 0);
+        n = world_sem_serialize(s0) != NULL ?
+            strlen(world_sem_serialize(s0)) : 0;
+        LAW("L5.40b the snapshot's bytes are deterministic: the "
+            "serialization of one snapshot is stable across calls",
+            world_sem_serialize(s0) != NULL &&
+            strlen(world_sem_serialize(s0)) == n &&
+            strstr(world_sem_serialize(s0), "\"name\":\"Increment\"") != NULL &&
+            strstr(world_sem_serialize(s0), "\"states\":1") != NULL &&
+            strstr(world_sem_serialize(s0), "\"object\"") == NULL);
+        {
+            world_sem_change ch[8];
+            LAW("L5.49c the channel writes nothing: a snapshot, its "
+                "serialization and the change stream leave the "
+                "ledger byte-identical",
+                world_sem_changes(a, ch, 8) == (size_t)(world_trace_last(a)->added +
+                    world_trace_last(a)->removed +
+                    world_trace_last(a)->changed) &&
+                world_sem_serialize(s0) != NULL &&
+                strcmp(world_dump(a), dump0) == 0);
+        }
+        world_sem_free(s0);
+
+        /* the change stream: a frame that adds, removes and changes */
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        btn = world_node_child(row, "button", "btn");   /* same path,
+                                                            new content */
+        world_node_text(btn, "HI");                     /* a CHANGE */
+        world_node_child(row, "box", "b2");             /* an ADD */
+        world_frame_end(a);                             /* b1 REMOVED */
+        {
+            world_sem_change ch[16];
+            size_t nch = world_sem_changes(a, ch, 16);
+            size_t na = 0, nr_ = 0, nc = 0;
+            for (i = 0; i < nch && i < 16; i++) {
+                if (ch[i].kind == WORLD_SEM_ADDED) na++;
+                else if (ch[i].kind == WORLD_SEM_REMOVED) nr_++;
+                else nc++;
+            }
+            LAW("L5.44 the change stream IS the readout: the added/"
+                "removed/changed counts equal law 4's accounts",
+                nch == 3 && na == 1 && nr_ == 1 && nc == 1 &&
+                world_trace_last(a)->added == 1 &&
+                world_trace_last(a)->removed == 1 &&
+                world_trace_last(a)->changed == 1);
+            LAW("L5.44b the stream's paths are the readout's own "
+                "rows (the changed one, the added one, the removed "
+                "one)",
+                nch >= 3 &&
+                strcmp(ch[0].path, "/sem-basic/row/b1") == 0 &&
+                ch[0].kind == WORLD_SEM_REMOVED &&
+                strcmp(ch[1].path, "/sem-basic/row/b2") == 0 &&
+                ch[1].kind == WORLD_SEM_ADDED &&
+                strcmp(ch[2].path, "/sem-basic/row/btn") == 0 &&
+                ch[2].kind == WORLD_SEM_CHANGED);
+            (void)nch; (void)na; (void)nr_; (void)nc;
+        }
+        world_close(a);
+    }
+    {
+        /* actions, ghosts, ownership, and the empty stream */
+        world *a = world_open("sem-objects");
+        world_node *root, *row, *ob, *plain;
+        world_sem *s1, *s2;
+        world_obj_id id;
+        const char *verbs[4], *verbs2[4];
+        size_t n1, n2;
+
+        world_vocab_define(a, &rect_def);
+        id = world_create(a, "rect", "{\"x\":1}", WORLD_HUMAN);
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        ob = world_node_object(row, id);
+        (void)ob;
+        plain = world_node_child(row, "plain", "p");
+        world_node_text(plain, "not an object");
+        (void)plain;
+        world_frame_end(a);
+
+        s1 = world_semantics(a);
+        LAW("L5.43 an object node's row carries the binding",
+            s1 != NULL && world_sem_count(s1) == 4 &&
+            world_sem_at(s1, 2)->object == id &&
+            world_sem_at(s1, 2)->path != NULL &&
+            strstr(world_sem_at(s1, 2)->path, "/row/") != NULL &&
+            world_sem_at(s1, 3)->object == 0);
+        n1 = world_sem_actions(a, world_sem_at(s1, 2), verbs, 4);
+        n2 = world_affordances(a, id, verbs2, 4);
+        LAW("L5.46 the row's actions ARE K4's affordances (the same "
+            "fold, the same verbs — a plain row answers none)",
+            n1 == n2 && n1 >= 1 &&
+            strcmp(verbs[0], verbs2[0]) == 0 &&
+            world_sem_actions(a, world_sem_at(s1, 3), verbs, 4) == 0);
+        world_sem_free(s1);
+
+        /* the ghost: erase the object, re-frame, the bound row
+         * leaves the snapshot (the frame already skipped it) */
+        world_erase(a, id, WORLD_HUMAN);
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        ob = world_node_object(row, id);
+        (void)ob;
+        world_node_child(row, "plain", "p");
+        world_frame_end(a);
+        s2 = world_semantics(a);
+        LAW("L5.43b ghosts leave the snapshot: the erased object's "
+            "row is gone, the plain sibling remains",
+            s2 != NULL && world_sem_count(s2) == 3 &&
+            world_sem_at(s2, 2)->object == 0 &&
+            strstr(world_sem_serialize(s2), "\"object\"") == NULL);
+        /* ownership: the old snapshot's bytes survive a new frame */
+        world_sem_free(s2);
+
+        /* the change stream's borrow: two calls, the second
+         * re-points the borrowed paths (documented) — and the
+         * stream matches the readout again */
+        {
+            world_sem_change ch[8];
+            size_t nch = world_sem_changes(a, ch, 8);
+            LAW("L5.44c the stream after the ghost-frame matches "
+                "the readout (removed: the object node's subtree)",
+                nch == (size_t)world_trace_last(a)->removed +
+                       (size_t)world_trace_last(a)->added +
+                       (size_t)world_trace_last(a)->changed &&
+                world_trace_last(a)->removed >= 1);
+            (void)nch;
+        }
+
+        /* the base table folded: the stream is empty (the A8
+         * residual, registered) — compact past the base frame */
+        world_compact(a, 1, NULL, NULL);
+        LAW("L5.45 the base table gone (compaction folded it): the "
+            "stream reads empty — the registered residual, never a "
+            "stale one",
+            world_sem_changes(a, NULL, 0) == 0);
+        {
+            world_sem_change ch[8];
+            size_t nch = world_sem_changes(a, ch, 8);
+            LAW("L5.45b a folded base answers an EMPTY stream "
+                "(not a stale one)",
+                nch == 0 && world_trace_last(a) != NULL);
+        }
+        world_close(a);
+    }
+    {
+        /* identity across rebuilds: undo, re-frame, the same path */
+        world *a = world_open("sem-identity");
+        world_node *root, *row;
+        world_sem *s1, *s2;
+
+        world_vocab_define(a, &rect_def);
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        world_node_text(world_node_child(row, "box", "b"), "one");
+        world_frame_end(a);
+        s1 = world_semantics(a);
+
+        world_undo(a);                    /* the frame's entry goes */
+        root = world_frame_begin(a);
+        row = world_node_child(root, "row", "row");
+        world_node_text(world_node_child(row, "box", "b"), "one");
+        world_frame_end(a);
+        s2 = world_semantics(a);
+        LAW("L5.47 identity is the path: a rebuilt frame answers "
+            "the same row (the snapshot is a projection, identity "
+            "survives rebuilds)",
+            s1 != NULL && s2 != NULL &&
+            world_sem_count(s1) == world_sem_count(s2) &&
+            strcmp(world_sem_at(s1, 2)->path,
+                   world_sem_at(s2, 2)->path) == 0 &&
+            strcmp(world_sem_serialize(s1),
+                   world_sem_serialize(s2)) == 0);
+        LAW("L5.48 the snapshot owns its strings: after another "
+            "frame the old snapshot's bytes are unchanged",
+            (world_frame_begin(a), world_frame_end(a),
+             strcmp(world_sem_serialize(s1),
+                    world_sem_serialize(s2)) == 0));
+        world_sem_free(s1);
+        world_sem_free(s2);
+        world_close(a);
+    }
+    {
+        /* the degenerate inputs: NULL everywhere, bounds */
+        LAW("L5.50 the channel's degenerate cases answer without "
+            "pretending (NULL snapshot/serialize; out-of-range row)",
+            world_semantics(NULL) == NULL &&
+            world_sem_serialize(NULL) == NULL &&
+            world_sem_count(NULL) == 0 &&
+            world_sem_at(NULL, 0) == NULL &&
+            world_sem_changes(NULL, NULL, 0) == 0 &&
+            world_sem_actions(NULL, NULL, NULL, 0) == 0);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

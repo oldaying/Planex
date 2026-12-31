@@ -303,6 +303,7 @@ static const char *const DEMO[] = {
     "frame",
     "undo",
     "frame",
+    "semantics",
     "dump",
     "quit",
     NULL,
@@ -445,6 +446,38 @@ static int board_script(board *b, FILE *in)
         } else if (strcmp(line, "dump") == 0) {
             printf("--- the whole board, one history ---\n%s\n",
                    world_dump(b->w));
+        } else if (strcmp(line, "semantics") == 0) {
+            /* the semantics channel (ADR-0123): what a screen reader
+             * would be told RIGHT NOW — rows, the change stream, and
+             * the affordances of every object row */
+            world_sem *sem = world_semantics(b->w);
+            world_sem_change ch[64];
+            size_t nch, i;
+            if (!sem) { printf("semantics: no frame yet\n"); continue; }
+            printf("--- semantics: %zu rows, the a11y channel ---\n",
+                   world_sem_count(sem));
+            printf("%s", world_sem_serialize(sem));
+            nch = world_sem_changes(b->w, ch, 64);
+            printf("--- the change stream (the readout in paths) ---\n");
+            for (i = 0; i < nch && i < 64; i++) {
+                static const char *const KN[] = { "added", "removed",
+                                                  "changed" };
+                printf("  %-8s %s\n",
+                       KN[ch[i].kind] ? KN[ch[i].kind] : "?", ch[i].path);
+            }
+            printf("--- the affordances of the object rows ---\n");
+            for (i = 0; i < world_sem_count(sem); i++) {
+                const world_sem_node *r = world_sem_at(sem, i);
+                const char *verbs[8];
+                size_t nv;
+                if (!r->object) continue;
+                nv = world_sem_actions(b->w, r, verbs, 8);
+                printf("  %s (%lld): ", r->path, (long long)r->object);
+                { size_t k; for (k = 0; k < nv && k < 8; k++)
+                    printf("%s%s", k ? " " : "", verbs[k]); }
+                printf("\n");
+            }
+            world_sem_free(sem);
         } else if (strcmp(line, "quit") == 0) {
             break;
         } else if (line[0] == '\0') {

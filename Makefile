@@ -44,7 +44,8 @@ LDFLAGS ?=
 CORE_SRCS = $(SRC_DIR)/world/core.c $(SRC_DIR)/world/behavior.c \
 		    $(SRC_DIR)/world/present.c $(SRC_DIR)/world/protocol.c \
 		    $(SRC_DIR)/world/raster.c $(SRC_DIR)/world/restore.c \
-		    $(SRC_DIR)/world/world.c $(SRC_DIR)/world/settle.c
+		    $(SRC_DIR)/world/semantics.c $(SRC_DIR)/world/world.c \
+		    $(SRC_DIR)/world/settle.c
 CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 
 # The examples (the canonical tour + the pixel tour + the window
@@ -115,7 +116,7 @@ install: $(BUILD)/libplanex.a
 	install -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include/planex
 	install -m 644 $(BUILD)/libplanex.a $(DESTDIR)$(PREFIX)/lib/
 	install -m 644 $(INC_DIR)/planex/world.h $(DESTDIR)$(PREFIX)/include/planex/
-	@sed 's/@VERSION@/0.22.3/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
+	@sed 's/@VERSION@/0.23.0/' misc/planex.pc.in > $(DESTDIR)$(PREFIX)/lib/pkgconfig/planex.pc 2>/dev/null \
 	  || echo "(pkgconfig dir absent — installed header + lib only)"
 
 uninstall:

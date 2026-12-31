@@ -170,6 +170,9 @@ void world_close(world *a)
     /* the derived layers' registries first (their structs are opaque
      * here; each file owns its own teardown) */
     world__close_present(a);
+    world__close_semantics(a);     /* L5's semantics channel: the
+                                     * change stream's scratch */
+
     world__close_behavior(a);
     world__close_protocol(a);
     world__close_settle(a);           /* K3: the derives (ADR-0114) */

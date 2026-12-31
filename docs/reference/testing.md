@@ -86,14 +86,14 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 
 | Quantity | Count | Artifact |
 |---|---|---|
-| Laws (`LAW(` in the battery) | 239 | `tests/test_world.c` |
-| Mutants (`M` lines in the baseline) | 41 | `scripts/mutation_baseline.sh` |
-| Campaign ops (`case` arms of the op switch) | 22 | `tests/fuzz_world.c` |
-| Campaign invariants (`I` entries of the header) | 12 | `tests/fuzz_world.c` |
-| Coverage floors (never-executed lines, the sum) | 13 | `tests/coverage_floors.txt` |
-| Fault laws (`LAW(` in the fault battery) | 34 | `tests/fault_world.c` |
-| Fault scenarios (`{"` rows of the SCENARIOS table) | 27 | `tests/fault_world.c` |
-| Public functions (declaration lines in the public header) | 90 | `include/planex/world.h` |
+| Laws (`LAW(` in the battery) | 258 | `tests/test_world.c` |
+| Mutants (`M` lines in the baseline) | 44 | `scripts/mutation_baseline.sh` |
+| Campaign ops (`case` arms of the op switch) | 23 | `tests/fuzz_world.c` |
+| Campaign invariants (`I` entries of the header) | 13 | `tests/fuzz_world.c` |
+| Coverage floors (never-executed lines, the sum) | 14 | `tests/coverage_floors.txt` |
+| Fault laws (`LAW(` in the fault battery) | 41 | `tests/fault_world.c` |
+| Fault scenarios (`{"` rows of the SCENARIOS table) | 30 | `tests/fault_world.c` |
+| Public functions (declaration lines in the public header) | 97 | `include/planex/world.h` |
 
 `scripts/check_doc_freshness.sh` check 8 pairs each row with its artifact; the
 law row and the function row are also paired by check 7 everywhere the live
@@ -105,14 +105,15 @@ declaration the API reference does not name.
 Measured 2026-12-30 (gcc 14, the union of battery + campaign seed 12648430 ×
 20,000 + world_counter/world_pixels/world_session/board + the fault battery,
 against one seamed object set). The union was 246 lines before ADR-0121's 33
-laws, 63 after them, and 13 after ADR-0122's fault battery; it is the census
-number now. Every allocation-failure arm in the kernel executes. The remainder:
+laws, 63 after them, 13 after ADR-0122's fault battery, and 14 after ADR-0123's
+semantics channel; it is the census number now. Every allocation-failure arm in the kernel executes. The remainder:
 
 | Category | Lines | Where | Verdict |
 |---|---|---|---|
-| Defense in depth (no path reaches them) | 8 | core.c 628 (the checkpoint comparator's equality arm — two rows with one name AND one open seq cannot exist; a total order is qsort's contract); world.c 180 (`apply_entry`'s fallthrough — a `world.*` kind that is neither create, act nor erase; no such kind is written), 273–275 (`world__prov`'s no-world arm), 976 (the fold guard's spent-turn arm), 1078–1079 (the mint resync's epoch arm — the resync runs before any fold) | kept for the analyzers and the contracts; stated; not owed a law |
+| Defense in depth (no path reaches them) | 9 | core.c 628 (the checkpoint comparator's equality arm — two rows with one name AND one open seq cannot exist; a total order is qsort's contract); world.c 180 (`apply_entry`'s fallthrough — a `world.*` kind that is neither create, act nor erase; no such kind is written), 273–275 (`world__prov`'s no-world arm), 976 (the fold guard's spent-turn arm), 1078–1079 (the mint resync's epoch arm — the resync runs before any fold) | kept for the analyzers and the contracts; stated; not owed a law |
 | Grammar-bound guard | 3 | restore.c 198–200 (`i >= njust`: the count is commas + 1 and the fill is one item per comma — they cannot disagree; the guard makes the bound explicit where the analyzer cannot prove it from the grammar) | kept for the analyzer's bound proof |
 | Platform guard | 1 | raster.c 315 (the size overflow: `(size_t)width > SIZE_MAX / 4 / height` cannot hold for int dimensions on a 64-bit `size_t`; it can on a 32-bit one) | reachable on a 32-bit build; unreachable here |
+| Defense in depth (no path reaches them) | 1 | semantics.c 105 (the parent lookup's not-found arm — a node's parent precedes it in the flat frame and ghosts leave with their subtrees, so bsearch cannot miss; ADR-0123) | registered, floor'd |
 | I/O per-call arm | 1 | raster.c 856 (the BMP header's `fwrite` — stdio buffers 54 bytes, the failure surfaces at `fclose`, L5.38; the ROW arm is reached by L5.38b with a past-buffer bitmap) | the honest degrade is covered; the arm is unreachable without an unbuffered stream |
 
 The ratchet: a new never-executed line is a RED `make check-coverage` until a law

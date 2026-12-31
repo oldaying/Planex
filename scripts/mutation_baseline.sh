@@ -110,6 +110,9 @@ MUTANTS=(
   "M40 record-whole-check-neutered (ADR-0122 the gate commits a refused copy)|src/world/core.c|s/    if (!r->pub.kind || !r->pub.payload ||/    if (0) ||/"
   "M41 lost-dep-reads-clean (ADR-0122 an unrecorded dependency is not seen as dirty)|src/world/settle.c|s/    if (d->dep_lost) return 1;/    if (0) return 1;/"
   "M42 refused-open-keeps-ghost (ADR-0122 a refused commit leaves the handle registered)|src/world/protocol.c|s/        a->protocols\[--a->nproto\] = NULL;/        ;/"
+  "M44 state-vocabulary-open (ADR-0123 ANY flag becomes a state)|src/world/semantics.c|s/            if (strcmp(n->flag_keys\[i\], k_states\[k\].key) == 0) {/            if (1) {/"
+  "M45 label-ignored (ADR-0123 the name falls to the text)|src/world/semantics.c|s/        want_name = label_of(n);/        want_name = NULL;/"
+  "M46 changed-never-emitted (ADR-0123 the stream drops the changed)|src/world/present.c|s/            if (t_from->rows\[i\].sig != t_to->rows\[j\].sig) {/            if (0) {/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.
