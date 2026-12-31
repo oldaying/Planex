@@ -1,8 +1,8 @@
 # API Reference
 
-> **Applies to**: v0.23.1 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.23.2 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
-> The whole public face is one header — [world.h](../../include/planex/world.h) — ~98 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
+> The whole public face is one header — [world.h](../../include/planex/world.h) — ~100 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 
 ---
 
@@ -76,7 +76,7 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | Serialize | `const char *world_serialize(const world *a)` | The last frame's canonical JSON text. |
 | Hit | `const world_node *world_hit(const world *a, double x, double y)` | Typed hit-test: returns the node (with its path), not coordinates. |
 | Path | `const char *world_node_path(const world_node *n)` | The node's stable identity string. |
-| Raster | `world_raster *world_raster_new(int w, int h)` / `void world_raster_free(world_raster *r)` / `int world_raster_width(const world_raster *r)` / `int world_raster_height(const world_raster *r)` | The pixel channel (ADR-0099): a caller-owned software raster. |
+| Raster | `world_raster *world_raster_new(int w, int h)` / `world_raster *world_raster_new_scaled(int w, int h, int num, int den)` / `void world_raster_free(world_raster *r)` / `int world_raster_width(const world_raster *r)` / `int world_raster_height(const world_raster *r)` / `void world_raster_scale(const world_raster *r, int *num, int *den)` | The pixel channel (ADR-0099): a caller-owned software raster. **ADR-0125**: the raster at an explicit scale — pixels are DEVICE, the tree's geometry stays LOGICAL, every edge maps by `ceil(edge*s)` (the containment law scaled; `num/den` both positive or the construction refuses; a 1/1 scaled raster is the classic byte for byte; adjacent logical rects paint abutting device ranges at any scale; a 0.5-logical line at 2x is one device pixel, a 1.0 is two; at an integer scale with integer logical geometry the render is the 1:1 render's block replication). `world_hit` and the damage box stay LOGICAL — the consumer maps the box by ×s and one device pixel of slack. |
 | Render | `void world_raster_render(const world *a, world_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `world_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `world_hit`; tree order is paint order.  **ADR-0111**: text renders as UTF-8 — one codepoint per cell, the Latin-1 accented block synthesized (base + diacritic), unsupported codepoints one blank cell each (never a wrong letter, never a stall). |
 | Pixel | `uint32_t world_raster_pixel(const world_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
 | BMP | `int world_raster_write_bmp(const world_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
@@ -187,7 +187,7 @@ The state vocabulary is CLOSED: `WORLD_STATE_CHECKED`…`WORLD_STATE_PRESSED` (t
 
 ## Verification surface
 
-- `make test_world` — the 269-law battery, one law per claim.
+- `make test_world` — the 280-law battery, one law per claim.
 - `make check-examples` — the stdout tours (canonical + pixel + world + the task board — a real application consuming the whole face) vs their committed goldens; the window tours run in CI on their platforms.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must kill every registered mutant — the census pairs the count (docs/reference/testing.md).
 - `make check-coverage` — the coverage ratchet: the union of every stdout asset, floored by `tests/coverage_floors.txt` (ADR-0121).

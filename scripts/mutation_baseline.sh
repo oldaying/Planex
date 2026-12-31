@@ -114,6 +114,8 @@ MUTANTS=(
   "M45 label-ignored (ADR-0123 the name falls to the text)|src/world/semantics.c|s/        want_name = label_of(n);/        want_name = NULL;/"
   "M46 changed-never-emitted (ADR-0123 the stream drops the changed)|src/world/present.c|s/            if (t_from->rows\[i\].sig != t_to->rows\[j\].sig) {/            if (0) {/"
   "M47 stage-appends (ADR-0124 a re-stage lands a second act)|src/world/world.c|s/    ac = turn_find_staged(t, id);/    ac = (tact *)0;/"
+  "M48 scaled-edge-truncates (ADR-0125 the containment law loses its ceiling)|src/world/raster.c|s/    return iceil_pos(logical \* r->s);/    return (int)(logical * r->s);/"
+  "M49 glyph-grid-unscaled (ADR-0125 the text cell stays 8x16 device)|src/world/raster.c|s/    x0 = sceil(r, (double)gx);/    x0 = gx;/"
 )
 
 # Sanity: the pristine battery must be green BEFORE we mutate.

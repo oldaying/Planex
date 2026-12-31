@@ -326,6 +326,39 @@ static void check_raster(world *x, world *y)
             world_raster_pixel(r2, px, py)) { same = 0; break; }
     }
     CHECK(same, "I7 twin rasters identical");
+    /* ADR-0125: the channel at an EXPLICIT scale under the twin
+     * oracle — the twins render identical DEVICE pixels at 2/1
+     * and at 3/2 (the fractional case), and the region law holds
+     * in device pixels at scale */
+    {
+        world_raster *sx = world_raster_new_scaled(96, 64, 2, 1);
+        world_raster *sy = world_raster_new_scaled(96, 64, 2, 1);
+        world_raster *sf = world_raster_new_scaled(96, 64, 3, 2);
+        world_raster *sg = world_raster_new_scaled(96, 64, 3, 2);
+        int sc = 1, fc = 1;
+        if (sx && sy && sf && sg) {
+            world_raster_render(x, sx);
+            world_raster_render(y, sy);
+            for (i = 0; i < 96 * 64; i++) {
+                int px = i % 96, py = i / 96;
+                if (world_raster_pixel(sx, px, py) !=
+                    world_raster_pixel(sy, px, py)) { sc = 0; break; }
+            }
+            CHECK(sc, "I7 twin scaled rasters identical (2/1)");
+            world_raster_render(x, sf);
+            world_raster_render(y, sg);
+            for (i = 0; i < 96 * 64; i++) {
+                int px = i % 96, py = i / 96;
+                if (world_raster_pixel(sf, px, py) !=
+                    world_raster_pixel(sg, px, py)) { fc = 0; break; }
+            }
+            CHECK(fc, "I7 twin scaled rasters identical (3/2)");
+        }
+        world_raster_free(sx);
+        world_raster_free(sy);
+        world_raster_free(sf);
+        world_raster_free(sg);
+    }
     /* the region law: a fixed interior region of x */
     world_raster_render_region(x, r3, 8, 6, 24, 16);
     for (i = 0; i < 48 * 32; i++) {

@@ -506,11 +506,13 @@ static void s_cp_post(void *c, int failed)
 }
 
 /* S16 a raster allocated under failure: NULL, or a raster */
-static void s_raster_op(void *c) { (void)c; g_ras = world_raster_new(16, 16); }
+static void s_raster_op(void *c) { (void)c; g_ras = world_raster_new_scaled(16, 16, 3, 2); }
 static void s_raster_post(void *c, int failed)
 {
     (void)c;
-    LAW("F16 a raster allocated under failure is NULL or whole",
+    LAW("F16 a (scaled, ADR-0125) raster allocated under failure "
+        "is NULL or whole — the scaled constructor's refusal arms "
+        "are the classic's own two allocations",
         failed ? 1 : g_ras != NULL);
     world_raster_free(g_ras); g_ras = NULL;
 }

@@ -3726,6 +3726,256 @@ int main(void)
         world_close(a);
     }
 
+    /* ---- L5, the scaled raster (ADR-0125): the pixel channel at
+     * an explicit scale — device pixels, logical geometry ---- */
+    {
+        world *a = world_open("l5-scale");
+        world_node *rt, *nd;
+        world_raster *r;
+
+        /* degenerate: the refused constructions and the query */
+        {
+            int qn = 0, qd = 0, nn = 5, nd = 5;
+            world_raster *q = world_raster_new(8, 8);
+            world_raster_scale(q, &qn, &qd);
+            world_raster_free(q);
+            world_raster_scale(NULL, &nn, &nd);
+            LAW("L5.58b the query answers 1/1 for the classic raster "
+                "and the declared default for a NULL one",
+                qn == 1 && qd == 1 && nn == 1 && nd == 1);
+            LAW("L5.58 a scale is num/den, both positive: anything "
+                "else is a refused construction",
+                world_raster_new_scaled(64, 64, 0, 1) == NULL &&
+                world_raster_new_scaled(64, 64, -1, 1) == NULL &&
+                world_raster_new_scaled(64, 64, 1, 0) == NULL);
+        }
+
+        /* the containment law, scaled: [ceil(lo*s), ceil(hi*s)) */
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "b");
+        world_node_rect(nd, 0.5, 0.0, 29.5, 10.0);
+        world_node_flag(nd, "bg", "#FF0000");
+        world_frame_end(a);
+        r = world_raster_new_scaled(80, 20, 2, 1);
+        world_raster_render(a, r);
+        LAW("L5.52 the containment law SCALED: a logical rect covers "
+            "the device pixels in [ceil(lo*s), ceil(hi*s)) — a "
+            "0.5-origin rect at 2x paints [1,60), pixel 0 and 60 stay "
+            "the canvas",
+            world_raster_pixel(r, 0, 5) == 0xFFFFFFu &&
+            world_raster_pixel(r, 1, 5) == 0xFF0000u &&
+            world_raster_pixel(r, 59, 5) == 0xFF0000u &&
+            world_raster_pixel(r, 60, 5) == 0xFFFFFFu);
+        world_raster_free(r);
+
+        /* the hairline: half a logical pixel is ONE device pixel at
+         * 2x; a whole one is two (the 1-pt-line-is-2-px rule) */
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "b");
+        world_node_rect(nd, 0.0, 0.0, 0.5, 10.0);
+        world_node_flag(nd, "bg", "#00FF00");
+        world_frame_end(a);
+        r = world_raster_new_scaled(80, 20, 2, 1);
+        world_raster_render(a, r);
+        LAW("L5.53 the hairline rule: a 0.5-logical line at 2x is "
+            "exactly ONE device column; a 1.0-logical line is two",
+            world_raster_pixel(r, 0, 5) == 0x00FF00u &&
+            world_raster_pixel(r, 1, 5) == 0xFFFFFFu);
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "b");
+        world_node_rect(nd, 0.0, 0.0, 1.0, 10.0);
+        world_node_flag(nd, "bg", "#00FF00");
+        world_frame_end(a);
+        world_raster_render(a, r);
+        LAW("L5.53b a 1.0-logical line at 2x is TWO device columns "
+            "(the whole point of the scale)",
+            world_raster_pixel(r, 0, 5) == 0x00FF00u &&
+            world_raster_pixel(r, 1, 5) == 0x00FF00u &&
+            world_raster_pixel(r, 2, 5) == 0xFFFFFFu);
+        world_raster_free(r);
+
+        /* adjacency: two logical rects sharing an edge at 3/2 */
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "a");
+        world_node_rect(nd, 2.0, 2.0, 3.0, 5.0);
+        world_node_flag(nd, "bg", "#FF0000");
+        nd = world_node_child(rt, "box", "b");
+        world_node_rect(nd, 5.0, 2.0, 4.0, 5.0);
+        world_node_flag(nd, "bg", "#0000FF");
+        world_frame_end(a);
+        r = world_raster_new_scaled(40, 20, 3, 2);
+        world_raster_render(a, r);
+        {
+            int x, first = -1, last = -1, white = 0;
+            for (x = 0; x < 20; x++)
+                if (world_raster_pixel(r, x, 4) != 0xFFFFFFu) {
+                    first = x; break;
+                }
+            for (x = 19; x >= 0; x--)
+                if (world_raster_pixel(r, x, 4) != 0xFFFFFFu) {
+                    last = x; break;
+                }
+            for (x = first; x <= last; x++)
+                if (world_raster_pixel(r, x, 4) == 0xFFFFFFu) white++;
+            LAW("L5.54 adjacency at any scale: two logical rects "
+                "sharing an edge paint abutting device ranges — no "
+                "seam, no overlap (the shared edge maps to the "
+                "shared boundary)",
+                first == 3 && last == 13 &&
+                world_raster_pixel(r, 3, 4) == 0xFF0000u &&
+                world_raster_pixel(r, 13, 4) == 0x0000FFu &&
+                white == 0);
+        }
+        world_raster_free(r);
+
+        /* degeneracy + block-identity + text + region, one frame.
+         * The block-identity law needs INTEGER logical geometry
+         * (a fractional edge rounds through the scale — the
+         * containment law's truth, pinned separately by L5.52);
+         * the fractional rect joins for the region/damage laws. */
+        rt = world_frame_begin(a);
+        nd = world_node_child(rt, "box", "t");
+        world_node_rect(nd, 4, 4, 100, 100);
+        world_node_text(nd, "A");
+        nd = world_node_child(rt, "box", "f");
+        world_node_rect(nd, 10.5, 10.0, 20.5, 8.0);
+        world_node_flag(nd, "bg", "#123456");
+        world_frame_end(a);
+        {
+            world_raster *r1 = world_raster_new(120, 120);
+            world_raster *r2 = world_raster_new_scaled(120, 120, 2, 1);
+            world_raster *r1s = world_raster_new_scaled(120, 120, 1, 1);
+            int x, y, mism1 = 0;
+            world_raster_render(a, r1);
+            world_raster_render(a, r2);
+            world_raster_render(a, r1s);
+            for (y = 0; y < 120; y++)
+                for (x = 0; x < 120; x++)
+                    if (world_raster_pixel(r1s, x, y) !=
+                        world_raster_pixel(r1, x, y)) mism1++;
+            LAW("L5.51 the degeneracy law: a 1/1 scaled raster is "
+                "the classic raster, byte for byte",
+                r1s != NULL && mism1 == 0);
+            world_close(a);   /* close the mixed frame's world */
+            a = world_open("l5-scale-int");
+            rt = world_frame_begin(a);
+            nd = world_node_child(rt, "box", "t");
+            world_node_rect(nd, 4, 4, 100, 100);
+            world_node_text(nd, "A");
+            nd = world_node_child(rt, "box", "f");
+            world_node_rect(nd, 10, 10, 20, 8);
+            world_node_flag(nd, "bg", "#123456");
+            world_frame_end(a);
+            world_raster_render(a, r1);
+            world_raster_render(a, r2);
+            {
+                int mism = 0;
+                for (y = 0; y < 60; y++)
+                    for (x = 0; x < 60; x++) {
+                        uint32_t c1 = world_raster_pixel(r1, x, y);
+                        int dx, dy;
+                        for (dy = 0; dy < 2; dy++)
+                            for (dx = 0; dx < 2; dx++)
+                                if (world_raster_pixel(r2, x * 2 + dx,
+                                                        y * 2 + dy) != c1)
+                                    mism++;
+                    }
+                LAW("L5.55 at an integer scale with INTEGER logical "
+                    "geometry, the scaled render IS the block "
+                    "replication of the 1:1 render (what a Retina "
+                    "screen shows for the same art; a fractional "
+                    "edge rounds through the scale instead — the "
+                    "containment law L5.52 pins that half)",
+                    r2 != NULL && mism == 0);
+            }
+            world_raster_free(r1s);
+            /* the region law at scale: a region render at 2x equals
+             * the same-scale full render inside, untouched outside */
+            {
+                world_raster *r3 = world_raster_new_scaled(120, 120, 2, 1);
+                world_raster *r4 = world_raster_new_scaled(120, 120, 2, 1);
+                int rsame = 1, out_ok = 1;
+                world_raster_render(a, r4);
+                world_raster_render_region(a, r3, 20, 20, 40, 40);
+                for (y = 0; y < 120; y++)
+                    for (x = 0; x < 120; x++) {
+                        int inside = x >= 20 && x < 60 && y >= 20 &&
+                                     y < 60;
+                        if (inside) {
+                            if (world_raster_pixel(r3, x, y) !=
+                                world_raster_pixel(r4, x, y))
+                                rsame = 0;
+                        } else if (world_raster_pixel(r3, x, y) !=
+                                   0xFFFFFFu) {
+                            out_ok = 0;
+                        }
+                    }
+                LAW("L5.56 the region law holds in DEVICE pixels at "
+                    "scale: inside the region identical to the "
+                    "same-scale full render, outside untouched",
+                    r3 != NULL && rsame && out_ok);
+                world_raster_free(r3);
+                world_raster_free(r4);
+            }
+            /* the damage box, mapped by the consumer: logical box *s
+             * + one device pixel covers every changed pixel */
+            {
+                world_raster *rb = world_raster_new_scaled(120, 120, 2, 1);
+                world_raster *ra = world_raster_new_scaled(120, 120, 2, 1);
+                int x, y, covered = 1, changed = 0;
+                const world_trace *tr;
+                double dx0, dy0, dx1, dy1;
+                world_raster_render(a, rb);
+                rt = world_frame_begin(a);
+                nd = world_node_child(rt, "box", "f");
+                world_node_rect(nd, 12.5, 12.0, 20.5, 8.0);   /* moved */
+                world_node_flag(nd, "bg", "#123456");
+                world_frame_end(a);
+                world_raster_render(a, ra);
+                tr = world_trace_last(a);
+                dx0 = tr->damage_x * 2.0 - 1.0; dy0 = tr->damage_y * 2.0 - 1.0;
+                dx1 = (tr->damage_x + tr->damage_w) * 2.0 + 1.0;
+                dy1 = (tr->damage_y + tr->damage_h) * 2.0 + 1.0;
+                for (y = 0; y < 120; y++)
+                    for (x = 0; x < 120; x++)
+                        if (world_raster_pixel(ra, x, y) !=
+                            world_raster_pixel(rb, x, y)) {
+                            changed++;
+                            if ((double)x < dx0 || (double)x > dx1 ||
+                                (double)y < dy0 || (double)y > dy1)
+                                covered = 0;
+                        }
+                LAW("L5.60 the damage box is LOGICAL: mapped by the "
+                    "consumer (*s, one device pixel of slack) it "
+                    "covers every changed pixel",
+                    tr->has_damage && changed > 0 && covered);
+                world_raster_free(rb);
+                world_raster_free(ra);
+            }
+            /* the text grid: the cell is logical, its blocks abut */
+            {
+                int minx = 999, maxx = -1, miny = 999, maxy = -1, x, y;
+                for (y = 0; y < 120; y++)
+                    for (x = 0; x < 120; x++)
+                        if (world_raster_pixel(r2, x, y) == 0x000000u) {
+                            if (x < minx) minx = x;
+                            if (x > maxx) maxx = x;
+                            if (y < miny) miny = y;
+                            if (y > maxy) maxy = y;
+                        }
+                LAW("L5.57 the text grid scales: the 8x16 cell is "
+                    "LOGICAL — at 2x the glyph's ink lies in the "
+                    "cell's device box [ceil(a*s), ceil((a+8)*s)) x "
+                    "[ceil(a*s), ceil((a+16)*s))",
+                    minx >= 12 && maxx < 28 && miny >= 12 && maxy < 44 &&
+                    maxx > minx && maxy > miny);
+            }
+            world_raster_free(r1);
+            world_raster_free(r2);
+        }
+        world_close(a);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

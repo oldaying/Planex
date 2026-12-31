@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.23.1 — the architecture face (v9 architecture line,
+ * Status: v0.23.2 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,10 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.23.2 (ADR-0125): the raster at an explicit scale — the
+ * pixels are DEVICE pixels, the tree's geometry stays LOGICAL,
+ * world_raster_new_scaled(num/den) joins the face; every
+ * geometric edge maps by ceil(edge*s), the containment law scaled.
  * v0.23.1 (ADR-0124): the staged write — composition as a turn:
  * world_turn_stage replaces one object's provisional fields
  * wholesale (a preedit), lands exactly one act at commit, and
@@ -175,8 +179,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 22
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.23.1"
+#define PLANEX_VERSION_PATCH 2
+#define PLANEX_VERSION "0.23.2"
 
 #ifdef __cplusplus
 extern "C" {
@@ -641,13 +645,35 @@ size_t world_sem_actions(const world *a, const world_sem_node *n,
  * that projects the SAME committed frame world_serialize renders —
  * one walk over one tree, no second render path, no state of its
  * own (pixels are a projection, never a truth source). Caller
- * owns the raster; nothing in the world knows it exists. */
+ * owns the raster; nothing in the world knows it exists.
+ *
+ * ADR-0125 — the raster at an EXPLICIT scale: the pixels are
+ * DEVICE pixels, the tree's geometry stays LOGICAL, and the scale
+ * is num/den (1/1 is the classic raster — byte-identical). Every
+ * geometric edge maps by ceil(edge * s): the containment law
+ * SCALED, so what you can hit is what you can see at any scale,
+ * adjacent logical rects paint abutting device ranges (ceil is
+ * monotone: the shared edge maps to the shared boundary — no
+ * seam, no overlap), a 0.5-logical line at 2x is exactly one
+ * device pixel, and a 1.0-logical line at 2x is two. The damage
+ * box and world_hit stay LOGICAL (the tree's units); the consumer
+ * maps the box by *s and expands a device pixel. The region law
+ * holds in device pixels: a region render at scale s equals the
+ * same-scale full render's region. The text grid derives per
+ * font pixel (the 8x16 cell is logical; its blocks abut at any
+ * scale). The scale lives on the raster — the acquisition
+ * (per window/output: backingScaleFactor, WM_DPICHANGED, the
+ * Wayland output scale) and the delivery are the CONSUMER's. */
 typedef struct world_raster world_raster;
 
 world_raster *world_raster_new(int width, int height);
+world_raster *world_raster_new_scaled(int width, int height,
+                                      int num, int den);
 void         world_raster_free(world_raster *r);
 int          world_raster_width(const world_raster *r);
 int          world_raster_height(const world_raster *r);
+void         world_raster_scale(const world_raster *r,
+                                 int *num, int *den);
 
 /* Project the last committed frame into the raster (the declared-
  * visuals law — the channel invents nothing):

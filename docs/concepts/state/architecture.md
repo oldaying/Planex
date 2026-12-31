@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.23.1 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.23.2 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -9,7 +9,7 @@ Planex's entire architecture is one kernel: an append-only, attested ledger of a
 ## Module map
 
 ```
-include/planex/world.h     The whole public face (~98 public functions, law groups [L1]..[L8])
+include/planex/world.h     The whole public face (~100 public functions, law groups [L1]..[L8])
 src/world/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
                           compaction (world_compact, the epoch, the undo floor)
 src/world/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
@@ -26,7 +26,7 @@ src/world/restore.c        L2's persistence half: replay an archive through the 
                          gate (ADR-0103) — dump . restore = identity
 src/world/world.c          K1/K2/K4 (ADR-0114): the world fold, the turn, the vocabulary
 src/world/settle.c         K3 (ADR-0114): the tracked reader, derives, settlement
-tests/test_world.c         The 269-law battery
+tests/test_world.c         The 280-law battery
 examples/world_counter.c   The canonical tour (+ committed golden)
 examples/world_pixels.c    The pixel tour (+ committed golden)
 examples/world_session.c     The world tour (ADR-0114; + committed golden)
@@ -46,7 +46,7 @@ Every source file is self-contained C17 (libc only); the kernel links nothing, n
 | L2 World | state ≡ fold of the visible prefix; undo/redo are cursor motions; one mutation gate; a new act after undo truncates the tail | `world_open/commit/fold/undo/redo/why/dump` | the band-kernel ontology (entry/cursor/fold/justification), carried forward |
 | L3 Behavior | time-varying state is a pure function of the tick; sampled per frame; an entry only on commit | `world_behavior_new/sample/commit` | Elliott & Hudak (ICFP 1997): behaviors vs events |
 | L4 Trace | every frame's repair readout is an entry — auditable propagation | `world_trace_last`, `world_frame_end` | Acar/Blelloch/Harper (POPL 2002): change propagation |
-| L5 Present | one typed, path-stable presentation tree; one canonical serialization behind every channel | `world_frame_begin/node_*/frame_end/serialize` | Genera's presentation types (Symbolics, 1986) |
+| L5 Present | one typed, path-stable presentation tree; one canonical serialization behind every channel; the pixel channel at an explicit scale (device pixels, logical geometry — ADR-0125) | `world_frame_begin/node_*/frame_end/serialize` | Genera's presentation types (Symbolics, 1986) |
 | L6 Act | input compiles to a typed command on a named object; machines are folds | `world_command`, `world_interactor_new`, `world_mount`, `world_dispatch` | GARNET's interactors (Myers, 1990) |
 | L7 Protocol | machine promises run open→complete/cancel; the closure names its promise; undo re-opens | `world_protocol_open/complete/cancel/is_open` | Winograd & Flores (1986): conversation for action |
 | L8 Constants | the coupling's physics in one cited config | `WORLD_CONSTANTS` | Card/Moran/Newell 1983; Cowan 2001; Zheng & Meister 2025 |
@@ -79,4 +79,4 @@ The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are
 
 ## The verification architecture
 
-The battery (269 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (280 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

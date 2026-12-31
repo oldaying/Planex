@@ -293,8 +293,19 @@ static uint32_t node_bg(const world_node *n, uint32_t fallback)
 /* ================= the raster ===================================== */
 
 struct world_raster {
-    int      w, h;
+    int      w, h;               /* DEVICE pixels (ADR-0125): the
+                                  * raster is the screen's half; the
+                                  * tree's geometry stays LOGICAL,
+                                  * and every geometric edge maps
+                                  * through the scale below */
     uint32_t *px;    /* w*h pixels, 0x00RRGGBB, row-major, top-down */
+    int      snum, sden;          /* the explicit scale, num/den
+                                   * (Wayland's fractional scale is
+                                   * n/120; Apple and Windows ship
+                                   * 1, 2, 3 and 1.25/1.5) */
+    double   s;                   /* (double)snum/sden, computed
+                                   * once — the ONLY place the
+                                   * channel divides */
     /* the transient clip (ADR-0106): render_region narrows every
      * write to a sub-rectangle for the duration of one call; the
      * full render sets it to the whole raster. Not state between
@@ -306,11 +317,35 @@ struct world_raster {
     int      walked;
 };
 
+static world_raster *raster_new_scaled(int width, int height,
+                                       int num, int den);
+
 world_raster *world_raster_new(int width, int height)
+{
+    return raster_new_scaled(width, height, 1, 1);
+}
+
+/* ADR-0125: the raster at an EXPLICIT scale — num/den, both > 0
+ * (anything else is a refused construction, NULL). The pixels are
+ * DEVICE pixels; the tree's rects, the text anchors, the damage box
+ * all stay LOGICAL, and every edge maps by ceil(edge * s) — the
+ * containment law SCALED, so a 1/1 scaled raster is byte-identical
+ * to the classic one (the degeneracy law) and two logical rects
+ * that share an edge paint abutting device ranges at ANY scale
+ * (ceil is monotone: the shared edge maps to the shared boundary). */
+world_raster *world_raster_new_scaled(int width, int height,
+                                      int num, int den)
+{
+    return raster_new_scaled(width, height, num, den);
+}
+
+static world_raster *raster_new_scaled(int width, int height,
+                                      int num, int den)
 {
     world_raster *r;
     size_t n, i;
     if (width < 1 || height < 1) return NULL;
+    if (num < 1 || den < 1) return NULL;
     if ((size_t)width > SIZE_MAX / sizeof(uint32_t) / (size_t)height)
         return NULL;
     r = (world_raster *)malloc(sizeof(*r));
@@ -320,6 +355,9 @@ world_raster *world_raster_new(int width, int height)
     if (!r->px) { free(r); return NULL; }
     r->w = width;
     r->h = height;
+    r->snum = num;
+    r->sden = den;
+    r->s = (double)num / (double)den;
     r->cx0 = 0; r->cy0 = 0;
     r->cx1 = width; r->cy1 = height;
     r->walked = 0;
@@ -337,6 +375,12 @@ void world_raster_free(world_raster *r)
 
 int world_raster_width(const world_raster *r)  { return r ? r->w : 0; }
 int world_raster_height(const world_raster *r) { return r ? r->h : 0; }
+
+void world_raster_scale(const world_raster *r, int *num, int *den)
+{
+    if (num) *num = (r && r->px) ? r->snum : 1;
+    if (den) *den = (r && r->px) ? r->sden : 1;
+}
 
 uint32_t world_raster_pixel(const world_raster *r, int x, int y)
 {
@@ -363,30 +407,36 @@ static int iceil_pos(double d)
     return (double)i < d ? i + 1 : i;
 }
 
-/* A rect covers the integer pixels whose top-left corner lies in
- * [rx, rx+rw) x [ry, ry+rh) — the same containment world_hit uses,
- * so what you can hit is what you can see. */
+/* the scaled edge: the device coordinate of a LOGICAL edge is
+ * ceil(logical * s) — the containment law scaled (ADR-0125). At
+ * s = 1 this is iceil_pos itself: the degenerate raster is the
+ * classic one, byte for byte. The product is double math and the
+ * law is the double's (deterministic; a decimal's hope is not a
+ * rule — the tree stays double, the LayoutUnit refusal stands). */
+static int sceil(const world_raster *r, double logical)
+{
+    return iceil_pos(logical * r->s);
+}
+
+/* A rect covers the device pixels whose top-left corner lies in
+ * the SCALED rect [rx*s, (rx+rw)*s) x [ry*s, (ry+rh)*s) — the same
+ * containment world_hit uses, so what you can hit is what you
+ * can see. Adjacent logical rects paint abutting device ranges at
+ * any scale (the shared edge maps to the shared boundary). */
 static void fill_rect(world_raster *r, double rx, double ry,
                       double rw, double rh, uint32_t c)
 {
     int x, y, x0, y0, x1, y1;
     if (rw <= 0.0 || rh <= 0.0) return;
-    x0 = rx > 0.0 ? iceil_pos(rx) : 0;
-    y0 = ry > 0.0 ? iceil_pos(ry) : 0;
-    x1 = rx + rw > 0.0 ? iceil_pos(rx + rw) : 0;
-    y1 = ry + rh > 0.0 ? iceil_pos(ry + rh) : 0;
+    x0 = rx > 0.0 ? sceil(r, rx) : 0;
+    y0 = ry > 0.0 ? sceil(r, ry) : 0;
+    x1 = rx + rw > 0.0 ? sceil(r, rx + rw) : 0;
+    y1 = ry + rh > 0.0 ? sceil(r, ry + rh) : 0;
     if (x1 > r->w) x1 = r->w;
     if (y1 > r->h) y1 = r->h;
     for (y = y0; y < y1; y++)
         for (x = x0; x < x1; x++)
             raster_set(r, x, y, c);
-}
-
-static int in_rect(double rx, double ry, double rw, double rh,
-                   int px, int py)
-{
-    return (double)px >= rx && (double)px < rx + rw &&
-           (double)py >= ry && (double)py < ry + rh;
 }
 
 /* ============ the composite face (ADR-0111) =======================
@@ -545,17 +595,44 @@ static char synth_base(uint32_t cp, const dot **ov)
 
 /* one glyph cell: 8x16, clipped to the node's own rect and the
  * raster (text belongs to the box that declares it). */
+/* one font pixel, at the LOGICAL grid position (gx, gy): its
+ * device block is [ceil(gx*s), ceil((gx+1)*s)) x [ceil(gy*s),
+ * ceil((gy+1)*s)) — monotone along the grid, so the blocks abut
+ * exactly (no gap, no overlap) at ANY scale, and at s = 1 the
+ * block is the single classic pixel. Clipped to the node's own
+ * rect — text belongs to the box that declares it — through the
+ * scaled containment, and to the raster by raster_set. */
+static void glyph_bit(world_raster *r, const world_node *n,
+                      int gx, int gy, uint32_t fg)
+{
+    int x, y, x0, y0, x1, y1;
+    x0 = sceil(r, (double)gx);
+    x1 = sceil(r, (double)(gx + 1));
+    y0 = sceil(r, (double)gy);
+    y1 = sceil(r, (double)(gy + 1));
+    if (x0 < sceil(r, n->rx))              x0 = sceil(r, n->rx);
+    if (y0 < sceil(r, n->ry))              y0 = sceil(r, n->ry);
+    if (x1 > sceil(r, n->rx + n->rw))      x1 = sceil(r, n->rx + n->rw);
+    if (y1 > sceil(r, n->ry + n->rh))      y1 = sceil(r, n->ry + n->rh);
+    for (y = y0; y < y1; y++)
+        for (x = x0; x < x1; x++)
+            raster_set(r, x, y, fg);
+}
+
 static void draw_text(world_raster *r, const world_node *n,
                       const char *s, uint32_t fg)
 {
-    /* the anchor: 2px inside the rect — a margin the channel's law
-     * fixes once, deterministically, for every app */
-    int tx = (int)n->rx + 2, ty = (int)n->ry + 2;
-    int cx = tx, cy = ty;
+    /* the anchor: 2 LOGICAL px inside the rect — a margin the
+     * channel's law fixes once, deterministically, for every app;
+     * the margin scales with the channel (ADR-0125). The cursor
+     * walks the LOGICAL grid (8x16 cells); the device grid is
+     * derived per font pixel, so the geometry has ONE rule */
+    int lx = (int)n->rx + 2, ly = (int)n->ry + 2;
+    int cx = lx, cy = ly;
     const unsigned char *p = (const unsigned char *)s;
     while (*p) {
         uint32_t cp = utf8_next(&p);
-        if (cp == (uint32_t)'\n') { cx = tx; cy += 16; continue; }
+        if (cp == (uint32_t)'\n') { cx = lx; cy += 16; continue; }
         {
             char base = 0;
             const dot *ov = NULL;
@@ -571,22 +648,16 @@ static void draw_text(world_raster *r, const world_node *n,
                 for (row = 0; row < 16; row++)
                     for (col = 0; col < 8; col++)
                         if (glyph[row] &
-                            (unsigned char)(0x80 >> col)) {
-                            int x = cx + col, y = cy + row;
-                            if (in_rect(n->rx, n->ry, n->rw, n->rh,
-                                        x, y))
-                                raster_set(r, x, y, fg);
-                        }
+                            (unsigned char)(0x80 >> col))
+                            glyph_bit(r, n, cx + col, cy + row, fg);
                 if (ov) {              /* the diacritic overlay:
                                        * OR-ink over/under the
-                                       * base cell, same clip */
+                                       * base cell, same clip, same
+                                       * grid */
                     int k;
-                    for (k = 0; ov[k].row >= 0; k++) {
-                        int x = cx + ov[k].col, y = cy + ov[k].row;
-                        if (in_rect(n->rx, n->ry, n->rw, n->rh,
-                                    x, y))
-                            raster_set(r, x, y, fg);
-                    }
+                    for (k = 0; ov[k].row >= 0; k++)
+                        glyph_bit(r, n, cx + ov[k].col,
+                                  cy + ov[k].row, fg);
                 }
             }
         }
@@ -665,11 +736,18 @@ typedef enum {
 static int subtree_misses(const world_node *nd,
                           const world_raster *r)
 {
+    /* the bounds are LOGICAL, the clip is DEVICE: the comparison
+     * goes through the scale, keeping today's exact shape (at
+     * s = 1 the product is the identity, and the WALKED counts
+     * the battery pins do not move). Sound at any scale: ink
+     * stays inside [ceil(sb0*s), ceil(sb1*s)), and a bound whose
+     * scaled product sits at or beyond the clip bounds a subtree
+     * whose ink cannot reach it. */
     if (!nd->has_sb) return 1;
-    if (nd->sb_x1 <= (double)r->cx0) return 1;
-    if (nd->sb_y1 <= (double)r->cy0) return 1;
-    if (nd->sb_x0 >= (double)r->cx1) return 1;
-    if (nd->sb_y0 >= (double)r->cy1) return 1;
+    if (nd->sb_x1 * r->s <= (double)r->cx0) return 1;
+    if (nd->sb_y1 * r->s <= (double)r->cy0) return 1;
+    if (nd->sb_x0 * r->s >= (double)r->cx1) return 1;
+    if (nd->sb_y0 * r->s >= (double)r->cy1) return 1;
     return 0;
 }
 
