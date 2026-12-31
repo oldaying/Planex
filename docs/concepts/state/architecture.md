@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.22.2 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.22.3 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -9,7 +9,7 @@ Planex's entire architecture is one kernel: an append-only, attested ledger of a
 ## Module map
 
 ```
-include/planex/world.h     The whole public face (~50 functions, law groups [L1]..[L8])
+include/planex/world.h     The whole public face (~90 public functions, law groups [L1]..[L8])
 src/world/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
                           compaction (world_compact, the epoch, the undo floor)
 src/world/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
@@ -68,12 +68,12 @@ The eight deterministic-conversation mechanisms shipped underneath the legacy fa
 
 ## What is deliberately absent
 
-- **No widget set, no window, no font stack** — the pixel path is the registered backend-absorption leg (absorbed from the archive tag into L5's channel model).
-- **No compaction** — long sessions grow unboundedly; the compaction leg is registered future work under L2.
+- **No widget set, no font stack, no window of the kernel's own** — the pixel channel is a caller-owned raster, one serialization, and one 8x16 bitmap face (the composite face, [ADR-0111](../../decisions/proposed/ADR-0111-the-composite-face.md)); windows are CONSUMERS: the three window legs ([X11](../../decisions/proposed/ADR-0102-the-window-leg-x11.md), [win32](../../decisions/proposed/ADR-0112-the-win32-window-leg.md), [cocoa](../../decisions/proposed/ADR-0113-the-cocoa-window-leg.md)) live in `examples/` as conditional blitters of the committed frame — the kernel has no platform code. The depth beneath them (DPI/Retina, SHM/GPU, IME, TTF shaping) is not built; its material is the archive tag's, and the gaps are [limitations](limitations.md) A1/A2.
+- **No automatic compaction** — `world_compact` folds only when the caller calls it ([ADR-0100](../../decisions/proposed/ADR-0100-the-compaction-leg.md)); the kernel never destroys audit data on its own, so a session that never compacts grows unboundedly (the archive handoff is explicit: the folded segment's dump leaves with the caller, or is explicitly declined).
 - **No threads, no allocators, no platform layer** — single-threaded by contract; the kernel's only dependency is libc.
 
 The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are [non-goals.md](../canonical/non-goals.md).
 
 ## The verification architecture
 
-The battery (236 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (239 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

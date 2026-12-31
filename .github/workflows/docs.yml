@@ -170,7 +170,7 @@ jobs:
     # paths, the include face is world.h alone. LEG 2 reports the
     # Stage-0 ecosystem precondition (MET only with a STAGE0.md
     # marker citing a merged second-contributor PR or a second-repo
-    # consumer); in a single-author sandbox it is permanently UNMET —
+    # consumer); in a single-author repository it is permanently UNMET —
     # by design, reported honestly every run, and NOT a build failure.
     runs-on: ubuntu-latest
     steps:

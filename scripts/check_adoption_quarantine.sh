@@ -23,7 +23,7 @@
 #         docs/decisions/adoption/STAGE0.md exists AND cites a
 #         merged PR URL authored by a second contributor (or a
 #         second-repo consumer's build evidence). Absent marker =
-#         UNMET. In a single-author sandbox this is permanently
+#         UNMET. In a single-author repository this is permanently
 #         UNMET — by design; the checker reports it honestly on
 #         every run, and that standing UNMET line is the ADR's
 #         central honesty, machine-witnessed (and since ADR-0098 it
@@ -166,7 +166,7 @@ if [ "$marker_corrupt" -eq 0 ]; then
     echo "LEG 2 (Stage-0 ecosystem precondition): $precondition"
     if [ "$precondition" = "UNMET" ]; then
         echo "    (the adoption procedure's Stage 0 is blocked — by design"
-        echo "     in a single-author sandbox; see ADR-0054 Decision 1; this"
+        echo "     in a single-author repository; see ADR-0054 Decision 1; this"
         echo "     line is the standing record, not a build failure)"
     fi
 fi

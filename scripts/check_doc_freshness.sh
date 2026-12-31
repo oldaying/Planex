@@ -45,16 +45,21 @@
 #      PLANEX_VERSION define — a self-contradiction inside one file
 #      is drift no matter which face carries it.
 #
-#   7. Law-count pairing (the 2026-12-30 audit's finding: the
-#      glossary claimed a "188-law battery" while the battery ran
-#      203 and REPOSITORY_MAP said 203 — a drift class the version
-#      pairing cannot see): every CURRENT-STATE law-count claim
-#      ("N-law battery", "(N laws, one per claim)") in the live
-#      docs (README, TESTING, api, testing, glossary, architecture)
-#      must equal the battery's actual LAW( count in
-#      tests/test_world.c. Historical records (changelog, ADRs,
-#      UPGRADING, research, REPOSITORY_MAP's retired rows) are
-#      exempt — their counts were true when written.
+#   7. Law-count and function-count pairing (the 2026-12-30
+#      audit's finding: the glossary claimed a "188-law battery"
+#      while the battery ran 203 and REPOSITORY_MAP said 203 — a
+#      drift class the version pairing cannot see; widened on
+#      2026-12-31 after the architecture page's "(236 laws," and
+#      "~50 functions" drifted under the first form's three exact
+#      phrasings): every CURRENT-STATE count claim in the live docs
+#      (README, TESTING, api, testing, glossary, architecture) —
+#      any "N-law" / "N laws" phrase against the battery's actual
+#      LAW( count in tests/test_world.c, any "~N functions" phrase
+#      against the public header's declaration lines. Historical
+#      records (changelog, ADRs, UPGRADING, research,
+#      REPOSITORY_MAP's retired rows, a line naming the archived
+#      tape battery) are exempt — their counts were true when
+#      written; so is a fault-battery count (the census pairs it).
 #
 #   8. Verification census pairing (ADR-0121): the charter's census
 #      rows — laws, mutants, campaign ops and invariants, the sum of
@@ -301,24 +306,52 @@ run_checks() {
     uni_n="$(wc -l < "$uni_tmp")"
     rm -f "$uni_tmp" "$claims_tmp"
 
-    # 7. Law-count pairing: the live docs' current-state claims must
-    #    equal the battery's actual LAW( count.
-    local battery_laws lc_f lc_ln lc_n lc_ok=0
+    # 7. Law-count and function-count pairing: the live docs'
+    #    current-state claims must equal the artifacts' counts.
+    #    A law count is ANY "N-law" / "N laws" phrase (the finding
+    #    that widened it: the first form of this check matched three
+    #    exact phrasings, and "(236 laws, make test_world)" on the
+    #    architecture page drifted under it); a function count is
+    #    any "~N functions" phrase, paired with the public header's
+    #    declaration lines (the same page and api.md said ~50 while
+    #    the header declared 90). Two kinds of count are records,
+    #    not claims: a line naming an ARCHIVED battery (the legacy
+    #    tape battery — its count was true when written) and a fault
+    #    battery count (the census pairs that battery separately).
+    #    Every claim counts; a line with no claim adds nothing.
+    local battery_laws pub_fns lc_f lc_ln lc_rest lc_join lc_n lc_ok=0 fc_n fc_ok=0
     battery_laws="$(grep -c 'LAW("' "$root/tests/test_world.c" 2>/dev/null || true)"
     [ -z "$battery_laws" ] && battery_laws=0
+    pub_fns="$(grep -cE '^[A-Za-z_][A-Za-z0-9_]*[ \*]+[A-Za-z0-9_ \*]*\b(world_|planex_)[a-z0-9_]*\(' "$root/include/planex/world.h" 2>/dev/null || true)"
+    [ -z "$pub_fns" ] && pub_fns=0
     for lc_f in README.md TESTING.md docs/reference/api.md \
                 docs/reference/testing.md docs/reference/glossary.md \
                 docs/concepts/state/architecture.md; do
         while IFS=: read -r lc_ln lc_rest; do
             [ -z "$lc_ln" ] && continue
-            lc_n="$(printf '%s' "$lc_rest" | grep -oE '[0-9]+(-law battery| laws, one per claim| of [0-9]+ laws)' | grep -oE '[0-9]+' | head -1)"
-            if [ -n "$lc_n" ] && [ "$lc_n" != "$battery_laws" ]; then
-                echo "check_doc_freshness: DRIFT — $lc_f:$lc_ln claims a $lc_n-law battery but tests/test_world.c has $battery_laws LAW( calls. Fix the doc (the battery is the reality)."
-                fails=$((fails + 1))
-            else
-                lc_ok=$((lc_ok + 1))
-            fi
-        done < <(grep -nE '[0-9]+-law battery|[0-9]+ laws, one per claim|battery of [0-9]+ laws' "$root/$lc_f" 2>/dev/null || true)
+            # Claims are read from the claim's own line; the archive
+            # exemption reads that line JOINED with the next one — a
+            # record's phrase wraps ("the 113-law tape / battery and
+            # bench") and a one-line look reads it as a live claim.
+            lc_join="$(printf '%s' "$lc_rest" | tr '\n' ' ') $(sed -n "$((lc_ln + 1))p" "$root/$lc_f" 2>/dev/null | tr '\n' ' ')"
+            case "$lc_join" in *"tape battery"*) continue ;; esac
+            for lc_n in $(printf '%s' "$lc_rest" | grep -oE '[0-9]+(-law( fault battery)?| (fault )?laws?)' | grep -v ' fault' | grep -oE '^[0-9]+'); do
+                if [ "$lc_n" != "$battery_laws" ]; then
+                    echo "check_doc_freshness: DRIFT — $lc_f:$lc_ln claims a $lc_n-law battery but tests/test_world.c has $battery_laws LAW( calls. Fix the doc (the battery is the reality; the census carries the count)."
+                    fails=$((fails + 1))
+                else
+                    lc_ok=$((lc_ok + 1))
+                fi
+            done
+            for fc_n in $(printf '%s' "$lc_rest" | grep -oE '~?[0-9]+ (public )?functions' | grep -oE '[0-9]+'); do
+                if [ "$fc_n" != "$pub_fns" ]; then
+                    echo "check_doc_freshness: DRIFT — $lc_f:$lc_ln claims ~$fc_n functions but the public header declares $pub_fns. Fix the doc (the header is the reality; the census carries the count)."
+                    fails=$((fails + 1))
+                else
+                    fc_ok=$((fc_ok + 1))
+                fi
+            done
+        done < <(grep -nE '[0-9]+-law|[0-9]+ (fault )?laws?|~?[0-9]+ (public )?functions' "$root/$lc_f" 2>/dev/null || true)
     done
 
     # 8. Verification census pairing (ADR-0121): the charter's census
@@ -341,6 +374,7 @@ run_checks() {
               "Coverage floors ("*) cf_n="$(grep -v '^#' "$root/tests/coverage_floors.txt" | awk '{ s += $2 } END { print s + 0 }')" ;;
               "Fault laws ("*)    cf_n="$(grep -c 'LAW("' "$root/tests/fault_world.c")" ;;
               "Fault scenarios ("*) cf_n="$(grep -c '^        {"' "$root/tests/fault_world.c")" ;;
+              "Public functions ("*) cf_n="$(grep -cE '^[A-Za-z_][A-Za-z0-9_]*[ \*]+[A-Za-z0-9_ \*]*\b(world_|planex_)[a-z0-9_]*\(' "$root/include/planex/world.h")" ;;
               *) continue ;;
             esac
             [ -z "$cf_n" ] && cf_n=missing
@@ -350,10 +384,27 @@ run_checks() {
             else
                 cf_ok=$((cf_ok + 1))
             fi
-        done < <(grep -E '^\| (Laws|Mutants|Campaign ops|Campaign invariants|Coverage floors|Fault laws|Fault scenarios) \(' "$census_f")
+        done < <(grep -E '^\| (Laws|Mutants|Campaign ops|Campaign invariants|Coverage floors|Fault laws|Fault scenarios|Public functions) \(' "$census_f")
     fi
 
-    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), census rows paired ($cf_ok), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
+    # 7b. The API reference's own claim — "this page documents them
+    #     in that order" — checked in the other direction: every
+    #     public declaration must be NAMED in docs/reference/api.md
+    #     (a signature in prose counts; the enum check above already
+    #     refuses a name the reference invents).
+    local api_f="$root/docs/reference/api.md" pd_n pd_missing=0
+    if [ -f "$api_f" ]; then
+        while read -r pd_n; do
+            [ -z "$pd_n" ] && continue
+            grep -qE "(^|[^a-z0-9_])${pd_n}([^a-z0-9_]|$)" "$api_f" || {
+                echo "check_doc_freshness: DRIFT — the public header declares $pd_n but docs/reference/api.md never names it. Document it (or remove it from the public face)."
+                pd_missing=$((pd_missing + 1))
+            }
+        done < <(grep -oE '^[A-Za-z_][A-Za-z0-9_]*[ \*]+[A-Za-z0-9_ \*]*\b(world_|planex_)[a-z0-9_]*\(' "$root/include/planex/world.h" 2>/dev/null | grep -oE '(world_|planex_)[a-z0-9_]*\($' | tr -d '(')
+        fails=$((fails + pd_missing))
+    fi
+
+    [ "$fails" -eq 0 ] && echo "check_doc_freshness: PASS — glossary==$HEADER_REL ($pv), status==version ($sv), law-count claims==battery ($battery_laws across $lc_ok claims), function-count claims==header ($pub_fns across $fc_ok claims), census rows paired ($cf_ok), public declarations named by the API reference ($((pub_fns - pd_missing)) of $pub_fns), ${#KERNEL_VOCAB_REQUIREMENTS[@]} kernel-vocab terms glossary'd, $cited cited ADRs all resolve, $enum_claims enum-claims across $enum_docs checked docs all resolve ($uni_n identifiers on the machine surface)."
     return "$fails"
 }
 
@@ -372,7 +423,10 @@ case "$mode" in
 --synthetic)
     # Plant the violations in a temp copy; the gate must fire.
     # (The corpus-distribution violation retired with check 2 —
-    # ADR-0098; five planted findings remain.)
+    # ADR-0098; nine planted findings remain: the original five,
+    # plus check 7's and the census's count drifts — a stale law
+    # claim, a stale function claim, a stale census row, and a
+    # public declaration the API reference stops naming.)
     TMP="$(mktemp -d)"
     trap 'rm -rf "$TMP"' EXIT
     mkdir -p "$TMP/docs/reference" "$TMP/docs/decisions/accepted" \
@@ -383,6 +437,15 @@ case "$mode" in
     cp "$REPO_ROOT/Makefile" "$REPO_ROOT/CMakeLists.txt" "$TMP/"
     cp "$REPO_ROOT"/src/*/*.c "$REPO_ROOT"/src/*.c "$TMP/src/" 2>/dev/null || true
     cp "$REPO_ROOT/docs/reference/glossary.md" "$TMP/docs/reference/glossary.md"
+    # The count artifacts and the live docs the count checks read, so
+    # checks 7/7b/8 behave on the planted copy exactly as on the real tree.
+    mkdir -p "$TMP/tests" "$TMP/scripts" "$TMP/docs/concepts/state"
+    cp "$REPO_ROOT"/tests/*.c "$REPO_ROOT"/tests/coverage_floors.txt "$TMP/tests/"
+    cp "$REPO_ROOT/scripts/mutation_baseline.sh" "$TMP/scripts/"
+    cp "$REPO_ROOT/README.md" "$TMP/README.md"
+    cp "$REPO_ROOT"/docs/reference/api.md "$REPO_ROOT"/docs/reference/testing.md \
+       "$TMP/docs/reference/"
+    cp "$REPO_ROOT"/docs/concepts/state/architecture.md "$TMP/docs/concepts/state/"
     # A pre-existing ADR dir content is irrelevant; citation target ADR-9999 does not exist.
     echo "## filler" > "$TMP/docs/decisions/accepted/ADR-0001-filler.md"
 
@@ -401,15 +464,26 @@ case "$mode" in
     sed -i '/<a id="fold"><\/a>/d' "$TMP/docs/reference/glossary.md"
     # Violation 5: header-status self-contradiction.
     sed -i 's/^ \* Status: v[0-9.]*/ * Status: v0.0.1/' "$TMP/$HEADER_REL"
+    # Violation 6: a stale LAW-count claim (the architecture page's
+    # "(N laws," — the phrase the first form of check 7 missed).
+    sed -i 's/(239 laws,/(236 laws,/' "$TMP/docs/concepts/state/architecture.md"
+    # Violation 7: a stale FUNCTION-count claim.
+    sed -i 's/~90 public functions/~50 public functions/' "$TMP/README.md"
+    # Violation 8: a census row that outlived its artifact.
+    sed -i 's/| Public functions (declaration lines in the public header) | 90 |/| Public functions (declaration lines in the public header) | 91 |/' \
+        "$TMP/docs/reference/testing.md"
+    # Violation 9: a public declaration the API reference stops naming.
+    sed -i 's/`size_t world_len(const world \*a)`/`size_t world_len_of(const world *a)`/' \
+        "$TMP/docs/reference/api.md"
 
     out="$(run_checks "$TMP")"
     rc=$?
     echo "$out"
-    if [ "$rc" -ge 5 ]; then
-        echo "OK: synthetic case correctly triggered the gate (expected >=5 findings, got $rc)."
+    if [ "$rc" -ge 9 ]; then
+        echo "OK: synthetic case correctly triggered the gate (expected >=9 findings, got $rc)."
         exit 0
     fi
-    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 5)."
+    echo "check_doc_freshness: SYNTHETIC FAILURE — the gate did not catch all planted violations (got $rc of 9)."
     exit 1
     ;;
 *)

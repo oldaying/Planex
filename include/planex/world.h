@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.22.2 — the architecture face (v9 architecture line,
+ * Status: v0.22.3 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -144,6 +144,13 @@
  * resynced with PLANEX_VERSION, the fault battery's LSan probe made
  * portable to compilers without __has_feature, the battery's verdict
  * line printed once. No API change.
+ * v0.22.3: the doc gate's own blind spot, closed — check 7 read
+ * only three exact phrasings, and the architecture page's law
+ * count and the API reference's function count drifted under it.
+ * The gate now reads every count claim (laws and public
+ * functions), the census carries the public-function count, and
+ * every public declaration must be named by the API reference;
+ * the two pages restated. No API change.
  */
 #ifndef PLANEX_WORLD_H
 #define PLANEX_WORLD_H
@@ -157,8 +164,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 22
-#define PLANEX_VERSION_PATCH 2
-#define PLANEX_VERSION "0.22.2"
+#define PLANEX_VERSION_PATCH 3
+#define PLANEX_VERSION "0.22.3"
 
 #ifdef __cplusplus
 extern "C" {

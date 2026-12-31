@@ -1,8 +1,8 @@
 # API Reference
 
-> **Applies to**: v0.13.2 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.22.3 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
-> The whole public face is one header — [world.h](../../include/planex/world.h) — ~50 functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
+> The whole public face is one header — [world.h](../../include/planex/world.h) — ~90 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 
 ---
 
@@ -36,12 +36,12 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | Open | `world *world_open(const char *name)` | The ledger handle; `name` is the root node's name. |
 | Close | `void world_close(world *a)` | Frees the world and everything it owns. |
 | **Commit** | `world_seq world_commit(world *a, const char *kind, const char *payload_json, const world_seq *just, int njust, world_actor who, const world_meta *meta)` | **The single mutation gate.** Appends one act; returns its seq (= its tick), 0 on rejection. Justifications are backward-only (cite visible history, `1..cursor`); a new act after undo truncates the unconfirmed tail. |
-| Now / head / len | `world_now`, `world_head`, `world_len` | The cursor and visible-prefix count. |
+| Now / head / len | `world_tick world_now(const world *a)` / `world_seq world_head(const world *a)` / `size_t world_len(const world *a)` | The cursor's seq and the visible present's last entry (`world_head` equals `world_now`; the undone tail is reachable only by redo), and the visible entry count. |
 | Read one | `const world_entry *world_at(const world *a, world_seq s)` | NULL outside the visible prefix. |
 | **Fold** | `void world_fold(const world *a, world_fold_fn fn, void *acc)` | State ≡ fold: walks the visible prefix in order, `fn(acc, entry)`. |
 | Why-chain | `size_t world_why(const world *a, world_seq s, world_seq *chain, size_t max)` | Walks the primary justification thread backwards; returns the chain length. |
 | Undo / redo | `world_seq world_undo(world *a)` / `world_redo(world *a)` | Cursor motions; return the new cursor (0 at the boundary). Machine phases and promises fold back with them. |
-| Can-undo / can-redo | `bool world_can_undo(const world *a)` / `world_can_redo` | Boundary probes. |
+| Can-undo / can-redo | `bool world_can_undo(const world *a)` / `bool world_can_redo(const world *a)` | Boundary probes. |
 | Dump | `const char *world_dump(world *a)` | The canonical one-line-per-entry text (deterministic; `wall_ms` excluded by contract). After compaction: one `world.epoch` line for the folded prefix. |
 | **Compact** | `world_seq world_compact(world *a, size_t keep, const char *checkpoint_json, char **archive_out)` | **Law 2's memory management (ADR-0100).** Folds the confirmed prefix `[1..head-keep]` into ONE epoch marker. Seqs never renumber; the caller's checkpoint rides the marker; the folded segment's canonical dump is handed to the caller (free it) or explicitly declined (the FNV rides the marker either way). Returns the floor, 0 (window not full), or -1 (precondition: `cursor != head`, a machine's last transition inside the window, or a promise that would fold split or while open — ADR-0104: lifecycles fold whole). |
 | Floor | `world_seq world_floor(const world *a)` | The compaction floor (0 = never compacted); `world_undo` stops there. |
@@ -71,12 +71,12 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 |----------|-----------|-------|
 | Frame begin | `world_node *world_frame_begin(world *a)` | Starts (or restarts) this frame's tree; resets the sample counter. |
 | Child | `world_node *world_node_child(world_node *parent, const char *role, const char *name)` | Appends a typed child; its path is `/root/name/...` (path-stable identity). |
-| Content | `world_node_text` / `world_node_value` / `world_node_rect` / `world_node_flag` | Set the node's text, typed value, rectangle, or key/value flag. |
+| Content | `void world_node_text(world_node *n, const char *text)` / `void world_node_value(world_node *n, double value)` / `void world_node_rect(world_node *n, double x, double y, double w, double h)` / `void world_node_flag(world_node *n, const char *key, const char *value)` | Set the node's text, typed value, rectangle, or key/value flag. |
 | Frame end | `world_seq world_frame_end(world *a)` | Commits the `present.frame` entry: the canonical serialization + the repair readout. Every channel drains these bytes. The readout's diff base is CURSOR-SCOPED (ADR-0108): `trace.from` and the entry's `just` name the visible prefix's last frame — after an undo, `added/removed/changed` and the damage box describe the transition the ledger claims (a frame matching the visible baseline owes nothing); with no undo, byte-identical to the classic behavior. |
 | Serialize | `const char *world_serialize(const world *a)` | The last frame's canonical JSON text. |
 | Hit | `const world_node *world_hit(const world *a, double x, double y)` | Typed hit-test: returns the node (with its path), not coordinates. |
 | Path | `const char *world_node_path(const world_node *n)` | The node's stable identity string. |
-| Raster | `world_raster *world_raster_new(int w, int h)` / `world_raster_free` / `world_raster_width` / `world_raster_height` | The pixel channel (ADR-0099): a caller-owned software raster. |
+| Raster | `world_raster *world_raster_new(int w, int h)` / `void world_raster_free(world_raster *r)` / `int world_raster_width(const world_raster *r)` / `int world_raster_height(const world_raster *r)` | The pixel channel (ADR-0099): a caller-owned software raster. |
 | Render | `void world_raster_render(const world *a, world_raster *r)` | Projects the LAST COMMITTED frame into the raster — the same node array `world_serialize` walks (one tree, no second truth). The declared-visuals law: a rect fills (flag `bg`, default white), rect+text draws the 8x16 face (flag `fg`, default black), the canvas clears to the root's `bg`; containment matches `world_hit`; tree order is paint order.  **ADR-0111**: text renders as UTF-8 — one codepoint per cell, the Latin-1 accented block synthesized (base + diacritic), unsupported codepoints one blank cell each (never a wrong letter, never a stall). |
 | Pixel | `uint32_t world_raster_pixel(const world_raster *r, int x, int y)` | `0x00RRGGBB` read (tests, goldens); outside the raster reads the white default. |
 | BMP | `int world_raster_write_bmp(const world_raster *r, const char *path)` | Byte-deterministic 24-bit BMP (bottom-up, padded rows, no timestamps). |
@@ -89,7 +89,7 @@ Opaque handles: `world` (the ledger), `world_behavior`, `world_node`, `world_int
 | Function | Signature | Notes |
 |----------|-----------|-------|
 | Interactor | `world_interactor *world_interactor_new(world *a, const char *name, const char *initial_state, const world_transition *table, int n)` | A behavior machine (transition table: on `event`, from `from`, append `entry_kind`, move to `to`). Its state is a FOLD of its transition entries — undo rolls it back. |
-| Mount / unmount | `void world_mount(world *a, world_interactor *m, const char *node_path)` / `world_unmount` | The declared affordance: "this object offers this machine's behaviors". Many-to-many; both idempotent. |
+| Mount / unmount | `void world_mount(world *a, world_interactor *m, const char *node_path)` / `void world_unmount(world *a, world_interactor *m, const char *node_path)` | The declared affordance: "this object offers this machine's behaviors". Many-to-many; both idempotent. |
 | Dispatch | `world_seq world_dispatch(world *a, world_interactor *m, const char *event, const char *node_path)` | Feed an event at a path. No mount or no matching transition ⇒ 0, no entry; a match commits exactly one `{machine,on,from,to}` entry. |
 | **Command** | `world_seq world_command(world *a, const char *node_path, const char *command, double x, double y)` | A human act: one `act.command` entry `{on,command,x,y}` — a click is a command to a typed object, never a bare coordinate (Genera's law). |
 

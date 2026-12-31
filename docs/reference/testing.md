@@ -25,13 +25,13 @@ machine with gcc.
 | 6 | The golden tours | Does a real application's byte output stay pinned, per platform? | Why it changed; platform goldens a runner never confirmed | `examples/*.expected` (`make check-examples`) | push (X11 under Xvfb; win32 and cocoa on their own runners) |
 | 7 | The doc gates + the census | Do the documents' claims equal the artifacts' facts? | Anything no document claims | `scripts/check_*.sh` (docs.yml), `check_doc_freshness.sh` | push |
 | 8 | Fault injection (the fault battery) | When the allocator refuses mid-operation, is the refusal total — state unchanged, nothing leaked, no read half-answered? | Only the three seamed calls (`malloc`/`calloc`/`realloc`): a failure of stdio, of the OS, of the stack, or inside an un-seamed library call is not this rung's; an injected failure is one failure shape | `tests/fault_world.c` (`make fault_world`) | push (linux, under ASan+UBSan) + the union |
-| 9 | Coverage-guided fuzzing | What conjunctions lie beyond uniform draws? | Needs a corpus and a compiler the local sandbox lacks | the harness's `LLVMFuzzerTestOneInput` entry ships; no runner is wired | unwired — see below |
+| 9 | Coverage-guided fuzzing | What conjunctions lie beyond uniform draws? | Needs a corpus and a compiler the reference toolchain lacks | the harness's `LLVMFuzzerTestOneInput` entry ships; no runner is wired | unwired — see below |
 | 10 | Model checking (CBMC/Kani class) | Are the properties proven for bounded inputs? | Unbounded inputs; the model's assumptions | registered, default-refused | none |
 
 **The unwired rung (9)**: the campaign harness keeps ADR-0090's dual driver — a
 libFuzzer entry beside the standalone one — and no workflow runs the former. The
 rule that keeps it unwired is ADR-0101's: a campaign unverifiable locally is
-unfalsifiable locally (the sandbox has no clang). Its entry condition is either a
+unfalsifiable locally (the reference toolchain has no clang). Its entry condition is either a
 local clang or a replay mode that turns a CI artifact into a standalone input;
 until then the entry is a promise, registered, not a claim.
 
@@ -93,9 +93,12 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 | Coverage floors (never-executed lines, the sum) | 13 | `tests/coverage_floors.txt` |
 | Fault laws (`LAW(` in the fault battery) | 34 | `tests/fault_world.c` |
 | Fault scenarios (`{"` rows of the SCENARIOS table) | 27 | `tests/fault_world.c` |
+| Public functions (declaration lines in the public header) | 90 | `include/planex/world.h` |
 
 `scripts/check_doc_freshness.sh` check 8 pairs each row with its artifact; the
-law row is also paired by check 7 everywhere the live docs say "N-law battery".
+law row and the function row are also paired by check 7 everywhere the live
+docs say "N-law" / "N laws" / "~N functions", and check 7 refuses a public
+declaration the API reference does not name.
 
 ## The coverage ledger — every never-executed line, accounted
 
@@ -285,7 +288,7 @@ this charter takes from it. Sources that could not be fetched are listed apart.
 
 **Not fetched today — registered, not used as evidence**: the Therac-25 paper
 (Leveson & Turner 1993) and the Ariane 5 inquiry report (paywalled or scan-only
-from this sandbox), Knight's "Classic Mistakes in Test-Bed Use", McKeeman's
+on every route tried), Knight's "Classic Mistakes in Test-Bed Use", McKeeman's
 differential testing paper. The history row rests on the Pathfinder account and
 seL4's pages, which were read.
 
