@@ -106,15 +106,20 @@ find_package(X11)
 # on every platform, the BUILD is conditional.
 set(WINDOWED_DEMOS
     world_window
+    world_density
 )
 find_package(X11)
+find_library(XEXT_LIBRARY Xext)   # ADR-0129: MIT-SHM for the density tour
 if(X11_FOUND)
     foreach(demo ${WINDOWED_DEMOS})
         add_executable(${demo} examples/${demo}.c)
         target_link_libraries(${demo} planex_lib ${X11_LIBRARIES})
         target_include_directories(${demo} PRIVATE ${X11_INCLUDE_DIRS})
+        if(XEXT_LIBRARY)
+            target_link_libraries(${demo} ${XEXT_LIBRARY})
+        endif()
     endforeach()
-    message(STATUS "X11 found: the window tour (ADR-0102) builds")
+    message(STATUS "X11 found: the window tour (ADR-0102) and the density tour (ADR-0129) build")
 else()
     message(STATUS "no X11: the window tour (ADR-0102) is skipped")
 endif()

@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev libfreetype-dev libharfbuzz-dev xvfb gcc-14
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev xvfb gcc-14
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -121,6 +121,18 @@ jobs:
           diff examples/world_window.expected /tmp/window.out && echo "golden: world_window byte-identical"
           DISPLAY=:99 ./build/world_window > /tmp/window2.out
           cmp /tmp/window.out /tmp/window2.out && echo "determinism: two window sessions identical"
+      - name: The density tour smoke (ADR-0129 — the delivery half at 2x, MIT-SHM, under Xvfb)
+        # The density tour: a 640x480 device raster at 2/1, shared-
+        # memory blits, damage-region updates — and the read-back
+        # oracle: the X server's framebuffer must BE the kernel's
+        # raster, every pixel (the golden pins the whole account).
+        run: |
+          Xvfb :98 -screen 0 640x480x24 &
+          sleep 1
+          DISPLAY=:98 ./build/world_density > /tmp/density.out
+          diff examples/world_density.expected /tmp/density.out && echo "golden: world_density byte-identical"
+          DISPLAY=:98 ./build/world_density > /tmp/density2.out
+          cmp /tmp/density.out /tmp/density2.out && echo "determinism: two density sessions identical"
       - name: Build-system sync gate (Gate 13)
         # Every examples/*.c in BOTH build lists, every src/*.c
         # referenced by both build systems — guards the LOCAL make
@@ -294,7 +306,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev libfreetype-dev libharfbuzz-dev
+        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev
       - name: Build with -Werror
         run: make CFLAGS_EXTRA="-Werror"
       - name: Run the battery

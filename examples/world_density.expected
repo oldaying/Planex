@@ -1,0 +1,24 @@
+== the world density tour: the delivery half at an explicit scale (ADR-0129) ==
+
+raster: 640x480 DEVICE at 2/1 over a 320x240 LOGICAL world
+delivery: MIT-SHM (XShmPutImage over a shared segment)
+visual masks: r=ff0000 g=00ff00 b=0000ff
+the oracle: XGetImage reads the window back and compares EVERY pixel
+
+[step 0] count = 0: the full first paint (640x480 blitted)
+  readback: the X server's framebuffer IS the raster, byte for byte (307200 pixels compared)
+[step 1] count = 1: 1 damage region(s)
+  region 0: logical [8 180 200 20] -> device [15 359 402 42]: re-rendered, re-blitted
+  readback: the X server's framebuffer IS the raster, byte for byte (307200 pixels compared)
+[step 2] count = 2: 1 damage region(s)
+  region 0: logical [8 180 200 20] -> device [15 359 402 42]: re-rendered, re-blitted
+  readback: the X server's framebuffer IS the raster, byte for byte (307200 pixels compared)
+
+== the visible ledger (wall time excluded) ==
+1|1|machine|present.frame|just=[]|{"trace":{"from":0,"to":1,"nodes":5,"added":5,"removed":0,"changed":0,"depth":2,"sampled":0,"damage":[8,8,260,192],"regions":[[88,56,48,28],[24,56,48,28],[8,180,200,20],[8,8,260,24]]},"tree":{"role":"app","name":"density","flags":{"bg":"#F4F1EA"},"children":[{"role":"label","name":"title","text":"the world at 2x (ADR-0129)","rect":[8,8,260,24],"flags":{"bg":"#E8E4DA"}},{"role":"button","name":"inc","text":"+1","rect":[24,56,48,28],"flags":{"bg":"#2E5E4E","fg":"#F4F1EA"}},{"role":"button","name":"dec","text":"-1","rect":[88,56,48,28],"flags":{"bg":"#8C3B2E","fg":"#F4F1EA"}},{"role":"label","name":"status","text":"count = 0","rect":[8,180,200,20]}]}}
+2|2|human|act.command|just=[]|{"on":"/density/inc","command":"activate","x":48,"y":70}
+3|3|human|count.inc|just=[2]|{"n":1}
+4|4|machine|present.frame|just=[1]|{"trace":{"from":1,"to":4,"nodes":5,"added":0,"removed":0,"changed":1,"depth":2,"sampled":0,"damage":[8,180,200,20],"regions":[[8,180,200,20]]},"tree":{"role":"app","name":"density","flags":{"bg":"#F4F1EA"},"children":[{"role":"label","name":"title","text":"the world at 2x (ADR-0129)","rect":[8,8,260,24],"flags":{"bg":"#E8E4DA"}},{"role":"button","name":"inc","text":"+1","rect":[24,56,48,28],"flags":{"bg":"#2E5E4E","fg":"#F4F1EA"}},{"role":"button","name":"dec","text":"-1","rect":[88,56,48,28],"flags":{"bg":"#8C3B2E","fg":"#F4F1EA"}},{"role":"label","name":"status","text":"count = 1","rect":[8,180,200,20]}]}}
+5|5|human|act.command|just=[]|{"on":"/density/inc","command":"activate","x":48,"y":70}
+6|6|human|count.inc|just=[5]|{"n":1}
+7|7|machine|present.frame|just=[4]|{"trace":{"from":4,"to":7,"nodes":5,"added":0,"removed":0,"changed":1,"depth":2,"sampled":0,"damage":[8,180,200,20],"regions":[[8,180,200,20]]},"tree":{"role":"app","name":"density","flags":{"bg":"#F4F1EA"},"children":[{"role":"label","name":"title","text":"the world at 2x (ADR-0129)","rect":[8,8,260,24],"flags":{"bg":"#E8E4DA"}},{"role":"button","name":"inc","text":"+1","rect":[24,56,48,28],"flags":{"bg":"#2E5E4E","fg":"#F4F1EA"}},{"role":"button","name":"dec","text":"-1","rect":[88,56,48,28],"flags":{"bg":"#8C3B2E","fg":"#F4F1EA"}},{"role":"label","name":"status","text":"count = 2","rect":[8,180,200,20]}]}}

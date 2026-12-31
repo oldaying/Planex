@@ -54,7 +54,7 @@ CORE_OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD)/%.o,$(CORE_SRCS))
 # contract, kept from the pre-removal tree).
 EXAMPLES_NO_X11 = world_counter world_pixels world_session board
 EXAMPLES        = $(EXAMPLES_NO_X11)
-EXAMPLES_WINDOWED = world_window
+EXAMPLES_WINDOWED = world_window world_density
 
 # The cocoa leg (ADR-0113): the pixel channel's macOS consumer —
 # declared for the build-sync gate, BUILT only under Darwin (native
@@ -77,6 +77,11 @@ HAVE_X11   := $(shell pkg-config --exists x11 2>/dev/null && echo 1 || echo 0)
 X11_CFLAGS := $(shell pkg-config --cflags x11 2>/dev/null)
 X11_LIBS   := $(shell pkg-config --libs x11 2>/dev/null)
 
+# The density tour (ADR-0129) needs MIT-SHM on top of X11 (xext).
+HAVE_XEXT   := $(shell pkg-config --exists xext 2>/dev/null && echo 1 || echo 0)
+XEXT_CFLAGS := $(shell pkg-config --cflags xext 2>/dev/null)
+XEXT_LIBS   := $(shell pkg-config --libs xext 2>/dev/null)
+
 # The type leg (ADR-0128): the text engine contract's first real
 # consumer — FreeType + HarfBuzz over the committed Spleen 8x16
 # BDF. Built when pkg-config finds BOTH libraries; skipped with a
@@ -98,12 +103,15 @@ TEST_WORLD_SRC = $(TST_DIR)/test_world.c
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
 	        run-world_counter run-world_pixels run-world_session run-board \
-	        run-world_type
+	        run-world_type run-world_density
 
 ifeq ($(HAVE_X11),1)
 ALL_EXTRA = $(BUILD)/world_window
 else
 ALL_EXTRA =
+endif
+ifeq ($(HAVE_X11)$(HAVE_XEXT),11)
+ALL_EXTRA += $(BUILD)/world_density
 endif
 
 ifeq ($(HAVE_FT),1)
@@ -232,6 +240,19 @@ $(BUILD)/world_window: $(EX_DIR)/world_window.c $(CORE_OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) -o $@ $(EX_DIR)/world_window.c $(CORE_OBJS) $(X11_LIBS) $(LDFLAGS)
 
 run-world_window: $(BUILD)/world_window ; ./$(BUILD)/world_window
+
+# The density tour (ADR-0129): the delivery half at an explicit
+# scale — MIT-SHM blits, damage-region updates, and a full
+# read-back oracle (X11 + xext; under Xvfb in CI).
+ifeq ($(HAVE_X11)$(HAVE_XEXT),11)
+$(BUILD)/world_density: $(EX_DIR)/world_density.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(X11_CFLAGS) $(XEXT_CFLAGS) -o $@ $(EX_DIR)/world_density.c $(CORE_OBJS) $(X11_LIBS) $(XEXT_LIBS) $(LDFLAGS)
+
+run-world_density: $(BUILD)/world_density ; ./$(BUILD)/world_density
+else
+$(BUILD)/world_density:
+	@echo "(no X11+xext: the density tour is skipped — ADR-0129)"
+endif
 
 # The board's interactive driver (X11): click a checkbox to toggle,
 # drag a task to move (a turn), u=undo, f=force, c=compact, s/l=

@@ -43,6 +43,23 @@ make run-world_type     # or: ./build/world_type
 make check-examples     # includes the type tour's golden where the libraries exist
 ```
 
+## The density tour (`world_density.c`)
+
+**ADR-0125's consumer contract executed on a real X server (ADR-0129): the delivery half at an explicit scale.** Built where X11 AND xext exist (MIT-SHM); runs under Xvfb (CI's own smoke, `Xvfb :98 -screen 0 640x480x24`); golden-pinned.
+
+What it proves, live:
+
+- **The scaled raster's first consumer**: a 320x240 logical world presented by a 640x480 DEVICE raster at 2/1 — `world_raster_new_scaled`, the containment law in delivery.
+- **MIT-SHM**: the blits go over a shared memory segment (XShmPutImage) — real shared memory, real server.
+- **Damage-region updates**: each click's logical damage regions map by ×s with one device pixel of slack, re-render, and re-blit exactly those regions.
+- **The read-back oracle**: after EVERY step, the window is read back (XGetImage) and every pixel compared against the kernel's raster — the X server's framebuffer IS the raster, byte for byte (307200/307200 at 2x). A delivery bug fails this visibly.
+
+Run it:
+
+```bash
+make run-world_density    # under any X server; under Xvfb in CI
+```
+
 ## The legacy catalog (v0.4–v0.10)
 
 The 33 demos of the seven-abstraction era — the canonical `counter_4abs`, the antipattern pair, the perception smokes, the text-family demos, the windowed X11 demos — are preserved in the archived tree:
