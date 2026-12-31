@@ -82,6 +82,10 @@
  *     change stream's counts equal the readout's accounts (checked
  *     in the op; the snapshot allocates, so it is op-shaped, not
  *     every-iteration).
+ *   I14 the staged write (ADR-0124, K2) — a re-stage REPLACES the
+ *     earlier stage (the provisional state is the last stage's),
+ *     the ledger stands still while the turn is open, and the
+ *     committed composition lands as exactly one act.
  *
  * Not in tests/MANIFEST by design (ADR-0090's rule): the manifest
  * is the per-push assertion battery; the campaign is a nightly
@@ -361,7 +365,7 @@ static void apply_op(world *x, world *y, world_interactor *mx,
                      world_turn **tx, world_turn **ty,
                      world_obj_id *max_id)
 {
-    unsigned long long op = pick(seed, 23);
+    unsigned long long op = pick(seed, 24);
     switch (op) {
     case 0: case 1: case 2: {          /* commit; sometimes with a
                                         * random (possibly invalid)
@@ -725,7 +729,7 @@ static void apply_op(world *x, world *y, world_interactor *mx,
             if (!*tx || !*ty) { *tx = *ty = NULL; break; }
         }
         {
-            unsigned sub = (unsigned)pick(seed, 8);
+            unsigned sub = (unsigned)pick(seed, 10);
             if (sub == 0 || sub == 1) {      /* buffer an act: the
                                               * ledger does not move */
                 static const char *const VERBS[] = {
@@ -771,6 +775,35 @@ static void apply_op(world *x, world *y, world_interactor *mx,
                 if (sx == 1) { *tx = *ty = NULL; }   /* spent */
                 /* a refused commit leaves CONFIRM alive: force or
                  * abort are the next honest moves, drawn later */
+            } else if (sub == 7 || sub == 8) {  /* K2 (ADR-0124): the
+                                              * staged write —
+                                              * composition as a turn.
+                                              * The preedit staged
+                                              * TWICE (the second
+                                              * REPLACES), the ledger
+                                              * standing still */
+                char f1[48], f2[48];
+                world_obj_id id = (world_obj_id)pick(seed,
+                        (unsigned long long)*max_id + 4);
+                int s1x, s1y, s2x, s2y;
+                snprintf(f1, sizeof(f1), "{\"x\":%llu}",
+                         pick(seed, 100));
+                snprintf(f2, sizeof(f2), "{\"x\":%llu}",
+                         pick(seed, 100));
+                s1x = world_turn_stage(*tx, id, "move", f1);
+                s1y = world_turn_stage(*ty, id, "move", f1);
+                s2x = world_turn_stage(*tx, id, "move", f2);
+                s2y = world_turn_stage(*ty, id, "move", f2);
+                CHECK(s1x == s1y && s2x == s2y,
+                      "twin staged writes agree");
+                if (s2x == 1) {
+                    const char *gx = world_turn_get(*tx, id);
+                    const char *gy = world_turn_get(*ty, id);
+                    CHECK(gx && gy && strcmp(gx, gy) == 0 &&
+                          strcmp(gx, f2) == 0,
+                          "I14 the re-stage REPLACES (the provisional "
+                          "state is the last stage's)");
+                }
             } else if (sub == 6) {         /* a buffered erase (the
                                               * face the coverage ledger
                                               * found unwalked, ADR-

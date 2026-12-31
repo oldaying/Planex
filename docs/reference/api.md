@@ -1,8 +1,8 @@
 # API Reference
 
-> **Applies to**: v0.23.0 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
+> **Applies to**: v0.23.1 — the world kernel (window consumers like examples/world_window.c call only this face plus their platform library) ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md); the legacy seven-abstraction API was removed by [ADR-0098](../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md) and lives at tag `legacy-band-kernel-2026-12-28`).
 >
-> The whole public face is one header — [world.h](../../include/planex/world.h) — ~97 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
+> The whole public face is one header — [world.h](../../include/planex/world.h) — ~98 public functions, zero external dependencies, C17. Every function belongs to a law group, marked `[L1]..[L8]` in the header. This page documents them in that order.
 
 ---
 
@@ -144,6 +144,7 @@ The state vocabulary is CLOSED: `WORLD_STATE_CHECKED`…`WORLD_STATE_PRESSED` (t
 | Status | `world_turn_status_val world_turn_status(const world_turn *t)` | OPEN (buffering, nothing is history yet), CONFIRM (base validation refused; the actor decides), COMMITTED, ABORTED. |
 | Read | `const char *world_turn_read(world_turn *t, world_obj_id id)` | The PROVISIONAL fields (visible present + buffered acts); reading enters the read-set that commit must prove unchanged since the base. |
 | Buffer | `world_obj_id world_turn_create(world_turn *t, const char *type, const char *fields_json)` / `int world_turn_act(world_turn *t, world_obj_id id, const char *verb, const char *fields_json)` / `int world_turn_erase(world_turn *t, world_obj_id id)` | NO entry exists until commit (the dump does not move). Availability is checked against the PROVISIONAL state at buffer time (K4). |
+| **Stage** | `int world_turn_stage(world_turn *t, world_obj_id id, const char *verb, const char *fields_json)` | **ADR-0124: composition as a turn.** A provisional replacement of ONE object's fields — an input method's preedit, staged keystroke by keystroke: re-staging the same object REPLACES (one object, one provisional state); at commit exactly ONE `world.act` (one undo step — the preedit never touches the undo stack); the mixed forms refuse (a staged write and a buffered act on one object cannot share a turn); availability against the PROVISIONAL state at stage time. The kernel provides the two ends (commit, abort) and refuses to know the input method exists. |
 | Get | `const char *world_turn_get(world_turn *t, world_obj_id id)` | The provisional fields of one object (NULL if absent). |
 | Commit | `int world_turn_commit(world_turn *t)` | Validates the read-set against the base (every read object present and last-touched at or before the base world), then appends the buffered acts through the single gate in order. 1 ok; 0 validation refused (CONFIRM, nothing applied, conflicts queryable); -1 bad state. The optimistic transaction — Harris, Marlow, Peyton Jones & Herlihy, PPoPP'05. |
 | Force | `int world_turn_force(world_turn *t)` | The actor's visible override: commit despite the conflicts. |
@@ -186,7 +187,7 @@ The state vocabulary is CLOSED: `WORLD_STATE_CHECKED`…`WORLD_STATE_PRESSED` (t
 
 ## Verification surface
 
-- `make test_world` — the 258-law battery, one law per claim.
+- `make test_world` — the 269-law battery, one law per claim.
 - `make check-examples` — the stdout tours (canonical + pixel + world + the task board — a real application consuming the whole face) vs their committed goldens; the window tours run in CI on their platforms.
 - The mutation baseline (`scripts/mutation_baseline.sh`) must kill every registered mutant — the census pairs the count (docs/reference/testing.md).
 - `make check-coverage` — the coverage ratchet: the union of every stdout asset, floored by `tests/coverage_floors.txt` (ADR-0121).

@@ -179,6 +179,14 @@ typedef struct {
     char       *verb;    /* owned; acts only */
     char       *type;    /* owned; creates only */
     char       *fields; /* owned */
+    bool        staged;  /* K2 (ADR-0124): a STAGED write — a
+                          * provisional replacement for ONE object
+                          * (the composition's preedit): re-staging
+                          * the same object replaces this entry in
+                          * place, and the mixed forms refuse. At
+                          * commit it lands as exactly one world.act
+                          * — one undo step, as the buffered acts
+                          * always did */
 } tact;
 
 struct world_turn {

@@ -86,14 +86,14 @@ campaign failure the battery cannot reproduce, or by a security-sensitive consum
 
 | Quantity | Count | Artifact |
 |---|---|---|
-| Laws (`LAW(` in the battery) | 258 | `tests/test_world.c` |
-| Mutants (`M` lines in the baseline) | 44 | `scripts/mutation_baseline.sh` |
-| Campaign ops (`case` arms of the op switch) | 23 | `tests/fuzz_world.c` |
-| Campaign invariants (`I` entries of the header) | 13 | `tests/fuzz_world.c` |
+| Laws (`LAW(` in the battery) | 269 | `tests/test_world.c` |
+| Mutants (`M` lines in the baseline) | 45 | `scripts/mutation_baseline.sh` |
+| Campaign ops (`case` arms of the op switch) | 24 | `tests/fuzz_world.c` |
+| Campaign invariants (`I` entries of the header) | 14 | `tests/fuzz_world.c` |
 | Coverage floors (never-executed lines, the sum) | 14 | `tests/coverage_floors.txt` |
-| Fault laws (`LAW(` in the fault battery) | 41 | `tests/fault_world.c` |
-| Fault scenarios (`{"` rows of the SCENARIOS table) | 30 | `tests/fault_world.c` |
-| Public functions (declaration lines in the public header) | 97 | `include/planex/world.h` |
+| Fault laws (`LAW(` in the fault battery) | 44 | `tests/fault_world.c` |
+| Fault scenarios (`{"` rows of the SCENARIOS table) | 31 | `tests/fault_world.c` |
+| Public functions (declaration lines in the public header) | 98 | `include/planex/world.h` |
 
 `scripts/check_doc_freshness.sh` check 8 pairs each row with its artifact; the
 law row and the function row are also paired by check 7 everywhere the live

@@ -3620,6 +3620,112 @@ int main(void)
             world_sem_actions(NULL, NULL, NULL, 0) == 0);
     }
 
+    /* ---- K2, the staged write (ADR-0124): composition as a turn -- */
+    {
+        world *a = world_open("k2-stage");
+        world_obj_id r1;
+        world_turn *t;
+        const char *d_before;
+        world_sem_change ch[8];
+
+        world_vocab_define(a, &rect_def);
+        r1 = world_create(a, "rect", "{\"x\":1,\"text\":\"\"}", WORLD_HUMAN);
+        d_before = dup_cstr(world_dump(a));
+
+        /* the composition: stage the preedit, keystroke by keystroke */
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_read(t, r1);
+        LAW("K2.21a a stage lands: the provisional world shows the "
+            "preedit, the present does not",
+            world_turn_stage(t, r1, "move",
+                             "{\"x\":1,\"text\":\"n\"}") == 1 &&
+            strcmp(world_turn_get(t, r1), "{\"x\":1,\"text\":\"n\"}") == 0 &&
+            strcmp(world_fields(a, r1), "{\"x\":1,\"text\":\"\"}") == 0);
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"ni\"}");
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"nih\"}");
+        LAW("K2.21 the re-stage REPLACES: one object, ONE provisional "
+            "state (a composition is never a history of keystrokes)",
+            strcmp(world_turn_get(t, r1), "{\"x\":1,\"text\":\"nih\"}") == 0);
+        LAW("K2.21b the ledger stands still while the turn is open "
+            "(the staged writes included)",
+            strcmp(world_dump(a), d_before) == 0);
+        LAW("K2.21c the mixed forms refuse: a buffered act on the "
+            "staged object cannot share the turn",
+            world_turn_act(t, r1, "move", "{\"x\":9}") == 0 &&
+            world_turn_erase(t, r1) == 0);
+        world_turn_abort(t);
+        LAW("K2.22 the aborted composition never happened (dump "
+            "byte-identical)",
+            strcmp(world_dump(a), d_before) == 0);
+
+        /* the other side of the mix: buffer an act, then try to stage */
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_act(t, r1, "move", "{\"x\":2,\"text\":\"\"}");
+        LAW("K2.21e the mixed forms refuse from the other side: a "
+            "stage on a buffered-acted object is refused",
+            world_turn_stage(t, r1, "move", "{\"x\":9}") == 0);
+        world_turn_abort(t);
+
+        /* commit: exactly ONE act, one undo step */
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_read(t, r1);
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"n\"}");
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"ni\"}");
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"nihao\"}");
+        LAW("K2.23 a committed composition lands exactly ONE act (the "
+            "last stage's fields)",
+            world_turn_commit(t) == 1 &&
+            world_len(a) == 2 &&
+            strcmp(world_fields(a, r1), "{\"x\":1,\"text\":\"nihao\"}") == 0);
+        world_undo(a);
+        LAW("K2.24 one undo step: the precomposition text is back "
+            "(the preedit never touched the undo stack)",
+            strcmp(world_fields(a, r1), "{\"x\":1,\"text\":\"\"}") == 0);
+        world_redo(a);
+
+        /* the stale read refuses for staged writes too */
+        t = world_turn_open(a, WORLD_HUMAN);
+        (void)world_turn_read(t, r1);
+        (void)world_turn_stage(t, r1, "move", "{\"x\":1,\"text\":\"zh\"}");
+        (void)world_act(a, r1, "move", "{\"x\":8,\"text\":\"!\"}", WORLD_MACHINE);
+        {
+            world_obj_id conf[4];
+            int bok = world_turn_stage(t, r1, "move",
+                                       "{\"x\":1,\"text\":\"zong\"}");
+            int brc = world_turn_commit(t);
+            size_t nconf = world_turn_conflicts(t, conf, 4);
+            LAW("K2.25 a stale read refuses a staged write like an "
+                "act: conflicts listed, nothing applied",
+                bok == 1 && brc == 0 && nconf == 1 && conf[0] == r1 &&
+                strcmp(world_fields(a, r1),
+                       "{\"x\":8,\"text\":\"!\"}") == 0);
+            LAW("K2.26 the actor's override commits the staged write "
+                "despite the conflict",
+                world_turn_force(t) == 1 &&
+                strcmp(world_fields(a, r1),
+                       "{\"x\":1,\"text\":\"zong\"}") == 0);
+        }
+        /* the change stream after the committed stage: the readout's
+           own accounts (the pair is live) */
+        {
+            world_node *rt = world_frame_begin(a);
+            world_node_text(world_node_child(rt, "label", "l"),
+                            "after the composition");
+            (void)world_frame_end(a);
+            {
+                size_t nch = world_sem_changes(a, ch, 8);
+                LAW("K2.27 the staged write's committed act rides the "
+                    "frame's change stream like any act (the counts "
+                    "equal the readout's)",
+                    nch == (size_t)(world_trace_last(a)->added +
+                            world_trace_last(a)->removed +
+                            world_trace_last(a)->changed));
+            }
+        }
+        free((char *)d_before);   /* the sanitizer caught its absence */
+        world_close(a);
+    }
+
     printf("\n%d/%d laws verified\n", g_pass, g_pass + g_fail);
     if (g_fail == 0) printf("ALL LAWS VERIFIED\n");
     return g_fail == 0 ? 0 : 1;

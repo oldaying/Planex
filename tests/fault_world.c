@@ -143,7 +143,7 @@ typedef struct {
 } scenario;
 
 static world *g_w;
-static world_obj_id g_r1, g_r2;
+static world_obj_id g_r1, g_r2, g_r3;
 static world_turn *g_t;
 static world_derive *g_d;
 static world_node *g_root, *g_nb;
@@ -997,6 +997,79 @@ static void s_semch_post(void *c, int failed)
     }
 }
 
+/* ---- the staged write (ADR-0124): the composition's refusal ------ */
+
+/* a turn open on the fixture's object 1, read into the read-set */
+static void s_tstage_setup(void *c)
+{
+    (void)c;
+    g_w = open_three();
+    g_t = world_turn_open(g_w, WORLD_HUMAN);
+    /* NO pre-read: the op's first stage enters the read-set itself,
+     * and the set's growth (0 -> 8) is an allocation whose failure
+     * is a refusal the loop must visit — the staged write's own
+     * note_read arm */
+    g_before = dup_str(world_dump(g_w));
+    g_len0 = world_len(g_w);
+}
+
+/* stage twice: the first lands clean, the second replaces — each
+ * allocation the pair makes is a failure the loop must visit */
+static void s_tstage_op(void *c)
+{
+    (void)c;
+    g_r1 = (world_obj_id)world_turn_stage(g_t, 1, "move",
+                                         "{\"x\":7}");
+    g_r2 = (world_obj_id)world_turn_stage(g_t, 1, "move",
+                                         "{\"x\":9}");
+    /* a stage on an object the turn has NOT read: the read-set's
+     * growth is an allocation whose failure is a refusal the loop
+     * must visit (the coverage union's own discipline) */
+    g_r3 = (world_obj_id)world_turn_stage(g_t, 2, "move",
+                                         "{\"x\":5}");
+}
+static void s_tstage_post(void *c, int failed)
+{
+    (void)c;
+    if (failed) {
+        {
+            /* the contract, not an inference about WHICH stage refused:
+             * the world byte-identical, the turn OPEN, and the
+             * provisional state consistent with the stages that
+             * REPORTED landing (a refused stage never poisons the
+             * turn — the next one may land) */
+            const char *got = world_turn_get(g_t, 1);
+            const char *want = (g_r2 == 1) ? "{\"x\":9}"
+                              : (g_r1 == 1) ? "{\"x\":7}"
+                                            : "{\"x\":1}";
+            LAW("F29a a refused stage leaves the turn OPEN, the "
+                "ledger as before, and the provisional state "
+                "consistent with the stages that landed (a refusal "
+                "never poisons the turn)",
+                world_as_before() &&
+                world_turn_status(g_t) == WORLD_TURN_OPEN &&
+                got != NULL && strcmp(got, want) == 0);
+        }
+        /* the clean retry: both stages land, the second replaced */
+        g_r1 = (world_obj_id)world_turn_stage(g_t, 1, "move",
+                                             "{\"x\":7}");
+        g_r2 = (world_obj_id)world_turn_stage(g_t, 1, "move",
+                                             "{\"x\":9}");
+        LAW("F29b the retry after a refused stage is whole (the "
+            "replace discipline intact)",
+            g_r1 == 1 && g_r2 == 1 &&
+            strcmp(world_turn_get(g_t, 1), "{\"x\":9}") == 0);
+    } else {
+        LAW("F29c a clean pair of stages leaves ONE provisional "
+            "state (the last stage's)",
+            g_r1 == 1 && g_r2 == 1 &&
+            strcmp(world_turn_get(g_t, 1), "{\"x\":9}") == 0 &&
+            world_as_before());
+    }
+    world_turn_abort(g_t);
+    g_t = NULL;
+}
+
 static void run_scenario(const scenario *sc)
 {
     long total, n;
@@ -1089,6 +1162,7 @@ int main(void)
         {"snapshot", NULL, s_sem_setup, s_sem_op, s_sem_post},
         {"sem serialize", NULL, s_semser_setup, s_semser_op, s_semser_post},
         {"sem changes", NULL, s_sem_setup, s_semch_op, s_semch_post},
+        {"turn stage", NULL, s_tstage_setup, s_tstage_op, s_tstage_post},
     };
     size_t i;
     for (i = 0; i < sizeof(SCENARIOS) / sizeof(SCENARIOS[0]); i++) {

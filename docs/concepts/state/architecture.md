@@ -1,6 +1,6 @@
 # Architecture Overview
 
-> **Applies to**: v0.23.0 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+> **Applies to**: v0.23.1 — the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)). The legacy architecture this page described through v0.10 (the seven abstractions on the band kernel, the plane directories, the platform backends) is archived at tag `legacy-band-kernel-2026-12-28` (removed by [ADR-0098](../../decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The one-paragraph version
 
@@ -9,7 +9,7 @@ Planex's entire architecture is one kernel: an append-only, attested ledger of a
 ## Module map
 
 ```
-include/planex/world.h     The whole public face (~97 public functions, law groups [L1]..[L8])
+include/planex/world.h     The whole public face (~98 public functions, law groups [L1]..[L8])
 src/world/core.c           L1/L2: the ledger, tick, cursor, fold, why-chains, dump,
                           compaction (world_compact, the epoch, the undo floor)
 src/world/behavior.c       L3: behaviors — pure functions of the tick; commit promotes
@@ -26,7 +26,7 @@ src/world/restore.c        L2's persistence half: replay an archive through the 
                          gate (ADR-0103) — dump . restore = identity
 src/world/world.c          K1/K2/K4 (ADR-0114): the world fold, the turn, the vocabulary
 src/world/settle.c         K3 (ADR-0114): the tracked reader, derives, settlement
-tests/test_world.c         The 258-law battery
+tests/test_world.c         The 269-law battery
 examples/world_counter.c   The canonical tour (+ committed golden)
 examples/world_pixels.c    The pixel tour (+ committed golden)
 examples/world_session.c     The world tour (ADR-0114; + committed golden)
@@ -60,7 +60,7 @@ The eight laws are the whole kernel; the world session is four faces OVER them �
 | Face | The claim | The API group | The lineage |
 |---|---|---|---|
 | K1 World | objects with kernel-minted identity; the world is a fold; compaction carries the epoch's snapshot; undo rolls the world | `world_create/act/erase/has/type/fields/stamp/each` | Hutchins, Hollan & Norman (1985): continuous representation, objects you can act on |
-| K2 Turn | a gesture is a transaction: buffered acts touch nothing; stale reads refuse at commit; abort is byte-identical; force is an override | `world_turn_open/read/create/act/erase/commit/force/conflicts/abort` | Harris, Marlow, Peyton Jones & Herlihy (PPoPP'05): validate-before-install |
+| K2 Turn | a gesture is a transaction: buffered acts touch nothing; stale reads refuse at commit; abort is byte-identical; force is an override; a staged write is a composition (re-staging replaces, one act at commit) | `world_turn_open/read/create/act/stage/erase/commit/force/conflicts/abort` | Harris, Marlow, Peyton Jones & Herlihy (PPoPP'05): validate-before-install |
 | K3 Settlement | derives settle by tracked dependency, at most once per settle, value-stamp cutoff, cycles refused; `frame_end` settles FIRST | `world_derive_new`, `world_settle`, `world_read_*`, `world_derive_value/dirty/error` | Mokhov, Mitchell & Peyton Jones (JFP 2020): build systems à la carte |
 | K4 Vocabulary | verbs belong to types; affordance is a function of current fields; the gate enforces at act time; no second store | `world_vocab_define`, `world_affordances`, `world_turn_affordances` | the affordance tradition (Gibson via Norman), kernelized as a gate check |
 | K5 Projection | the world presents itself: object nodes resolve at frame_end against the presented world; absent objects leave the frame; the form belongs to the type; the consistency audit checks the picture against the world | `world_node_object`, the type def's `present` fn, `world_frame_audit` | Hutchins, Hollan & Norman (1985): the shown object IS the acted object — no intermediary; and since v0.23.0 ([ADR-0123](../../decisions/proposed/ADR-0123-the-semantics-channel.md)) the same tree answers the semantics channel — a snapshot of the committed frame, the change stream as the readout in paths, the affordance query: the non-visual half of one-tree-every-channel, derived, never a second tree |
@@ -79,4 +79,4 @@ The honest ledger of gaps is [limitations.md](limitations.md); the non-goals are
 
 ## The verification architecture
 
-The battery (258 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).
+The battery (269 laws, `make test_world`), the golden tours (`make check-examples` — canonical, pixel, world, and the task board, a real application on the whole public face; the window tours on their platforms in CI), the sanitizer tier (static-analysis.yml Gates 3/5), the mutation baseline (the census pairs the count), the fault battery (`make fault_world`, ADR-0122), the coverage snapshot (no threshold), the build-sync gate (both build systems vs the tree), and the doc-gate fleet (docs.yml). The layout charter is [testing.md](../../reference/testing.md).

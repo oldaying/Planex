@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.23.0 — the architecture face (v9 architecture line,
+ * Status: v0.23.1 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,10 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.23.1 (ADR-0124): the staged write — composition as a turn:
+ * world_turn_stage replaces one object's provisional fields
+ * wholesale (a preedit), lands exactly one act at commit, and
+ * refuses the mixed forms. No other change.
  * v0.23.0 (ADR-0123): the semantics channel — law 5's non-visual
  * half finally exists: a semantics snapshot derived from the
  * committed frame (world_semantics; name/role/text/value/rect/
@@ -171,8 +175,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 22
-#define PLANEX_VERSION_PATCH 0
-#define PLANEX_VERSION "0.23.0"
+#define PLANEX_VERSION_PATCH 1
+#define PLANEX_VERSION "0.23.1"
 
 #ifdef __cplusplus
 extern "C" {
@@ -895,6 +899,32 @@ int         world_turn_erase(world_turn *t, world_obj_id id);
 
 /* The provisional fields of one object (NULL if absent). */
 const char *world_turn_get(world_turn *t, world_obj_id id);
+
+/* K2, the staged write (ADR-0124) — composition as a turn. A
+ * provisional replacement of ONE object's fields: an input method's
+ * preedit, staged keystroke by keystroke, visible through the turn's
+ * PROVISIONAL world (world_turn_get / the projection) while the
+ * ledger stands still. The contract:
+ *   - re-staging the same object REPLACES the earlier stage — a
+ *     composition is ONE provisional state updated wholesale, never
+ *     a history of keystrokes;
+ *   - at commit the staged object lands as exactly ONE world.act
+ *     (one undo step — the preedit never touches the undo stack);
+ *   - the mixed forms refuse: a staged write and a buffered act (or
+ *     erase) on the same object cannot share a turn (the order was
+ *     never chosen);
+ *   - availability is checked against the PROVISIONAL state at
+ *     stage time (K4, the same rule the buffered acts follow);
+ *   - the staged write is read like the others: the object joins the
+ *     read-set, and the abort is byte-identical (the turn never
+ *     happened, the minted ids never handed out).
+ * The consumer's composition discipline (the field convention the
+ * types carry — text, selection, the composing region; the caret
+ * rules; when to finish on focus loss) lives ABOVE this: the kernel
+ * provides the two ends, commit and abort, and refuses to know the
+ * input method exists. */
+int world_turn_stage(world_turn *t, world_obj_id id, const char *verb,
+                     const char *fields_json);
 
 /* Commit: validate the read-set against the base (every read
  * object present and last-touched at or before the base world),

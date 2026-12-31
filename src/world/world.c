@@ -723,6 +723,78 @@ world_obj_id world_turn_create(world_turn *t, const char *type,
     return id;
 }
 
+/* ---- K2, the staged write (ADR-0124): composition as a turn ---- */
+
+/* the turn's staged entry for one object, or NULL */
+static tact *turn_find_staged(world_turn *t, world_obj_id id)
+{
+    size_t i;
+    for (i = 0; i < t->nacts; i++)
+        if (t->acts[i].staged && t->acts[i].id == id)
+            return &t->acts[i];
+    return NULL;
+}
+
+int world_turn_stage(world_turn *t, world_obj_id id, const char *verb,
+                     const char *fields_json)
+{
+    tact *ac;
+
+    if (!t || t->status != WORLD_TURN_OPEN) return 0;
+    if (!verb || !fields_json) return 0;
+    /* a buffered (appending) act on the same object already refuses
+     * the mix from its side; refuse it from this side too */
+    {
+        size_t i;
+        for (i = 0; i < t->nacts; i++)
+            if (!t->acts[i].staged && t->acts[i].id == id &&
+                t->acts[i].kind != TACT_CREATE)
+                return 0;
+    }
+    /* K4 at stage time, against the PROVISIONAL world — the same
+     * rule world_turn_act applies at buffer time */
+    if (!turn_afforded(t, id, verb)) return 0;
+
+    ac = turn_find_staged(t, id);
+    if (ac) {
+        /* the re-stage REPLACES: one object, one provisional state,
+         * updated wholesale (a composition is ONE state, never a
+         * history of keystrokes). The entry keeps its position */
+        char *nv = world_strdup(verb);
+        char *nf = world_strdup(fields_json);
+        if (!nv || !nf) { free(nv); free(nf); return 0; }
+        free(ac->verb);
+        free(ac->fields);
+        ac->verb = nv;
+        ac->fields = nf;
+        return 1;
+    }
+
+    ac = turn_push(t);
+    if (!ac) return 0;
+    ac->kind = TACT_ACT;
+    ac->id = id;
+    ac->staged = true;
+    ac->verb = world_strdup(verb);
+    ac->fields = world_strdup(fields_json);
+    if (!ac->verb || !ac->fields) {
+        free(ac->verb);
+        free(ac->fields);
+        t->nacts--;
+        ac->staged = false;
+        return 0;
+    }
+    if (!turn_note_read(t, id)) {    /* staging reads the object too:
+                                       * the read-set must prove it
+                                       * unchanged since the base */
+        free(ac->verb);
+        free(ac->fields);
+        t->nacts--;
+        return 0;
+    }
+    return 1;
+}
+
 int world_turn_act(world_turn *t, world_obj_id id, const char *verb,
                   const char *fields_json)
 {
@@ -730,6 +802,9 @@ int world_turn_act(world_turn *t, world_obj_id id, const char *verb,
 
     if (!t || t->status != WORLD_TURN_OPEN) return 0;
     if (!verb || !fields_json) return 0;
+    /* K2 (ADR-0124): a buffered act and a staged write on one object
+     * would land in an order the turn never chose — refuse the mix */
+    if (turn_find_staged(t, id)) return 0;
     if (!turn_afforded(t, id, verb)) return 0;
     ac = turn_push(t);
     if (!ac) return 0;
@@ -759,6 +834,7 @@ int world_turn_erase(world_turn *t, world_obj_id id)
     tact *ac;
 
     if (!t || t->status != WORLD_TURN_OPEN) return 0;
+    if (turn_find_staged(t, id)) return 0;   /* the same mix refusal */
     /* erase is afforded iff the object is provisionally present */
     {
         world__wobj w;

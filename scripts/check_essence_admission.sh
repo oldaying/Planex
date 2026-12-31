@@ -67,7 +67,11 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # (Build Systems à la Carte, JFP 2020 — tracked dependencies with
 # minimality is that tradition's own thesis, and the settle legs and
 # the campaign's derive chain cite it as their precedent).
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov"
+# Harris joined at ADR-0124: the memory-transactions lineage
+# (Composable Memory Transactions, PPoPP 2005 — validate-before-install
+# is that tradition's own thesis, and the staged write cites it as its
+# precedent; the world session's turn header cites the same paper).
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

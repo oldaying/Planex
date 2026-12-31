@@ -114,6 +114,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0121 | [The verification census — the coverage ledger, the union ratchet, and the laws the ledger named](proposed/ADR-0121-the-verification-census.md) | proposed |
 | ADR-0122 | [The fault battery — the allocator's refusal as a scenario, and the claims it corrected](proposed/ADR-0122-the-fault-battery.md) | proposed |
 | ADR-0123 | [The semantics channel — law 5's non-visual half, a projection the screen reader reads](proposed/ADR-0123-the-semantics-channel.md) | proposed |
+| ADR-0124 | [The staged write — composition as a turn](proposed/ADR-0124-the-staged-write.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
