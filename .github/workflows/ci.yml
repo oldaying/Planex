@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev xvfb gcc-14
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential make libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev libglib2.0-dev dbus xvfb gcc-14
       - name: Build (cmake)
         run: cmake -B build && cmake --build build --config Release
       - name: Run tests (the single manifest, ADR-0061a)
@@ -133,6 +133,17 @@ jobs:
           diff examples/world_density.expected /tmp/density.out && echo "golden: world_density byte-identical"
           DISPLAY=:98 ./build/world_density > /tmp/density2.out
           cmp /tmp/density.out /tmp/density2.out && echo "determinism: two density sessions identical"
+      - name: The access tour smoke (ADR-0130 — the semantics channel's AT-SPI2 bridge, under dbus-run-session)
+        # The a11y bridge: the kernel's semantics snapshot served as the
+        # AT-SPI2 Accessible interface over GDBus (a private accessibility
+        # bus, the org.a11y.Bus discovery flow) — and the read-back oracle:
+        # the tree, walked from the root, IS the kernel's snapshot (the
+        # golden pins the whole account; no address or guid is printed).
+        run: |
+          dbus-run-session -- ./build/world_access > /tmp/access.out
+          diff examples/world_access.expected /tmp/access.out && echo "golden: world_access byte-identical"
+          dbus-run-session -- ./build/world_access > /tmp/access2.out
+          cmp /tmp/access.out /tmp/access2.out && echo "determinism: two access sessions identical"
       - name: Build-system sync gate (Gate 13)
         # Every examples/*.c in BOTH build lists, every src/*.c
         # referenced by both build systems — guards the LOCAL make
@@ -306,7 +317,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install deps
-        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev
+        run: sudo apt-get update && sudo apt-get install -y make build-essential libx11-dev libfreetype-dev libharfbuzz-dev libxext-dev libglib2.0-dev dbus
       - name: Build with -Werror
         run: make CFLAGS_EXTRA="-Werror"
       - name: Run the battery

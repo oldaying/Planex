@@ -82,6 +82,14 @@ HAVE_XEXT   := $(shell pkg-config --exists xext 2>/dev/null && echo 1 || echo 0)
 XEXT_CFLAGS := $(shell pkg-config --cflags xext 2>/dev/null)
 XEXT_LIBS   := $(shell pkg-config --libs xext 2>/dev/null)
 
+# The access tour (ADR-0130): the semantics channel's AT-SPI2 bridge
+# over GDBus (GLib's own D-Bus implementation — no libdbus link at
+# all); the smoke runs under dbus-run-session (the dbus-daemon
+# binary at run time).
+HAVE_GIO    := $(shell pkg-config --exists gio-2.0 2>/dev/null && echo 1 || echo 0)
+GIO_CFLAGS  := $(shell pkg-config --cflags gio-2.0 2>/dev/null)
+GIO_LIBS    := $(shell pkg-config --libs gio-2.0 2>/dev/null)
+
 # The type leg (ADR-0128): the text engine contract's first real
 # consumer — FreeType + HarfBuzz over the committed Spleen 8x16
 # BDF. Built when pkg-config finds BOTH libraries; skipped with a
@@ -96,6 +104,8 @@ FT_LIBS    := $(shell pkg-config --libs freetype2 harfbuzz 2>/dev/null)
 # where the libraries exist)
 EXAMPLES_TYPE = world_type
 
+# ADR-0130: gio-gated stdout tour (golden-pinned under dbus-run-session)
+EXAMPLES_ACCESS = world_access
 TEST_WORLD     = $(BUILD)/test_world
 TEST_WORLD_SRC = $(TST_DIR)/test_world.c
 
@@ -103,7 +113,7 @@ TEST_WORLD_SRC = $(TST_DIR)/test_world.c
         check-docs check-essence check-deprecation check-build-sync \
         coverage coverage-clean install uninstall lib \
 	        run-world_counter run-world_pixels run-world_session run-board \
-	        run-world_type run-world_density
+	        run-world_type run-world_density run-world_access
 
 ifeq ($(HAVE_X11),1)
 ALL_EXTRA = $(BUILD)/world_window
@@ -112,6 +122,9 @@ ALL_EXTRA =
 endif
 ifeq ($(HAVE_X11)$(HAVE_XEXT),11)
 ALL_EXTRA += $(BUILD)/world_density
+endif
+ifeq ($(HAVE_GIO),1)
+ALL_EXTRA += $(BUILD)/world_access
 endif
 
 ifeq ($(HAVE_FT),1)
@@ -167,6 +180,9 @@ EXAMPLES_PLUS_TYPE = $(EXAMPLES) $(EXAMPLES_TYPE)
 else
 EXAMPLES_PLUS_TYPE = $(EXAMPLES)
 endif
+ifeq ($(HAVE_GIO),1)
+EXAMPLES_PLUS_TYPE += $(EXAMPLES_ACCESS)
+endif
 
 examples: $(addprefix $(BUILD)/,$(EXAMPLES_PLUS_TYPE))
 
@@ -208,6 +224,19 @@ run-world_type: $(BUILD)/world_type ; ./$(BUILD)/world_type
 else
 $(BUILD)/world_type:
 	@echo "(no freetype2/harfbuzz: the type tour is skipped — cmake mirrors; ADR-0128)"
+endif
+
+# The access tour (ADR-0130): the semantics channel's AT-SPI2 bridge
+# over GDBus — mapping tables, the discovery flow, and the read-back
+# oracle. Runs under dbus-run-session (CI's smoke does exactly that).
+ifeq ($(HAVE_GIO),1)
+$(BUILD)/world_access: $(EX_DIR)/world_access.c $(CORE_OBJS) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(INC_DIR) $(GIO_CFLAGS) -o $@ $(EX_DIR)/world_access.c $(CORE_OBJS) $(GIO_LIBS) $(LDFLAGS)
+
+run-world_access: $(BUILD)/world_access ; dbus-run-session -- ./$(BUILD)/world_access
+else
+$(BUILD)/world_access:
+	@echo "(no gio-2.0: the access tour is skipped — cmake mirrors; ADR-0130)"
 endif
 
 # The win32 tour builds only under native Windows make (ADR-0112);
@@ -345,6 +374,27 @@ check-examples: examples
 	        echo "[SKIP] $$ex: no .expected file"; \
 	    fi; \
 	done
+	@if [ "$(HAVE_GIO)" = "1" ] && command -v dbus-run-session >/dev/null 2>&1; then \
+	    for ex in $(EXAMPLES_ACCESS); do \
+	        if [ -f examples/$$ex.expected ]; then \
+	            dbus-run-session -- ./build/$$ex > /tmp/_px_acc_$$ 2>&1; \
+	            if diff -q examples/$$ex.expected /tmp/_px_acc_$$ > /dev/null; then \
+	                echo "[PASS] $$ex (the a11y bridge, golden-pinned)"; \
+	            else \
+	                echo "[FAIL] $$ex: output drift detected"; \
+	                echo "--- expected ---"; cat examples/$$ex.expected; \
+	                echo "--- actual ---"; cat /tmp/_px_acc_$$; \
+	                rm -f /tmp/_px_acc_$$; \
+	                exit 1; \
+	            fi; \
+	            rm -f /tmp/_px_acc_$$; \
+	        fi; \
+	    done; \
+	elif [ "$(HAVE_GIO)" = "1" ]; then \
+	    echo "[SKIP] access tour: gio present but no dbus-run-session (ADR-0130)"; \
+	else \
+	    echo "[SKIP] access tour: no gio-2.0 (ADR-0130)"; \
+	fi
 	@if [ "$(HAVE_FT)" = "1" ]; then \
 	    for ex in $(EXAMPLES_TYPE); do \
 	        if [ -f examples/$$ex.expected ]; then \

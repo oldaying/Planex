@@ -60,6 +60,23 @@ Run it:
 make run-world_density    # under any X server; under Xvfb in CI
 ```
 
+## The access tour (`world_access.c`)
+
+**The semantics channel's AT-SPI2 bridge, verified by a D-Bus read-back (ADR-0130).** Built where gio-2.0 exists; runs under `dbus-run-session` (CI's smoke does exactly that); golden-pinned.
+
+What it proves, live:
+
+- **The mapping tables** (consumer data, per the redesign's rule): kernel role → AT-SPI role id from the published spec's own enum documentation, kernel state bits → AT-SPI state bits (`GetState`'s 64-bit `au` bitset).
+- **The real discovery flow**: `org.a11y.Bus.GetAddress` answered on the session bus, the private accessibility bus spawned and connected — exactly where every AT-SPI2 client starts.
+- **The Accessible method surface** (from the spec's own XML): GetChildren, GetChildAtIndex, GetIndexInParent, GetRole, GetRoleName, GetState, GetAttributes, GetApplication, GetInterfaces, and the Name/Description/ChildCount properties.
+- **The read-back oracle**: the tree walked from the root and compared against `world_sem_at` row by row — the a11y bus's tree, read back, IS the kernel's semantics snapshot (roles, names, states, tree order).
+
+Run it:
+
+```bash
+make run-world_access    # needs gio-2.0 + dbus-run-session
+```
+
 ## The legacy catalog (v0.4–v0.10)
 
 The 33 demos of the seven-abstraction era — the canonical `counter_4abs`, the antipattern pair, the perception smokes, the text-family demos, the windowed X11 demos — are preserved in the archived tree:

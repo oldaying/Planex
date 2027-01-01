@@ -22,6 +22,7 @@ cmake --build build --config Release
 ./build/world_counter                # the world kernel's canonical tour — eight laws, one counter
 ./build/world_type                  # the type tour — a real engine (FreeType+HarfBuzz) behind the text contract
 ./build/world_density              # the density tour — 2x delivery over MIT-SHM, verified by reading the server back
+./build/world_access              # the access tour — the AT-SPI2 bridge, verified by reading the a11y bus back
 ./build/world_pixels /tmp/out.bmp    # the pixel tour — one frame, one BMP, byte-deterministic
 ./build/world_window                 # the window tour — a real X11 window (X11 platforms; ADR-0102; the win32 twin builds on Windows, ADR-0112)
 ./build/test_world                  # the 315-law battery

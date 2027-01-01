@@ -82,7 +82,7 @@ on_disk="$( (ls examples/*.c 2>/dev/null; ls examples/*.m 2>/dev/null) \
 # ---------------------------------------------------------------
 makefile_lists() {
     sed -e ':a' -e '/\\$/N' -e 's/\\\n[ \t]*/ /g' -e 'ta' Makefile \
-      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ || /^EXAMPLES_WIN32[ ]*=/ || /^EXAMPLES_COCOA[ ]*=/ || /^EXAMPLES_TYPE[ ]*=/ {print $2}' \
+      | awk -F'= ' '/^EXAMPLES_NO_X11[ ]*=/ || /^EXAMPLES_WINDOWED[ ]*=/ || /^EXAMPLES_WIN32[ ]*=/ || /^EXAMPLES_COCOA[ ]*=/ || /^EXAMPLES_TYPE[ ]*=/ || /^EXAMPLES_ACCESS[ ]*=/ {print $2}' \
       | tr ' ' '\n' | sed 's/#.*//' | grep -v '^$' | sort -u
 }
 mk_listed="$(makefile_lists)"
@@ -97,6 +97,7 @@ cmake_lists() {
         /set\(WIN32_DEMOS/   {inlist=1; next}   # ADR-0112: platform-gated list
         /set\(COCOA_DEMOS/   {inlist=1; next}   # ADR-0113: .m counts too
         /set\(TYPE_DEMOS/    {inlist=1; next}   # ADR-0128: freetype+harfbuzz-gated
+        /set\(ACCESS_DEMOS/  {inlist=1; next}   # ADR-0130: gio-gated
         inlist {
             sub(/#.*/, "")                       # strip trailing comments FIRST:
                                                  # entries carry annotations like

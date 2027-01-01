@@ -1,0 +1,25 @@
+== the world access tour: the semantics channel's AT-SPI2 bridge (ADR-0130) ==
+
+kernel: 6 snapshot rows (the projection ADR-0123 pinned)
+  app                /access                      states=0x0
+  label              /access/title                states=0x0
+  button             /access/inc                  states=0x1
+  button             /access/dec                  states=0x22
+  label              /access/status               states=0x0
+  label              /access/progress             states=0x10
+
+a11y bus: a private dbus-daemon (org.a11y.Bus.GetAddress will answer it)
+session bus: connected (the discovery entry point)
+bridge: 6 Accessible objects under org.world.Access, org.a11y.Bus owned on the session bus
+
+[oracle] discovery: org.a11y.Bus.GetAddress answered a bus address
+[oracle] connected; walking the whole tree from /org/a11y/atspi/accessible/root
+
+  row 0: role=75 name="" states=none -> matches
+  row 1: role=29 name="Page title" states=none -> matches
+  row 2: role=43 name="increment" states=yes -> matches
+  row 3: role=43 name="decrement" states=yes -> matches
+  row 4: role=29 name="count = 0" states=none -> matches
+  row 5: role=29 name="working" states=yes -> matches
+
+[verdict] the a11y bus's tree, read back, IS the kernel's semantics snapshot: 6/6 rows (roles, names, states, tree order)

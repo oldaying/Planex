@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.25.2 — the architecture face (v9 architecture line,
+ * Status: v0.25.3 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,14 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.25.3 (ADR-0130): the access tour — the semantics channel's
+ * AT-SPI2 bridge over GDBus: the mapping tables (role/state ->
+ * AT-SPI ids from at-spi2-core's published Accessible.xml), the
+ * org.a11y.Bus discovery flow on a real session bus, the Accessible
+ * method surface on a real private accessibility bus — and the
+ * read-back oracle: the a11y tree, walked from the root, IS the
+ * kernel's semantics snapshot (roles, names, states, tree order).
+ * Under dbus-run-session in CI; the kernel untouched.
  * v0.25.2 (ADR-0129): the density tour — the delivery half at
  * an explicit scale, END TO END: a 640x480 device raster at 2/1,
  * MIT-SHM blits, damage-region updates mapped logical->device with
@@ -207,8 +215,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 25
-#define PLANEX_VERSION_PATCH 2
-#define PLANEX_VERSION "0.25.2"
+#define PLANEX_VERSION_PATCH 3
+#define PLANEX_VERSION "0.25.3"
 
 #ifdef __cplusplus
 extern "C" {

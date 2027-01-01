@@ -144,6 +144,28 @@ else()
     message(STATUS "no freetype/harfbuzz: the type tour (ADR-0128) is skipped")
 endif()
 
+# The access tour (ADR-0130): the semantics channel's AT-SPI2 bridge
+# over GDBus. Built when pkg-config finds gio-2.0; the golden smoke
+# additionally needs dbus-run-session at run time (CI installs dbus).
+# check_build_sync pairs ACCESS_DEMOS with the Makefile's EXAMPLES_ACCESS.
+find_package(PkgConfig)
+if(PkgConfig_FOUND)
+    pkg_check_modules(GIO gio-2.0)
+endif()
+set(ACCESS_DEMOS
+    world_access
+)
+if(GIO_FOUND)
+    foreach(demo ${ACCESS_DEMOS})
+        add_executable(${demo} examples/${demo}.c)
+        target_include_directories(${demo} PRIVATE ${GIO_INCLUDE_DIRS})
+        target_link_libraries(${demo} planex_lib ${GIO_LIBRARIES})
+    endforeach()
+    message(STATUS "gio found: the access tour (ADR-0130) builds")
+else()
+    message(STATUS "no gio-2.0: the access tour (ADR-0130) is skipped")
+endif()
+
 foreach(demo ${STDOUT_DEMOS})
     add_executable(${demo} examples/${demo}.c)
     target_link_libraries(${demo} planex_lib)
