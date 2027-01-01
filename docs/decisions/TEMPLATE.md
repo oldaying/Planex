@@ -108,6 +108,12 @@ What did we choose? State it as a single declarative sentence first, then explai
 
 ### Q1. Which essence axis does this decision affect?
 
+Per [ADR-0131](proposed/ADR-0131-the-research-charter.md) (the research
+charter): open with the ONE essence question this decision settles or
+refutes — an instrument leg names the falsifier it serves. A leg that
+names none is refused, however complete it makes a platform. Then the
+axis:
+
 Pick one or more:
 
 - [ ] Intent space (user → machine direction)

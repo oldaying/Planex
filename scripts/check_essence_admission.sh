@@ -84,7 +84,7 @@ SYNTHETIC_CASE="$REPO_ROOT/tests/synthetic_adr_0015.md"
 # D-Bus interface spec this leg's bridge implements and cites as its
 # normative source — at-spi2-core's published xml/Accessible.xml and
 # the org.a11y.Bus discovery flow its bus launcher serves).
-TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris|Davis|Freytag|Turner|Esfahbod|Gorse"
+TRADITION_FIGUREHEADS="Alexander|Elliott|Friston|Gibson|Harel|Hutchins|Norman|Sutherland|Suchman|Winograd|Flores|Peirce|Searle|Heidegger|Hoare|Simmel|Dourish|Bateson|Maturana|Shoup|Rehg|Conal|Karl|O'Neil|Fowler|Scheifler|Gettys|Knuth|Mokhov|Harris|Davis|Freytag|Turner|Esfahbod|Gorse|Card|Moran|Newell"
 
 # Tradition names from the 6-tradition survey.
 TRADITION_NAMES='phenomenolog|semiotic|cybernetic|speech.act|predictive.coding|free.energy|functional.reactive|FRP|statechart|CSP|embodied|situated|affordance|denotational'

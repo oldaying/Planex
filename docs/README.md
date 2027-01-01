@@ -8,6 +8,7 @@ Planex docs are split by what you, the reader, are trying to do. Pick your entry
 
 | You want to… | Start here |
 |---------------|------------|
+| **Know what this project IS** (positioning, the first principle, the two questions) | [`concepts/canonical/intent.md`](concepts/canonical/intent.md) — the one-page orientation; the claim is decided in [ADR-0131](decisions/proposed/ADR-0131-the-research-charter.md) |
 | **Learn** Planex from zero (oriented, walks you through) | [`tutorials/`](tutorials/) — start with [`getting-started.md`](tutorials/getting-started.md) |
 | **Do** a specific task (button, derived estimate) — recipe-style, assumes you know the basics | [`how-to/`](how-to/) — [`create-a-button.md`](how-to/create-a-button.md), [`derived-estimates.md`](how-to/derived-estimates.md) |
 | **Look up** an API, a glossary term, or a deprecated symbol | [`reference/`](reference/) — [`api.md`](reference/api.md), [`glossary.md`](reference/glossary.md), [`deprecation-registry.md`](reference/deprecation-registry.md) |

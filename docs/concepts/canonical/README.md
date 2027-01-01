@@ -13,7 +13,8 @@ A "canonical" doc:
 
 | Doc | Claim it makes |
 |-----|----------------|
-| [`intent.md`](intent.md) | The one-page orientation sheet (vision, 3 pillars, core loop, non-goals, 3 prerequisites, 7 CI gates, reading order). Read this first; everything else in `canonical/` defends it at length. |
+| [`intent.md`](intent.md) | The one-page orientation sheet, rewritten 2027-01-02 for the research charter ([ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)): Planex is a research project; the first principle is UI essence derivation (what a UI is; how to do UI); the GUI library is the proof instrument. Vision, the two questions, 3 pillars, non-goals, 3 prerequisites, the gate contract, reading order. Read this first; everything else in `canonical/` defends it at length. |
+| [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md) | **The positioning claim**: a research project, not a product — legs admitted by the essence question they settle; the retired-line position papers below are kept for their prerequisites and method, not their abstraction set. |
 | [`abstraction-form.md`](abstraction-form.md) | Planex's form is "abstraction-as-typed-value" (not encapsulation). Conditional thesis: 8 abstractions are optimal *if* three prerequisites hold (Ontological Stability / Orthogonal Separability / Falsifiability). |
 | [`why-four-abstractions.md`](why-four-abstractions.md) | The 5 shipping + 3 v4-proposed abstractions are the right set, grounded in 6 academic traditions (Peirce / Winograd-Flores / Searle / Friston / Elliott / Alexander). |
 | [`leak-budgets.md`](leak-budgets.md) | A quantitative L1/L2 leak audit is the falsifiability mechanism for the abstraction layer. The retire curve is committed; failures are CI-blockable. |
