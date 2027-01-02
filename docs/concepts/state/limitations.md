@@ -1,6 +1,6 @@
 # Limitations and Known Gaps
 
-> **Applies to**: v0.28.3 — the world kernel's live ledger (the only ledger on this page). The retired tree's L1–L15 record is [`../history/limitations-legacy-line.md`](../history/limitations-legacy-line.md). What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
+> **Applies to**: v0.28.4 — the world kernel's live ledger (the only ledger on this page). The retired tree's L1–L15 record is [`../history/limitations-legacy-line.md`](../history/limitations-legacy-line.md). What Planex claims vs. what Planex actually delivers, kept honest by surfacing the gaps the claims hide.
 
 Research-grade projects gain credibility by being explicit about their limitations. seL4 lists which security properties are proven and which aren't. Lean lists which axioms are consistent and which are open. Planex must do the same.
 

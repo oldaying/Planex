@@ -1,6 +1,6 @@
 # How-To: Undo and Redo
 
-> **Applies to**: v0.28.3 — the world kernel. Undo is a cursor motion over one
+> **Applies to**: v0.28.4 — the world kernel. Undo is a cursor motion over one
 > history (L2, [ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)):
 > nothing is re-executed, nothing is inverted — the visible prefix shrinks or
 > grows, and every channel projects the prefix the cursor sees.

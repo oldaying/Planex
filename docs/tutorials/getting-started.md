@@ -1,6 +1,6 @@
 # Getting Started — the world kernel in fifteen minutes
 
-> **Applies to**: v0.28.3 — the world kernel. A tutorial for the *instrument*:
+> **Applies to**: v0.28.4 — the world kernel. A tutorial for the *instrument*:
 > Planex is a research project ([ADR-0131](../decisions/proposed/ADR-0131-the-research-charter.md))
 > and this walkthrough teaches you to drive its proof instrument, not to ship
 > an app. The retired line's tutorial is kept in

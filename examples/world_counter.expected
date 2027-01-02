@@ -19,8 +19,8 @@
 [L7] one undo: the promise is open again: yes (protocol state is a fold, not a flag)
 [L7] one redo: the promise is closed again: no
 
-[L2] undo to the beginning: len=0, count=TS (the increment itself is gone)
-[L2] redo to the end: len=9, count=TS (every act returns, in order)
+[L2] undo to the beginning: len=0, count=0 (the increment itself is gone)
+[L2] redo to the end: len=9, count=1 (every act returns, in order)
 
 [L8] constants: cycle=70ms perceptual=100ms motor=70ms attention=7000ms wm=4 chunks bandwidth=10 bits/s
 [L8] a 16.6ms frame at 12ms cost earns LOD 3 (FULL=3)

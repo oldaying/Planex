@@ -356,8 +356,8 @@ check-examples: examples
 	@for ex in $(EXAMPLES_NO_X11); do \
 	    if [ -f examples/$$ex.expected ]; then \
 	        ./build/$$ex > /tmp/_px_actual_$$ 2>&1; \
-	        sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$$ex.expected > /tmp/_px_exp_$$; \
-	        sed -E 's/t=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/_px_actual_$$ > /tmp/_px_act_norm_$$; \
+	        sed -E 's/\bt=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' examples/$$ex.expected > /tmp/_px_exp_$$; \
+	        sed -E 's/\bt=[0-9]+/t=TS/g; s/0x[0-9a-fA-F]+/0xADDR/g' /tmp/_px_actual_$$ > /tmp/_px_act_norm_$$; \
 	        if diff -q /tmp/_px_exp_$$ /tmp/_px_act_norm_$$ > /dev/null; then \
 	            echo "[PASS] $$ex"; \
 	        else \

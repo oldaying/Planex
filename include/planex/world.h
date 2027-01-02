@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.28.3 — the architecture face (v9 architecture line,
+ * Status: v0.28.4 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,16 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.28.4: the functional verdict — the ontology question
+ * ruled out (it accepts everything, discriminates nothing);
+ * PDS v3 computes its set from the functions real readers
+ * need: world.h as the single spec source (api.md generated,
+ * the SQLite inversion), REPRODUCE.md as one-page access to
+ * the existing evidence, executable examples — 3 mechanisms and
+ * 1 rule, no ledger, no stamps, no quarterly audit. Two
+ * confirmed defects fixed en route: the golden normalization
+ * regex now word-bounded; three unreferenced legacy-line
+ * scripts retired. No API change.
  * v0.28.3: the third documentation survey and PDS v2, the
  * from-zero redesign — the primary definition (a document is
  * evidence in support of a fact), five necessary conditions, six
@@ -252,8 +262,8 @@
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
 #define PLANEX_VERSION_MINOR 28
-#define PLANEX_VERSION_PATCH 3
-#define PLANEX_VERSION "0.28.3"
+#define PLANEX_VERSION_PATCH 4
+#define PLANEX_VERSION "0.28.4"
 
 #ifdef __cplusplus
 extern "C" {

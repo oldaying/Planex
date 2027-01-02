@@ -1,6 +1,6 @@
 # Frequently Asked Questions
 
-> **Applies to**: v0.28.3 — the world kernel. Short answers; each one links
+> **Applies to**: v0.28.4 — the world kernel. Short answers; each one links
 > to the document that carries the full claim. The retired line's FAQ is kept
 > in [`concepts/history/faq-legacy-line.md`](concepts/history/faq-legacy-line.md).
 
