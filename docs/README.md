@@ -1,6 +1,6 @@
 # Planex Documentation
 
-> **Applies to**: v0.28.1. Planex is a **research project** — UI essence derivation
+> **Applies to**: v0.28.2. Planex is a **research project** — UI essence derivation
 > as its first principle, the GUI library as its proof instrument
 > ([ADR-0131](decisions/proposed/ADR-0131-the-research-charter.md)). The doc
 > tree is the project's record: what it claims, what it has, what it decided,
