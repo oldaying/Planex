@@ -1,6 +1,6 @@
 # Planex Documentation
 
-> **Applies to**: v0.27.1. Planex is a **research project** — UI essence derivation
+> **Applies to**: v0.28.0. Planex is a **research project** — UI essence derivation
 > as its first principle, the GUI library as its proof instrument
 > ([ADR-0131](decisions/proposed/ADR-0131-the-research-charter.md)). The doc
 > tree is the project's record: what it claims, what it has, what it decided,
@@ -16,7 +16,8 @@
 | **Do** a specific task (a button, undo/redo) — recipe-style, assumes you know the basics | [`how-to/`](how-to/) — [`create-a-button.md`](how-to/create-a-button.md), [`undo-and-redo.md`](how-to/undo-and-redo.md) |
 | **Look up** an API, a glossary term, or a deprecated symbol | [`reference/`](reference/) — [`api.md`](reference/api.md), [`glossary.md`](reference/glossary.md), [`deprecation-registry.md`](reference/deprecation-registry.md) |
 | **Run or extend** the test batteries and gates | [`reference/testing.md`](reference/testing.md) — the verification layout charter |
-| **Understand** why Planex is shaped the way it is | [`concepts/canonical/`](concepts/canonical/) — [the intent page](concepts/canonical/intent.md), [the world route](concepts/canonical/2026-12-27-world-route.md) (the derivation), [the mechanism redesign](concepts/canonical/2026-12-25-mechanism-redesign.md) (the four gates), [`non-goals.md`](concepts/canonical/non-goals.md) |
+| **Read the first principle in full** (the derivation and its evidence) | [`concepts/canonical/2026-12-28-the-derivation.md`](concepts/canonical/2026-12-28-the-derivation.md) — and the record it renders, [`research/2026-12-28-ui-essence-derivation-memo.md`](research/2026-12-28-ui-essence-derivation-memo.md) |
+| **Understand** why Planex is shaped the way it is | [`concepts/canonical/`](concepts/canonical/) — [the intent page](concepts/canonical/intent.md), [the world route](concepts/canonical/2026-12-27-world-route.md) (the kernel's derivation note), [the mechanism redesign](concepts/canonical/2026-12-25-mechanism-redesign.md) (the four gates), [`non-goals.md`](concepts/canonical/non-goals.md) |
 | **See what is not yet earned** | [`concepts/state/limitations.md`](concepts/state/limitations.md) — the live ledger of gaps |
 | **Read the reasoning behind a decision** | [`decisions/`](decisions/) — every ADR opens its Essence Check with the essence question it settles |
 | **Read the investigations** that preceded decisions | [`research/`](research/) — dated, frozen research notes |

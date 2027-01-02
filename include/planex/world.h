@@ -63,7 +63,7 @@
  * Single-threaded by contract (same as the band kernel before it).
  * Zero external dependencies. C17.
  *
- * Status: v0.27.1 — the architecture face (v9 architecture line,
+ * Status: v0.28.0 — the architecture face (v9 architecture line,
  * ADR-0097/0098: world is the kernel; the legacy band-kernel line is
  * retired to the archive tag legacy-band-kernel-2026-12-28).
  * v0.12.0 (ADR-0099): the pixel channel — the raster and its BMP
@@ -151,6 +151,12 @@
  * functions), the census carries the public-function count, and
  * every public declaration must be named by the API reference;
  * the two pages restated. No API change.
+ * v0.28.0 (ADR-0135): the derivation is a canonical document —
+ * the first principle stated in full (the primary definition, the human
+ * constants, five necessary conditions, three mechanisms and four laws
+ * through four hard gates, the formula, how to do UI, the refused
+ * candidates, the evidence ledger), its 2026-12-28 record kept verbatim
+ * in research/. No API change, no kernel change.
  * v0.27.1 (ADR-0134): the record and the door — the changelog
  * cut per version and dated (every landed leg under its own section;
  * Unreleased stays empty), the retired line's record and migration
@@ -233,9 +239,9 @@
  * define — check_doc_freshness's version pairing; the single place
  * the shipping version lives since ADR-0098 retired planex.h). */
 #define PLANEX_VERSION_MAJOR 0
-#define PLANEX_VERSION_MINOR 27
-#define PLANEX_VERSION_PATCH 1
-#define PLANEX_VERSION "0.27.1"
+#define PLANEX_VERSION_MINOR 28
+#define PLANEX_VERSION_PATCH 0
+#define PLANEX_VERSION "0.28.0"
 
 #ifdef __cplusplus
 extern "C" {

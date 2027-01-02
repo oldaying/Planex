@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.27.1. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.28.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is world; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The world kernel's own core vocabulary (world, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >

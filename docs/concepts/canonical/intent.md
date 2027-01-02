@@ -38,6 +38,12 @@ wearing Planex's name.
 
 ## The first principle: two questions
 
+The full argument — the primary definitions, the human constants, the five
+necessary conditions, the three mechanisms and four laws each through the
+four gates, the refused candidates and the evidence ledger — is
+[`2026-12-28-the-derivation.md`](2026-12-28-the-derivation.md) ([ADR-0135](../../decisions/proposed/ADR-0135-the-derivation-is-canonical.md));
+this page carries its two answers in one screen.
+
 ### What a UI is
 
 The answer starts from the HCI founding textbook's own definition —
@@ -170,23 +176,26 @@ UI, it is permission to make one.
 ## How to read Planex (in order)
 
 1. **This page.** (Orientation, ~1,200 words.)
-2. [`2026-12-27-world-route.md`](2026-12-27-world-route.md) — the
-   derivation: essence sentence → four requirements → eight laws, each
+2. [`2026-12-28-the-derivation.md`](2026-12-28-the-derivation.md) — the
+   first principle stated in full: definition → necessary conditions →
+   mechanisms and laws through the four gates → *how to do UI*.
+3. [`2026-12-27-world-route.md`](2026-12-27-world-route.md) — the
+   kernel's derivation note: essence sentence → four requirements → eight laws, each
    with its alternatives table.
-3. [`2026-12-25-mechanism-redesign.md`](2026-12-25-mechanism-redesign.md)
+4. [`2026-12-25-mechanism-redesign.md`](2026-12-25-mechanism-redesign.md)
    — the four gates every mechanism passes, and the mechanisms they
    admit.
-4. [`non-goals.md`](non-goals.md) — the scope boundary, with reasons.
-5. [`../state/architecture.md`](../state/architecture.md) and
+5. [`non-goals.md`](non-goals.md) — the scope boundary, with reasons.
+6. [`../state/architecture.md`](../state/architecture.md) and
    [`../state/limitations.md`](../state/limitations.md) — what is
    built, and what is not yet claimed.
-6. [`../../decisions/`](../../decisions) — start at
+7. [`../../decisions/`](../../decisions) — start at
    [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)
    (the kernel — [acta](../../reference/glossary.md#acta) is its name
    through v0.19.0), then [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)
    (the charter), then numeric order. Every ADR's Essence Check is
    where its question is written down.
-7. [`../../reference/testing.md`](../../reference/testing.md) and
+8. [`../../reference/testing.md`](../../reference/testing.md) and
    [`../../reference/api.md`](../../reference/api.md) — the
    instrument's calibration and its face.
 

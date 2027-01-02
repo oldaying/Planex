@@ -124,6 +124,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0131 | [The research charter — UI essence derivation as the first principle, the library as the proof instrument](proposed/ADR-0131-the-research-charter.md) | proposed |
 | ADR-0133 | [The live docs describe the shipping line — the retired line's papers go to history, and a gate keeps it so](proposed/ADR-0133-the-live-line.md) | proposed |
 | ADR-0134 | [The record and the door — the changelog cut per version, the README wall retired, the stamps moved by a script](proposed/ADR-0134-the-record-and-the-door.md) | proposed |
+| ADR-0135 | [The derivation is a canonical document — the first principle stated in full, its record kept verbatim](proposed/ADR-0135-the-derivation-is-canonical.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |

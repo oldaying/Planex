@@ -10,6 +10,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 _Nothing unreleased. Every landed leg is cut into its version section on the day it lands; the retired line's record (v0.1.0 through v0.10-era) is [`history/changelog-legacy-line.md`](concepts/history/changelog-legacy-line.md)._
 
+## [0.28.0] — 2027-01-02
+
+### Added — ADR-0135: The derivation is a canonical document — the first principle stated in full, its record kept verbatim (v0.28.0)
+
+- **The charter's most-owed debt closes.** The 2026-12-28 from-zero derivation — UI 本质推导与内核机制设计书, 683 lines in Chinese — was living in a chat's deliverables. It is now in the tree twice: as the record, [`research/2026-12-28-ui-essence-derivation-memo.md`](research/2026-12-28-ui-essence-derivation-memo.md), committed verbatim below a status header (the body diffs empty against the deliverable); and as the canonical rendering, [`concepts/canonical/2026-12-28-the-derivation.md`](concepts/canonical/2026-12-28-the-derivation.md) — 14,400 words: the primary definition (Card, Moran & Newell 1983, §1.1) and four more; the human constants (100 [50–200] ms, 70 [25–170], 3 [2.5–4.1] chunks decaying in 7 [5–34] s); the dialogue's organization (turns, grounding, repair); the five necessary conditions N1–N5; the buried ideas; what is not of the essence; M1 the command ledger, M2 the gesture session, M3 projection settlement, the typed vocabulary and four laws, each through the four gates with its alternatives table; the formula **display = settle(fold(committed prefix ++ provisional suffix)), within budget**; the convergence test and the word-by-word mapping onto definition A; the five-step answer to *how to do UI*, a minimal specification, six scenarios and a ten-item checklist; every refused candidate with its re-admission trigger; and the evidence ledger's summary.
+- **The evidence honesty, kept**: 32 primary sources read in full and cited at the sentence that uses them; 40-odd **not obtained and supporting no conclusion** — among them Hutchins/Hollan/Norman 1985's "two gulfs", Miller 1968's 0.1/1/10 s, Winograd & Flores 1986, Shneiderman's definition; a fifteen-entry correction ledger of the survey's own expectations.
+- **Quotation fidelity, mechanical**: the record's 97 English-language quotations were matched against the rendering (quotation marks and whitespace normalized) — 95 present verbatim; the two not carried are a tool note and a transcription the record itself marks as corrected. The prose between them is a translation and says so (ADR-0135 Q3).
+- **Registered, not done**: no audit has matched the derivation's §8 (four differences from the kernel of its day) against the tree as it stands; the derivation's "3 + 4" and the kernel's L1–L8 are not reconciled in one table.
+- Verification: the fourteen doc gates green; `make test_world` 315/315; `check-examples`, `check-build-sync`, `check-compression` unchanged. The version triplet reads `0 / 28 / 0`.
+
 ## [0.27.1] — 2027-01-02
 
 ### Changed — ADR-0134: The record and the door — the changelog cut per version, the README wall retired, the stamps moved by a script (v0.27.1)
