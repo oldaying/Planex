@@ -12,7 +12,8 @@ A "speculation" doc:
 
 | Doc | What it proposes |
 |-----|-------------------|
-| [`2027-01-02-documentation-system-proposal.md`](2027-01-02-documentation-system-proposal.md) | The Planex documentation system (written in Chinese, 2027-01-02): records / claims / views with the kernel's own formula applied to the docs; a machine-readable document header (`applies-to` mechanical, `reviewed` human, `direction` forward or reconstructed); a claims ledger wiring every canonical claim to its falsifier ID; executable doc examples (the rustdoc/Go practice for a C kernel); ADR v2 with stage-admission evidence; a minimal view set with explicit omissions. Six legs, each a proposal awaiting the owner's ruling. |
+| [`2027-01-02-documentation-system-v2-from-zero.md`](2027-01-02-documentation-system-v2-from-zero.md) | **The from-zero redesign (Chinese, 2027-01-02), superseding v1** — PDS v2: from the primary definition (Briet 1951 via Buckland 1997, "a document is evidence in support of a fact"; documentation is access to evidence) five necessary conditions; six mechanisms each through the four gates, every "where it breaks" pinned to a failure this repository actually had; one formula (理解 = 折叠( 论证( 记录 ++ 提案 ) )…注意力预算), with the honest asymmetry against the kernel's: attestations are signed, not computed. Six legs, none implemented — each awaits the owner's ruling. |
+| [`2027-01-02-documentation-system-proposal.md`](2027-01-02-documentation-system-proposal.md) | v1, superseded by the above (kept as the record of the first design; its §1's central metaphor withdrawn). |
 
 ## Lifecycle
 
