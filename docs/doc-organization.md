@@ -4,7 +4,7 @@
 >
 > **Applies to:** Planex v0.5 onward. Supersedes no prior ADR; companion to ADR-0010 (honesty downgrade), ADR-0013 (v0.5 leak-budget retire), and `abstraction-form.md` Prerequisite 3 (falsifiability engineering mechanisms).
 >
-> **Companion documents:** [`abstraction-form.md`](concepts/canonical/abstraction-form.md) — the three prerequisites this proposal serves (specifically Prerequisite 3: falsifiability); [`../decisions/README.md`](decisions/README.md) — current ADR index; [`leak-budgets.md`](concepts/canonical/leak-budgets.md) — existing quantitative falsifiability mechanism this proposal extends to the doc layer.
+> **Companion documents:** [`abstraction-form.md`](concepts/history/abstraction-form.md) — the three prerequisites this proposal serves (specifically Prerequisite 3: falsifiability); [`../decisions/README.md`](decisions/README.md) — current ADR index; [`leak-budgets.md`](concepts/history/leak-budgets.md) — existing quantitative falsifiability mechanism this proposal extends to the doc layer.
 >
 > **Update 2026-12-28 (ADR-0098):** the gate census below is a historical record of arrivals; the LIVE census is `.github/workflows/docs.yml`'s header. The ADR-0098 contraction retired two gates with their objects (the completeness-corpus gate — its test was a legacy program; the plane-deps gate — its architecture left the tree), repointed the doc-freshness pairings at world.h, and exempted `instruments/` from the enum-claim universe (frozen research records). Gate numbers are stable identifiers of arrival order, never re-used.
 >
@@ -512,8 +512,8 @@ Surveyed projects, grouped by research category. Each entry is a verifiable URL 
 - Svelte RFCs (FCP 3-day): <https://github.com/sveltejs/rfcs>
 
 **Planex internal cross-references:**
-- [`abstraction-form.md`](concepts/canonical/abstraction-form.md) — the three prerequisites this proposal serves (specifically Prerequisite 3: falsifiability)
-- [`leak-budgets.md`](concepts/canonical/leak-budgets.md) — existing quantitative falsifiability mechanism; this proposal extends the same pattern to the doc layer
+- [`abstraction-form.md`](concepts/history/abstraction-form.md) — the three prerequisites this proposal serves (specifically Prerequisite 3: falsifiability)
+- [`leak-budgets.md`](concepts/history/leak-budgets.md) — existing quantitative falsifiability mechanism; this proposal extends the same pattern to the doc layer
 - [ADR-0010](decisions/accepted/ADR-0010-v4-design-rationale-not-essence-discovery.md) — honesty downgrade framing
 - [ADR-0012](decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) — Q3 self-acknowledged gap (enforcement not in place); Principle 2 distributes this honesty per-ADR
 - [ADR-0013](decisions/accepted/ADR-0013-v05-leak-budget-retire.md) — first exercised migration/deprecation cycle; this proposal is the doc-layer analogue

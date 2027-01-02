@@ -248,7 +248,7 @@ A WebView's rendering is opaque — the HTML/CSS rendering happens inside the We
 
 Mouse hover, button press transient state, drag preview — these are multi-frame interaction processes, not single-state Estimates. The current Perception API takes Estimates as input, which doesn't naturally express "the hover trajectory of the last 50ms".
 
-**Scope statement**: This is recorded as [Limitations L11](../../concepts/state/limitations.md) — multi-frame interaction processes are not abstracted, by any UI library including Planex. See [continuous-intent-speculation.md](../../concepts/speculation/continuous-intent-speculation.md) for the future-research marker. (b) route does not address this; it's orthogonal.
+**Scope statement**: This is recorded as [Limitations L11](../../concepts/state/limitations.md) — multi-frame interaction processes are not abstracted, by any UI library including Planex. See [continuous-intent-speculation.md](../../concepts/history/continuous-intent-speculation.md) for the future-research marker. (b) route does not address this; it's orthogonal.
 
 **Counterexample 4: GPU acceleration in the future**
 
@@ -404,10 +404,10 @@ The decision here is narrowly scoped: Perception is a first-class abstraction. A
 - Related docs:
   - [ui-essence-layers.md](../../concepts/background/ui-essence-layers.md) — Layer 2-3 (cognitive + semantic), this decision completes these layers
   - [path-C-lineage.md](../../concepts/background/path-C-lineage.md) — honest acknowledgment of Planex's position
-  - [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md) — current manifesto, renamed from `why-three-abstractions.md` by this ADR's Wave 1 reorganization
-  - [roadmap-matrix.md](../../concepts/state/roadmap-matrix.md) — Perception row currently entirely red
+  - [why-four-abstractions.md](../../concepts/history/why-four-abstractions.md) — current manifesto, renamed from `why-three-abstractions.md` by this ADR's Wave 1 reorganization
+  - [roadmap-matrix.md](../../concepts/history/roadmap-matrix.md) — Perception row currently entirely red
   - [limitations.md L1](../../concepts/state/limitations.md) — current Perception gap, will be marked resolved
-  - [continuous-intent-speculation.md](../../concepts/speculation/continuous-intent-speculation.md) — orthogonal to this ADR; (b) doesn't address Layer 5
+  - [continuous-intent-speculation.md](../../concepts/history/continuous-intent-speculation.md) — orthogonal to this ADR; (b) doesn't address Layer 5
 
 - Related ADRs:
   - [ADR-0001](../superseded/ADR-0001-perception-currently-noop.md) — **superseded by this ADR**

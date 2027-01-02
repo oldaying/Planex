@@ -19,9 +19,9 @@ landed and its printed verdict reads:
 > gesture/touch UIs."
 
 That is the A→B trigger from
-[continuous-intent-speculation.md](../../concepts/speculation/continuous-intent-speculation.md)'s
+[continuous-intent-speculation.md](../../concepts/history/continuous-intent-speculation.md)'s
 decision criteria: the "process" gap is real and pain-causing. The
-pattern matrix agrees — [ui-pattern-coverage.md](../../concepts/state/ui-pattern-coverage.md)
+pattern matrix agrees — [ui-pattern-coverage.md](../../concepts/history/ui-pattern-coverage.md)
 Category D stands at 0/15 clean (12 forced, 3 impossible), the single
 largest gap in the 68-pattern corpus.
 
@@ -286,9 +286,9 @@ This ADR does NOT:
 
 - [ADR-0006](../accepted/ADR-0006-continuous-interaction-deferred.md) — the deferral
   this ADR executes the evidence protocol of
-- [Continuous Intent Speculation](../../concepts/speculation/continuous-intent-speculation.md) —
+- [Continuous Intent Speculation](../../concepts/history/continuous-intent-speculation.md) —
   Option B definition + decision criteria
-- [UI Pattern Coverage](../../concepts/state/ui-pattern-coverage.md) —
+- [UI Pattern Coverage](../../concepts/history/ui-pattern-coverage.md) —
   Category D 0/15 (v0.4 snapshot)
 - [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md) — the
   v3 prototype precedent this follows

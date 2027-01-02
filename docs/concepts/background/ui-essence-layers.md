@@ -331,12 +331,12 @@ Planex is therefore **on par with industry leaders** for Layers 1–3, holds a f
 
 ## See also
 
-- [Why Four Abstractions](../canonical/why-four-abstractions.md) — Planex's manifesto (Layers 1–3)
+- [Why Four Abstractions](../history/why-four-abstractions.md) — Planex's manifesto (Layers 1–3)
 - [Alternative Perspectives](alternative-perspectives.md) — the four academic schools
-- [Continuous Intent Speculation](../speculation/continuous-intent-speculation.md) — Layer 5 future work
+- [Continuous Intent Speculation](../history/continuous-intent-speculation.md) — Layer 5 future work
 - [Limitations L1–L11](../state/limitations.md) — known gaps
 - [ADR-0001](../../decisions/superseded/ADR-0001-perception-currently-noop.md) — Perception gap (Layer 4 implementation question)
-- [Roadmap Matrix](../state/roadmap-matrix.md) — maturity tracking
+- [Roadmap Matrix](../history/roadmap-matrix.md) — maturity tracking
 - External sources linked inline at each layer
 
 ---

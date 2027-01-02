@@ -204,7 +204,7 @@ The decision here is narrowly scoped: revise the canonical claim from "4 = 4" to
 
 - [essence-derivation-v2.md](../../concepts/history/essence-derivation-v2.md) — the v2 derivation that grounds this ADR
 - [essence-derivation-v1.md](../../concepts/history/essence-derivation-v1.md) — v1 (superseded by v2)
-- [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md) — canonical manifesto, revised per this ADR
+- [why-four-abstractions.md](../../concepts/history/why-four-abstractions.md) — canonical manifesto, revised per this ADR
 - [ADR-0005](ADR-0005-promote-perception-to-fourth-abstraction.md) — Perception's promotion (framing corrected, decision stands)
 - [limitations.md](../../concepts/state/limitations.md) — where deferred essence candidates are listed
 - Research reports (workspace, not in repo): `research/reports/00-summary.md` through `06-mathematical.md`

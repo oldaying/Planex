@@ -259,8 +259,8 @@ The decision here is narrowly scoped: pressure-test v4, record findings, open AD
 - **Code:** `v4/src/interpretant.c`, `v4/src/perlocution.c`, `v4/src/breakdown.c`, `v4/src/loop.c` — implementations whose leaks the test exposes
 - **Code:** `v4/src/breakdown.c` `px_breakdown_reset()` — test-only API added for test isolation (implementation note 1)
 - **Build:** `CMakeLists.txt` — `planex_v4_lib` static library + `test_v4_orthogonality` executable + `v4_orthogonality_tests` test target
-- **Related docs:** [`docs/concepts/canonical/abstraction-form.md`](../../concepts/canonical/abstraction-form.md) — Prerequisite 2 honesty-table row updated by this ADR
-- **Related docs:** [`docs/concepts/canonical/leak-budgets.md`](../../concepts/canonical/leak-budgets.md) — v4 preview section added by this ADR
+- **Related docs:** [`docs/concepts/canonical/abstraction-form.md`](../../concepts/history/abstraction-form.md) — Prerequisite 2 honesty-table row updated by this ADR
+- **Related docs:** [`docs/concepts/canonical/leak-budgets.md`](../../concepts/history/leak-budgets.md) — v4 preview section added by this ADR
 - **Related docs:** [`docs/concepts/history/essence-derivation-v4-clean.md`](../../concepts/history/essence-derivation-v4-clean.md) — postscript added by this ADR
 - **Related ADRs:** [ADR-0010](ADR-0010-v4-design-rationale-not-essence-discovery.md) — the v4 framing this ADR audits
 - **Related ADRs:** [ADR-0011](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) — Q3 self-acknowledged gap (criteria documented but not enforced) that Finding 3 + the implementation findings extend

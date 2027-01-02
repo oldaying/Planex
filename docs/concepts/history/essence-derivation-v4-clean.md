@@ -779,7 +779,7 @@ This derivation was originally titled "essence derivation v4 **clean**-room." Af
 
 **The 8 abstractions are still essence-correct.** The findings are implementation defects at the *signature* level, not essence errors at the *denotational* level. The v4 essence derivation — that Peirce's interpretant, Searle's perlocution, Heidegger's breakdown are first-class — stands.
 
-**But the v4 *implementation* has bounded, named leaks** that are now quantified in [`leak-budgets.md`](../canonical/leak-budgets.md) (v4 preview section). When v4 ships, both L2 leaks must be retired (one-line API change to each constructor, or actually use the parameter in a new operation). The migration gap (Finding 3) must be addressed by the v0.4→v4 migration cycle proposed as ADR-0013.
+**But the v4 *implementation* has bounded, named leaks** that are now quantified in [`leak-budgets.md`](leak-budgets.md) (v4 preview section). When v4 ships, both L2 leaks must be retired (one-line API change to each constructor, or actually use the parameter in a new operation). The migration gap (Finding 3) must be addressed by the v0.4→v4 migration cycle proposed as ADR-0013.
 
 **The framing downgrade established by ADR-0010 ("v4 is design rationale, not essence discovery") is reaffirmed by this pressure test.** v4 is audited design rationale — the abstractions are essence-correct and the implementation has bounded, named, retire-target-able defects. This is the epistemic posture `abstraction-form.md` Prerequisite 3 demands. The v4 seam row in `abstraction-form.md`'s honesty table has been updated from "3/3 v4 untested" to "3/3 v4 pressure-tested (ADR-0012)".
 

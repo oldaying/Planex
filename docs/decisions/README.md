@@ -122,6 +122,7 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 | ADR-0129 | [The density tour — the delivery half at an explicit scale, end to end](proposed/ADR-0129-the-density-tour.md) | proposed |
 | ADR-0130 | [The access tour — the semantics channel's AT-SPI2 bridge, verified by a D-Bus read-back](proposed/ADR-0130-the-access-tour.md) | proposed |
 | ADR-0131 | [The research charter — UI essence derivation as the first principle, the library as the proof instrument](proposed/ADR-0131-the-research-charter.md) | proposed |
+| ADR-0133 | [The live docs describe the shipping line — the retired line's papers go to history, and a gate keeps it so](proposed/ADR-0133-the-live-line.md) | proposed |
 | ADR-0014 | [Add a Validated lifecycle stage between Proposed and Accepted (TC39 Stage 2.7 analog + essence-justified enforcement)](validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) | validated |
 | ADR-0024 | [The four-column discipline — every ADR states its refutation criteria and regression clause](validated/ADR-0024-adr-four-column-discipline.md) | validated |
 | ADR-0025 | [The intent-flow vertical slice — Program I's falsification instrument](validated/ADR-0025-intent-flow-vertical-slice.md) | validated |
@@ -158,5 +159,5 @@ ADR-0038 and ADR-0039 are permanently reserved by ADR-0036's replayable paradigm
 ## Companion documents
 
 - [`doc-organization.md`](../doc-organization.md) — the proposal that introduced lifecycle-as-directory (Principle 1) and the auto-generated index (Principle 8).
-- [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — Prerequisite 3 (falsifiability) that the ADR lifecycle and CAVEATS section distribute per-ADR.
-- [`leak-budgets.md`](../concepts/canonical/leak-budgets.md) — quantitative L1/L2 audit that ADR-0013 first exercised as a retire cycle.
+- [`abstraction-form.md`](../concepts/history/abstraction-form.md) — Prerequisite 3 (falsifiability) that the ADR lifecycle and CAVEATS section distribute per-ADR.
+- [`leak-budgets.md`](../concepts/history/leak-budgets.md) — quantitative L1/L2 audit that ADR-0013 first exercised as a retire cycle.

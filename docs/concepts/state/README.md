@@ -7,18 +7,16 @@ A "state" doc:
 - Describes the **current** state (architecture, limitations, roadmap, versioning).
 - Is **descriptive** (contrasts with `canonical/` which is normative).
 - Is **current** (not superseded — `history/` is for that).
-- May include planned future work (in `roadmap-matrix.md` and the current version roadmap, `v0.8-roadmap.md`) but the work is described as "planned", not as "committed" — commitment requires an ADR. Superseded roadmaps (e.g. `v0.4-roadmap.md`, `v0.7-roadmap.md`) live in [`../history/`](../history/).
+- May include planned future work, but the work is described as "planned", not as "committed" — commitment requires an ADR. The v0.7-era roadmaps and matrices (`v0.8-roadmap.md`, `roadmap-matrix.md`) live in [`../history/`](../history/README.md); the world line's registered gaps are the `limitations.md` ledger.
 
 ## Contents
 
 | Doc | What it describes |
 |-----|---------------------|
-| [`architecture.md`](architecture.md) | The shipping code layout: `src/`, `include/`, `examples/`, `tests/`; the relationship between abstractions; backend structure (font, fb, x11, win32, cocoa, etc.). |
-| [`limitations.md`](limitations.md) | L1 through L15 — known limitations, single-maintainer bus factor (L10), the intent-compilation gaps (L15), etc. |
-| [`ui-pattern-coverage.md`](ui-pattern-coverage.md) | v0.4 snapshot: 68 UI patterns × 4 abstractions coverage matrix. The v0.5 canonical replacement is [`../../reference/ui-pattern-corpus.md`](../../reference/ui-pattern-corpus.md) (7 abstractions since the v0.7 re-score + CI-enforced via `make check-completeness`); this v0.4 doc is retained for history of the analysis. <!-- stale-allow: describes the v0.4 snapshot file's content; "4 abstractions" is accurate for that era --> |
-| [`roadmap-matrix.md`](roadmap-matrix.md) | Cross-tab of abstractions × verification dimensions (tradition citation, orthogonality test, leak budget, example count). |
-| [`versioning.md`](versioning.md) | Planex's three-system versioning rule book (semantic version, abstraction epoch, leak budget epoch). |
-| [`v0.8-roadmap.md`](v0.8-roadmap.md) | The v0.8 minor-version roadmap: making the type-driven-routing claim multi-channel — keyboard affordances over the same AFFORDS graph (Line 1, retires limitations L15a), the drag-begin process afford (Line 2, retires L15b), the dual-path retirement decision (Line 3), the orca end-to-end external condition (landed: the observed pass, 2026-08-30), and the carried-forward conditions ledger. Items here describe planned work; commitment is via ADR. |
+| [`architecture.md`](architecture.md) | The shipping code layout: `src/world/` (ten files, zero dependencies), `include/planex/world.h`, `examples/`, `tests/`; the kernel/consumer split rule; the channels (pixels, semantics, positions) and what each is. |
+| [`limitations.md`](limitations.md) | The world kernel's ledger of what is not yet earned — A1 through A14, each registered in its owning ADR. The retired tree's ledger (L1–L15) is in [`../history/limitations-legacy-line.md`](../history/limitations-legacy-line.md). |
+| [`compression-metric.md`](compression-metric.md) | The Planex Compression Metric (AEL + LLE): lines of example code per distinct kernel call — the API's compression watched by a gate; the consumer-leg class. |
+| [`versioning.md`](versioning.md) | The three-system versioning rule book (software release, document version, section numbers) and the `Applies to:` stamp contract. |
 
 ## Relationship to other directories
 

@@ -4,7 +4,7 @@
 >
 > **Applies to**: v0.4. The "4 abstractions" tagline was set in v0.2; the manifesto was rewritten in v0.3 to reflect v2 essence-derivation revisions; v0.4 added `px_loop` as 5th abstraction (Feedback essence category, ADR-0008). The pending revision is resolved (2026-12-07): ADR-0009 is Accepted with its essence claim retired by [ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md) — the v3 categories are conversation roles, not abstractions; the why-six rename is refused with cause, and this manifesto's own count stands.
 >
-> Per [essence-derivation-v2.md](../history/essence-derivation-v2.md), [ADR-0007](../../decisions/accepted/ADR-0007-essence-derivation-v2-revision.md), and [ADR-0008](../../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md): Planex implements **5 of 5 essence categories** (Feedback was added in v0.4 as `px_loop`), with 4 additional essence candidates (Embodiment, Situatedness, Affordance-as-relation, Breakdown) deferred as acknowledged — of which Breakdown is since adjudicated ([ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md), 2026-12-07): not an essence category but a derived protocol position of the uptake protocol; the other three remain deferred.
+> Per [essence-derivation-v2.md](essence-derivation-v2.md), [ADR-0007](../../decisions/accepted/ADR-0007-essence-derivation-v2-revision.md), and [ADR-0008](../../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md): Planex implements **5 of 5 essence categories** (Feedback was added in v0.4 as `px_loop`), with 4 additional essence candidates (Embodiment, Situatedness, Affordance-as-relation, Breakdown) deferred as acknowledged — of which Breakdown is since adjudicated ([ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md), 2026-12-07): not an essence category but a derived protocol position of the uptake protocol; the other three remain deferred.
 >
 > This document replaces the earlier "4 abstractions = 4 essence axes" framing. v0.4 closes the gap acknowledged in v0.3's essence-derivation v2.
 >
@@ -258,7 +258,7 @@ Planex **is**:
 
 ## See also
 
-- [essence-derivation-v2.md](../history/essence-derivation-v2.md) — the audit that produced the v0.4 framing
+- [essence-derivation-v2.md](essence-derivation-v2.md) — the audit that produced the v0.4 framing
 - [ADR-0007](../../decisions/accepted/ADR-0007-essence-derivation-v2-revision.md) — records the v2 revision
 - [ADR-0008](../../decisions/accepted/ADR-0008-feedback-as-fifth-essence-category.md) — records the Feedback design (v0.4)
 - [ADR-0005](../../decisions/accepted/ADR-0005-promote-perception-to-fourth-abstraction.md) — the decision that promoted Perception
@@ -267,7 +267,7 @@ Planex **is**:
 - [Alternative Perspectives](../background/alternative-perspectives.md) — four academic schools; Planex adopts Cognitive + Mathematical/Linguistic
 - [Path C Lineage](../background/path-C-lineage.md) — 60-year history of constraint-graph UI attempts
 - [Limitations](../state/limitations.md) — including the deferred essence candidates
-- [Roadmap Matrix](../state/roadmap-matrix.md) — maturity tracking per abstraction
+- [Roadmap Matrix](roadmap-matrix.md) — maturity tracking per abstraction
 - examples/counter_4abs.c (`../../../examples/counter_4abs.c`, in the archive tag) — canonical 4-abstraction hello world
 - examples/integration_4abs.c (`../../../examples/integration_4abs.c`, in the archive tag) — all 4 abstractions + all features in one demo
 - tests/test_feedback.c (`../../../tests/test_feedback.c`, in the archive tag) — 13 tests for the v0.4 Feedback API

@@ -1,6 +1,6 @@
 # Glossary
 
-> **Applies to**: v0.26.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
+> **Applies to**: v0.27.0. Definitions for Planex-specific terminology. Terms are listed alphabetically.
 >
 > Since v0.11.0 (ADR-0098) the shipping kernel is world; entries describing the archived legacy surface (the band kernel, the seven-abstraction face, their identifiers) are kept as vocabulary history — each such identifier mention carries an inline enum-allow marker, and the archived tree itself lives at tag `legacy-band-kernel-2026-12-28`. The world kernel's own core vocabulary (world, entry, cursor, fold, justification, tick) has machine-paired entries below.
 >
@@ -10,7 +10,7 @@
 
 Planex uses several terms in ways that may differ from common UI library usage. This glossary is the canonical source of definitions — if a term is used in the docs without explanation, it should be defined here.
 
-For the theoretical foundations of these terms, see [Why Four Abstractions](../concepts/canonical/why-four-abstractions.md) and the ADRs in [../decisions/](../decisions/).
+For the theoretical foundations of these terms, see [Why Four Abstractions](../concepts/history/why-four-abstractions.md) and the ADRs in [../decisions/](../decisions).
 
 ---
 
@@ -584,7 +584,7 @@ The kernel itself since v0.20.0 ([ADR-0115](../decisions/proposed/ADR-0115-the-k
 
 ## See also
 
-- [Why Four Abstractions](../concepts/canonical/why-four-abstractions.md) — manifesto
+- [Why Four Abstractions](../concepts/history/why-four-abstractions.md) — manifesto
 - [API Reference](api.md) — function-level documentation
 - [Limitations](../concepts/state/limitations.md) — where these terms exceed current implementation
 - [ADR index](../decisions/README.md) — decisions about these terms

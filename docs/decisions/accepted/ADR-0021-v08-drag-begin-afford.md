@@ -128,4 +128,4 @@ Rejected: reading the first bytes of a void* node is type punning by convention 
 - Evidence: `tests/test_v08.c` sections E–G; `examples/designer_tools.c` (`../../../examples/designer_tools.c`, in the archive tag)
 - ADRs: [ADR-0017](ADR-0017-intent-compilation-promotion.md) and [ADR-0018](ADR-0018-interaction-process-promotion.md) (the joint obligation this retires), [ADR-0020](ADR-0020-v08-keyboard-channel.md) (Line 1 — the ordering dependency), [ADR-0016](../proposed/ADR-0016-interaction-prototype-option-b.md) (the process machine's own admission bar)
 - Limitations: [limitations.md](../../concepts/state/limitations.md) (L15b retired — L15 closes entire)
-- Roadmap: [v0.8-roadmap.md](../../concepts/state/v0.8-roadmap.md) Line 2
+- Roadmap: [v0.8-roadmap.md](../../concepts/history/v0.8-roadmap.md) Line 2

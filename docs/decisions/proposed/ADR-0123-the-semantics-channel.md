@@ -149,6 +149,6 @@ L4's readout, now expressed in paths for the reader who hears the interface inst
 ## References
 
 - Code: [src/world/semantics.c](../../../src/world/semantics.c) (the channel); [src/world/present.c](../../../src/world/present.c) (`world__fsig_diff`, the shared escaping rule); [include/planex/world.h](../../../include/planex/world.h) (the seven declarations, the closed vocabulary); [examples/board.c](../../../examples/board.c) (the consumer); [tests/test_world.c](../../../tests/test_world.c) (L5.39–L5.50); [tests/fault_world.c](../../../tests/fault_world.c) (the three scenarios); [tests/fuzz_world.c](../../../tests/fuzz_world.c) (op 22, I13).
-- The charter: [docs/reference/testing.md](../../../docs/reference/testing.md) — the census's moved rows, the coverage ledger's semantics floor.
+- The charter: [docs/reference/testing.md](../../reference/testing.md) — the census's moved rows, the coverage ledger's semantics floor.
 - The redesign: the 2026-12-31 from-zero instrument survey (WCAG 2.2 SC 4.1.2; WAI-ARIA 1.2; Core-AAM; Chromium's accessibility overview; AccessKit's README; Flutter's semantics docs; AT-SPI2's D-Bus interfaces; UIA's tree overview; Android's AccessibilityNodeInfo — every quote grepped from a saved primary in the workspace's instrument research).
 - The tradition: J. Hutchins, J. Hollan & P. Norman, "Direct Manipulation Interfaces", Human-Computer Interaction 1(4), 1985 — continuous representation, objects you can act on; the channel is that claim, machine-checked.

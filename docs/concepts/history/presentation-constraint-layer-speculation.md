@@ -23,7 +23,7 @@ The layers stack; the step from one to the other is additive, not a replacement.
 
 ## What would refute this speculation's usefulness
 
-- If the convention layer (ADR-0030 line) keeps absorbing every presentation demand the corpus produces, this doc stays speculation until it is removed as stale (the two-minor-versions rule in [`README.md`](README.md)).
+- If the convention layer (ADR-0030 line) keeps absorbing every presentation demand the corpus produces, this doc stays speculation until it is removed as stale (the two-minor-versions rule in [`README.md`](../speculation/README.md)).
 - If constraint-level needs arrive but a non-EID design serves them better, the EID citation retires to the theory registry's background level.
 
 ## See also

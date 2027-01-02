@@ -14,11 +14,12 @@ A "canonical" doc:
 | Doc | Claim it makes |
 |-----|----------------|
 | [`intent.md`](intent.md) | The one-page orientation sheet, rewritten 2027-01-02 for the research charter ([ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)): Planex is a research project; the first principle is UI essence derivation (what a UI is; how to do UI); the GUI library is the proof instrument. Vision, the two questions, 3 pillars, non-goals, 3 prerequisites, the gate contract, reading order. Read this first; everything else in `canonical/` defends it at length. |
-| [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md) | **The positioning claim**: a research project, not a product — legs admitted by the essence question they settle; the retired-line position papers below are kept for their prerequisites and method, not their abstraction set. |
-| [`abstraction-form.md`](abstraction-form.md) | Planex's form is "abstraction-as-typed-value" (not encapsulation). Conditional thesis: 8 abstractions are optimal *if* three prerequisites hold (Ontological Stability / Orthogonal Separability / Falsifiability). |
-| [`why-four-abstractions.md`](why-four-abstractions.md) | The 5 shipping + 3 v4-proposed abstractions are the right set, grounded in 6 academic traditions (Peirce / Winograd-Flores / Searle / Friston / Elliott / Alexander). |
-| [`leak-budgets.md`](leak-budgets.md) | A quantitative L1/L2 leak audit is the falsifiability mechanism for the abstraction layer. The retire curve is committed; failures are CI-blockable. |
-| [`non-goals.md`](non-goals.md) | Planex explicitly rejects: general-purpose UI library, component library, AI integration, mobile, web/DOM, GPU, styling, i18n, animation engine, multi-window, IPC, networking. (NG-1 through NG-12.) |
+| [`2026-12-27-world-route.md`](2026-12-27-world-route.md) | The derivation: the essence sentence (a coupling whose only medium is a history of confirmed acts) → four requirements → eight laws, each with its alternatives table. The kernel is the record and the laws that keep it honest. |
+| [`2026-12-25-mechanism-redesign.md`](2026-12-25-mechanism-redesign.md) | The four gates every mechanism passes — default refusal, essence necessity, the exclusivity argument, evidence-chain discipline — and the mechanisms they admit (the ledger, the gesture session, the [projection](../../reference/glossary.md#projection) [settlement](../../reference/glossary.md#settlement)). "Adding a mechanism" produces no value by itself. |
+| [`non-goals.md`](non-goals.md) | Planex explicitly rejects: general-purpose UI library (NG-2), web/DOM, GPU, component library, AI integration, mobile, styling, i18n, animation engine, multi-window, IPC, networking. |
+| [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md) | **The positioning claim**: a research project, not a product — legs admitted by the essence question they settle. |
+
+The retired line's position papers (`abstraction-form.md`, `why-four-abstractions.md`, `leak-budgets.md`) left this directory for [`../history/`](../history/README.md) at v0.27.0 ([ADR-0133](../../decisions/proposed/ADR-0133-the-live-line.md)): `canonical/` states what the shipping line claims. The three prerequisites those papers defended are restated on [the intent page](intent.md) and inherited by this line; their abstraction set is history.
 
 ## Relationship to other directories
 

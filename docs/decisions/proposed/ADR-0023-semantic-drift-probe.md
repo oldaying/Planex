@@ -8,7 +8,7 @@ Date: 2026-10-31
 
 ## Context
 
-The [continuous-intent speculation](../../concepts/speculation/continuous-intent-speculation.md)
+The [continuous-intent speculation](../../concepts/history/continuous-intent-speculation.md)
 names the criterion for graduating from Option B (the landed process
 abstraction, `px_interaction`, [ADR-0018](../accepted/ADR-0018-interaction-process-promotion.md))
 to Option C (intent gradient): *"evidence shows that 'process' alone
@@ -341,11 +341,11 @@ multi-touch arbitration, or recognition.
 - Code: `examples/semantic_drift_probe.c` (the probe),
   `tests/test_v06_interaction.c` section `[K]` (the lock)
 - Evidence protocol precedent:
-  [ADR-0016](../proposed/ADR-0016-interaction-prototype-option-b.md)
+  [ADR-0016](ADR-0016-interaction-prototype-option-b.md)
   (Option B's prototype record),
   [ADR-0018](../accepted/ADR-0018-interaction-process-promotion.md)
   (the promotion whose invariant this probe stresses)
-- Criterion under test: [continuous-intent-speculation.md](../../concepts/speculation/continuous-intent-speculation.md)
+- Criterion under test: [continuous-intent-speculation.md](../../concepts/history/continuous-intent-speculation.md)
   (B→C decision criteria; the five strength scenarios)
 - Boundary-demo precedent: `examples/hover_drag_4abs.c` (the
   boundary-EXPOSING form this ADR's verdict rule may re-instantiate)

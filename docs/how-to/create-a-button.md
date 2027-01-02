@@ -46,7 +46,7 @@ if (hit && strcmp(world_node_path(hit), "/counter/btn") == 0) {
 - **Undo is free.** The machine's phases are transition entries; the command and its effect are entries. `world_undo` moves one cursor and all three roll back together — no inverse-operation bookkeeping.
 - **Machines are folds.** A dispatch re-derives the current state (`idle`/`pressed`) by folding the machine's transition entries in the visible prefix — there is no stored machine state to desynchronize.
 - **Promises compose.** If the button's effect is a machine-side act (a save, a load), run it through `world_behavior_commit`'s protocol: the completion cites the promise entry, and undo re-opens the promise automatically (L7).
-- **Every channel sees the same button.** The presentation tree serializes once per frame (`world_frame_end`); stdout, a future pixel backend, a future a11y bridge — all drain the same canonical bytes (L5), so the button cannot look enabled to the eye and disabled to the screen reader.
+- **Every channel sees the same button.** The presentation tree serializes once per frame (`world_frame_end`); stdout, the pixel raster (`world_raster_render`), the semantics snapshot (`world_semantics`) — all drain the same canonical bytes (L5), so the button cannot look enabled to the eye and disabled to the screen reader.
 
 ## Run it
 

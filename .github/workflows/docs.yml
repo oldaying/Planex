@@ -135,6 +135,16 @@ jobs:
       - name: check_limitations_freshness (no stale capability-claims)
         run: scripts/check_limitations_freshness.sh --check
 
+      # ------------------------------------------------------------------
+      # The live-line gate (ADR-0133): the live docs describe the
+      # shipping line — no retired identifier without an auditable
+      # marker, every world_* call a doc names is declared, every
+      # living stamp is the release the tree is on. The synthetic run
+      # proves each rule fires on a planted violation.
+      # ------------------------------------------------------------------
+      - name: check_live_line (live docs describe the shipping line, ADR-0133)
+        run: scripts/check_live_line.sh --check && scripts/check_live_line.sh --synthetic
+
   compression-metric:
     # The Planex Compression Metric (PCM) v0.2: AEL per example
     # (kernel_calls = world_* since ADR-0098) + aggregate LLE. Pure

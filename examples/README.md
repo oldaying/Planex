@@ -85,7 +85,7 @@ The 33 demos of the seven-abstraction era — the canonical `counter_4abs`, the 
 git checkout legacy-band-kernel-2026-12-28 -- examples/   # read-only archaeology
 ```
 
-What each of those proved is documented in the era's own catalog (same path in the tag) and in the [roadmap matrix](../docs/concepts/state/roadmap-matrix.md); the ADR corpus records why the line was removed ([ADR-0098](../docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
+What each of those proved is documented in the era's own catalog (same path in the tag) and in the [roadmap matrix](../docs/concepts/history/roadmap-matrix.md); the ADR corpus records why the line was removed ([ADR-0098](../docs/decisions/proposed/ADR-0098-removal-leg-legacy-line-retires.md)).
 
 ## The task board (`board.c`)
 

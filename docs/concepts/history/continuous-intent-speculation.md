@@ -221,7 +221,7 @@ This document is a **marker**. It records that someone thought about this, that 
 ## See also
 
 - [Limitations L11](../state/limitations.md) — the limitation entry derived from this speculation
-- [Why Four Abstractions](../canonical/why-four-abstractions.md) — current manifesto, doesn't yet address this
+- [Why Four Abstractions](why-four-abstractions.md) — current manifesto, doesn't yet address this
 - [ADR-0001](../../decisions/superseded/ADR-0001-perception-currently-noop.md) — Perception gap, separate from continuous intent
 - External: Don Norman, *The Design of Everyday Things* — 7-stage model that motivates Closure, but doesn't address intent continuity
 - External: Conal Elliott, FRP — `Behavior = Time → a` is continuous, but doesn't extend to intent gradient

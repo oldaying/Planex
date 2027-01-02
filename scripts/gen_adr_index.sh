@@ -81,8 +81,8 @@ emit_footer() {
     echo "## Companion documents"
     echo
     echo "- [\`doc-organization.md\`](../doc-organization.md) — the proposal that introduced lifecycle-as-directory (Principle 1) and the auto-generated index (Principle 8)."
-    echo "- [\`abstraction-form.md\`](../concepts/canonical/abstraction-form.md) — Prerequisite 3 (falsifiability) that the ADR lifecycle and CAVEATS section distribute per-ADR."
-    echo "- [\`leak-budgets.md\`](../concepts/canonical/leak-budgets.md) — quantitative L1/L2 audit that ADR-0013 first exercised as a retire cycle."
+    echo "- [\`abstraction-form.md\`](../concepts/history/abstraction-form.md) — Prerequisite 3 (falsifiability) that the ADR lifecycle and CAVEATS section distribute per-ADR."
+    echo "- [\`leak-budgets.md\`](../concepts/history/leak-budgets.md) — quantitative L1/L2 audit that ADR-0013 first exercised as a retire cycle."
 }
 
 main() {

@@ -265,8 +265,8 @@ That's also fine. Planex's current scope (discrete state-manipulation UIs for em
 
 ## See also
 
-- [Why Four Abstractions](../canonical/why-four-abstractions.md) — Planex's manifesto
-- [Continuous Intent Speculation](../speculation/continuous-intent-speculation.md) — related speculation about intent gradient
+- [Why Four Abstractions](../history/why-four-abstractions.md) — Planex's manifesto
+- [Continuous Intent Speculation](../history/continuous-intent-speculation.md) — related speculation about intent gradient
 - [Limitations L11](../state/limitations.md) — multi-frame interaction process gap (related to phenomenological school)
 - [ADR-0001](../../decisions/superseded/ADR-0001-perception-currently-noop.md) — Perception gap (related to all four schools)
 - External sources linked inline throughout this document

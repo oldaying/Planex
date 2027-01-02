@@ -8,7 +8,7 @@ Date: 2026-08-26
 
 ## Context
 
-The [UI Pattern Coverage Matrix](../../concepts/state/ui-pattern-coverage.md) systematically checked 68 common UI patterns against Planex's 4 abstractions. The results:
+The [UI Pattern Coverage Matrix](../../concepts/history/ui-pattern-coverage.md) systematically checked 68 common UI patterns against Planex's 4 abstractions. The results:
 
 | Category | ✅ Clean | ⚠️ Forced | ❌ Cannot | Total |
 |---|---|---|---|---|
@@ -35,7 +35,7 @@ Continuous interactions share these properties:
 
 They are a **5th kind of thing** — continuous processes that don't fit any of the 4 existing abstractions cleanly.
 
-This was first observed in [continuous-intent-speculation.md](../../concepts/speculation/continuous-intent-speculation.md) as a hypothesis. The pattern coverage matrix confirms it with 15 data points.
+This was first observed in [continuous-intent-speculation.md](../../concepts/history/continuous-intent-speculation.md) as a hypothesis. The pattern coverage matrix confirms it with 15 data points.
 
 ### Forces
 
@@ -148,7 +148,7 @@ The decision here is narrowly scoped: defer continuous interaction to v1.0+, gat
 - **Issue**: 15/68 UI patterns are forced or impossible in Planex as of v0.5. Category D (Continuous/transient interaction) is 0/15 clean — every hover, drag, scroll, gesture is either forced into Estimate (semantically wrong) or cannot be expressed at all. This is a significant coverage gap.
 - **Why accepted**: the alternative (implementing a 5th abstraction now) would trigger Path C failure modes (simultaneous change on unstable foundation, theoretical ambition without proof, no incremental adoption). The 4 abstractions just stabilized in v0.3; adding a 5th now means a new matrix row entirely red on unstable substrate.
 - **Tracking**: deferred to v1.0+ per this ADR. Evidence-gathering approach: `hover_drag_4abs.c` demo (implemented) provides concrete hack-experience data; future ADR will decide based on that evidence.
-- **Mitigation**: the 0/15 finding is documented in `limitations.md` L12 and the [UI Pattern Coverage Matrix](../../concepts/state/ui-pattern-coverage.md). Users who need hover/drag/gesture today must use the Estimate hack (transient state with timestamp) or choose a different library — Planex does not target touch / creative-tool UIs in v0.x.
+- **Mitigation**: the 0/15 finding is documented in `limitations.md` L12 and the [UI Pattern Coverage Matrix](../../concepts/history/ui-pattern-coverage.md). Users who need hover/drag/gesture today must use the Estimate hack (transient state with timestamp) or choose a different library — Planex does not target touch / creative-tool UIs in v0.x.
 
 - **Issue**: The Estimate hack for hover/drag is semantically wrong — transient input is not state, and conflating them makes Estimate's semantics unclear. Each hack adds ~20-30 lines per pattern and adds cognitive load.
 - **Why accepted**: the hack is a stopgap, not a design. Its purpose is to expose the cost of the missing abstraction so that the future 5th-abstraction decision is grounded in measured pain, not theoretical argument. Without `hover_drag_4abs.c`, the 5th abstraction would be designed blind.
@@ -163,9 +163,9 @@ The decision here is narrowly scoped: defer continuous interaction to v1.0+, gat
 
 ## References
 
-- [UI Pattern Coverage Matrix](../../concepts/state/ui-pattern-coverage.md) — the 68-pattern analysis that revealed 0/15 in Category D
+- [UI Pattern Coverage Matrix](../../concepts/history/ui-pattern-coverage.md) — the 68-pattern analysis that revealed 0/15 in Category D
 - [Limitations L12](../../concepts/state/limitations.md) — the limitation entry
-- [Continuous Intent Speculation](../../concepts/speculation/continuous-intent-speculation.md) — the original observation (now confirmed)
+- [Continuous Intent Speculation](../../concepts/history/continuous-intent-speculation.md) — the original observation (now confirmed)
 - [Path C Lineage](../../concepts/background/path-C-lineage.md) — failure modes that inform this decision
 - [ADR-0005](ADR-0005-promote-perception-to-fourth-abstraction.md) — the 4th abstraction decision (this ADR defers the 5th)
 - `examples/hover_drag_4abs.c` — the boundary-exposing demo (to be written)

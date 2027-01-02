@@ -279,12 +279,12 @@ This reframing is more honest. It also has practical benefits:
 
 ## See also
 
-- [Why Four Abstractions](../canonical/why-four-abstractions.md) — Planex's manifesto (the synthesis that makes Planex's attempt different from predecessors)
+- [Why Four Abstractions](../history/why-four-abstractions.md) — Planex's manifesto (the synthesis that makes Planex's attempt different from predecessors)
 - [UI Essence Layers](ui-essence-layers.md) — what layers of UI essence Planex implements
 - [Alternative Perspectives](alternative-perspectives.md) — the academic schools Planex draws from
 - [Limitations L10](../state/limitations.md) — single-maintainer bus factor
 - [Non-Goals](../canonical/non-goals.md) — what Planex deliberately does not aspire to
-- [Roadmap Matrix](../state/roadmap-matrix.md) — current state of the attempt
+- [Roadmap Matrix](../history/roadmap-matrix.md) — current state of the attempt
 
 ---
 

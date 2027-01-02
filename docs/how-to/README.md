@@ -14,7 +14,7 @@ A "how-to" doc:
 | Doc | What it shows |
 |-----|----------------|
 | [`create-a-button.md`](create-a-button.md) | How a clickable button is expressed on the world kernel: a typed command, a behavior machine, and the commitment protocol — the canonical "hello world" of UI, end to end. |
-| [`derived-estimates.md`](derived-estimates.md) | *Legacy-era recipe (v0.4–v0.10).* How the archived surface's `DEPENDS_ON` relation declared derived Estimates. Kept as a frozen record of the retired API; the world successor mechanism is the behavior (L3) + the trace readout (L4). |
+| [`undo-and-redo.md`](undo-and-redo.md) | How undo and redo work on the world kernel: one cursor over one history — nothing re-executed, nothing inverted; everything rolls back together; a new act after undo truncates the tail. |
 
 ## When to add a how-to
 

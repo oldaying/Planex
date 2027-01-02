@@ -141,4 +141,4 @@ Rejected on the registry's own standard: the deprecation registry (ADR-0019's pr
 - [limitations.md L16](../../concepts/state/limitations.md) — the declared transition state in the gap registry
 - [intent.md](../../concepts/canonical/intent.md) — the one-page routing-surface table
 - `src/app.c` — the switch the census reads; `tests/test_v07.c` (three-way fallback contract), `tests/test_v08.c` G (process routing verbatim)
-- [v0.8-roadmap.md](../../concepts/state/v0.8-roadmap.md) — Line 3, which this decides
+- [v0.8-roadmap.md](../../concepts/history/v0.8-roadmap.md) — Line 3, which this decides

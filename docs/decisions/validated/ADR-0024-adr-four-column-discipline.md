@@ -121,7 +121,7 @@ written, not after.
 3. Wiring is the promotion step: when this ADR is promoted toward
    Validated, the `docs.yml` invocation becomes
    `scripts/check_doc_sections.sh --check --four-column`, per
-   [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md)'s
+   [ADR-0014](ADR-0014-validated-stage-and-essence-justified-enforcement.md)'s
    rule that the enforcement mechanism must be implemented and proven
    on a synthetic case before the ADR can be Accepted. The synthetic
    case and the preserved output are in `## Validation` below.
@@ -454,6 +454,6 @@ summarized in `## HISTORY`.
 ## References
 
 - Code: `docs/decisions/TEMPLATE.md` (two new sections), `docs/decisions/TEMPLATE-GUIDE.md` (guidance), `scripts/check_doc_sections.sh` (`--four-column` mode), `.github/workflows/docs.yml` (wiring at promotion)
-- Related ADRs: [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md) (the Validated state this ADR's promotion follows), [ADR-0023](../proposed/ADR-0023-semantic-drift-probe.md) (predictions-registered-before-implementation precedent), [ADR-0013](../accepted/ADR-0013-v05-leak-budget-retire.md) / [ADR-0019](../accepted/ADR-0019-v07-leak-budget-retire.md) (the retire cycles whose evidence was assembled post-hoc)
+- Related ADRs: [ADR-0014](ADR-0014-validated-stage-and-essence-justified-enforcement.md) (the Validated state this ADR's promotion follows), [ADR-0023](../proposed/ADR-0023-semantic-drift-probe.md) (predictions-registered-before-implementation precedent), [ADR-0013](../accepted/ADR-0013-v05-leak-budget-retire.md) / [ADR-0019](../accepted/ADR-0019-v07-leak-budget-retire.md) (the retire cycles whose evidence was assembled post-hoc)
 - Docs: `docs/doc-organization.md` Part IX, Principle 11 (mandatory sections enforced by CI)
 - External: Popper, K. *Conjectures and Refutations: The Growth of Scientific Knowledge*, Routledge & Kegan Paul, 1963, ch. 1 "Science: Conjectures and Refutations" (the demarcation criterion this section contract imports); project research notes 2026-10, ":newaxiomtableandretirementmanifest" (the four-column discipline / meta-axiom; compiled during the UI-thought archaeology program, not yet in-tree — this ADR is its repo-side absorption).

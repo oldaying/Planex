@@ -152,7 +152,7 @@ The frame — unchanged; only the include line and the symbol names the frame's 
 
 ## References
 
-- Code: [include/planex/world.h](../../../include/planex/world.h) (the face, the name map's ground); [src/world/](../../../src/world/) (the eight files under their new roof); [tests/test_world.c](../../../tests/test_world.c) (the 188-law battery under its new name); [examples/world_session.c](../../../examples/world_session.c) (the world tour)
+- Code: [include/planex/world.h](../../../include/planex/world.h) (the face, the name map's ground); [src/world/](../../../src/world) (the eight files under their new roof); [tests/test_world.c](../../../tests/test_world.c) (the 188-law battery under its new name); [examples/world_session.c](../../../examples/world_session.c) (the world tour)
 - The thesis the name now asserts: Hutchins, Hollan & Norman, "Direct Manipulation Interfaces", *Human-Computer Interaction* 1(2), 1985 — the interface is a world of objects you act on continuously (cited as K1's lineage at ADR-0114); this ADR gives that thesis the last word it was missing: the kernel's own name
 - The naming discipline this follows: ADR-0096 (functional names; names are claims); ADR-0098 (the enum-allow pattern for retired identifiers — the glossary's Acta entry is its newest instance)
 - The era being renamed: ADR-0097 (the kernel's original naming argument — "Acta, the recorded acts"); ADR-0114 (the world session that outgrew it)

@@ -80,7 +80,7 @@ justification — that is the falsifiable claim.
 For Q3 ("gap between claim and implementation"), the strongest possible
 state is "Claim = Implementation" written explicitly. Anything weaker
 must name the concrete gap and name the planned retire. See
-[`leak-budgets.md`](../concepts/canonical/leak-budgets.md) for the retire
+[`leak-budgets.md`](../concepts/history/leak-budgets.md) for the retire
 mechanism.
 
 ### Paradigm Check (mandatory for ADR-0036 and later)

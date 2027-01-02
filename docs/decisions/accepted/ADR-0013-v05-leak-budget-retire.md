@@ -10,7 +10,7 @@
 
 ## Context
 
-[`docs/concepts/canonical/leak-budgets.md`](../../concepts/canonical/leak-budgets.md) (commit `76303dc`, v0.4) prescribed a falsifiable retire curve for the L2 (semantic) leak count per abstraction:
+[`docs/concepts/canonical/leak-budgets.md`](../../concepts/history/leak-budgets.md) (commit `76303dc`, v0.4) prescribed a falsifiable retire curve for the L2 (semantic) leak count per abstraction:
 
 | Version | Target L2 count | Target L2 rate |
 |---|---|---|
@@ -162,8 +162,8 @@ This ADR records the v0.5 retire cycle only. It does NOT cover:
 
 ## References
 
-- [`docs/concepts/canonical/leak-budgets.md`](../../concepts/canonical/leak-budgets.md) — the document this ADR implements.
-- [`docs/concepts/canonical/abstraction-form.md`](../../concepts/canonical/abstraction-form.md) — Prerequisite 2 (orthogonal separability) and Prerequisite 3 (falsifiability) that this retire verifies.
+- [`docs/concepts/canonical/leak-budgets.md`](../../concepts/history/leak-budgets.md) — the document this ADR implements.
+- [`docs/concepts/canonical/abstraction-form.md`](../../concepts/history/abstraction-form.md) — Prerequisite 2 (orthogonal separability) and Prerequisite 3 (falsifiability) that this retire verifies.
 - [`docs/concepts/state/limitations.md`](../../concepts/state/limitations.md) — L1 (Perception Phase 2 pending), closed by this retire.
 - [`ADR-0011`](ADR-0011-essence-justified-abstraction-exempts-rule-of-three.md) — Essence Check Q4 establishes the verifiable-cost-scenario pattern; this retire is the engineering fulfillment of that pattern for the leak budget.
 - Joel Spolsky, "The Law of Leaky Abstractions" (2002).

@@ -1,5 +1,5 @@
 
-> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s world section.
+> **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](../state/architecture.md) + [limitations.md](../state/limitations.md)'s world section.
 # UI Pattern Coverage Matrix
 
 > **Applies to**: v0.4. **Purpose**: Before writing real application demos, systematically check which UI patterns the 4 abstractions (Relation + Estimate + Closure + Perception) can express cleanly, and which expose boundaries.
@@ -240,10 +240,10 @@ Based on this matrix, the most revealing demo would be **hover + drag reorder** 
 
 ## See also
 
-- [continuous-intent-speculation.md](../speculation/continuous-intent-speculation.md) — the theoretical root of Category D's gap
-- [Limitations L11](limitations.md) — multi-frame interaction not abstracted
-- [Limitations L12](limitations.md) — continuous interaction processes not abstracted (this matrix confirmed it)
-- [UI Pattern Corpus](../../reference/ui-pattern-corpus.md) — the closed, versioned corpus distilled from this matrix; `tests/test_completeness.c` enforces its invariants in CI
+- [continuous-intent-speculation.md](continuous-intent-speculation.md) — the theoretical root of Category D's gap
+- [Limitations L11](../state/limitations.md) — multi-frame interaction not abstracted
+- [Limitations L12](../state/limitations.md) — continuous interaction processes not abstracted (this matrix confirmed it)
+- [UI Pattern Corpus](ui-pattern-corpus.md) — the closed, versioned corpus distilled from this matrix; `tests/test_completeness.c` enforces its invariants in CI
 - [ADR-0002](../../decisions/accepted/ADR-0002-relation-necessity-pending-undo.md) — undo works (Category C pattern 19)
 - [ADR-0005](../../decisions/accepted/ADR-0005-promote-perception-to-fourth-abstraction.md) — Perception handles Category H
-- [v0.4 Roadmap](../history/v0.4-roadmap.md) — superseded (v0.4–v0.6 shipped); retained in `history/`
+- [v0.4 Roadmap](v0.4-roadmap.md) — superseded (v0.4–v0.6 shipped); retained in `history/`

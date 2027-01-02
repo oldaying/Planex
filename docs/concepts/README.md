@@ -6,11 +6,11 @@ This directory is split along **reader intent**, not topic. Pick the subdirector
 
 | You're asking… | Subdirectory |
 |-----------------|--------------|
-| "What does Planex canonically claim?" | [`canonical/`](canonical/) — normative position papers |
-| "What does Planex currently implement?" | [`state/`](state/) — descriptive state docs |
-| "What might Planex do in future?" | [`speculation/`](speculation/) — proposals not yet accepted |
-| "What did Planex used to claim?" | [`history/`](history/) — superseded derivation docs |
-| "What literature is Planex drawing from?" | [`background/`](background/) — academic surveys, lineage docs |
+| "What does Planex canonically claim?" | [`canonical/`](canonical) — normative position papers |
+| "What does Planex currently implement?" | [`state/`](state) — descriptive state docs |
+| "What might Planex do in future?" | [`speculation/`](speculation) — proposals not yet accepted |
+| "What did Planex used to claim?" | [`history/`](history) — superseded derivation docs |
+| "What literature is Planex drawing from?" | [`background/`](background) — academic surveys, lineage docs |
 
 ## Why split by reader intent
 
@@ -28,7 +28,7 @@ If your doc answers "what is Planex?" or "why is Planex shaped this way?" (i.e. 
 - It records a superseded derivation → `history/`
 - It surveys literature → `background/`
 
-If none fit, put it in [`../staging/`](../staging/) and propose a new subdirectory in an ADR if the gap is structural.
+If none fit, put it in [`../staging/`](../staging) and propose a new subdirectory in an ADR if the gap is structural.
 
 ## Why this directory is gated the way it is
 

@@ -180,7 +180,7 @@ UI, it is permission to make one.
 5. [`../state/architecture.md`](../state/architecture.md) and
    [`../state/limitations.md`](../state/limitations.md) — what is
    built, and what is not yet claimed.
-6. [`../../decisions/`](../../decisions/) — start at
+6. [`../../decisions/`](../../decisions) — start at
    [ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)
    (the kernel — [acta](../../reference/glossary.md#acta) is its name
    through v0.19.0), then [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)
@@ -192,11 +192,12 @@ UI, it is permission to make one.
 
 A reader who finishes this sequence can constructively dissent with
 any Planex decision — which is the whole point of the posture. The
-position papers of the retired line ([`abstraction-form.md`](abstraction-form.md),
-[`why-four-abstractions.md`](why-four-abstractions.md),
-[`leak-budgets.md`](leak-budgets.md)) stay in `canonical/` for the
-prerequisites and the method this line inherits; their abstraction set
-is history.
+position papers of the retired line ([`abstraction-form.md`](../history/abstraction-form.md),
+[`why-four-abstractions.md`](../history/why-four-abstractions.md),
+[`leak-budgets.md`](../history/leak-budgets.md)) are kept, superseded, in
+[`history/`](../history/README.md) for the prerequisites and the method this
+line inherits; their abstraction set is history, and since v0.27.0
+(`check_live_line.sh`) a live document cannot quietly describe it again.
 
 ---
 

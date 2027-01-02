@@ -595,7 +595,7 @@ anchor, not by luck of the scenario.
   [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md)
   (the quarantine discipline Decision 8c, unchanged here; the
   promotion-criteria precedent this leg's shape follows),
-  [ADR-0037](../proposed/ADR-0037-epoch-journal-tw5.md) (the first
+  [ADR-0037](ADR-0037-epoch-journal-tw5.md) (the first
   filled P1–P7, whose answer format this ADR's section follows),
   [ADR-0048](../accepted/ADR-0048-adr-0009-disposition.md)
   (the disposition citing turn/uptake semantics — the derivation-

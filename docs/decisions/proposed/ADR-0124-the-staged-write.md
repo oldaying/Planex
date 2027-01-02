@@ -147,6 +147,6 @@ The provisional world (what the projection shows while the turn is open) — the
 ## References
 
 - Code: [src/world/world.c](../../../src/world/world.c) (`world_turn_stage`, the mixed-form refusals); [include/planex/world.h](../../../include/planex/world.h) (the declaration and its contract); [tests/test_world.c](../../../tests/test_world.c) (K2.21–K2.27); [tests/fault_world.c](../../../tests/fault_world.c) (the "turn stage" scenario); [tests/fuzz_world.c](../../../tests/fuzz_world.c) (sub-ops 7/8, I14).
-- The charter: [docs/reference/testing.md](../../../docs/reference/testing.md) — the census's moved rows.
+- The charter: [docs/reference/testing.md](../../reference/testing.md) — the census's moved rows.
 - The redesign: the 2026-12-31 from-zero instrument survey (Wayland text-input-unstable-v3's staged-and-atomic `done`; Windows IMM's cancellation rule; Android's `setComposingText`/`finishComposingText`; Apple's `NSTextInputClient`; Chromium's `TextInputClient`; Qt's `QInputMethodEvent` undo rules — every quote grepped from a saved primary in the workspace's instrument research).
 - The tradition: T. Harris, S. Marlow, S. Peyton Jones, M. Herlihy, "Composable Memory Transactions", PPoPP'05 — validate-before-install; the composition rides the transaction the kernel already had.

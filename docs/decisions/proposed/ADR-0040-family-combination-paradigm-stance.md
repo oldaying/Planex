@@ -49,7 +49,7 @@ This decision does NOT govern code, API surface, suites, or the build —
 it moves no source file and adds no symbol. It does not close
 [ADR-0009](../accepted/ADR-0009-essence-rederivation-v3.md)'s disposition or the
 conditional thesis of
-[`abstraction-form.md`](../../concepts/canonical/abstraction-form.md) (both
+[`abstraction-form.md`](../../concepts/history/abstraction-form.md) (both
 remain open; the family combination is orthogonal to the
 enumerated-categories question). It is not authorization to ship the
 delegation layer — layer 3 is a license with a standing release
@@ -417,7 +417,7 @@ unaudited system-initiated default.
   cells: compilation, afford, reversibility, forms, labels, channels)
 - Docs: [non-goals](../../concepts/canonical/non-goals.md) (the domain
   boundaries the elimination matrix cites),
-  [abstraction-form](../../concepts/canonical/abstraction-form.md) (the
+  [abstraction-form](../../concepts/history/abstraction-form.md) (the
   conditional thesis, untouched),
 [  the glossary's paradigm entry](../../reference/glossary.md#paradigm)
   (the HCI-twist lineage the family combination continues: paradigms

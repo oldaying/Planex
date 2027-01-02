@@ -1,5 +1,7 @@
 # Planex Testing Reference — the verification layout charter (second edition)
 
+> **Applies to**: v0.27.0 — the world kernel's verification layout; the census is checked against the battery and the header by `scripts/check_doc_freshness.sh`.
+
 > **Status**: normative reference (ADR-0061 Phase 1 laid it out; the second edition
 > is ADR-0121's census and ADR-0122's fault battery). This file answers "how is a claim verified, where does each
 > instrument live, and what does each instrument NOT prove." Every count in the

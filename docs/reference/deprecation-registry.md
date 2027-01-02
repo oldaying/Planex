@@ -2,7 +2,7 @@
 
 > **Applies to**: v0.4 → v4 onward. Single canonical registry for deprecated or removed APIs.
 >
-> **Companion documents**: [`leak-budgets.md`](../concepts/canonical/leak-budgets.md) — quantitative L2 leak audit (abstraction-eroding); this registry records API-level retirements that the leak audit triggered. [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — Prerequisite 2 (orthogonal separability) and Prerequisite 3 (falsifiability); every entry below retires an abstraction-eroding leak that violates one or both prerequisites.
+> **Companion documents**: [`leak-budgets.md`](../concepts/history/leak-budgets.md) — quantitative L2 leak audit (abstraction-eroding); this registry records API-level retirements that the leak audit triggered. [`abstraction-form.md`](../concepts/history/abstraction-form.md) — Prerequisite 2 (orthogonal separability) and Prerequisite 3 (falsifiability); every entry below retires an abstraction-eroding leak that violates one or both prerequisites.
 >
 > **Research basis**: Linux kernel `Documentation/process/deprecated.rst` — <https://github.com/torvalds/linux/blob/master/Documentation/process/deprecated.rst>. The Linux registry is a single alphabetized file, each entry has name + replacement + rationale. Planex uses the same shape, extended with the ADR that decided the deprecation (Planex ADRs are more central to project decisions than Linux commits, so the ADR column is mandatory).
 
@@ -103,7 +103,7 @@ The registry is monotonic — entries are never deleted. A "deprecated" entry tr
 ## References
 
 - Linux kernel `Documentation/process/deprecated.rst` — <https://github.com/torvalds/linux/blob/master/Documentation/process/deprecated.rst>
-- [`leak-budgets.md`](../concepts/canonical/leak-budgets.md) — L1/L2 audit mechanism
-- [`abstraction-form.md`](../concepts/canonical/abstraction-form.md) — Prerequisites 2 and 3 that every retirement here addresses
+- [`leak-budgets.md`](../concepts/history/leak-budgets.md) — L1/L2 audit mechanism
+- [`abstraction-form.md`](../concepts/history/abstraction-form.md) — Prerequisites 2 and 3 that every retirement here addresses
 - [ADR-0012](../decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) — the v4 orthogonality pressure test whose Finding 3 produced the registry's first entry
 - [ADR-0013](../decisions/accepted/ADR-0013-v05-leak-budget-retire.md) — the v0.5 leak-budget retire that produced the diagnostic-seam entries

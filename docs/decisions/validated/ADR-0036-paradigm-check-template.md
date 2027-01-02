@@ -501,9 +501,9 @@ regime.
   `docs/decisions/TEMPLATE-GUIDE.md` (the guidance + failure modes),
   `scripts/check_doc_sections.sh` (`--paradigm-check` mode),
   `.github/workflows/docs.yml` (wiring at promotion)
-- Related ADRs: [ADR-0024](../validated/ADR-0024-adr-four-column-discipline.md)
+- Related ADRs: [ADR-0024](ADR-0024-adr-four-column-discipline.md)
   (the template-discipline precedent this ADR follows step for step),
-  [ADR-0014](../validated/ADR-0014-validated-stage-and-essence-justified-enforcement.md)
+  [ADR-0014](ADR-0014-validated-stage-and-essence-justified-enforcement.md)
   (the Validated track the promotion follows), [ADR-0035](../accepted/ADR-0035-conversation-kernel-spike.md)
   (the paradigm-level ADR whose Essence Check anticipated the frame),
   [ADR-0037](../proposed/ADR-0037-epoch-journal-tw5.md) (the first filled

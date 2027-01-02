@@ -12,8 +12,7 @@ A "speculation" doc:
 
 | Doc | What it proposes |
 |-----|-------------------|
-| [`continuous-intent-speculation.md`](continuous-intent-speculation.md) | A 5th abstraction (`Continuous Intent`) for multi-step interactions. Currently deferred per ADR-0006; this doc records the design space for when v1.0+ revisits the deferral. |
-| [`presentation-constraint-layer-speculation.md`](presentation-constraint-layer-speculation.md) | The presentation half's long step from geometry/convention-level rendering (ADR-0030) to constraint-level rendering (Vicente & Rasmussen's ecological interface design). The R3 landing of the 2026-12-04 research pass: tradition half exists, application half does not — filed as speculation with its named trigger condition. |
+| — | *empty at v0.27.0.* The two proposals this directory held (a Continuous Intent abstraction; a constraint-level presentation layer) belonged to the retired line and moved to [`../history/`](../history/README.md) with it ([ADR-0133](../../decisions/proposed/ADR-0133-the-live-line.md)). A speculation here must name the essence question it would settle (the charter's admission rule, [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)). |
 
 ## Lifecycle
 
@@ -31,9 +30,9 @@ A speculation doc is **not** an ADR — it's the design exploration that *preced
 
 ## When to add a doc here
 
-If you're proposing a new abstraction, a new API, a new mechanism, or a new policy — and you want to explore the design space before committing — put the exploration here. Then open an ADR that references this doc and decides whether to accept, reject, or defer.
+If you're proposing a new mechanism, a new API, or a new policy — and want to explore the design space before committing — put the exploration here, opening with the essence question it would settle (ADR-0131). Then open an ADR that references this doc and decides whether to accept, reject, or defer.
 
-If the proposal is too small to warrant an ADR (e.g. a one-line API change), don't put a speculation doc — put it in an issue or in [`../staging/`](../../staging/) until it's ready.
+If the proposal is too small to warrant an ADR (e.g. a one-line API change), don't put a speculation doc — put it in an issue or in [`../staging/`](../../staging) until it's ready.
 
 ## Planned content
 
@@ -44,25 +43,11 @@ If the proposal is too small to warrant an ADR (e.g. a one-line API change), don
 > pattern: visible incompleteness is itself a falsifiable claim. A speculation
 > directory that hides its gaps cannot be audited for coverage.
 
-The following speculation docs are planned but not yet written. Each entry
-is a commitment to *eventually* write the doc; if a planned doc has no
-champion for two minor versions, it should be removed from this list (and
-the design space left to issue threads).
-
-- **`breakdown-lifecycle-speculation.md`** — proposal for a Breakdown
-  abstraction (per v4 design notes; ADR-0010 deferred it). Currently no
-  champion.
-- **`interpretant-speculation.md`** — proposal for an Interpretant
-  abstraction (semiotic framing of the Closure/Perlocution split; currently
-  discussed in `../canonical/abstraction-form.md` footnote only).
-- **`complect-audit-speculation.md`** — proposal for a formal
-  "complecting" detector that finds places where two abstractions are
-  inappropriately intertwined (Hickey "Simple Made Easy" sense). Forward-
-  looking; not currently planned for v1.0.
-- **`closed-ui-corpus-speculation.md`** — proposal for a closed UI pattern
-  corpus (per `../state/ui-pattern-coverage.md`'s self-acknowledged gap
-  that the current 68-pattern matrix is open, not closed). Required to
-  close Prerequisite 3 (falsifiability) on the completeness-test axis.
+Nothing is planned at v0.27.0. The retired line's planned items (a Breakdown
+abstraction, an Interpretant abstraction, a "complecting" detector, a closed
+UI-pattern corpus) left with that line's position papers for
+[`../history/`](../history/README.md); a speculation doc for the world line
+is admitted by the same rule as any leg — it names the essence question.
 
 A reader who finds a gap in Planex's speculative coverage that is not
 listed here should open an issue — the gap should either be added to this

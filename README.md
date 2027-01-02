@@ -88,7 +88,7 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 |---|---|
 | [Getting Started](docs/tutorials/getting-started.md) | From zero to your first world program in 10 minutes |
 | [API Reference](docs/reference/api.md) | Every function: parameters, return values, usage |
-| [How-to Guides](docs/how-to/) | Common tasks on the world kernel |
+| [How-to Guides](docs/how-to) | Common tasks on the world kernel |
 | [FAQ](docs/faq.md) | Frequently asked questions |
 | [Changelog](docs/changelog.md) | What changed in each version |
 
@@ -102,7 +102,7 @@ First visit? The repo holds the shipping kernel plus **research instruments**, n
 | [Path C Lineage](docs/concepts/background/path-C-lineage.md) | Planex's place in 60-year Path C history (Sketchpad → Eve → Planex) |
 | [The world Route](docs/concepts/canonical/2026-12-27-world-route.md) | The named route's derivation: eight laws, per-law alternatives tables |
 | [Alternative Perspectives](docs/concepts/background/alternative-perspectives.md) | Four academic schools; Planex adopts Cognitive + Mathematical/Linguistic |
-| [Roadmap Matrix](docs/concepts/state/roadmap-matrix.md) | Per-abstraction maturity matrix — what's done vs. what's missing |
+| [Roadmap Matrix](docs/concepts/history/roadmap-matrix.md) | Per-abstraction maturity matrix — what's done vs. what's missing |
 | [Non-Goals](docs/concepts/canonical/non-goals.md) | What Planex deliberately does NOT aim to |
 | [Limitations & Known Gaps](docs/concepts/state/limitations.md) | Where the README's claims exceed current implementation |
 | [Decision Records (ADR)](docs/decisions/README.md) | Architecturally significant decisions, with context and alternatives |
@@ -121,7 +121,7 @@ No backend matrix, no optional dependencies: the world kernel is portable C17 (l
 
 ## Roadmap
 
-The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/state/roadmap-matrix.md). The registered next legs: the window leg's remaining platforms (win32/cocoa — the X11 consumer landed at v0.13.2, ADR-0102), the shaping/IME/a11y stack (absorbed from the archive tag), and the session-restore format (ADR-0100's Known Issues). The pixel channel (ADR-0099), compaction (ADR-0100), and the fuzz campaign (ADR-0101) have landed. Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) — the ladder from the law battery through the mutation baseline, the coverage ratchet, the fault battery and the fuzz campaign (the charter's census machine-pairs every count).
+The flat stage list has been replaced by a **per-abstraction maturity matrix** — the live matrix lives in [docs/concepts/state/roadmap-matrix.md](docs/concepts/history/roadmap-matrix.md). The registered next legs: the window leg's remaining platforms (win32/cocoa — the X11 consumer landed at v0.13.2, ADR-0102), the shaping/IME/a11y stack (absorbed from the archive tag), and the session-restore format (ADR-0100's Known Issues). The pixel channel (ADR-0099), compaction (ADR-0100), and the fuzz campaign (ADR-0101) have landed. Verification is chartered in [docs/reference/testing.md](docs/reference/testing.md) — the ladder from the law battery through the mutation baseline, the coverage ratchet, the fault battery and the fuzz campaign (the charter's census machine-pairs every count).
 
 ---
 

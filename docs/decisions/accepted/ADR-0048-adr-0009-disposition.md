@@ -348,5 +348,5 @@ channel.
   the classification battery (Y) and the open sincerity cell
 - [essence-derivation-v3.md](../../concepts/history/essence-derivation-v3.md) —
   the theory-level record of the retired claim
-- [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md) —
+- [why-four-abstractions.md](../../concepts/history/why-four-abstractions.md) —
   the canonical manifesto (the rename refused with cause, recorded there)

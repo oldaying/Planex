@@ -22,7 +22,7 @@ Tutorials are the slowest-growing doc type — they are expensive to write well 
 - Add a tutorial only when `getting-started.md` is insufficient for a real newcomer audience.
 - Tutorials target specific audiences: "Tutorial: build a slider in 50 lines", "Tutorial: port a React counter to Planex", "Tutorial: undo/redo via Relation graph". Each tutorial is one specific learning path.
 
-If you have a recipe that doesn't walk a newcomer end-to-end (e.g. "how to create a button" — assumes you already know the basics), it goes in [`../how-to/`](../how-to/), not here.
+If you have a recipe that doesn't walk a newcomer end-to-end (e.g. "how to create a button" — assumes you already know the basics), it goes in [`../how-to/`](../how-to), not here.
 
 ## Relationship to how-to
 

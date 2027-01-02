@@ -1,104 +1,112 @@
-# Getting Started
+# Getting Started — the world kernel in fifteen minutes
 
-> From zero to your first world program in 10 minutes.
+> **Applies to**: v0.27.0 — the world kernel. A tutorial for the *instrument*:
+> Planex is a research project ([ADR-0131](../decisions/proposed/ADR-0131-the-research-charter.md))
+> and this walkthrough teaches you to drive its proof instrument, not to ship
+> an app. The retired line's tutorial is kept in
+> [`../concepts/history/tutorials-getting-started.md`](../concepts/history/tutorials-getting-started.md).
 
----
+By the end you will have built the kernel, read a visible ledger, written a
+world of your own in fifteen lines, and undone one of its acts. That is the
+whole tour of the idea: **state ≡ fold over the record**, and undo is a cursor
+motion (L2).
 
-## 1. Install
-
-Any platform with a C17 compiler and CMake ≥ 3.16 — the world kernel has zero external dependencies (libc only, not even `-lm`).
+## 1. Build
 
 ```bash
 git clone https://github.com/oldaying/Planex.git
 cd Planex
-cmake -B build
-cmake --build build --config Release
-./build/test_world       # the 53-law battery — ALL LAWS VERIFIED
-./build/world_counter    # the canonical tour
+make test_world            # builds the kernel and runs the 315-law battery
 ```
 
-Prefer make? `make test` runs the battery from the make track.
+The kernel is portable C17 with zero dependencies — no backend matrix, no
+optional libraries, not even `-lm`. `ALL LAWS VERIFIED` is the output you want;
+it means every law in [world.h](../../include/planex/world.h) is pinned.
 
----
+## 2. Read a ledger
 
-## 2. Read the tour
+```bash
+make world_counter && ./world_counter | tail -12
+```
 
-[`examples/world_counter.c`](../../examples/world_counter.c) is the canonical tour ([ADR-0097](../decisions/proposed/ADR-0097-the-acta-kernel.md)): one counter, one button, every law exercised once. Run it and read its output — every frame, command, machine transition, and promise lands in the printed ledger, wall time excluded (the determinism contract: two runs are byte-identical).
+The canonical tour prints its **visible ledger** at the end, one entry per
+line, wall time excluded:
 
----
+```
+2|2|human|act.command|just=[]|{"on":"/counter/inc","command":"activate",...}
+3|3|human|count.inc|just=[2]|{"n":1}
+```
 
-## 3. Your first program
+Read a line as `seq|tick|actor|kind|just=[cited seqs]|payload`. The third
+entry *cites* the second (`just=[2]`): the effect names the command that
+justified it. That citation is the whole of "why did this happen?" — and
+`world_why` walks it.
 
-[A Planex program is a loop over a world](../reference/glossary.md#world) — an append-only, attested ledger of acts. State is not stored; it is **folded** from the visible prefix of the ledger on every read:
+## 3. Write a world
+
+Save as `hello.c` (every function below is in
+[world.h](../../include/planex/world.h); groups are marked `[L1]..[L8]`):
 
 ```c
 #include "planex/world.h"
 #include <stdio.h>
-#include <string.h>
-
-typedef struct { int count; } app_state;
-
-static void fold_state(void *acc, const world_entry *e)
-{
-    app_state *s = acc;
-    if (strcmp(e->kind, "count.inc") == 0) s->count++;
-}
 
 int main(void)
 {
     world *a = world_open("hello");
+    world_node *root, *label, *btn;
+    world_seq cmd;
 
-    /* a human act: a typed command on a named object, then its effect */
-    world_seq cmd = world_command(a, "/hello/inc", "activate", 10, 5);
-    world_commit(a, "count.inc", "{}", &cmd, 1, WORLD_HUMAN, NULL);
+    /* a frame is declared: the typed tree the channels project (L5) */
+    root = world_frame_begin(a);
+    label = world_node_child(root, "label", "count");
+    world_node_text(label, "Count: 0");
+    btn = world_node_child(root, "button", "inc");
+    world_node_rect(btn, 10, 5, 8, 3);
+    world_node_flag(btn, "afford", "activate");
+    (void)world_frame_end(a);      /* commits present.frame; the readout (L4) */
 
-    /* state ≡ fold — read it by folding the visible prefix */
-    app_state st = { 0 };
-    world_fold(a, fold_state, &st);
-    printf("count = %d\n", st.count);
+    /* a click is a typed command on a named object (L6), its effect an
+       entry citing it — never a callback */
+    cmd = world_command(a, "/hello/inc", "activate", 14, 6);
+    (void)world_commit(a, "count.inc", "{\"n\":1}", &cmd, 1, WORLD_HUMAN, NULL);
 
-    /* undo is a cursor motion: the fold just stops seeing the act */
-    world_undo(a);
-    app_state st2 = { 0 };
-    world_fold(a, fold_state, &st2);
-    printf("after undo, count = %d\n", st2.count);
+    /* undo is a cursor motion: one history, the effect rolls back (L2) */
+    (void)world_undo(a);
+    (void)world_redo(a);
 
+    printf("%s", world_dump(a));   /* the visible ledger, byte-deterministic */
     world_close(a);
     return 0;
 }
 ```
 
-Build it against the library:
+Build it against the kernel's sources and run it:
 
 ```bash
-cc -std=c17 -Iinclude hello.c build/libplanex.a -o hello   # or: link your cmake target against planex::planex_lib
+cc -std=c17 -Iinclude -o hello hello.c src/world/*.c
 ./hello
 ```
 
----
+You should see the frame entry, the command and its citing effect — the same
+three lines shape as the canonical tour's.
 
-## 4. The eight laws
+## 4. Change it, and watch the ledger say so
 
-Everything the kernel does is one of eight laws, each marked in [world.h](../../include/planex/world.h) as `[L1]..[L8]`:
-
-| Law | One sentence |
-|---|---|
-| L1 Tick | an entry's identity IS its logical instant — no second time source |
-| L2 world | state ≡ fold of the visible prefix; undo/redo are cursor motions |
-| L3 Behavior | time-varying values are pure functions of the tick, sampled per frame |
-| L4 Trace | every frame's repair readout is an entry — auditable propagation |
-| L5 Present | one typed presentation tree, one canonical serialization per frame |
-| L6 Act | input is a typed command on a named object; machines are folds |
-| L7 Protocol | machine promises run open→complete/cancel; undo re-opens them |
-| L8 Constants | the coupling's physics in one cited config (70/100/70 ms, 4±1, 10 bits/s) |
-
-The tour exercises all eight; the battery pins each one to a law test.
-
----
+- Commit the increment **twice**: the dump gains a second `count.inc` entry
+  citing a second `act.command` — nothing is overwritten.
+- Undo and commit something else: the unconfirmed tail is **truncated** —
+  there is one history, never two.
+- Move the button: the frame entry's `damage` changes; the pixels are a
+  projection of the committed bytes, so `world_raster_render` after the
+  frame yields the same picture on every run.
 
 ## 5. Where to go next
 
-- [API Reference](../reference/api.md) — every function, per law group
-- [How-to: create a button](../how-to/create-a-button.md) — the canonical interaction end to end
-- [The world route](../concepts/canonical/2026-12-27-world-route.md) — the derivation, with each law's alternatives table
-- [Limitations](../concepts/state/limitations.md) — what the kernel does NOT do yet (windows, fonts, compaction)
+- [`../reference/api.md`](../reference/api.md) — every public function, by law.
+- [`../how-to/create-a-button.md`](../how-to/create-a-button.md) and
+  [`../how-to/undo-and-redo.md`](../how-to/undo-and-redo.md) — the recipes.
+- [`../concepts/canonical/intent.md`](../concepts/canonical/intent.md) — what
+  the project is and the two questions it answers; then
+  [the world route](../concepts/canonical/2026-12-27-world-route.md) for the
+  derivation the kernel was built from.

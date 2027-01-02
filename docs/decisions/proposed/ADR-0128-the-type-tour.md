@@ -146,6 +146,6 @@ The text on the screen — for the first time in this repo's world-kernel line, 
 
 ## References
 
-- Code: [examples/world_type.c](../../../examples/world_type.c) (the engine, the tour); [examples/world_type.expected](../../../examples/world_type.expected) (the golden); [examples/fonts/](../../../examples/fonts/) (the committed Spleen 8x16 BDF, BSD-2-Clause, license beside it).
+- Code: [examples/world_type.c](../../../examples/world_type.c) (the engine, the tour); [examples/world_type.expected](../../../examples/world_type.expected) (the golden); [examples/fonts/](../../../examples/fonts) (the committed Spleen 8x16 BDF, BSD-2-Clause, license beside it).
 - The contract it fulfils: [ADR-0127](ADR-0127-the-text-engine.md); the consumer-leg paradigm: [ADR-0102](ADR-0102-the-window-leg-x11.md).
 - The tradition: D. Turner et al. (FreeType, 26.2 in this verification); B. Esfahbod et al. (HarfBuzz, 10.2 in this verification); F. Cambus, Spleen 8x16 2.3.0 (BSD-2-Clause, fetched from the primary source with its LICENSE).

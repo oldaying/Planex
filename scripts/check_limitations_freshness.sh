@@ -56,9 +56,8 @@
 #     (v0.4-roadmap.md moved there at v0.6.0; the blanket history/ exemption
 #      now covers it — the former explicit state/ entry was removed)
 #   - docs/concepts/background/
-#   - docs/concepts/state/ui-pattern-coverage.md  (Applies to v0.4 snapshot)
-#   - docs/concepts/state/roadmap-matrix.md       (Applies to v0.4 forward-looking)
-#   - docs/concepts/canonical/why-four-abstractions.md
+#   - (the retired line's ui-pattern-coverage.md / roadmap-matrix.md /
+#     why-four-abstractions.md left for history/ at v0.27.0, ADR-0133 — records)
 #                                                 (filename is historical;
 #                                                  content explicitly narrates
 #                                                  the 4->5 transition per
@@ -122,9 +121,6 @@ exempt_paths=(
     "docs/research/"
     "docs/concepts/history/"
     "docs/concepts/background/"
-    "docs/concepts/state/ui-pattern-coverage.md"
-    "docs/concepts/state/roadmap-matrix.md"
-    "docs/concepts/canonical/why-four-abstractions.md"
 )
 
 is_exempt() {

@@ -40,7 +40,8 @@
 #   scripts/compression_metric.sh --check        # same; CI-friendly exit
 #   scripts/compression_metric.sh --report       # always exit 0; full report
 #
-# Falsifiability gate (see abstraction-form.md Prerequisite 3 Layer 4):
+# Falsifiability gate (the retired line's abstraction-form.md, Prerequisite 3
+# Layer 4 — the method survives in docs/concepts/history/):
 # the metric is computed fresh from the source tree on every run. The
 # WARN band is tracked but not CI-blocked; the FAIL band is CI-blocked.
 # Drift in either band is a CI signal that the abstraction set may be

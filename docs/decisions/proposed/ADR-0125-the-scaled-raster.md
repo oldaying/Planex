@@ -150,6 +150,6 @@ L4's readout — logical, as ever — and the damage box the consumer maps by ×
 ## References
 
 - Code: [src/world/raster.c](../../../src/world/raster.c) (the scale, `sceil`, `glyph_bit`, the scaled cull); [include/planex/world.h](../../../include/planex/world.h) (the two declarations and the scale contract); [tests/test_world.c](../../../tests/test_world.c) (L5.51–L5.60); [tests/fuzz_world.c](../../../tests/fuzz_world.c) (the twin scaled renders); [tests/fault_world.c](../../../tests/fault_world.c) (the raster-new scenario through the scaled constructor).
-- The charter: [docs/reference/testing.md](../../../docs/reference/testing.md) — the census's moved rows.
+- The charter: [docs/reference/testing.md](../../reference/testing.md) — the census's moved rows.
 - The redesign: the 2026-12-31 from-zero instrument survey (Apple's High Resolution docs; Microsoft's High DPI overview and the DIP; Android's `px = dp * (dpi/160)`; W3C's reference pixel; Wayland's `scale` and the n/120 fractional protocol; WebKit's LayoutUnit — every quote grepped from a saved primary in the workspace's instrument research).
 - The tradition: R. W. Scheifler & J. Gettys, "The X Window System", ACM TOIS 5(2), 1986/88 — the damage concept's home; D. E. Knuth, The TeXbook, 1984 — the design coordinate rounded at the device.

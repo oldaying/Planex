@@ -515,7 +515,7 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
   essence framing (superseded by this ADR's essence claim)
 - [ADR-0008](ADR-0008-feedback-as-fifth-essence-category.md) —
   px_loop (stands; audit struct extended by this ADR)
-- [why-four-abstractions.md](../../concepts/canonical/why-four-abstractions.md)
+- [why-four-abstractions.md](../../concepts/history/why-four-abstractions.md)
   — canonical manifesto (rename to why-six-abstractions.md
   deferred until this ADR is Accepted)
 - [ui-essence-layers.md](../../concepts/background/ui-essence-layers.md) —
@@ -548,10 +548,10 @@ The decision here is narrowly scoped: implement the v3 Path B prototype API surf
 
 ## See also
 
-- [ADR-0003](../accepted/ADR-0003-no-ai-integration.md) — unchanged. Path B's
+- [ADR-0003](ADR-0003-no-ai-integration.md) — unchanged. Path B's
   perlocution and interpretant are non-AI; they structure the
   channel that a future AI agent could populate, without requiring AI.
-- [ADR-0005](../accepted/ADR-0005-promote-perception-to-fourth-abstraction.md)
+- [ADR-0005](ADR-0005-promote-perception-to-fourth-abstraction.md)
   — historical precedent for adding an abstraction. ADR-0009
   follows the same pattern: essence-driven pressure → new
   abstraction → tests + examples prove feasibility.

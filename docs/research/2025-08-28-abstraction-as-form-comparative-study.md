@@ -5,7 +5,7 @@
 > **Status**: Reference (research output, not a decision)
 > **Applies to**: v0.4 (5 shipping abstractions: Estimate / Perception / Closure / Relation / px_loop) and v4 design proposal (8 abstractions: adds Interpretant / Perlocution / Breakdown)
 > **Scope**: Survey of organizational forms alternative to "abstraction" for a UI library; cross-validation against Planex's chosen form; gap analysis and recommendations.
-> **Companion document**: [`why-four-abstractions.md`](../concepts/canonical/why-four-abstractions.md) argues *which* abstractions; this report argues *whether abstraction is the right form*.
+> **Companion document**: [`why-four-abstractions.md`](../concepts/history/why-four-abstractions.md) argues *which* abstractions; this report argues *whether abstraction is the right form*.
 
 ---
 

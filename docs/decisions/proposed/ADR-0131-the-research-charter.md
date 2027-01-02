@@ -161,6 +161,7 @@ README's first screen and the intent page — the two doors a reader meets first
 
 ## HISTORY
 
+- 2027-01-02 (later the same day): [ADR-0133](ADR-0133-the-live-line.md) (v0.27.0) closed Known issues 2, 3 and 4 — the FAQ, the tutorial and the how-tos speak the world kernel, the retired-line position papers live in `history/`, the live-line gate keeps them there. Known issue 1 — the derivation as a canonical document — is still owed.
 - 2027-01-02: Proposed and landed in one batch (v0.26.0). The leg's scars, three: the first draft of the intent page tripped the terms gate three times — every glossary term used in a canonical page must be linked in that page, and plain words count (`projection`, `affords`, and `acta` — the last inside an ADR file name); the old page's gate table still listed a retired corpus gate (`make check-completeness` is no longer in `docs.yml`), which is why the new table lists gates by name from the workflow files rather than by remembered number; and this ADR's first Verification bullet claimed a stale-count drop the gate never measured — the gate was already green, so the bullet now measures what actually moved.
 
 ## References

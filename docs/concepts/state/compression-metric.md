@@ -1,15 +1,17 @@
 # Planex Compression Metric
 
+> **Applies to**: v0.27.0 — the world kernel.
+
 > **Status:** Canonical metric definition (v0.1). Date: 2026-08-28.
 > **Post-v0.11 note (ADR-0098):** the legacy surface this page describes in present tense is archived at tag `legacy-band-kernel-2026-12-28`. The shipping tree is the world kernel ([ADR-0097](../../decisions/proposed/ADR-0097-the-acta-kernel.md)); read the rows below as the v0.10-era record. The live state is [architecture.md](architecture.md) + [limitations.md](limitations.md)'s world section.
 
 >
-> **Companion to**: [`abstraction-form.md`](../canonical/abstraction-form.md)
+> **Companion to**: [`abstraction-form.md`](../history/abstraction-form.md)
 > Prerequisite 3 (Falsifiability) — this metric is the **fourth and
 > final engineering mechanism** that lifts Prerequisite 3 from
 > "half-plus" to "satisfied." It is paired with
-> [`leak-budgets.md`](../canonical/leak-budgets.md) (quantitative
-> leak audit), [`ui-pattern-corpus.md`](../../reference/ui-pattern-corpus.md)
+> [`leak-budgets.md`](../history/leak-budgets.md) (quantitative
+> leak audit), [`ui-pattern-corpus.md`](../history/ui-pattern-corpus.md)
 > (completeness corpus), and [ADR-0013](../../decisions/accepted/ADR-0013-v05-leak-budget-retire.md)
 > (first migration cycle exercised).
 >
@@ -24,10 +26,10 @@
 
 ## Why this metric exists
 
-Prerequisite 3 of [`abstraction-form.md`](../canonical/abstraction-form.md) names four engineering mechanisms that must be in place for Planex's falsifiability posture to hold:
+Prerequisite 3 of [`abstraction-form.md`](../history/abstraction-form.md) names four engineering mechanisms that must be in place for Planex's falsifiability posture to hold:
 
-1. **Leak-budget metric** (per-abstraction L1/L2 leak tracking + retire curve) — landed in [`leak-budgets.md`](../canonical/leak-budgets.md).
-2. **Completeness corpus** (closed 68-pattern set with CI falsifier) — landed in [`ui-pattern-corpus.md`](../../reference/ui-pattern-corpus.md) + `tests/test_completeness.c`.
+1. **Leak-budget metric** (per-abstraction L1/L2 leak tracking + retire curve) — landed in [`leak-budgets.md`](../history/leak-budgets.md).
+2. **Completeness corpus** (closed 68-pattern set with CI falsifier) — landed in [`ui-pattern-corpus.md`](../history/ui-pattern-corpus.md) + `tests/test_completeness.c`.
 3. **Migration cycle** (one retire cycle exercised end-to-end in an ADR) — landed in [ADR-0013](../../decisions/accepted/ADR-0013-v05-leak-budget-retire.md).
 4. **Compression metric** (this doc) — measures whether the abstractions compress or decompress the caller's code.
 
@@ -190,9 +192,9 @@ The honest gap remains at the *epistemic* layer: ADR-0010 admits the v4 framing 
 
 ## See also
 
-- [`abstraction-form.md`](../canonical/abstraction-form.md) — Prerequisite 3 context + fallback table.
-- [`leak-budgets.md`](../canonical/leak-budgets.md) — quantitative leak audit (sub-metric 1 of 4).
-- [`ui-pattern-corpus.md`](../../reference/ui-pattern-corpus.md) — completeness corpus (sub-metric 2 of 4).
+- [`abstraction-form.md`](../history/abstraction-form.md) — Prerequisite 3 context + fallback table.
+- [`leak-budgets.md`](../history/leak-budgets.md) — quantitative leak audit (sub-metric 1 of 4).
+- [`ui-pattern-corpus.md`](../history/ui-pattern-corpus.md) — completeness corpus (sub-metric 2 of 4).
 - [`ADR-0013`](../../decisions/accepted/ADR-0013-v05-leak-budget-retire.md) — first migration cycle (sub-metric 3 of 4).
 - [`limitations.md`](limitations.md) — where this metric's known limits (L-PCM-1 through L-PCM-4) are recorded as project-level limitations.
 - [`scripts/compression_metric.sh`](../../../scripts/compression_metric.sh) — the executable metric.
