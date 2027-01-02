@@ -1,6 +1,6 @@
 # Non-Goals
 
-> **Applies to**: v0.28.0 (and, by intent, all future v0.x / v1.x). Things Planex deliberately does **not** aim to do. Documented here so they can be referenced when community pressure pushes the project to add them.
+> **Applies to**: v0.28.1 (and, by intent, all future v0.x / v1.x). Things Planex deliberately does **not** aim to do. Documented here so they can be referenced when community pressure pushes the project to add them.
 >
 > 2026-12-07 ([ADR-0048](../../decisions/accepted/ADR-0048-adr-0009-disposition.md)): the abstraction-count expansion question is closed — the canonical count stands at seven; the v3 categories (interpretant / perlocution / breakdown / actor) are conversation roles, not abstractions, and any future eighth-abstraction candidate must clear ADR-0011's admission bar and show it is not a protocol position first.
 

@@ -12,7 +12,7 @@ A "speculation" doc:
 
 | Doc | What it proposes |
 |-----|-------------------|
-| — | *empty at v0.27.0.* The two proposals this directory held (a Continuous Intent abstraction; a constraint-level presentation layer) belonged to the retired line and moved to [`../history/`](../history/README.md) with it ([ADR-0133](../../decisions/proposed/ADR-0133-the-live-line.md)). A speculation here must name the essence question it would settle (the charter's admission rule, [ADR-0131](../../decisions/proposed/ADR-0131-the-research-charter.md)). |
+| [`2027-01-02-documentation-system-proposal.md`](2027-01-02-documentation-system-proposal.md) | The Planex documentation system (written in Chinese, 2027-01-02): records / claims / views with the kernel's own formula applied to the docs; a machine-readable document header (`applies-to` mechanical, `reviewed` human, `direction` forward or reconstructed); a claims ledger wiring every canonical claim to its falsifier ID; executable doc examples (the rustdoc/Go practice for a C kernel); ADR v2 with stage-admission evidence; a minimal view set with explicit omissions. Six legs, each a proposal awaiting the owner's ruling. |
 
 ## Lifecycle
 
@@ -43,7 +43,7 @@ If the proposal is too small to warrant an ADR (e.g. a one-line API change), don
 > pattern: visible incompleteness is itself a falsifiable claim. A speculation
 > directory that hides its gaps cannot be audited for coverage.
 
-Nothing is planned at v0.27.0. The retired line's planned items (a Breakdown
+Nothing else is planned at v0.28.0. The retired line's planned items (a Breakdown
 abstraction, an Interpretant abstraction, a "complecting" detector, a closed
 UI-pattern corpus) left with that line's position papers for
 [`../history/`](../history/README.md); a speculation doc for the world line
