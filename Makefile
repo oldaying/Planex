@@ -441,6 +441,9 @@ check-live-line:
 	./scripts/check_live_line.sh --check
 	./scripts/check_live_line.sh --synthetic
 
+bump:
+	./scripts/bump_version.sh $(LEVEL)
+
 # ============================================================
 # Coverage (ADR-0061 Phase 1; the union + the ratchet, ADR-0121) —
 # the measure is the UNION of every stdout asset (the battery, the

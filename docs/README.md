@@ -1,6 +1,6 @@
 # Planex Documentation
 
-> **Applies to**: v0.27.0. Planex is a **research project** — UI essence derivation
+> **Applies to**: v0.27.1. Planex is a **research project** — UI essence derivation
 > as its first principle, the GUI library as its proof instrument
 > ([ADR-0131](decisions/proposed/ADR-0131-the-research-charter.md)). The doc
 > tree is the project's record: what it claims, what it has, what it decided,
@@ -60,6 +60,7 @@ docs/
    tutorials) must carry the release the tree is on; the glossary's stamp is
    checked against `PLANEX_VERSION` by `check_doc_freshness.sh`. A document
    that describes another release is history and lives there.
+   `scripts/bump_version.sh` (`make bump LEVEL=patch|minor|major`) moves the release triplet and every stamp together.
 3. **A canonical page links its terms.** Every glossary term used under
    `concepts/canonical/` is linked to its anchor (`check_terms.sh`).
 
@@ -114,11 +115,13 @@ only by luck is caught the next time a neighbor moves.
 
 ### Breaking-change migration
 
+The live changelog is cut per version; each section names the day its version landed (dates from git for v0.20.0 onward, from the landing ADR's Status before that).
+
 | File | Role |
 |------|------|
 | [`changelog.md`](changelog.md) | Per-version delta log (every change, breaking or not) |
 | [`reference/deprecation-registry.md`](reference/deprecation-registry.md) | Per-symbol retirements (deprecated / removed / diagnostic-seam) |
-| [`../UPGRADING.md`](../UPGRADING.md) | Curated breaking-migration guide, grouped by version |
+| [`concepts/history/UPGRADING-legacy-line.md`](concepts/history/UPGRADING-legacy-line.md) | The retired line's breaking-migration guide (v0.4 → v4 era), kept as a record; the world line has recorded no breaking migration within the line — the line's start (v0.11.0, ADR-0098) is the break, and the deprecation registry carries the retired symbols |
 
 ## Lifecycle as directory
 

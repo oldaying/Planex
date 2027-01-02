@@ -70,7 +70,7 @@ To make the "applies to which release" question explicit, major concept docs inc
 > **Applies to**: v0.4 (Feedback release). Earlier releases differ.
 ```
 
-If a concept doc does **not** have an `Applies to:` line, treat it as "applies to whatever release the repo is currently on". Check the changelog's top entry to find the current release.
+If a concept doc does **not** have an `Applies to:` line, treat it as "applies to whatever release the repo is currently on". Since v0.27.0 the stamp is a checked claim, not a convention: [`scripts/check_live_line.sh`](../../../scripts/check_live_line.sh) (ADR-0133) fails the docs run when a living document under `canonical/`, `state/`, the API and testing references, the how-tos, the tutorials or the FAQ is stamped with a release the tree is not on — the tree's release being `PLANEX_VERSION` in `world.h`. A document that describes another release is history and lives in `history/`. `scripts/bump_version.sh` (`make bump LEVEL=patch|minor|major`) moves the triplet and every stamp together, so a version change cannot leave a half-moved set; the authored parts of a bump — the header's history paragraph, the changelog section — are the leg's to write.
 
 ## Source code: no version markers at all (ADR-0096)
 

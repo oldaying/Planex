@@ -31,6 +31,8 @@ A "history" doc:
 | [`tutorials-getting-started.md`](tutorials-getting-started.md) | Frozen record (the retired line's tutorial, replaced in place 2027-01-02, v0.27.0) | [`../../tutorials/getting-started.md`](../../tutorials/getting-started.md) |
 | [`how-to-derived-estimates.md`](how-to-derived-estimates.md) | Frozen record (moved from `how-to/` 2027-01-02, v0.27.0) | the Estimate it derived left the tree at v0.11.0; the world-line recipes are in [`../../how-to/`](../../how-to/README.md) |
 | [`faq-legacy-line.md`](faq-legacy-line.md) | Frozen record (the retired line's FAQ, replaced in place 2027-01-02, v0.27.0) | [`../../faq.md`](../../faq.md) |
+| [`changelog-legacy-line.md`](changelog-legacy-line.md) | Frozen record (split from `docs/changelog.md` 2027-01-02, v0.27.1, ADR-0134) | the retired line's per-version record, v0.1.0 through v0.8.0 and its unversioned last days; the shipping line's record is [`../../changelog.md`](../../changelog.md) |
+| [`UPGRADING-legacy-line.md`](UPGRADING-legacy-line.md) | Frozen record (moved from the repository root 2027-01-02, v0.27.1, ADR-0134) | the retired line's breaking-migration guide, v0.4 → v4 era |
 
 ## Why retain superseded docs
 

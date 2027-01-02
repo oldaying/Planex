@@ -1,16 +1,18 @@
-# UPGRADING — Breaking-change migration guide
+# UPGRADING — Breaking-change migration guide (the legacy line — frozen record)
+
+> **Status**: Frozen record — the retired band-kernel line's migration guide, moved from the repository root on 2027-01-02 (v0.27.1, [ADR-0134](../../decisions/proposed/ADR-0134-the-record-and-the-door.md)). The world line has recorded no breaking migration within the line; its retired symbols are in [`../../reference/deprecation-registry.md`](../../reference/deprecation-registry.md). Content below carried verbatim; links were re-based when the file moved.
 
 > **Applies to**: Planex v0.4 → v4 onward. Single canonical registry for
 > breaking changes that require existing callers to update their code.
 >
 > **Companion documents**:
-> - [`CHANGELOG`](docs/changelog.md) — the raw commit-level history
+> - [`CHANGELOG`](../../../docs/changelog.md) — the raw commit-level history
 >   (every change, breaking or not). UPGRADING is the curated subset.
-> - [`docs/reference/deprecation-registry.md`](docs/reference/deprecation-registry.md) —
+> - [`docs/reference/deprecation-registry.md`](../../../docs/reference/deprecation-registry.md) —
 >   API-level retirements (deprecated, removed, diagnostic seam). UPGRADING
 >   covers breaking *migration paths*, deprecation-registry covers
 >   *individual symbol lifecycle*.
-> - [`docs/concepts/state/versioning.md`](docs/concepts/state/versioning.md) —
+> - [`docs/concepts/state/versioning.md`](../../../docs/concepts/state/versioning.md) —
 >   version-numbering policy and ABI-stability rules.
 >
 > **Research basis**: lwIP `UPGRADING` file —
@@ -96,23 +98,23 @@ minimum C standard bumped from C11 to C17; new required dependency on
 - **[type-def-member]**: `world_type_def` gained the `present` fn (K5's form face) between `verbs` and `ctx`.
   - Before: `static const world_type_def d = {"rect", verbs, ctx};`
   - After: `static const world_type_def d = {"rect", verbs, present, ctx};` (a three-slot initializer compiles with a missing-field warning and binds the old third slot to `present` — an app passing a non-NULL `ctx` positionally MUST insert the `present` slot or its ctx becomes a function pointer)
-  - Why: the type's table owns its verbs AND its face (the kernel owns no form); see [ADR-0117](docs/decisions/proposed/ADR-0117-the-projection-leg.md)
+  - Why: the type's table owns its verbs AND its face (the kernel owns no form); see [ADR-0117](../../../docs/decisions/proposed/ADR-0117-the-projection-leg.md)
   - Migration: insert `present` (or `NULL`) before `ctx` in every `world_type_def` initializer
-  - ADR: [ADR-0117](docs/decisions/proposed/ADR-0117-the-projection-leg.md)
+  - ADR: [ADR-0117](../../../docs/decisions/proposed/ADR-0117-the-projection-leg.md)
 
 ### v0.20.0 (ADR-0115: the kernel takes its thesis's name — Acta becomes World)
 
 - **[kernel-rename]**: the kernel type, prefix, files, and tours renamed `acta` → `world` (a mechanical map; no semantic change — the battery, mutants, and goldens verify nothing but names moved).
   - Before: `acta *a = acta_open("app"); acta_seq s = acta_commit(a, ...); acta_world_create(a, "rect", "...", ACTA_HUMAN);` and `#include "planex/acta.h"`
   - After: `world *a = world_open("app"); world_seq s = world_commit(a, ...); world_create(a, "rect", "...", WORLD_HUMAN);` and `#include "planex/world.h"`
-  - Why: the name is the claim — after the world session (ADR-0114) the kernel IS a world; see [ADR-0115](docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
+  - Why: the name is the claim — after the world session (ADR-0114) the kernel IS a world; see [ADR-0115](../../../docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
   - Migration: one ordered sed (applied to every call site — the repo's own examples are the complete consumer set):
     1. `acta.compact` → `world.epoch` (the epoch marker's kind — restore never parsed it)
     2. `acta_world_X` → `world_X` (K1's object ops collapse to their entry kinds: `world_create` commits `world.create`)
     3. `acta__world_X` (internal faces) → `world__X`
     4. `acta_X` → `world_X` (every remaining prefix; `ACTA_` constants → `WORLD_`; `test_acta`/`fuzz_acta`/`acta_world` (the tour) → `test_world`/`fuzz_world`/`world_session`)
     5. includes/paths: `planex/acta.h` → `planex/world.h`, `src/acta/` → `src/world/`
-  - ADR: [ADR-0115](docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
+  - ADR: [ADR-0115](../../../docs/decisions/proposed/ADR-0115-the-kernel-name-leg.md)
 
 ### v0.18.3 (ADR-0113: the cocoa window leg — examples/build/CI only)
 
@@ -265,7 +267,7 @@ through ADR-0034 for the decisions.
            -e 's/\bV6_/PX_TAPE_/g' -e 's/\bpx_tape_tape_/px_tape_/g' YOUR_SOURCES <!-- enum-allow: archived-surface identifier (the legacy line, retired by ADR-0098; historical migration record) -->
     ```
   - Scope: consumers of `include/planex/tape_kernel.h` only — `planex.h` (the seven-abstraction Stable surface) is byte-identical
-  - ADR: [ADR-0096](docs/decisions/proposed/ADR-0096-functional-names-retire-version-stamped-identifiers.md)
+  - ADR: [ADR-0096](../../../docs/decisions/proposed/ADR-0096-functional-names-retire-version-stamped-identifiers.md)
 
 - **The focus ring widens — process-only regions become Tab stops** (ADR-0034):
   - Before: a region joined the derived focus ring only if it afforded at
@@ -281,7 +283,7 @@ through ADR-0034 for the decisions.
     `intent_graph` apps that enumerated the old ring see new stops — no
     code change is required, Tab order simply includes the process-only
     regions now
-  - ADR: [ADR-0034](docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
+  - ADR: [ADR-0034](../../../docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
 
 - **Arrow keys compile when `intent_graph` is set** (ADR-0034):
   - Before: every non-Tab, non-Enter/Space key reached `on_key`
@@ -293,7 +295,7 @@ through ADR-0034 for the decisions.
     should read `px_interaction_phase` in their commit hooks (the compile
     fires the app's bridges); raw-arrow apps without process-affording
     focus regions are unchanged
-  - ADR: [ADR-0034](docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
+  - ADR: [ADR-0034](../../../docs/decisions/proposed/ADR-0034-keyboard-process-form.md)
 
 ### v0.7 (2026-08-30)
 
@@ -312,7 +314,7 @@ ADR-0019 (the leak-budget retire) for the decisions.
   - Why: the two-call form was the last aggregate L2 leak (ADR-0019)
   - Migration: mechanical — move the graph argument into the constructor and
     delete the bind call. The old form stays callable through the window.
-  - ADR: [ADR-0019](docs/decisions/accepted/ADR-0019-v07-leak-budget-retire.md)
+  - ADR: [ADR-0019](../../../docs/decisions/accepted/ADR-0019-v07-leak-budget-retire.md)
 
 - **`px_loop` now has a default budget (16ms)**:
   - Before: `px_loop_new` created loops with no deadline (budget 0)
@@ -351,7 +353,7 @@ the v0.5 leak-budget retire that completed the migration.
     the world) status were conflated; the rename enforces the
     Closure/Perlocution boundary
   - Migration: mechanical rename; see deprecation-registry entry for details
-  - ADR: [ADR-0012](docs/decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) Finding 3
+  - ADR: [ADR-0012](../../../docs/decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) Finding 3
 
 - **Perception auto-invocation phase**:
   - Before: caller calls `px_perception_invoke_all()` after every Estimate
@@ -363,7 +365,7 @@ the v0.5 leak-budget retire that completed the migration.
   - Migration: remove manual `px_perception_invoke_all()` calls from
     production code; keep them in tests if you need to assert against a
     specific phase ordering
-  - ADR: [ADR-0013](docs/decisions/accepted/ADR-0013-v05-leak-budget-retire.md)
+  - ADR: [ADR-0013](../../../docs/decisions/accepted/ADR-0013-v05-leak-budget-retire.md)
 
 #### `++ Internal changes:`
 
@@ -381,7 +383,7 @@ the v0.5 leak-budget retire that completed the migration.
     happened; corrected in the 2026-10 external audit
   - Migration: no caller action; contributor action — v4 API questions
     go to `v4/include/planex/`, not `include/planex/`
-  - ADR: [ADR-0012](docs/decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) Finding 4 lineage
+  - ADR: [ADR-0012](../../../docs/decisions/accepted/ADR-0012-v4-orthogonality-pressure-test-four-findings.md) Finding 4 lineage
 
 #### `++ Build changes:`
 
@@ -392,7 +394,7 @@ the v0.5 leak-budget retire that completed the migration.
     expressions, designated-initializer improvements)
   - Migration: update CMake preset; GCC ≥ 8, Clang ≥ 7, MSVC ≥ 19.14
     required
-  - ADR: [ADR-0004](docs/decisions/accepted/ADR-0004-use-c-not-rust-zig-cpp.md) (implicit extension)
+  - ADR: [ADR-0004](../../../docs/decisions/accepted/ADR-0004-use-c-not-rust-zig-cpp.md) (implicit extension)
 
 ---
 
@@ -425,6 +427,6 @@ When introducing a breaking change:
 - Linux kernel `Documentation/process/deprecated.rst` (single-file
   anti-pattern registry):
   <https://github.com/torvalds/linux/blob/master/Documentation/process/deprecated.rst>
-- [`docs/changelog.md`](docs/changelog.md) — raw commit-level history
-- [`docs/reference/deprecation-registry.md`](docs/reference/deprecation-registry.md) — API-level retirements
-- [`docs/concepts/state/versioning.md`](docs/concepts/state/versioning.md) — version-numbering policy
+- [`docs/changelog.md`](../../../docs/changelog.md) — raw commit-level history
+- [`docs/reference/deprecation-registry.md`](../../../docs/reference/deprecation-registry.md) — API-level retirements
+- [`docs/concepts/state/versioning.md`](../../../docs/concepts/state/versioning.md) — version-numbering policy

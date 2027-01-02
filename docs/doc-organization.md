@@ -1,6 +1,6 @@
 # Documenting Planex's Documentation: Organization, Lifecycle, and Migration Plan
 
-> **Status:** Proposed. Date: 2026-08-28.
+> **Status:** Accepted and implemented — the tree, the lifecycle-as-directory, the auto-generated index and the doc gates this proposal commissioned exist; the live tree is [`docs/README.md`](README.md). Date: 2026-08-28. **Read it as a record of the proposal at its date**: the counts, the paths and the position papers it names are those of 2026-08-28, and the retired line's papers it calls canonical are in [`concepts/history/`](concepts/history/README.md).
 >
 > **Applies to:** Planex v0.5 onward. Supersedes no prior ADR; companion to ADR-0010 (honesty downgrade), ADR-0013 (v0.5 leak-budget retire), and `abstraction-form.md` Prerequisite 3 (falsifiability engineering mechanisms).
 >
